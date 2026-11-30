@@ -26,9 +26,9 @@ function assert_balanced_xml_and_hygiene(prompt) {
 
 describe("compile_prompt", () => {
   const entities = {
-    AI: { id: "A", name: "Al", type: "character", eternal: {}, present: {}, dynamics: {} },
-    USER: { id: "U", name: "Us", type: "character", eternal: {}, present: {}, dynamics: {} },
-    FRACTAL: { id: "F", name: "Wo", type: "fractal", eternal: {}, present: {}, dynamics: {} },
+    AI: { id: "A", name: "Al", type: "character", dynamics: {} },
+    USER: { id: "U", name: "Us", type: "character", dynamics: {} },
+    FRACTAL: { id: "F", name: "Wo", type: "fractal", dynamics: {} },
   };
   it("compiles all cores to a closed, balanced envelope", () => {
     for (const core of ["director", "character", "caretaker", "visualizer"]) {

@@ -16,7 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## `[Unreleased]`
 
 - **Flat 6-Key Temporal Schema & Single-Table `PROFILE_FIELDS` (`src/definitions/profile-taxonomy.js`, `src/data/records.js`, `src/engine/turns.js`, `src/ui/Profile.svelte.js`)**:
-  - Consolidated `PROFILE_FIELDS` into a single flat table (`id`, `name`, `description`, `pov`, plus the 6 temporal keys `eternal_physical`, `eternal_non_physical`, `present_physical`, `present_non_physical`, `future`, `past`), derived `TEMPORAL_KEYS` from `PROFILE_FIELDS`, dropped `FIELD_ATOMS`, `FLAT_LEAF_MAP`, `enhancer`, and `signature_color`, and flattened all 10 `PREMADES`.
+  - Consolidated `PROFILE_FIELDS` into a single flat table (`id`, `name`, `description`, `pov`, plus the 6 temporal keys `eternal_physical`, `eternal_non_physical`, `present_physical`, `present_non_physical`, `future`, `past`), derived `TEMPORAL_KEYS` from `PROFILE_FIELDS`, extracted `TEMPORAL_FIELD_SYNTAX` and merged `directive` into `description`, dropped `FIELD_ATOMS`, `FLAT_LEAF_MAP`, `enhancer`, `signature_color`, `aliases`, `canonicalize_field_key`, `atom_for`, `caretaker_brief`, and `PROFILE_SECTIONS_BY_TYPE`, and flattened all 10 `PREMADES`.
   - Deleted `src/utils/field-path.js` (`get_value`/`set_value`), unified `records.js` (`normalize_temporal_field` + single `apply_profile_to_entity` path), updated `steps.js`/`turns.js` (`dispatch_consolidation` now loops over all 6 `TEMPORAL_KEYS` symmetrically), and updated `brackets.js`, `prompts.js`, `card-codec.js`, `Profile.svelte`, `Profile.svelte.js`, and `DevBubble.svelte`.
 
 - **`config.js` Resolution/Gravity Cleanup, Placeholder Aspect Ratio & `premades.js` Outfits**:

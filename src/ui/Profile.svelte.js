@@ -3,7 +3,7 @@
  * Reactive controller for entity editing.
  */
 import { normalize_entity as normalize } from "@data";
-import { TEMPORAL_KEYS, atom_for, resolve_entity_type } from "@definitions";
+import { PROFILE_FIELDS, TEMPORAL_KEYS, resolve_entity_type } from "@definitions";
 import { parse_entity_profile } from "@engine";
 import { motion } from "@media";
 import { app, session } from "@state";
@@ -268,14 +268,13 @@ export class ProfileState {
   async enhance(key, value) {
     if (!value || this.busy_fields.has(key)) return;
     const type = resolve_entity_type(this.char?.type);
-    const atom = atom_for(type, key);
-    if (!atom?.directive) return;
+    if (!PROFILE_FIELDS[key]?.quadrant) return;
 
     this.busy_fields.add(key);
     try {
       const structured = await parse_entity_profile(`Field: "${key}"\nCurrent Value: "${value}"\nEntity: ${this.char.name || "Entity"} (${type})`, type);
       if (!structured) return;
-      const field_val = structured[atom.path] || "";
+      const field_val = structured[key] || "";
       if (field_val) {
         this.char[key] = field_val.trim();
         this._user_mutated = true;

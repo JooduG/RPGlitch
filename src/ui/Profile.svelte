@@ -8,11 +8,12 @@
   import {
     NARRATIVE_STYLES,
     PROFILE_FIELDS,
-    PROFILE_SECTIONS_BY_TYPE,
+    TEMPORAL_FIELD_SYNTAX,
     TEMPORAL_KEYS,
     VISUAL_STYLES,
     get_narrative_style,
     get_visual_style,
+    resolve_entity_type,
   } from "@definitions";
   import { motion } from "@media";
   import { BracketList, Dialog, Dropdown, MacroText, Modal, TextField } from "@molecules";
@@ -54,7 +55,21 @@
   const is_fractal = $derived(entity_type === "fractal");
   const is_mobile = $derived(app.viewport.mobile);
   const signature_color = $derived(get_signature_color(profile_state.char, "var(--color-gunmetal)"));
-  const active_sections = $derived(PROFILE_SECTIONS_BY_TYPE[entity_type] || PROFILE_SECTIONS_BY_TYPE.character);
+  const active_sections = $derived.by(() => {
+    const type = resolve_entity_type(entity_type);
+    return ["Eternal", "Present", "Future", "Past"].map((label) => {
+      const id = label.toLowerCase();
+      return {
+        id,
+        label,
+        fields: TEMPORAL_KEYS.filter((key) => PROFILE_FIELDS[key].quadrant === id).map((key) => {
+          const entry = PROFILE_FIELDS[key];
+          const leaf = entry[type];
+          return { key, label: leaf.label, column_label: entry.column || null, description: `${leaf.description}\n${TEMPORAL_FIELD_SYNTAX}` };
+        }),
+      };
+    });
+  });
   const has_wings = $derived(!app.transitioning_profile && !profile_state.is_packing_up && (profile_state.is_editing || app.settings.dev_mode));
   const wing_card_class = $derived(is_mobile ? "w-[85vw] max-w-sm shrink-0" : "w-full");
 
@@ -466,7 +481,7 @@
 
               <div class={["my-auto grid min-w-0 items-stretch gap-standard", section.fields.length === 2 ? "grid-cols-2" : "grid-cols-1"]}>
                 {#each section.fields as field (field.key)}
-                  {@const field_id = `field-${field.key.replace(".", "-")}`}
+                  {@const field_id = `field-${field.key}`}
                   {@const raw = normalize_field_value(profile_state.get_safe_value(field.key))}
                   {@const parsed = parse_bracket_field(raw)}
                   <div class="relative flex h-full w-full min-w-0 flex-col gap-tight">

@@ -66,7 +66,7 @@ describe("normalize_entity & apply_profile_to_entity flat temporal symmetry", ()
     expect(legacy_arrays.past).toBe("");
     expect(legacy_arrays.future).toBe("");
 
-    apply_profile_to_entity(normalized, { memories: "[EVENT: won]", agenda: "[GOAL: escape]" });
+    apply_profile_to_entity(normalized, { past: "[EVENT: won]", future: "[GOAL: escape]" });
     expect(normalized.past).toBe("Survived the breach [EVENT: won]");
     expect(normalized.future).toBe("[GOAL: escape]");
   });

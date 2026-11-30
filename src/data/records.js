@@ -13,7 +13,7 @@
  */
 
 import { DYNAMICS } from "@config";
-import { TEMPORAL_KEYS, atom_for, canonicalize_field_key, default_dynamics_for_scope } from "@definitions";
+import { PROFILE_FIELDS, TEMPORAL_KEYS, default_dynamics_for_scope } from "@definitions";
 import { generate_uuid } from "@utils";
 
 /**
@@ -147,7 +147,7 @@ export function serialize_entity_for_export(entity) {
 
 /**
  * Applies a flat structured profile onto a freshly created entity, mapping flat
- * keys onto the nested Twin-Cylinder schema. Mutates and returns `entity`.
+ * keys onto the flat 6-key temporal schema. Mutates and returns `entity`.
  *
  * @param {any} entity
  * @param {Object} profile
@@ -166,16 +166,15 @@ export function apply_profile_to_entity(entity, profile) {
         .filter(Boolean)
         .slice(0, 30);
     } else if (typeof value === "string") {
-      const canonical_key = canonicalize_field_key(key, entity.type);
-      if (canonical_key) {
+      const field = PROFILE_FIELDS[key];
+      if (field?.quadrant) {
         const cleaned = value.trim();
         if (!cleaned) continue;
-        const atom = atom_for(entity.type, canonical_key);
-        if (atom?.merge === "append") {
-          const current = typeof entity[canonical_key] === "string" ? entity[canonical_key].trim() : "";
-          entity[canonical_key] = current ? `${current} ${cleaned}` : cleaned;
+        if (field.merge === "append") {
+          const current = typeof entity[key] === "string" ? entity[key].trim() : "";
+          entity[key] = current ? `${current} ${cleaned}` : cleaned;
         } else {
-          entity[canonical_key] = cleaned;
+          entity[key] = cleaned;
         }
       } else if (key === "name") {
         entity.name = value.trim().slice(0, 80);

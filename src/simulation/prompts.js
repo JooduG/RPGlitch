@@ -20,7 +20,7 @@
  */
 
 import { DYNAMICS, IMAGE_POLICY, IMAGE_RESOLUTIONS, TEMPO_ROUNDS } from "@config";
-import { caretaker_brief, get_visual_style } from "@definitions";
+import { PROFILE_FIELDS, TEMPORAL_FIELD_SYNTAX, get_visual_style, resolve_entity_type } from "@definitions";
 import { PALETTE, get_signature_label } from "@utils";
 import { format_tagged_fields } from "./brackets.js";
 import { evaluate_dynamics_directives } from "./dynamics.js";
@@ -126,7 +126,8 @@ ${thinking_block}
       // Quadrant directives come from the taxonomy authority: one call, no
       // per-type branches. (A missing fractal branch here once left the
       // fractal future/past directives dead - now structurally impossible.)
-      const brief = caretaker_brief(context?.target_type);
+      const type = resolve_entity_type(context?.target_type);
+      const directive = (key) => PROFILE_FIELDS[key][type].description;
 
       const input_block = context?.input_data ? `\n  <INPUT kind="ingestion">\n${context.input_data}\n  </INPUT>\n` : "";
       const round_attr = context?.round !== undefined ? ` round="${context.round}"` : "";
@@ -143,22 +144,20 @@ ${thinking_block}
 
     ### Directives
     - **Eternal Baseline (\`eternal_physical\`, \`eternal_non_physical\`)**:
-      - Physical: ${brief.eternal_physical}
-      - Non-Physical: ${brief.eternal_non_physical}
+      - Physical: ${directive("eternal_physical")}
+      - Non-Physical: ${directive("eternal_non_physical")}
       - Leave empty \`""\` unless establishing baseline lore or an irreversible transformation occurred.
     - **Present State (\`present_physical\`, \`present_non_physical\`)**:
-      - Physical: ${brief.present_physical}
-      - Non-Physical: ${brief.present_non_physical}
-    - **Future Agenda (\`future\`)**: ${brief.future}
-    - **Past Memories (\`past\`)**: ${brief.past}
+      - Physical: ${directive("present_physical")}
+      - Non-Physical: ${directive("present_non_physical")}
+    - **Future Agenda (\`future\`)**: ${directive("future")}
+    - **Past Memories (\`past\`)**: ${directive("past")}
     - **Delta-Only Principle**: Emit ONLY non-empty \`"[KEY: value]"\` strings for fields being established, updated, or polished; leave all other fields empty \`""\`.
 
     ### Bracket Mutation Rules
-    - Multiple brackets are supported per field separated by commas (e.g. \`[CHEST: bare], [MOOD: alert]\`).
+    - ${TEMPORAL_FIELD_SYNTAX}
     - Matching keys cleanly overwrite existing state (e.g. \`[CHEST: bare]\` replaces \`[CHEST: shirt]\`).
-    - Use \`[KEY: cleared]\` or \`[KEY: none]\` to delete an established state.
-    - Relational dynamics targeting other entities must reference their uppercase \`@ID\` inside the bracket value (e.g. \`[GOAL: dismantle @SILVERS' composure | show | w:7]\`).${context?.cast_slugs ? `\n    - Active cast @IDs: ${context.cast_slugs}.` : ""}
-    - Optional flags: \`| hide\` for covert facts, \`| w: 1-10\` for emotional weight/significance (e.g. \`[TRAUMA: betrayed by mentor | w: 9]\`).
+    - Use \`[KEY: cleared]\` or \`[KEY: none]\` to delete an established state.${context?.cast_slugs ? `\n    - Active cast @IDs: ${context.cast_slugs}.` : ""}
 
     ---
 

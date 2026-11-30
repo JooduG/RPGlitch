@@ -84,17 +84,17 @@ export function parse_character_card(payload_json) {
 
   const description = sanitize_text(card_data.description);
   if (description) {
-    flat_profile.appearance = description;
+    flat_profile.eternal_physical = description;
   }
 
   const personality = sanitize_text(card_data.personality);
   if (personality) {
-    flat_profile.personality = personality;
+    flat_profile.eternal_non_physical = personality;
   }
 
   const first_message = sanitize_text(card_data.first_mes);
   if (first_message) {
-    flat_profile.current_look = first_message;
+    flat_profile.present_physical = first_message;
   }
 
   const scenario = sanitize_text(card_data.scenario);

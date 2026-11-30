@@ -210,7 +210,7 @@ export const PREMADES = Object.freeze([
  *   into direct multiline bracket strings, matching the other five quadrant fields and eliminating
  *   legacy vector object arrays.
  * - 2026-10-03: Full pure-bracket conversion of every temporal field
- *   (eternal.physical / non_physical, present.physical / non_physical, future, past.content)
+ *   (eternal_physical, eternal_non_physical, present_physical, present_non_physical, future, past)
  *   into `[KEY: value | flags]` and relational `[TARGET: dynamic | show | w:N]` format
  *   per PROFILE_FIELDS / HELPERS.BRACKETS. Removed top-level relationships arrays.
  *   Header architecture comments updated accordingly.

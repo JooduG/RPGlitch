@@ -25,9 +25,10 @@
 ### 4. Profile Taxonomy & Leaf Mapping (`profile-taxonomy.js`, `profile-taxonomy.test.js`)
 
 - [`profile-taxonomy.js`](./profile-taxonomy.js) (tested by [`profile-taxonomy.test.js`](./profile-taxonomy.test.js)):
-  - `PROFILE_FIELDS`: Top-level entity metadata schema (`name`, `description`, `signature_color`, `pov`) plus symmetric 4-layer taxonomies (`eternal`, `present`, `future`, `past`) for `character` and `fractal`.
-  - `PROFILE_SECTIONS_BY_TYPE`: Frozen `{ character, fractal }` UI/editor section layouts.
-  - `resolve_entity_type(type)`, `canonicalize_field_key(field_name, entity_type = "character")`, `atom_for(entity_type, key)`, `caretaker_brief(entity_type = "character")`.
+  - `PROFILE_FIELDS`: Single flat table of all entity profile fields (`id`, `name`, `description`, `pov`, plus the 6 temporal fields `eternal_physical`, `eternal_non_physical`, `present_physical`, `present_non_physical`, `future`, `past`), each carrying `quadrant`, `merge`, and per-type (`character`, `fractal`) `label` and `description`.
+  - `TEMPORAL_KEYS`: Frozen array of the 6 temporal keys derived directly from `PROFILE_FIELDS`.
+  - `TEMPORAL_FIELD_SYNTAX`: Universal syntax rules shared by UI placeholders/tooltips and the Caretaker prompt.
+  - `resolve_entity_type(type)`: Normalizes `"fractal"` vs `"character"`.
 
 ### 5. Prose Detox & Anti-AI Rules (`detox-rules.js`, `detox-rules.test.js`)
 
@@ -50,7 +51,7 @@
 - **Barrel Re-Export & Strictly Downward Imports (`index.js`)**: `src/definitions/index.js` re-exports `*` from all 7 definition modules; modules import solely from `@config` and `@utils`.
 - **Dynamics Axis & Rule Alignment (`dynamics-registry.js`)**: `DYNAMICS_RULES` is frozen (`Object.freeze([...])`); all 18 rules evaluate against a complete 6-axis dynamics map seeded at `DYNAMICS.SCALE.MID` (`50`).
 - **Narrative Style Key Integrity (`narrative-styles.js`)**: Every entry in `NARRATIVE_STYLES` enforces `key === record.id`.
-- **Symmetric 4-Layer Schema & Merge Semantics (`profile-taxonomy.js`)**: Only `character` and `fractal` temporal layers become internal `FIELD_ATOMS` (excluding `name`, `description`, `signature_color`, `pov`); `merge` is `"append"` exclusively for `past` and `"replace"` for all other layers. `canonicalize_field_key()` checks `fractal` aliases before `character` aliases when `entity_type === "fractal"` (otherwise checking `character` aliases only) and requires string inputs.
+- **Flat 6-Key Temporal Schema & Merge Semantics (`profile-taxonomy.js`)**: `TEMPORAL_KEYS` is derived from `PROFILE_FIELDS` entries with `quadrant`; `merge` is `"append"` exclusively for `past` and `"replace"` (default) for all other temporal fields.
 - **Unified Rule Completeness & Ordering (`detox-rules.js`)**: Every non-callback rule in `DETOX_RULES` supplies a non-empty unified `string[]` replacement pool (or conjugation map of `string[]` pools), uses `pattern`-only `/gi` `RegExp` keys, and maintains specific-before-generic ordering across sections.
 - **Visual Style Engine Mutual Exclusion (`visual-styles.js`)**: `"none"` omits `engine`; all 25 styled entries define `medium`, `palette`, `texture`, and strictly one of `camera` or `composition` (never both).
 - **Premade Blueprint Shallow Freezing (`premades.js`)**: `PREMADES` is shallow-frozen (`Object.freeze([...])`) while individual blueprint objects are plain literals.

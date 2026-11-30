@@ -113,6 +113,8 @@ describe("src/engine/turns.js", () => {
             JSON.stringify({
               _thought_process: "synthesizing all quadrants",
               target: "AI",
+              eternal_physical: "[SCAR: hairline scar across left brow]",
+              eternal_non_physical: "[OATH: never abandon the watch]",
               present_physical: "[INJURY: bruised knee]",
               present_non_physical: "[MOOD: alert]",
               future: "[AGENDA: scout the perimeter]",
@@ -123,6 +125,8 @@ describe("src/engine/turns.js", () => {
 
       await dispatch_consolidation({ ai: { id: "ai-1", name: "AI" }, round: 1 }, mock_transport);
 
+      expect(session.active_ai.eternal_physical).toContain("[SCAR: hairline scar across left brow]");
+      expect(session.active_ai.eternal_non_physical).toContain("[OATH: never abandon the watch]");
       expect(session.active_ai.present_physical).toContain("[INJURY: bruised knee]");
       expect(session.active_ai.present_non_physical).toContain("[MOOD: alert]");
       expect(session.active_ai.future).toContain("[AGENDA: scout the perimeter]");
@@ -131,7 +135,7 @@ describe("src/engine/turns.js", () => {
     });
 
     it("skips dispatch_consolidation when signal is aborted", async () => {
-      session.active_ai = { id: "ai-1", name: "AI", present: {}, future: "", past: "" };
+      session.active_ai = { id: "ai-1", name: "AI", present_physical: "", present_non_physical: "", future: "", past: "" };
       const save_entity_spy = vi.spyOn(session, "save_entity").mockResolvedValue(true);
       const mock_transport = { stream: vi.fn() };
       const controller = new AbortController();
