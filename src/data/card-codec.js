@@ -104,7 +104,7 @@ export function parse_character_card(payload_json) {
 
   const creator_notes = sanitize_text(card_data.creator_notes);
   if (creator_notes) {
-    flat_profile.description = creator_notes;
+    flat_profile.summary = creator_notes;
   }
 
   if (Array.isArray(card_data.tags)) {
@@ -198,7 +198,7 @@ export function serialize_character_card(entity) {
       scenario: String(target_entity.future || "").trim(),
       first_mes: String(target_entity.present_non_physical || "").trim(),
       mes_example: "",
-      creator_notes: String(target_entity.description || "").trim(),
+      creator_notes: String(target_entity.summary || "").trim(),
       character_version: "1.0",
       alternate_greetings: [],
       tags: Array.isArray(target_entity.tags) ? target_entity.tags.map(String) : [],

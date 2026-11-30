@@ -23,7 +23,7 @@ export const db = /** @type {any} */ (new Dexie("rpglitch"));
 
 // Canonical Schema (Version 2; mutation_ledger removed)
 db.version(1).stores({
-  entities: "id, name, description, profile_picture, signature_color, created_at, updated_at, tags, type",
+  entities: "id, name, summary, profile_picture, signature_color, created_at, updated_at, tags, type",
   stories: "++id, title, ai_id, user_id, fractal_id, round, created_at, updated_at, *npc_ids",
   simulation_log: "++id, story_id, role, type, character_name, text, seed, meta, created_at",
   kv_settings: "key",

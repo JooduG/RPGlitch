@@ -76,16 +76,16 @@ describe("ProfileState enhance_profile", () => {
     expect(state.busy_fields.has("present_non_physical")).toBe(true);
     expect(state.busy_fields.has("past")).toBe(true);
     expect(state.busy_fields.has("future")).toBe(true);
-    expect(state.busy_fields.has("description")).toBe(true);
+    expect(state.busy_fields.has("summary")).toBe(true);
     expect(state.is_saving).toBe(true);
 
     // Resolve LLM call with a modified name property
-    resolveEnhanceFn(`{"name": "Proxy Name Modification", "description": "New description"}`);
+    resolveEnhanceFn(`{"name": "Proxy Name Modification", "summary": "New summary"}`);
     await enhance_call;
 
-    // Verify name was preserved and not overwritten; description is excluded from sorting
+    // Verify name was preserved and not overwritten; summary is excluded from sorting
     expect(state.char.name).toBe("Test Character");
-    expect(state.char.description).not.toBe("New description");
+    expect(state.char.summary).not.toBe("New summary");
 
     // Check that busy_fields are cleared after enhancement
     expect(state.busy_fields.has("eternal_physical")).toBe(false);
@@ -94,7 +94,7 @@ describe("ProfileState enhance_profile", () => {
     expect(state.busy_fields.has("present_non_physical")).toBe(false);
     expect(state.busy_fields.has("past")).toBe(false);
     expect(state.busy_fields.has("future")).toBe(false);
-    expect(state.busy_fields.has("description")).toBe(false);
+    expect(state.busy_fields.has("summary")).toBe(false);
     expect(state.is_saving).toBe(false);
   });
 });

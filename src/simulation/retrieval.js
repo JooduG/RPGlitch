@@ -17,16 +17,17 @@
  * `text.js`) and every consumer imports them from there.
  *
  * Pure character-based budgeting across the application.
- * Imports only Rank 0 (`@config`, `@utils`).
+ * Imports only Rank 0 (`@config`, `@definitions`, `@utils`).
  * ============================================================================
  */
 
-import { FIELD_FLOORS, EMOTIONAL_WEIGHT } from "@config";
+import { EMOTIONAL_WEIGHT } from "@config";
+import { ENTITY_TAXONOMY, TEMPORAL_KEYS } from "@definitions";
 import { cosine_similarity } from "@utils";
 import { parse_tagged_fields } from "./brackets.js";
 
 /** Total guaranteed character floor across all 6 profile fields (sum: 1700 chars) */
-const TOTAL_FIELD_FLOORS_CHARACTERS = Object.values(FIELD_FLOORS).reduce((sum, floor) => sum + floor, 0);
+const TOTAL_FIELD_FLOORS_CHARACTERS = TEMPORAL_KEYS.reduce((sum, key) => sum + ENTITY_TAXONOMY[key].floor, 0);
 
 /**
  * Converts a canonical past multiline tagged-field string into candidate memory objects
@@ -95,7 +96,7 @@ export function rank_memories(candidates, queryVector) {
  * @param {Array<any>} params.lore_memories - World lore / fractal memories / other fields
  * @param {number[]} params.query_vector - 384-d semantic query vector
  * @param {number} [params.total_budget_characters=TOTAL_FIELD_FLOORS_CHARACTERS]
- * @param {number} [params.guaranteed_floor_characters=FIELD_FLOORS.PAST]
+ * @param {number} [params.guaranteed_floor_characters=ENTITY_TAXONOMY.past.floor]
  * @returns {{ selected: any[], total_characters: number, tier1_count: number, tier2_count: number }}
  */
 export function select_context_memories({
@@ -103,7 +104,7 @@ export function select_context_memories({
   lore_memories = [],
   query_vector = null,
   total_budget_characters = TOTAL_FIELD_FLOORS_CHARACTERS,
-  guaranteed_floor_characters = FIELD_FLOORS.PAST,
+  guaranteed_floor_characters = ENTITY_TAXONOMY.past.floor,
 }) {
   const ranked_primary = rank_memories(primary_memories, query_vector);
   const ranked_lore = rank_memories(lore_memories, query_vector);

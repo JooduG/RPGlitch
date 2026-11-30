@@ -22,12 +22,12 @@ describe("seed_premades & entity-repository", () => {
 
   it("preserves user DB edits (including pov) on existing premades across subsequent boots", async () => {
     await seed_premades();
-    await entities.update("orion", { pov: "3rd_person", signature_color: "Electric Cyan" });
+    await entities.update("ORION", { pov: "third", signature_color: "Electric Cyan" });
 
     await seed_premades();
 
-    const orion = await entities.get("orion");
-    expect(orion?.pov).toBe("3rd_person");
+    const orion = await entities.get("ORION");
+    expect(orion?.pov).toBe("third");
     expect(orion?.signature_color).toBe("Electric Cyan");
   });
 

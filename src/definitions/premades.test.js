@@ -28,7 +28,7 @@ describe("premades registry", () => {
     const characters = PREMADES.filter((entity) => entity.type === "character");
     expect(characters.length).toBe(7);
     for (const character of characters) {
-      expect(character.pov).toBe("1st_person");
+      expect(character.pov).toBe("first");
       expect(Object.keys(VISUAL_STYLES)).toContain(character.visual_style);
     }
 

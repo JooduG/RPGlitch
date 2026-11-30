@@ -7,7 +7,7 @@
   import { serialize_character_card, serialize_entity_for_export } from "@data";
   import {
     NARRATIVE_STYLES,
-    PROFILE_FIELDS,
+    ENTITY_TAXONOMY,
     TEMPORAL_FIELD_SYNTAX,
     TEMPORAL_KEYS,
     VISUAL_STYLES,
@@ -62,10 +62,10 @@
       return {
         id,
         label,
-        fields: TEMPORAL_KEYS.filter((key) => PROFILE_FIELDS[key].quadrant === id).map((key) => {
-          const entry = PROFILE_FIELDS[key];
+        fields: TEMPORAL_KEYS.filter((key) => ENTITY_TAXONOMY[key].temporal_quadrant === id).map((key) => {
+          const entry = ENTITY_TAXONOMY[key];
           const leaf = entry[type];
-          return { key, label: leaf.label, column_label: entry.column || null, description: `${leaf.description}\n${TEMPORAL_FIELD_SYNTAX}` };
+          return { key, label: leaf.label, column_label: entry.substance || null, description: `${leaf.description}\n${TEMPORAL_FIELD_SYNTAX}` };
         }),
       };
     });
@@ -414,14 +414,14 @@
                     bind:this={name_input}
                     name="entity-name"
                     value={profile_state.draft_name ?? profile_state.char.name ?? ""}
-                    aria-label={PROFILE_FIELDS.name.label}
+                    aria-label={ENTITY_TAXONOMY.name.label}
                     class="z-20 box-border w-full border-none bg-transparent p-standard text-inherit outline-none"
                     oninput={(e) => {
                       profile_state.draft_name = e.currentTarget.value;
                       profile_state.identity_error = "";
                       profile_state.mark_mutated();
                     }}
-                    onfocus={() => profile_state.set_active_field("name", PROFILE_FIELDS.name.label)}
+                    onfocus={() => profile_state.set_active_field("name", ENTITY_TAXONOMY.name.label)}
                     onblur={() => {
                       if (!profile_state.commit_draft_name()) profile_state.identity_error = "Name is required.";
                       profile_state.set_active_field("", "");
@@ -433,18 +433,18 @@
             </h1>
 
             {#if profile_state.is_editing}
-              <div class="glass-input" data-expanded={profile_state.active_field?.key === "description"} style:--signature-color={signature_color}>
+              <div class="glass-input" data-expanded={profile_state.active_field?.key === "summary"} style:--signature-color={signature_color}>
                 <textarea
                   class="z-20 m-0 max-h-[calc(var(--spacing-row-unit)*4)] min-h-row-unit w-full resize-none [scrollbar-color:color-mix(in_srgb,var(--signature-color)_40%,var(--color-gunmetal))_transparent] border-none bg-transparent p-standard text-left type-body [text-wrap:auto] text-frisk outline-none placeholder:text-slate-400 placeholder:italic placeholder:opacity-60 [&::-webkit-scrollbar]:h-[calc(var(--spacing-unit)*2)] [&::-webkit-scrollbar]:w-[calc(var(--spacing-unit)*2)] [&::-webkit-scrollbar-thumb]:rounded-standard [&::-webkit-scrollbar-thumb]:bg-[color-mix(in_srgb,var(--signature-color)_40%,var(--color-gunmetal))] hover:[&::-webkit-scrollbar-thumb]:bg-[color-mix(in_srgb,var(--signature-color)_60%,var(--color-frisk))] [&::-webkit-scrollbar-track]:bg-transparent"
-                  placeholder={PROFILE_FIELDS.description?.description || PROFILE_FIELDS.description?.label}
-                  bind:value={profile_state.char.description}
+                  placeholder={ENTITY_TAXONOMY.summary?.description || ENTITY_TAXONOMY.summary?.label}
+                  bind:value={profile_state.char.summary}
                   use:auto_resize
-                  onfocus={() => profile_state.set_active_field("description", PROFILE_FIELDS.description.label)}
+                  onfocus={() => profile_state.set_active_field("summary", ENTITY_TAXONOMY.summary.label)}
                   onblur={() => profile_state.set_active_field("", "")}></textarea>
               </div>
-            {:else if profile_state.char.description}
+            {:else if profile_state.char.summary}
               <p class={["m-0 type-body text-balance whitespace-pre-wrap text-slate-200 opacity-90", is_fractal ? "text-left" : "text-right"]}>
-                {profile_state.char.description}
+                {profile_state.char.summary}
               </p>
             {/if}
           </header>
@@ -609,35 +609,36 @@
                         type="text"
                         value={profile_state.draft_id ?? profile_state.char.id ?? ""}
                         placeholder="SLUG"
-                        maxlength="36"
+                        maxlength={ENTITY_TAXONOMY.id.max_length}
                         size={Math.max(4, (profile_state.draft_id ?? profile_state.char.id ?? "").length)}
-                        aria-label={PROFILE_FIELDS.id.label}
-                        use:tooltip={PROFILE_FIELDS.id.description}
+                        aria-label={ENTITY_TAXONOMY.id.label}
+                        use:tooltip={ENTITY_TAXONOMY.id.description}
                         class="field-sizing-content max-w-36 min-w-6 border-none bg-transparent p-0 text-inherit uppercase outline-none placeholder:text-slate-500"
                         oninput={(e) => {
-                          profile_state.draft_id = e.currentTarget.value.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 36);
+                          profile_state.draft_id = ENTITY_TAXONOMY.id.sanitize(e.currentTarget.value, { trim_trailing: false });
                           profile_state.identity_error = "";
                           profile_state.mark_mutated();
                         }}
-                        onfocus={() => profile_state.set_active_field("id", PROFILE_FIELDS.id.label)}
+                        onfocus={() => profile_state.set_active_field("id", ENTITY_TAXONOMY.id.label)}
                         onblur={() => {
-                          if (!profile_state.commit_draft_id()) profile_state.identity_error = "ID must be 2–36 chars (A–Z, a–z, 0–9, _ or -).";
+                          if (!profile_state.commit_draft_id()) profile_state.identity_error = ENTITY_TAXONOMY.id.description;
                           profile_state.set_active_field("", "");
                         }} />
                     {:else}
-                      <span class="cursor-help" use:tooltip={PROFILE_FIELDS.id.description}>{profile_state.char.id.toUpperCase()}</span>
+                      <span class="cursor-help" use:tooltip={ENTITY_TAXONOMY.id.description}>{profile_state.char.id.toUpperCase()}</span>
                     {/if}
                   </span>
 
                   {#if !is_fractal}
+                    {@const active_pov = ENTITY_TAXONOMY.pov[profile_state.char.pov === "first" ? "first" : "third"]}
                     <span aria-hidden="true" class="text-slate-500">·</span>
 
                     <button
                       type="button"
-                      aria-label={PROFILE_FIELDS.pov.label}
+                      aria-label={ENTITY_TAXONOMY.pov.label}
                       aria-disabled={!profile_state.is_editing}
                       tabindex={profile_state.is_editing ? 0 : -1}
-                      use:tooltip={PROFILE_FIELDS.pov.description}
+                      use:tooltip={active_pov.description}
                       class={[
                         "border-none bg-transparent p-0 type-uppercase-label transition-colors outline-none",
                         profile_state.is_editing ?
@@ -646,12 +647,12 @@
                       ]}
                       onclick={() => {
                         if (!profile_state.is_editing) return;
-                        profile_state.char.pov = profile_state.char.pov === "3rd_person" ? "1st_person" : "3rd_person";
+                        profile_state.char.pov = profile_state.char.pov === "third" ? "first" : "third";
                         profile_state.mark_mutated();
                       }}
-                      onfocus={() => profile_state.is_editing && profile_state.set_active_field("pov", PROFILE_FIELDS.pov.label)}
+                      onfocus={() => profile_state.is_editing && profile_state.set_active_field("pov", ENTITY_TAXONOMY.pov.label)}
                       onblur={() => profile_state.set_active_field("", "")}>
-                      {profile_state.char.pov === "1st_person" ? "1st person" : "3rd person"}
+                      {active_pov.label}
                     </button>
                   {/if}
                 </div>

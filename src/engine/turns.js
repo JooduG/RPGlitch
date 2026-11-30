@@ -5,7 +5,7 @@
  */
 
 import { db, normalize_entity } from "@data";
-import { PROFILE_FIELDS, TEMPORAL_KEYS } from "@definitions";
+import { ENTITY_TAXONOMY, TEMPORAL_KEYS } from "@definitions";
 import { Audio } from "@media";
 import {
   apply_tagged_field_deltas,
@@ -426,7 +426,7 @@ export async function dispatch_consolidation({ ai, user, fractal, history, round
       if (!delta) continue;
       const current = typeof target_entity[key] === "string" ? target_entity[key] : "";
       target_entity[key] = apply_tagged_field_deltas(current, delta);
-      quadrant_updates[PROFILE_FIELDS[key].quadrant].push(delta);
+      quadrant_updates[ENTITY_TAXONOMY[key].temporal_quadrant].push(delta);
       has_changes = true;
     }
 

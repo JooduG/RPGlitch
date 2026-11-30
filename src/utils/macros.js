@@ -1,11 +1,57 @@
 /**
  * @file src/utils/macros.js
- * Entity-aware `@TOKEN` macro resolution for simulation prompts and display segments.
+ * Entity-aware `@TOKEN` macro resolution and canonical `@ID` handle utilities
+ * for simulation prompts, schema validation, and display segments.
  */
 
-const MACRO_TOKEN_REGEX = /(?<!\w)@([a-zA-Z0-9_-]+)\b/gi;
+import { LENGTH_THRESHOLDS } from "@config";
+
+export const ENTITY_ID_MIN_LENGTH = 2;
+export const ENTITY_ID_MAX_LENGTH = LENGTH_THRESHOLDS.TINY;
+
+/** Anchored uppercase handle regex: 2–36 chars (A–Z, 0–9, _ or -), starting and ending with A–Z or 0–9. */
+export const ENTITY_ID_PATTERN = new RegExp(`^[A-Z0-9][A-Z0-9_-]{${ENTITY_ID_MIN_LENGTH - 2},${ENTITY_ID_MAX_LENGTH - 2}}[A-Z0-9]$`);
+
+/** Reserved perspective/role tokens intercepted by `resolve_role_token` and `match_entity_in_roster`. */
+export const RESERVED_MACRO_TOKENS = Object.freeze(["USER", "CHAR", "AI", "FRACTAL", "TARGET", "SPEAKER", "ME", "OWNER", "LISTENER", "YOU"]);
+
+const RESERVED_MACRO_TOKEN_SET = new Set(RESERVED_MACRO_TOKENS);
+
+const MACRO_TOKEN_REGEX = /(?<!\w)@([A-Z0-9_-]+)(?![A-Z0-9_-])/gi;
 
 const FALLBACK_LABELS = Object.freeze({ user: "the traveler", you: "the traveler", fractal: "the realm", char: "the companion" });
+
+/**
+ * Returns true if the given handle collides with a built-in role macro token.
+ * @param {any} raw
+ * @returns {boolean}
+ */
+export function is_reserved_macro_token(raw) {
+  return RESERVED_MACRO_TOKEN_SET.has(sanitize_entity_id(raw));
+}
+
+/**
+ * Normalizes a raw string into a canonical uppercase entity handle slug.
+ * Pass `{ trim_trailing: false }` for live `<input>` handlers so users can type `_` / `-` mid-handle.
+ * @param {any} raw
+ * @param {{ trim_trailing?: boolean }} [options={}]
+ * @returns {string}
+ */
+export function sanitize_entity_id(raw, { trim_trailing = true } = {}) {
+  const base = String(raw ?? "")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "");
+
+  const cleaned = (trim_trailing ? base.trim() : base.trimStart())
+    .toUpperCase()
+    .replace(/\s*([_-])\s*/g, "$1")
+    .replace(/\s+/g, "_")
+    .replace(/[^A-Z0-9_-]/g, "")
+    .replace(/^[_-]+/, "")
+    .slice(0, ENTITY_ID_MAX_LENGTH);
+
+  return trim_trailing ? cleaned.replace(/[_-]+$/, "") : cleaned;
+}
 
 export function create_relational_context({ me = null, you = null, speaker = null, listener = null, owner = null, target = null, witnesses = [] } = {}) {
   return Object.freeze({
@@ -23,7 +69,8 @@ export function create_relational_context({ me = null, you = null, speaker = nul
 function entity_ids_match(a, b) {
   if (!a || !b) return false;
   if (a === b) return true;
-  return Boolean(a.id && b.id && String(a.id) === String(b.id));
+  if (!a.id || !b.id) return false;
+  return String(a.id).trim().toUpperCase() === String(b.id).trim().toUpperCase();
 }
 
 function resolve_owner_perspective(owner, entities = {}) {
@@ -68,13 +115,11 @@ function build_macro_state(owner_or_context, entities = {}, context = {}) {
  * @returns {string}
  */
 export function format_entity_handle(entity, fallback_token = "") {
-  const raw = entity?.id || fallback_token || entity?.name || "";
-  const cleaned = String(raw)
-    .trim()
-    .replace(/^@+/, "")
-    .toUpperCase()
-    .replace(/[^A-Z0-9_-]/g, "_");
-  return `@${cleaned}`;
+  for (const candidate of [entity?.id, fallback_token, entity?.name]) {
+    const cleaned = sanitize_entity_id(candidate);
+    if (cleaned) return `@${cleaned}`;
+  }
+  return "@";
 }
 
 /**
@@ -97,6 +142,7 @@ export function match_entity_in_roster(raw_token, entities = {}, owner = null) {
   if (token_lc === "fractal" && entities?.FRACTAL) return entities.FRACTAL;
 
   const spaced_token = token_lc.replace(/_/g, " ");
+  const token_words = spaced_token.split(/\s+/);
   const extra = Array.isArray(entities?.ALL) ? entities.ALL : [];
   const candidates = [entities?.AI, entities?.USER, entities?.FRACTAL, owner, ...extra].filter(Boolean);
 
@@ -116,7 +162,8 @@ export function match_entity_in_roster(raw_token, entities = {}, owner = null) {
       const cand_name = String(cand.name || "")
         .trim()
         .toLowerCase();
-      return cand_name.split(/\s+/).includes(spaced_token) || spaced_token.split(/\s+/).includes(cand_name);
+      if (!cand_name) return false;
+      return cand_name.split(/\s+/).includes(spaced_token) || token_words.includes(cand_name);
     }) || null
   );
 }
@@ -179,11 +226,10 @@ export function resolve_display_macro_segments(text, owner, entities = {}, conte
   const source = String(text);
   let last = 0;
 
-  MACRO_TOKEN_REGEX.lastIndex = 0;
-  let match;
-  while ((match = MACRO_TOKEN_REGEX.exec(source)) !== null) {
-    if (match.index > last) {
-      segments.push({ text: source.slice(last, match.index), macro: null, entity: null });
+  for (const match of source.matchAll(MACRO_TOKEN_REGEX)) {
+    const index = match.index ?? 0;
+    if (index > last) {
+      segments.push({ text: source.slice(last, index), macro: null, entity: null });
     }
 
     const raw_token = match[1];
@@ -202,7 +248,7 @@ export function resolve_display_macro_segments(text, owner, entities = {}, conte
     }
 
     segments.push({ text: label, macro: raw_token, entity });
-    last = match.index + match[0].length;
+    last = index + match[0].length;
   }
 
   if (last < source.length) {

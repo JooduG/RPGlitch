@@ -81,7 +81,7 @@ export const DYNAMICS = Object.freeze({
 
 /** Canonical string-length thresholds across simulation, ingestion, and bracketed fields. */
 export const LENGTH_THRESHOLDS = Object.freeze({
-  TINY: 25, // < 25 characters -> 1 snappy beat
+  TINY: 36, // 36 chars: RFC 4122 UUID / @ID ceiling & 1 snappy prose beat
   SMALL: 150, // < 150 characters -> 1-2 beats
   COMPACT: 200, // Physical & agenda baseline floor
   MEDIUM: 300, // Psychological & past memory floor
@@ -152,22 +152,4 @@ export const ROLES = Object.freeze({
   npc: Object.freeze(["npc"]),
   fractal: Object.freeze(["fractal", "prologue", "epilogue", "narrator"]),
   system: Object.freeze(["system", "telemetry"]),
-});
-
-// =============================================================================
-// [SECTION 3: DERIVED VIEWS - references §1/§2]
-// =============================================================================
-
-/**
- * Lean Floors per field (in string character length).
- * In Tier 1, every field reserves this minimum floor so core identity is never crowded out.
- * Any content beyond this floor spills into Tier 2 where it competes via RAG relevance.
- */
-export const FIELD_FLOORS = Object.freeze({
-  ETERNAL_PHYSICAL: LENGTH_THRESHOLDS.COMPACT, // 200
-  ETERNAL_NON_PHYSICAL: LENGTH_THRESHOLDS.EXPANSIVE, // 500
-  PRESENT_PHYSICAL: LENGTH_THRESHOLDS.COMPACT, // 200
-  PRESENT_NON_PHYSICAL: LENGTH_THRESHOLDS.MEDIUM, // 300
-  FUTURE: LENGTH_THRESHOLDS.COMPACT, // 200
-  PAST: LENGTH_THRESHOLDS.MEDIUM, // 300
 });

@@ -20,7 +20,7 @@
  */
 
 import { DYNAMICS, IMAGE_POLICY, IMAGE_RESOLUTIONS, TEMPO_ROUNDS } from "@config";
-import { PROFILE_FIELDS, TEMPORAL_FIELD_SYNTAX, get_visual_style, resolve_entity_type } from "@definitions";
+import { ENTITY_TAXONOMY, TEMPORAL_FIELD_SYNTAX, get_visual_style, resolve_entity_type } from "@definitions";
 import { PALETTE, get_signature_label } from "@utils";
 import { format_tagged_fields } from "./brackets.js";
 import { evaluate_dynamics_directives } from "./dynamics.js";
@@ -127,7 +127,7 @@ ${thinking_block}
       // per-type branches. (A missing fractal branch here once left the
       // fractal future/past directives dead - now structurally impossible.)
       const type = resolve_entity_type(context?.target_type);
-      const directive = (key) => PROFILE_FIELDS[key][type].description;
+      const directive = (key) => ENTITY_TAXONOMY[key][type].description;
 
       const input_block = context?.input_data ? `\n  <INPUT kind="ingestion">\n${context.input_data}\n  </INPUT>\n` : "";
       const round_attr = context?.round !== undefined ? ` round="${context.round}"` : "";
@@ -202,14 +202,11 @@ ${thinking_block}
       : `You are the narrator of ${context.fractal_name}, setting the opening scene. Describe the environment and atmosphere—never speak as a character.`,
     task_block: (context) => {
       const tempo = context?.turn_tempo || 2;
-      const is_first_person = context?.is_character && context?.pov === "1st_person";
+      const is_first_person = context?.is_character && context?.pov === "first";
       const is_character = context?.is_character ?? true;
       const round_attr = context?.round !== undefined ? ` round="${context.round}"` : "";
 
-      const perspective_rule =
-        is_first_person ?
-          "Maintain strict **first-person** perspective *('I', 'me', 'my')* anchored to your own sensory experience. Never speak, script, or dictate actions for anyone else."
-        : "Maintain strict **third-person** perspective anchored to your own identity. Never speak, script, or dictate actions for anyone else.";
+      const perspective_rule = ENTITY_TAXONOMY.pov[is_first_person ? "first" : "third"].description;
 
       const thinking_block =
         is_character ?
@@ -374,7 +371,7 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
     target_type,
     cast_slugs,
     input_data: task_options.input_data || "",
-    pov: ai?.pov || "3rd_person",
+    pov: ai?.pov || "third",
     is_character: Boolean(ai && ai.type !== "fractal"),
     has_npc: Boolean(npc),
     directors_note: task_options.directors_note || "",

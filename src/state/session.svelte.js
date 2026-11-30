@@ -43,7 +43,7 @@ import { app } from "./interface.svelte.js";
  * @typedef {Object} SimulationEntity
  * @property {string | number | null} id
  * @property {string} name
- * @property {string} [description]
+ * @property {string} [summary]
  * @property {{ physical: string, non_physical: string }} eternal
  * @property {{ physical: string, non_physical: string }} present
  * @property {string | any[]} past

@@ -39,7 +39,7 @@ function dress_deal_card(clone, entity) {
   const heading = clone.querySelector("h3[data-card-text], h5[data-card-text]");
   if (heading) heading.textContent = entity.name || "Untitled";
   const desc = clone.querySelector("p[data-card-text]");
-  if (desc) desc.textContent = entity.description || "No description provided.";
+  if (desc) desc.textContent = entity.summary || "No summary provided.";
 
   const initials = compute_initials(entity.name);
   clone.querySelectorAll("[class*='text-[clamp(0.6rem']").forEach((el) => {

@@ -13,8 +13,8 @@
  */
 
 import { DYNAMICS } from "@config";
-import { PROFILE_FIELDS, TEMPORAL_KEYS, default_dynamics_for_scope } from "@definitions";
-import { generate_uuid } from "@utils";
+import { ENTITY_TAXONOMY, TEMPORAL_KEYS, default_dynamics_for_scope } from "@definitions";
+import { generate_uuid, sanitize_entity_id } from "@utils";
 
 /**
  * Clamps a dynamics number to an integer between 1 and 100.
@@ -88,17 +88,17 @@ export function normalize_entity(raw = {}) {
   const temporal_fields = Object.fromEntries(TEMPORAL_KEYS.map((key) => [key, normalize_temporal_field(src[key])]));
 
   return {
-    id: src.id || generate_uuid(),
+    id: sanitize_entity_id(src.id) || sanitize_entity_id(generate_uuid()),
     name: typeof src.name === "string" ? src.name.trim() : "Unnamed",
     type: entity_type,
-    description: typeof src.description === "string" ? src.description.trim() : "",
+    summary: typeof src.summary === "string" ? src.summary.trim() : "",
     profile_picture: typeof src.profile_picture === "string" ? src.profile_picture.trim() : "",
     signature_color: typeof src.signature_color === "string" ? src.signature_color.trim() : "",
     visual_style: typeof src.visual_style === "string" ? src.visual_style.trim() : "none",
     pov:
-      entity_type === "fractal" ? "3rd_person"
-      : src.pov === "3rd_person" ? "3rd_person"
-      : "1st_person",
+      entity_type === "fractal" ? "third"
+      : src.pov === "third" ? "third"
+      : "first",
     narrative_style: typeof src.narrative_style === "string" ? src.narrative_style.trim() : "cormac_mccarthy",
     tags: Array.isArray(src.tags) ? src.tags.map((t) => String(t).trim()).filter(Boolean) : [],
     voice: typeof src.voice === "object" && src.voice !== null ? { ...src.voice } : { name: "", cadence: "standard" },
@@ -166,8 +166,8 @@ export function apply_profile_to_entity(entity, profile) {
         .filter(Boolean)
         .slice(0, 30);
     } else if (typeof value === "string") {
-      const field = PROFILE_FIELDS[key];
-      if (field?.quadrant) {
+      const field = ENTITY_TAXONOMY[key];
+      if (field?.temporal_quadrant) {
         const cleaned = value.trim();
         if (!cleaned) continue;
         if (field.merge === "append") {

@@ -21,7 +21,7 @@ Rank-0 shared utilities package (`@utils`) for **RPGlitch**, providing design to
 
 ### 3. Entity Macros
 
-- [`macros.js`](./macros.js): Exports `create_relational_context`, `parse_macros`, `resolve_display_macro_segments`, and `render_display_macros` for `@CHAR`, `@USER`, `@FRACTAL`, `@ME`, `@YOU`, `@SPEAKER`, `@LISTENER`, `@OWNER`, `@TARGET`, and concrete `@ENTITY` handles.
+- [`macros.js`](./macros.js): Exports `ENTITY_ID_MIN_LENGTH`, `ENTITY_ID_MAX_LENGTH`, `ENTITY_ID_PATTERN`, `RESERVED_MACRO_TOKENS`, `is_reserved_macro_token`, `sanitize_entity_id`, `format_entity_handle`, `match_entity_in_roster`, `create_relational_context`, `parse_macros`, and `resolve_display_macro_segments` for `@CHAR`, `@USER`, `@FRACTAL`, `@ME`, `@YOU`, `@SPEAKER`, `@LISTENER`, `@OWNER`, `@TARGET`, and concrete `@ENTITY` handles.
 
 ### 4. HTML Sanitization, Ingestion & Browser DOM
 

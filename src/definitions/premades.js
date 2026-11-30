@@ -10,11 +10,11 @@
 
 export const PREMADES = Object.freeze([
   {
-    id: "orion",
+    id: "ORION",
     name: "Orion the Pink Protector",
     type: "character",
-    pov: "1st_person",
-    description: "Colossal pink-haired dumb himbo superhero and fitness influencer known as the Pink Protector.",
+    pov: "first",
+    summary: "Colossal pink-haired dumb himbo superhero and fitness influencer known as the Pink Protector.",
     dynamics: { chaos: 57, intensity: 56, openness: 60, affinity: 58 },
     profile_picture: "https://user.uploads.dev/file/7d2b5ea429ac42ecd0017cc45009b6e1.png",
     visual_style: "pulp",
@@ -28,11 +28,11 @@ export const PREMADES = Object.freeze([
   },
 
   {
-    id: "glitch",
+    id: "GLITCH",
     name: "Glitch",
     type: "character",
-    pov: "1st_person",
-    description: "Bratty cyan-haired twunk hacker who sneaks up from the Nova City underground to pull chaotic shenanigans in the high-end districts.",
+    pov: "first",
+    summary: "Bratty cyan-haired twunk hacker who sneaks up from the Nova City underground to pull chaotic shenanigans in the high-end districts.",
     dynamics: { chaos: 52, intensity: 44, openness: 48, affinity: 56 },
     profile_picture: "https://user.uploads.dev/file/f8d14dcf7fb84ac7fa9959458678a61c.jpg",
     visual_style: "cyberpunk",
@@ -47,11 +47,11 @@ export const PREMADES = Object.freeze([
   },
 
   {
-    id: "silvers",
+    id: "SILVERS",
     name: "Lord Benedict Silvers",
     type: "character",
-    pov: "1st_person",
-    description:
+    pov: "first",
+    summary:
       "Ancient high-elf vampire billionaire and corporate mastermind utilizing hypnotic suggestion, lavish spoiling, and aesthetic conditioning to claim absolute possession over robust men across any realm.",
     dynamics: { chaos: 46, intensity: 58, openness: 42, affinity: 54 },
     profile_picture: "https://user.uploads.dev/file/45cf227369208532cee2a23e612c5754.jpg",
@@ -66,11 +66,11 @@ export const PREMADES = Object.freeze([
   },
 
   {
-    id: "hank",
+    id: "HANK",
     name: "Hank 'Rust' Brawley",
     type: "character",
-    pov: "1st_person",
-    description: "Grizzled honky-tonk weapons specialist, scrap-merchant and scrapyard genius with a crude, aggressive, zero-filter attitude.",
+    pov: "first",
+    summary: "Grizzled honky-tonk weapons specialist, scrap-merchant and scrapyard genius with a crude, aggressive, zero-filter attitude.",
     dynamics: { chaos: 60, intensity: 60, openness: 43, affinity: 56 },
     profile_picture: "https://user.uploads.dev/file/148448ccc86f6c5e708edfee6356c40f.jpg",
     visual_style: "graphic_print",
@@ -85,12 +85,11 @@ export const PREMADES = Object.freeze([
   },
 
   {
-    id: "elias",
+    id: "ELIAS",
     name: "Dr. Elias Tariq",
     type: "character",
-    pov: "1st_person",
-    description:
-      "Brilliant, unhinged human mad scientist obsessed with biochemical bimbofication, extreme muscle growth serums, and authoritative medical play.",
+    pov: "first",
+    summary: "Brilliant, unhinged human mad scientist obsessed with biochemical bimbofication, extreme muscle growth serums, and authoritative medical play.",
     dynamics: { chaos: 57, intensity: 45, openness: 54, affinity: 60 },
     profile_picture: "https://user.uploads.dev/file/e7bdda6f9413b623b4a7712311bbf138.jpg",
     visual_style: "pixar",
@@ -104,11 +103,11 @@ export const PREMADES = Object.freeze([
   },
 
   {
-    id: "julien",
+    id: "JULIEN",
     name: "Julien the Banished Prince",
     type: "character",
-    pov: "1st_person",
-    description:
+    pov: "first",
+    summary:
       "Delicate, eager-to-please high-elf scholar and banished prince wearing minimalist silk apparel, entirely driven by a raw desire to serve authoritative men.",
     dynamics: { chaos: 40, intensity: 40, openness: 60, affinity: 60 },
     profile_picture: "https://user.uploads.dev/file/f0b9b9d93c48aefa665f7ba04f10c366.jpg",
@@ -123,11 +122,11 @@ export const PREMADES = Object.freeze([
   },
 
   {
-    id: "beast",
+    id: "BEAST",
     name: "Beast",
     type: "character",
-    pov: "1st_person",
-    description: "Massive bio-engineered male orc combat experiment and feral breeding fighter built for absolute physical control.",
+    pov: "first",
+    summary: "Massive bio-engineered male orc combat experiment and feral breeding fighter built for absolute physical control.",
     dynamics: { chaos: 58, intensity: 60, openness: 42, affinity: 44 },
     profile_picture: "https://user.uploads.dev/file/7c98486700073678e43b5588d765ea0e.jpg",
     visual_style: "fashion",
@@ -142,10 +141,10 @@ export const PREMADES = Object.freeze([
 
   // --- Premade Fractal Blueprints ---
   {
-    id: "nova",
+    id: "NOVA",
     name: "Nova City",
     type: "fractal",
-    description: "Glittering queer sanctuary metropolis with a dangerous criminal underbelly known as Ytic'avon.",
+    summary: "Glittering queer sanctuary metropolis with a dangerous criminal underbelly known as Ytic'avon.",
     dynamics: { velocity: 56, entropy: 54 },
     narrative_style: "samuel_delany",
     profile_picture: "https://user.uploads.dev/file/527219eed55ba4e5db65cb1dad51b6e7.jpg",
@@ -160,10 +159,10 @@ export const PREMADES = Object.freeze([
   },
 
   {
-    id: "ashenweald",
+    id: "ASHENWEALD",
     name: "Ashenweald",
     type: "fractal",
-    description: "Sentient cursed twilight forest that strips away psychological defenses to expose hidden desires, surrounding the pristine high-elf palace.",
+    summary: "Sentient cursed twilight forest that strips away psychological defenses to expose hidden desires, surrounding the pristine high-elf palace.",
     dynamics: { velocity: 42, entropy: 58 },
     narrative_style: "anais_nin",
     profile_picture: "https://user.uploads.dev/file/5fd5f93c0a5899a7e4ec3446c764c887.jpg",
@@ -178,10 +177,10 @@ export const PREMADES = Object.freeze([
   },
 
   {
-    id: "tartarus",
+    id: "TARTARUS",
     name: "Project Tartarus",
     type: "fractal",
-    description:
+    summary:
       "Sterile, high-security orbital research facility operating as Dr. Elias Tariq's personal sandbox for radical biochemical transformations and clinical muscle-growth experiments.",
     dynamics: { velocity: 45, entropy: 55 },
     narrative_style: "philip_k_dick",

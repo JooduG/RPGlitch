@@ -3,20 +3,13 @@
  * Reactive controller for entity editing.
  */
 import { normalize_entity as normalize } from "@data";
-import { PROFILE_FIELDS, TEMPORAL_KEYS, resolve_entity_type } from "@definitions";
+import { ENTITY_TAXONOMY, TEMPORAL_KEYS, resolve_entity_type } from "@definitions";
 import { parse_entity_profile } from "@engine";
 import { motion } from "@media";
 import { app, session } from "@state";
 import { SvelteSet } from "svelte/reactivity";
 
 const DEFAULT_FIELD = { key: "visual-prompt", label: "Image Prompt" };
-const ID_PATTERN = /^[A-Za-z0-9_-]{2,36}$/;
-
-const clean_id = (raw) =>
-  String(raw ?? "")
-    .trim()
-    .replace(/[^A-Za-z0-9_-]/g, "")
-    .slice(0, 36);
 
 export class ProfileState {
   is_editing = $state(false);
@@ -45,7 +38,7 @@ export class ProfileState {
   }
 
   get id_valid() {
-    return Boolean(this.char) && ID_PATTERN.test(String(this.char.id || ""));
+    return Boolean(this.char) && ENTITY_TAXONOMY.id.is_valid(this.char.id);
   }
 
   get name_valid() {
@@ -81,9 +74,9 @@ export class ProfileState {
 
   commit_draft_id() {
     if (this.draft_id == null) return true;
-    const cleaned = clean_id(this.draft_id);
+    const cleaned = ENTITY_TAXONOMY.id.sanitize(this.draft_id);
     if (cleaned !== this.draft_id) this.draft_id = cleaned;
-    if (!ID_PATTERN.test(cleaned)) return false;
+    if (!ENTITY_TAXONOMY.id.is_valid(cleaned)) return false;
     if (this.char && this.char.id !== cleaned) {
       this.char.id = cleaned;
       this._user_mutated = true;
@@ -205,7 +198,7 @@ export class ProfileState {
     this.commit_draft_id();
     this.commit_draft_name();
     if (!this.identity_valid) {
-      this.identity_error = !this.id_valid ? "ID must be 2–36 chars (A–Z, a–z, 0–9, _ or -)." : "Name is required.";
+      this.identity_error = !this.id_valid ? ENTITY_TAXONOMY.id.description : "Name is required.";
       this.is_editing = true;
       return false;
     }
@@ -268,7 +261,7 @@ export class ProfileState {
   async enhance(key, value) {
     if (!value || this.busy_fields.has(key)) return;
     const type = resolve_entity_type(this.char?.type);
-    if (!PROFILE_FIELDS[key]?.quadrant) return;
+    if (!ENTITY_TAXONOMY[key]?.temporal_quadrant) return;
 
     this.busy_fields.add(key);
     try {
@@ -289,7 +282,7 @@ export class ProfileState {
   async enhance_profile(entity_type) {
     if (this.is_saving) return;
     this.is_saving = true;
-    const locked_paths = [...TEMPORAL_KEYS, "description"];
+    const locked_paths = [...TEMPORAL_KEYS, "summary"];
     for (const path of locked_paths) this.busy_fields.add(path);
 
     try {

@@ -239,10 +239,10 @@
       <p
         data-card-text
         class="mt-tight line-clamp-3 max-h-18 type-body wrap-break-word whitespace-normal text-frisk opacity-80 transition-opacity duration-standard ease-in-out [text-shadow:0_1px_3px_rgb(from_var(--color-background-gradient-1)_r_g_b/0.8)]">
-        {#if entity?.description}
-          <MacroText text={entity.description} owner={entity} entities={display_entities} on_select={(ent) => app.open_profile(ent)} />
+        {#if entity?.summary}
+          <MacroText text={entity.summary} owner={entity} entities={display_entities} on_select={(ent) => app.open_profile(ent)} />
         {:else}
-          No description provided.
+          No summary provided.
         {/if}
       </p>
     {/if}

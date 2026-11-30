@@ -286,16 +286,16 @@ export async function create_entity_with_profile(type, draft = {}, options = {})
   const entity_type = type === "fractal" ? "fractal" : "character";
   const name = String(draft?.name || "").trim();
   const raw_color = String(draft?.signature_color || "").trim();
-  const description = String(draft?.description || "").trim();
+  const summary = String(draft?.summary || "").trim();
   const scene_context = String(draft?.scene_context || "").trim();
 
   let entity = create_entity(entity_type, {
     ...(name ? { name } : {}),
-    ...(description ? { description } : {}),
+    ...(summary ? { summary } : {}),
     ...(raw_color ? { signature_color: raw_color } : {}),
-    eternal_physical: description,
+    eternal_physical: summary,
     eternal_non_physical: "",
-    present_physical: description,
+    present_physical: summary,
     present_non_physical: "",
     future: "",
     past: "",
@@ -303,11 +303,11 @@ export async function create_entity_with_profile(type, draft = {}, options = {})
   entity.dynamics_baseline = { ...entity.dynamics };
   entity.is_wanderer = false;
 
-  if (options.run_sorter || (!draft?.eternal_physical && !draft?.present_physical && (name || description))) {
+  if (options.run_sorter || (!draft?.eternal_physical && !draft?.present_physical && (name || summary))) {
     try {
       const synthesis_source = [
         `Entity Name: ${entity.name}`,
-        description ? `Core Concept: ${description}` : "",
+        summary ? `Core Concept: ${summary}` : "",
         raw_color ? `Signature Color: ${raw_color}` : "",
         scene_context ? `Scene Context & Atmosphere: ${scene_context}` : "",
       ]
@@ -326,10 +326,10 @@ export async function create_entity_with_profile(type, draft = {}, options = {})
   }
 
   if (name) entity.name = name;
-  // Backstop: the sorter must never wipe an explicitly provided description.
+  // Backstop: the sorter must never wipe an explicitly provided summary.
   // Only fills when the profile step left it empty, so enriched sorter
   // output is never clobbered with the raw draft text.
-  if (description && !entity.description) entity.description = description;
+  if (summary && !entity.summary) entity.summary = summary;
   if (raw_color) entity.signature_color = raw_color;
 
   const saved_entity = await entities.upsert(entity);
@@ -351,7 +351,7 @@ export async function create_entity_with_profile(type, draft = {}, options = {})
   if (options.generate_portrait !== false && entity_type === "character") {
     if (typeof visual_engine?.generate === "function" && typeof window !== "undefined") {
       try {
-        const portrait_prompt = saved_entity.modifiers?.prompt || extract_aesthetic_traits(saved_entity) || saved_entity.description || saved_entity.name;
+        const portrait_prompt = saved_entity.modifiers?.prompt || extract_aesthetic_traits(saved_entity) || saved_entity.summary || saved_entity.name;
         const portrait_promise = visual_engine
           .generate(portrait_prompt, { mode: "solo_entity", resolution: get_resolution_string("small_square") })
           .then(async (image_result) => {
@@ -659,7 +659,7 @@ export async function import_entities(raw_text, options = {}) {
         created[type] = await create_entity_with_profile(type, flat, { generate_portrait: !image_data });
       }
     } else {
-      const draft = { description: raw_text };
+      const draft = { summary: raw_text };
       if (image_data) draft.profile_picture = image_data;
       created[type] = await create_entity_with_profile(type, draft, { run_sorter: true, generate_portrait: !image_data });
     }

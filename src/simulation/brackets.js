@@ -23,7 +23,7 @@
  */
 
 import { LENGTH_THRESHOLDS, EMOTIONAL_WEIGHT } from "@config";
-import { PROFILE_FIELDS, TEMPORAL_KEYS } from "@definitions";
+import { ENTITY_TAXONOMY, TEMPORAL_KEYS } from "@definitions";
 import { collapse_whitespace, create_relational_context, parse_bracket_display_flags, parse_macros } from "@utils";
 import { strip_cognition_blocks } from "./llm-output.js";
 
@@ -595,7 +595,7 @@ export function extract_entity_relationships(entity, known_entities = [], perspe
   };
 
   for (const key of TEMPORAL_KEYS) {
-    scan_field(entity[key], PROFILE_FIELDS[key].quadrant);
+    scan_field(entity[key], ENTITY_TAXONOMY[key].temporal_quadrant);
   }
 
   return relationships;
