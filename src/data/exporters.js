@@ -13,7 +13,7 @@
  * - Generates sanitized, timestamped download filenames (`story-{slug}-{YYYY-MM-DD}.md`).
  *
  * Consumed by:
- * - `src/ui/Console.svelte` (Dev console story export).
+ * - `src/ui/organisms/Console.svelte` (Dev console story export).
  * ============================================================================
  */
 
@@ -33,14 +33,6 @@ import { load_log } from "./story-library.js";
  */
 
 /**
- * @typedef {Object} StoryBeatEntry
- * @property {string} [role] - Log entry turn role (e.g. user, assistant, fractal, system).
- * @property {string} [character_name] - Name of speaking entity.
- * @property {string} [text] - Primary narrative text.
- * @property {string} [content] - Fallback content text.
- */
-
-/**
  * @typedef {Object} StoryRecord
  * @property {string} [title] - Title of the story fragment.
  * @property {string} [state] - Active state (active, concluded, collapsed).
@@ -56,7 +48,7 @@ import { load_log } from "./story-library.js";
 
 /**
  * Formats a raw simulation-log entry into a clean markdown beat. Returns null for empty entries.
- * @param {StoryBeatEntry | unknown} entry - Log entry to format.
+ * @param {Record<string, any> | unknown} entry - Log entry to format.
  * @param {StoryExportOptions} [options={}]
  * @returns {string | null} Formatted markdown string, or null if filtered.
  */
@@ -93,7 +85,7 @@ function format_story_beat(entry, options = {}) {
     return `_${beat.text.replace(/\n+/g, " ")}_`;
   }
 
-  const raw_name = String(/** @type {StoryBeatEntry} */ (entry).character_name || "").trim();
+  const raw_name = String(/** @type {Record<string, any>} */ (entry).character_name || "").trim();
   const label = beat.role === "user" ? raw_name || "You" : raw_name || beat.origin || "Unknown";
   return `**${label}:** ${beat.text.replace(/\n+/g, " ")}`;
 }
@@ -105,7 +97,7 @@ function format_story_beat(entry, options = {}) {
 /**
  * Compiles a story record and its simulation-log entries into a clean markdown document.
  * @param {StoryRecord} [story={}] - Story metadata record.
- * @param {Array<StoryBeatEntry>} [entries=[]] - Array of chronological log entries.
+ * @param {Array<Record<string, any>>} [entries=[]] - Array of chronological log entries.
  * @param {StoryExportOptions} [options={}]
  * @returns {string} Fully compiled markdown transcript.
  */

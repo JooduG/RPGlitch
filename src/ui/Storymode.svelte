@@ -254,7 +254,7 @@
     <CardSkeleton />
   {:else}
     <ScrollArea data-id="storymode-scroll-area" bind:viewport_ref={viewport_el} fixed_scrollbar allow_overflow_x class="h-full min-h-80 w-full flex-1">
-      {#each visible_feed as entry, index (entry.meta?.id ?? entry.id)}
+      {#each visible_feed as entry (entry.meta?.id ?? entry.id)}
         {@const role = canonicalize_role(entry.role)}
         {@const timestamp = entry.created_at ? new Date(entry.created_at) : new Date()}
         {#if pending_deletes[entry.id]}
@@ -288,8 +288,6 @@
               sender={role}
               character_name={resolve_sender_name(entry, role)}
               {timestamp}
-              attachments={entry.attachments}
-              is_last={index === visible_feed.length - 1}
               on_delete={() => request_delete(entry.id)}
               on_regenerate={() => chrono_engine.retry()}
               on_continue={() => chrono_engine.continue(entry.id)}

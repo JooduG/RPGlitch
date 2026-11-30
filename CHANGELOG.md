@@ -15,6 +15,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **UI & Dead-Code Polish**:
+  - Removed dead `attachments` and `is_last` props passed to `ChatBubble` in `src/ui/Storymode.svelte`.
+  - Removed unreferenced JSDoc typedefs (`StoryBeatEntry` in `src/data/exporters.js`, `ProfileFieldItem` / `ProfileSection` in `src/definitions/profile-taxonomy.js`), bringing `audit:dead-code` to 0 unreferenced symbols.
+  - Removed unused `--state-weight-intensity` design token from `DESIGN.md` (`src/media/design.css`, `src/utils/tokens.js`), bringing `audit:design` to 0 token debt.
+  - Synced `src/ui/README.md` and retired the superseded Phase 2 UI monolith item in `ROADMAP.md`.
+
 - **`src/media/image-generation.js` & Caller Pruning (`prune-execute`)**:
   - Removed `cached_image_engine`, `find_image_engine`, `reset_cached_image_engine`, `is_generation_in_flight` export, `count_pending_ghosts`, `VisualEngine` class wrapper, `ExponentialBackoffRetryer` retry multiplication, buggy `visual_circuit_breaker.is_open` pre-check, and speculative result URL aliases (`url`/`imageUrl`/`image_url`/`image`) in `src/media/image-generation.js`.
   - Standardized `visual_engine` as a frozen facade calling `resolve_perchance_plugin("generate_image")`, propagating `inputs.seed` into `metadata.seed`, resetting `visual_circuit_breaker` inside `reset_generation_in_flight()`, deduplicating `with_attempt_timeout` abort/timeout teardown, and returning the remaining pending ghost count from `sweep_stale_ghosts(ctx)` in a single IndexedDB pass.

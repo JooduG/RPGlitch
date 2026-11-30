@@ -111,7 +111,6 @@ theme:
   spring-stiffness-default: "0.15"
   state-fill-end: 100%
   state-fill-start: 0%
-  state-weight-intensity: "0"
   z-index-sticky: "100"
   z-index-overlay: "200"
   z-index-popover: "300"

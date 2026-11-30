@@ -167,7 +167,6 @@ export const TOKENS = Object.freeze({
   "spring-stiffness-default": "0.15",
   "state-fill-end": "100%",
   "state-fill-start": "0%",
-  "state-weight-intensity": "0",
   "transition-duration-ambient": "2000ms",
   "transition-duration-fast": "150ms",
   "transition-duration-slow": "500ms",

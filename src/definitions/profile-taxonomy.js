@@ -143,25 +143,6 @@ export const PROFILE_FIELDS = {
 // the flat atom list and the routing/assembly helpers consumers call.
 
 /**
- * @typedef {Object} ProfileFieldItem
- * @property {string} key - Dot-notation field key (e.g., "eternal.non_physical")
- * @property {string} label - Canonical field display label
- * @property {string|null} column_label - Sub-column label if multi-column section
- * @property {string} description - Explanatory tooltip or description
- * @property {string} directive - AI generation directive
- * @property {string|undefined} enhancer - Semantic enhancer role identifier
- * @property {string|undefined} type - Field data type
- * @property {boolean} [is_physical] - Indicates physical image prompt rendering field
- */
-
-/**
- * @typedef {Object} ProfileSection
- * @property {string} id - Section identifier key
- * @property {string} label - Formatted section label
- * @property {ProfileFieldItem[]} fields - Array of field items in section
- */
-
-/**
  * @typedef {Object} FieldAtom
  * @property {string} id - Polymorphic ID, e.g. "character.eternal.non_physical"
  * @property {string} type - Owning entity type ("character" | "fractal")
@@ -352,7 +333,7 @@ export const PROFILE_SECTIONS_BY_TYPE = Object.freeze({
 /**
  * Builds the profile sections layout dynamically based on entity type.
  * @param {string} [entity_type]
- * @returns {ProfileSection[]}
+ * @returns {Array<{ id: string, label: string, fields: Array<Record<string, any>> }>}
  */
 function build_profile_sections(entity_type = "character") {
   const resolved_entity_type = resolve_entity_type(entity_type);
