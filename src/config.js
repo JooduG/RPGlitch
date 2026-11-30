@@ -48,7 +48,7 @@ export const LLM_PRIORITY = Object.freeze({ FOREGROUND: 10, BACKGROUND: 1 });
 
 // ── 1. Directorial Staging & Dynamic Equilibrium ─────────────────────────────
 /**
- * The dynamics domain (single home): SCALE = range + trigger bands, PHYSICS = drift math,
+ * The dynamics domain (single home): SCALE = range + trigger bands, GRAVITY = drift math,
  * DELTA = prompt-doc strings, AXES = the six axis definitions keyed by lowercase runtime axis id.
  */
 export const DYNAMICS = Object.freeze({

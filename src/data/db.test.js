@@ -42,3 +42,21 @@ describe("seed_premades & entity-repository", () => {
     expect(await db.stories.count()).toBe(0);
   });
 });
+
+describe("normalize_entity past/future string-only symmetry", () => {
+  it("wraps bare string past/future into brackets and drops legacy arrays to empty string", async () => {
+    const { normalize_entity } = await import("./records.js");
+
+    const bare = normalize_entity({ past: "Survived the breach", future: "Find the ledger" });
+    expect(bare.past).toBe("[MEMORY: Survived the breach]");
+    expect(bare.future).toBe("[AGENDA: Find the ledger]");
+
+    const bracketed = normalize_entity({ past: "[EVENT: @ORION arrived]", future: "[GOAL: escape]" });
+    expect(bracketed.past).toBe("[EVENT: @ORION arrived]");
+    expect(bracketed.future).toBe("[GOAL: escape]");
+
+    const legacy_arrays = normalize_entity({ past: ["old memory"], future: ["old agenda"] });
+    expect(legacy_arrays.past).toBe("");
+    expect(legacy_arrays.future).toBe("");
+  });
+});

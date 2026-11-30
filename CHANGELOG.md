@@ -16,7 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## `[Unreleased]`
 
 - **`config.js` Resolution/Gravity Cleanup, Placeholder Aspect Ratio & `premades.js` Outfits**:
-  - Flattened `DYNAMICS.PHYSICS.GRAVITY` to `DYNAMICS.GRAVITY` (`src/config.js`, `src/simulation/dynamics.js`), added `IMAGE_POLICY.RESOLUTIONS` (`landscape`, `portrait`, `square`, `small_square`) mapped into `TIER_RESOLUTIONS`, and updated `resolve_image_resolution()` (`src/simulation/prompts.js`), `ImageBubble.svelte`, and `lifecycle.js` so image placeholders match their actual output aspect ratio.
+  - Flattened `DYNAMICS.PHYSICS.GRAVITY` to `DYNAMICS.GRAVITY` (`src/config.js`, `src/simulation/dynamics.js`), added `IMAGE_POLICY.RESOLUTIONS` (`landscape`, `portrait`, `square`, `small_square`) mapped into `RESOLUTIONS` (dropping `TIERS`/`TIER_RESOLUTIONS`), updated `resolve_image_resolution()` (`src/simulation/prompts.js`), `ImageBubble.svelte`, and `lifecycle.js` so image placeholders match their actual output aspect ratio, and removed the legacy `Array.isArray(raw_future)` branch from `src/data/records.js` (`normalize_past_to_brackets` / `normalize_future_to_brackets` are now symmetrically string-only).
   - Replaced `{Option A|Option B}` outfit macros in `src/definitions/premades.js` (Orion, Glitch, Hank) with single concrete active outfits and `[CIVILIAN_ATTIRE: ... | hide]` for Orion.
 
 - **Caretaker / Visualizer / `past`-Array Purge & Label A11y Fixes (`src/simulation/prompts.js`, `src/engine/lifecycle.js`, `src/ui/organisms/DevBubble.svelte`, `src/ui/atoms/Label.svelte`)**:
