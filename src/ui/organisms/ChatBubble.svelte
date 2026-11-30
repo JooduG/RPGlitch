@@ -9,7 +9,7 @@
   import { StoryboardTitle, TextField } from "@molecules";
   import { open_context_menu } from "./ContextMenu.svelte";
   import EntityCard from "./EntityCard.svelte";
-  import { Avatar, Button, Icon, StyleTile, Typewriter, tooltip, Accordion } from "@atoms";
+  import { Avatar, Button, Icon, Typewriter, tooltip, Accordion } from "@atoms";
   import { parse_message, render_think_html, resolve_speaking_style } from "@simulation";
   import { entity_avatar_props, get_signature_color, safe_html } from "@utils";
 
@@ -184,12 +184,21 @@
           {@const f_color = get_signature_color(f, "var(--color-gunmetal)")}
           <div class="pointer-events-none flex w-full shrink-0 justify-center gap-tight md:gap-standard" data-msg-style-badge>
             {#each active_tiles as tile (tile.name)}
-              <StyleTile
-                {tile}
-                signature_color={f_color}
-                show_label_overlay={true}
-                fallback_class="text-[clamp(0.75rem,8cqi,1.1rem)]"
-                class="aspect-square min-w-0 flex-1 transform-gpu rounded-[clamp(0.5rem,9cqi,1rem)] hover:scale-lift hover:brightness-glow" />
+              <div
+                style:--signature-color={f_color}
+                class="group/badge pointer-events-auto relative flex aspect-square min-w-0 flex-1 transform-gpu items-center justify-center overflow-hidden rounded-[clamp(0.5rem,9cqi,1rem)] border border-solid border-(--signature-color) bg-black/40 shadow-md transition duration-300 ease-in-out hover:scale-lift hover:brightness-glow">
+                <Avatar src={tile.portrait || ""} alt={tile.name || "Style"} signature_color={f_color} class="rounded-[inherit]" />
+                {#if tile.name}
+                  <div
+                    class="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex min-h-[45%] flex-col items-center justify-end overflow-hidden rounded-b-[inherit] bg-linear-to-t from-black/75 via-black/55 via-45% to-transparent p-tight text-center opacity-0 transition-opacity duration-standard ease-in-out group-hover/badge:opacity-100">
+                    <h5
+                      data-card-text
+                      class="line-clamp-2 w-full text-center wrap-break-word text-(--signature-color,var(--color-frisk)) [text-shadow:0_2px_4px_var(--color-void-black)]">
+                      {tile.name}
+                    </h5>
+                  </div>
+                {/if}
+              </div>
             {/each}
           </div>
         {/if}

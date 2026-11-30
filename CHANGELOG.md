@@ -15,6 +15,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Entity & Style Tile Typography Harmonization & `StyleTile` Dissolution** (`src/ui/atoms/Avatar.svelte`, `src/ui/Profile.svelte`, `src/ui/organisms/EntityCard.svelte`, `src/ui/organisms/ChatBubble.svelte`): Dissolved `src/ui/atoms/StyleTile.svelte` and `Avatar`'s single-use `overlay` prop directly into its 3 callers, replaced the monospace uppercase `<span>` label overlay with `<h5>` (`--font-heading` Space Grotesk bold, matching `EntityCard` titles and gradient scrim), and removed `fallback_class` overrides so entity and style avatars share identical container-scaled initials typography.
+
 - **UI & Dead-Code Polish**:
   - Removed dead `attachments` and `is_last` props passed to `ChatBubble` in `src/ui/Storymode.svelte`.
   - Removed unreferenced JSDoc typedefs (`StoryBeatEntry` in `src/data/exporters.js`, `ProfileFieldItem` / `ProfileSection` in `src/definitions/profile-taxonomy.js`), bringing `audit:dead-code` to 0 unreferenced symbols.

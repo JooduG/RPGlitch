@@ -13,8 +13,6 @@
     flipped = false,
     contain = false,
     landscape = false,
-    fallback_class = "",
-    overlay = null,
     class: className = "",
     ...rest
   } = $props();
@@ -38,10 +36,7 @@
     <div
       data-card-text
       aria-hidden="true"
-      class={[
-        "pointer-events-none absolute inset-0 z-0 flex h-full w-full items-center justify-center bg-(--signature-color,#555d66) p-0 text-center font-heading text-[clamp(0.6rem,60cqi,6rem)] font-bold text-nowrap text-pure-white uppercase opacity-95 filter-[drop-shadow(0_8px_16px_rgba(from_var(--signature-color,#555d66)_r_g_b/0.6))] select-none [text-shadow:var(--spacing-pixel)_var(--spacing-pixel)_0_var(--color-void-black),calc(-1*var(--spacing-pixel))_var(--spacing-pixel)_0_var(--color-void-black),var(--spacing-pixel)_calc(-1*var(--spacing-pixel))_0_var(--color-void-black),calc(-1*var(--spacing-pixel))_calc(-1*var(--spacing-pixel))_0_var(--color-void-black),0_0_calc(var(--spacing-unit)*2)_var(--signature-color,var(--color-slate-600)),0_0_calc(var(--spacing-unit)*6)_rgba(from_var(--signature-color,var(--color-slate-600))_r_g_b/0.6)]",
-        fallback_class,
-      ]}>
+      class="pointer-events-none absolute inset-0 z-0 flex h-full w-full items-center justify-center bg-(--signature-color,#555d66) p-0 text-center font-heading text-[clamp(0.6rem,60cqi,6rem)] font-bold text-nowrap text-pure-white uppercase opacity-95 filter-[drop-shadow(0_8px_16px_rgba(from_var(--signature-color,#555d66)_r_g_b/0.6))] select-none [text-shadow:var(--spacing-pixel)_var(--spacing-pixel)_0_var(--color-void-black),calc(-1*var(--spacing-pixel))_var(--spacing-pixel)_0_var(--color-void-black),var(--spacing-pixel)_calc(-1*var(--spacing-pixel))_0_var(--color-void-black),calc(-1*var(--spacing-pixel))_calc(-1*var(--spacing-pixel))_0_var(--color-void-black),0_0_calc(var(--spacing-unit)*2)_var(--signature-color,var(--color-slate-600)),0_0_calc(var(--spacing-unit)*6)_rgba(from_var(--signature-color,var(--color-slate-600))_r_g_b/0.6)]">
       {resolved_initials}
     </div>
   {:else}
@@ -69,9 +64,5 @@
         : "absolute inset-0 h-full w-full object-cover",
         flipped && "-scale-x-100",
       ]} />
-  {/if}
-
-  {#if overlay}
-    {@render overlay()}
   {/if}
 </div>

@@ -6,7 +6,7 @@ Domain-agnostic UI primitives (`@atoms`) wrapping `bits-ui` headless elements an
 
 ## Interface
 
-- [`index.js`](./index.js): Barrel exporting all 15 components (`Accordion`, `Avatar`, `Backdrop`, `Button`, `LayoutGrid`, `Icon`, `Label`, `ProgressBar`, `ScrollArea`, `Shimmer`, `Slider`, `StyleTile`, `Toggle`, `Tooltip`, `Typewriter`) and the tooltip control API (`tooltip`, `hide_tooltip`, `pin_tooltip_menu`, `unpin_tooltip`, `set_tooltip_suppressed`).
+- [`index.js`](./index.js): Barrel exporting all 14 components (`Accordion`, `Avatar`, `Backdrop`, `Button`, `LayoutGrid`, `Icon`, `Label`, `ProgressBar`, `ScrollArea`, `Shimmer`, `Slider`, `Toggle`, `Tooltip`, `Typewriter`) and the tooltip control API (`tooltip`, `hide_tooltip`, `pin_tooltip_menu`, `unpin_tooltip`, `set_tooltip_suppressed`).
 - [`Accordion.svelte`](./Accordion.svelte): Collapsible container wrapping `bits-ui` `Collapsible`.
 - [`Avatar.svelte`](./Avatar.svelte): Media portrait and error/no-media initials renderer using native `<img>` + `onerror` fallback (`src`, `alt`, `initials`, `signature_color`, `flipped`, `contain`, `landscape`).
 - [`Backdrop.svelte`](./Backdrop.svelte): Viewport overlay backdrop mapping `layer` (`sticky`/`console`, `overlay`/`cardhand`, `modal`, `image`/`lightbox`, `max`) to `--z-index-*`.
@@ -18,7 +18,6 @@ Domain-agnostic UI primitives (`@atoms`) wrapping `bits-ui` headless elements an
 - [`ScrollArea.svelte`](./ScrollArea.svelte): Custom vertical scroll container wrapping `bits-ui` `ScrollArea`.
 - [`Shimmer.svelte`](./Shimmer.svelte): Decorative light-sweep indicator.
 - [`Slider.svelte`](./Slider.svelte): Range slider wrapping `bits-ui` `Slider` with centered neutral fill track.
-- [`StyleTile.svelte`](./StyleTile.svelte): Signature-bordered style tile wrapping `./Avatar.svelte` and `./Tooltip.svelte`.
 - [`Toggle.svelte`](./Toggle.svelte): Boolean switch wrapping `bits-ui` `Switch`.
 - [`Tooltip.svelte`](./Tooltip.svelte): Global `bits-ui` `Tooltip` portal (`preview_content` snippet) and `use:tooltip` action supporting cursor tracking and pinned interactive previews.
 - [`Typewriter.svelte`](./Typewriter.svelte): HTML-tag-safe single-HTML streaming typewriter atom (`sanitize()`).

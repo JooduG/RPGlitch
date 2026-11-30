@@ -3,7 +3,7 @@
    * @file src/ui/Profile.svelte
    * Entity profile modal orchestrating viewing, editing, time-travel inspection, and auxiliary wings.
    */
-  import { Avatar, Button, Icon, Label, Shimmer, StyleTile, tooltip } from "@atoms";
+  import { Avatar, Button, Icon, Label, Shimmer, tooltip } from "@atoms";
   import { serialize_character_card, serialize_entity_for_export } from "@data";
   import { NARRATIVE_STYLES, PROFILE_FIELDS, PROFILE_SECTIONS_BY_TYPE, VISUAL_STYLES, get_narrative_style, get_visual_style } from "@definitions";
   import { motion } from "@media";
@@ -353,7 +353,14 @@
                     trigger_style="width: 8.5rem; height: 8.5rem;"
                     onchange={() => profile_state.mark_mutated()}>
                     {#snippet trigger_content({ selected_item })}
-                      <StyleTile tile={style_cfg.active} {signature_color} tooltip_text={selected_item?.tooltip} class="size-full transform-gpu rounded-xl" />
+                      {#if style_cfg.active}
+                        <div
+                          use:tooltip={selected_item?.tooltip}
+                          style:--signature-color={signature_color}
+                          class="pointer-events-auto relative flex size-full transform-gpu items-center justify-center overflow-hidden rounded-xl border border-solid border-(--signature-color) bg-black/40 shadow-md transition duration-300 ease-in-out">
+                          <Avatar src={style_cfg.active.portrait || ""} alt={style_cfg.active.name || "Style"} {signature_color} class="rounded-[inherit]" />
+                        </div>
+                      {/if}
                     {/snippet}
                   </Dropdown>
                 {/if}

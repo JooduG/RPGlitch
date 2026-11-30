@@ -4,7 +4,7 @@
 
 Presentation layer organized as a strict 4-tier downward DAG:
 
-1. [UI Atoms (`./atoms/README.md`)](./atoms/README.md) (`@atoms`): Domain-agnostic `bits-ui` leaf controls (`Accordion`, `Avatar`, `Backdrop`, `Button`, `Icon`, `Label`, `LayoutGrid`, `ProgressBar`, `ScrollArea`, `Shimmer`, `Slider`, `StyleTile`, `Toggle`, `Tooltip`, `Typewriter`).
+1. [UI Atoms (`./atoms/README.md`)](./atoms/README.md) (`@atoms`): Domain-agnostic `bits-ui` leaf controls (`Accordion`, `Avatar`, `Backdrop`, `Button`, `Icon`, `Label`, `LayoutGrid`, `ProgressBar`, `ScrollArea`, `Shimmer`, `Slider`, `Toggle`, `Tooltip`, `Typewriter`).
 2. [UI Molecules (`./molecules/README.md`)](./molecules/README.md) (`@molecules`): Stateless presentation/input components (`BracketList`, `CardSkeleton`, `Dialog`, `Dropdown`, `MacroText`, `Meter`, `Modal`, `SourceField`, `StoryCard`, `StoryboardTitle`, `TextField`, `UndoToast`).
 3. [UI Organisms (`./organisms/README.md`)](./organisms/README.md) (`@organisms`): Domain-coupled components and reactive controllers (`AudioWing`, `CardHand`, `ChatBubble`, `Console`, `ContextMenu`, `DevBubble`, `DevWing`, `EntityCard`, `ImageBubble`, `ImagePreview`, `ImagePreview.svelte.js`, `RelationalGraph`, `StoryLibrary`, `VisualWing`).
 4. **Stage Views (`src/ui/`, `@ui`)**: Top-level stage views and controllers mounted directly by [`App.svelte`](../App.svelte) (`Storyboard`, `Storyboard.svelte.js`, `Storymode`, `Profile`, `Profile.svelte.js`).
