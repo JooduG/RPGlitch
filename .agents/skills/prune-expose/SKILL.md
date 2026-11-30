@@ -14,7 +14,7 @@ Separate production call counts from `*.test.js` calls using `npm run audit:dead
 
 1. **Pass-through wrappers (`< 3` production call sites):** Thin helpers or indirection that can be inlined cleanly without duplicating multi-line logic.
 2. **Fragmented same-concern modules:** Co-changing sibling files within the **same Rank** that add hop count without isolating a contract.
-3. **Speculative generality & dead state (`P4` / `P5`):** Zero-read flags, `src/config.js` exports without active consumers, single-implementation abstractions, duplicate caches/lists, and legacy shims.
+3. **Speculative generality & dead state (`P4` / `P5`):** Zero-read flags, `src/config.js` exports without active consumers, ignored options-bag keys at downstream call sites, single-implementation abstractions, duplicate caches/lists, and legacy shims.
 4. **Internal defensive boilerplate:** Empty `try/catch`, silent `catch { return; }`, redundant internal null checks already guaranteed by entry boundaries, and unreachable fallbacks.
 
 ## RPGlitch Guardrails (Do NOT Flag as Incidental)

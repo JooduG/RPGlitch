@@ -16,7 +16,7 @@ Execute strictly the user-approved `prune-expose` items in verifiable vertical s
 - **Fail Fast Internally:** Strip redundant internal checks only after confirming entry-boundary validation; retain explicit rejection/abort handling on async queues, Dexie writes, and background consolidation (`is_abort_error`).
 - **Drop incidental behavior:** Do not preserve incidental behavior outside the approved Load-Bearing Core Contract.
 - **Semantic Consolidation:** Rename merged symbols using full domain words (`snake_case` / `question_snake` / `SCREAMING_SNAKE`, zero lazy abbreviations) and clean up duplicate spreads, ternaries, or dead imports left behind.
-- **Lifecycle & Test Hygiene:** Keep `$effect` / listener / timer / `Audio` teardowns intact. Reset **every** stateful field in `reset_*` test helpers and update partial test mocks when removing optional chaining.
+- **Lifecycle & Test Hygiene:** Keep `$effect` / listener / timer / `Audio` teardowns intact. Reset **every** stateful field in `reset_*` test helpers and update partial test mocks when removing optional chaining. Never wrap method-bearing service facades in `Object.freeze()` when collapsing classes into plain objects (breaks `vi.spyOn` with `Cannot redefine property` in unit tests); reserve `Object.freeze()` for pure constant data tables.
 
 ## Mandatory Pre-Completion Gate
 

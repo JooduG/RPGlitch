@@ -17,11 +17,12 @@ Located in `.agents/skills/housekeeping/scripts/` and invoked via `npm run`:
 | Command | Script Target | Purpose |
 | :-- | :-- | :-- |
 | `npm run verify` | `package.json` | Full CI gate: `lint` (`lint:js`, `lint:css`, `lint:md`, `lint:prettier`, `lint:svelte`), `audit`, and `test`. |
+| `npm run housekeeping` | `package.json` | Full operational sweep: `clean`, `lint:svelte:fix`, and `fix` (`design:sync`, `agent:sync`, `audit:design:code:fix`, `lint:fix`). |
 | `npm run audit:hygiene` | `audit.js hygiene` | Phase A (code/security), Phase B (lexical), and Phase C (legislative/template) checks (`rules/hygiene.js`). |
 | `npm run audit:layers` | `audit.js layers` | Layer boundary gate enforcing the 6-Rank DAG in `graphit.architecture.json`. |
-| `npm run sync:ignores` | `sync-ignores.js` | Diff-then-write fan-out from `ignores.master.json` to `.gitignore`, ESLint, Prettier, Stylelint, and Vitest. |
-| `npm run agent:sync:hooks` | `gates.js --dump` | Regenerates `.agents/hooks.json` from `GATE_TABLE` (never hand-edit `hooks.json`). |
-| `npm run agent:test:hooks` | `scripts/tests/` | Contract tests for every registered gate in `GATE_TABLE` plus `proxy.js`. |
+| `npm run agent:sync:ignores` | `sync-ignores.js` | Diff-then-write fan-out from `ignores.master.json` to `.gitignore`, `.antigravityignore`, ESLint, Prettier, Stylelint, Markdownlint, VSCode, TSConfig, and Vitest. |
+| `npm run agent:sync:hooks` | `gates.js --dump` | Regenerates `.agents/hooks.json` from `GATE_TABLE` (never hand-edit `hooks.json`; alias `sync:gates`). |
+| `npm run agent:test:hooks` | `scripts/tests/` | Contract tests for every registered gate in `GATE_TABLE` plus `proxy.js` (alias `test:hooks`). |
 | `node .agents/skills/housekeeping/scripts/audit.js all` | `audit.js all` | Combined `sync` + `hygiene` + `layers` pass. |
 
 - **Local `SKILL.md` Hygiene Guard (`rules/hygiene.js`)**: `audit:hygiene` rejects any `.agents/skills/*/SKILL.md` over `600` lines or with `> 3` `[UPPERCASE]` tokens (length `>= 3`, not followed by `(link)`) outside fenced code blocks; format tags such as `` `NEW` `` / `` `EDIT` `` / `` `DELETE` `` in backticks instead of square brackets.
@@ -44,10 +45,10 @@ flowchart LR
     S1["1. Secrets & Ignores"] --> S2["2. Memory Sync"] --> S3["3. Hygiene & P4"] --> S4["4. Verification Gate"] --> S5["5. Changelog & Roadmap"]
 ```
 
-1. **Secrets & Ignore Reconciliation**: Compare `.env` against `.env.example` (zero secrets in tracked templates) and run `npm run sync:ignores`.
+1. **Secrets & Ignore Reconciliation**: Compare `.env` against `.env.example` (zero secrets in tracked templates) and run `npm run agent:sync:ignores`.
 2. **Developer Database Alignment**: Inspect Pinecone namespace counts via `dev-database` `status`, refresh stale rules/specs via `search` / `ingest`, and verify cold storage logs via `search_archive`. Consult [README.md](../../../README.md) as the authoritative system blueprint.
 3. **Workspace Hygiene & P4 Purity**: Keep all transient scripts/logs inside `tmp/**` (never root), triage `#TODO-AI` comments via `npm run audit:backlog`, and prune dead exports via [graph-it](../graph-it/SKILL.md) (`npm run audit:dead-code`).
-4. **Verification Gate**: If `npm run sync` / `agent:sync:hooks` regenerated `.agents/hooks.json`, run `npx prettier --write .agents/hooks.json` before `npm run agent:test:hooks; if ($?) { npm run verify }`.
+4. **Verification Gate**: If `npm run agent:sync` / `npm run agent:sync:hooks` regenerated `.agents/hooks.json`, run `npx prettier --write .agents/hooks.json` before `npm run agent:test:hooks; if ($?) { npm run verify }`.
 5. **Pulse Synchronization**: When shipping tracked work, update `[Unreleased]` in `CHANGELOG.md` and prune shipped items from `ROADMAP.md`.
 
 ---
