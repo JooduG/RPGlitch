@@ -14,7 +14,7 @@
  * `parse_think_block` unified with
  * `turns.js#extract_think_and_body`) + `src/utils/detox.js`
  * (`detox_prose` as `clean_generated_prose`) + `src/utils/styles.js`
- * (`resolve_style`, `resolve_speaking_style`, `lint_narrative_slop`,
+ * (`resolve_style`, `lint_narrative_slop`,
  * `cap_somatic_markers`, `audit_macro_shape`) + `text.js#first_sentence`.
  *
  * Dead exports removed (zero callers): `extract_json_block`,
@@ -22,12 +22,11 @@
  * `raw_stop_reason`, `parse_profile_json`.
  *
  * Pure, stateless, domain-agnostic. No Svelte runes, no IndexedDB, no DOM.
- * Imports only Rank 0 (`@config`, `@definitions`, `@utils`).
+ * Imports only Rank 0 (`@definitions`, `@utils`).
  * ============================================================================
  */
 
-import { VOICE } from "@config";
-import { ANTI_AI_REPLACEMENTS, SPEAKING_STYLE_RULES } from "@definitions";
+import { DETOX_RULES } from "@definitions";
 import { match_case, stable_pick } from "@utils";
 
 /**
@@ -244,13 +243,9 @@ export function parse_think_block(raw, start_with = "") {
 // ============================================================================
 
 /**
- * @typedef {"casual" | "lyrical" | "primal" | "clinical"} SpeakingStyleId
+ * Selects an appropriate replacement token matching suffix conjugation and casing.
  */
-
-/**
- * Selects an appropriate replacement token matching voice, suffix conjugation, and casing.
- */
-function pick_replacement(match, pool, exact_voice = "casual", fallback_voice = "casual", offset = 0, prefix = "", suffix = "", key_hint = "") {
+function pick_replacement(match, pool, offset = 0, prefix = "", suffix = "", key_hint = "") {
   if (!pool) return match;
 
   if (typeof pool === "string") {
@@ -264,18 +259,19 @@ function pick_replacement(match, pool, exact_voice = "casual", fallback_voice = 
 
   let target_pool = pool;
   const has_conjugations =
-    pool.ed !== undefined ||
-    pool.ing !== undefined ||
-    pool.s !== undefined ||
-    pool.es !== undefined ||
-    pool.med !== undefined ||
-    pool.ming !== undefined ||
-    pool.ly !== undefined ||
-    pool[""] !== undefined;
+    !Array.isArray(pool) &&
+    (pool.ed !== undefined ||
+      pool.ing !== undefined ||
+      pool.s !== undefined ||
+      pool.es !== undefined ||
+      pool.med !== undefined ||
+      pool.ming !== undefined ||
+      pool.ly !== undefined ||
+      pool[""] !== undefined);
 
   if (has_conjugations) {
-    const hint = key_hint ? key_hint.toLowerCase() : "";
-    if (hint && pool[hint] !== undefined) {
+    const hint = (key_hint || "").toLowerCase();
+    if (pool[hint] !== undefined) {
       target_pool = pool[hint];
     } else {
       const suffix_match = match.match(/(med|ming|ing|ed|es|ly|s)$/i);
@@ -284,12 +280,7 @@ function pick_replacement(match, pool, exact_voice = "casual", fallback_voice = 
     }
   }
 
-  const is_array_pool = Array.isArray(target_pool);
-  const active_list =
-    is_array_pool ? target_pool : (
-      target_pool[exact_voice] || target_pool[fallback_voice] || target_pool.casual || target_pool.lyrical || target_pool.primal || target_pool.clinical || []
-    );
-
+  const active_list = Array.isArray(target_pool) ? target_pool : [];
   if (!active_list.length) return match;
 
   const rep = match_case(match, stable_pick(active_list, match, offset));
@@ -301,25 +292,21 @@ function pick_replacement(match, pool, exact_voice = "casual", fallback_voice = 
 }
 
 /**
- * Intercepts and scrubs clichéd AI tropes and purple prose from text using speaking style vocabulary.
+ * Intercepts and scrubs clichéd AI tropes and purple prose from text.
  * Canonical prose-cleaning entry point (formerly `detox_prose`).
  * @param {string | null | undefined} raw_text - Raw incoming narrative prose.
- * @param {SpeakingStyleId} [speaking_style="casual"] - Speaking voice tone to resolve replacements for.
  * @param {Array<any> | null} [custom_rules=null] - Optional override rule set.
  * @returns {string} Cleaned prose.
  */
-export function clean_generated_prose(raw_text, speaking_style = "casual", custom_rules = null) {
+export function clean_generated_prose(raw_text, custom_rules = null) {
   if (!raw_text || typeof raw_text !== "string") return "";
 
-  const exact_voice = VOICE.STYLES.includes(speaking_style) ? speaking_style : "casual";
-  const fallback_voice = exact_voice === "lyrical" ? "lyrical" : "casual";
-
-  const rules_to_run = custom_rules || SPEAKING_STYLE_RULES;
+  const rules_to_run = custom_rules || DETOX_RULES;
 
   let clean_text = raw_text;
 
   for (const rule_item of rules_to_run) {
-    clean_text = clean_text.replace(rule_item.regex, (match, p1, ...args) => {
+    clean_text = clean_text.replace(rule_item.pattern, (match, p1, ...args) => {
       const offset = args[args.length - 2];
       if (typeof rule_item.replace === "function") {
         return rule_item.replace(match, p1, ...args);
@@ -327,7 +314,7 @@ export function clean_generated_prose(raw_text, speaking_style = "casual", custo
       const prefix = rule_item.keep_prefix ? p1 : "";
       const suffix = rule_item.keep_suffix ? p1 : "";
       const key_hint = typeof p1 === "string" ? p1 : "";
-      return pick_replacement(match, rule_item.replace, exact_voice, fallback_voice, offset, prefix, suffix, key_hint);
+      return pick_replacement(match, rule_item.replace, offset, prefix, suffix, key_hint);
     });
   }
 
@@ -430,39 +417,7 @@ export function clean_generated_prose(raw_text, speaking_style = "casual", custo
   // Naming the subtext ("a gesture of ownership", "a display of dominance", etc.)
   clean_text = clean_text.replace(/,\s*(?:a\s+|an\s+)?(?:gesture|act|display|show|performance)\s+of\s+(?:ownership|dominance|possession|control)\b/gi, "");
 
-  // 13. Dynamic Anti-AI Replacements (Tier 1A & Tier 1B Dictionary Rules from @definitions)
-  const anti_ai_rules = ANTI_AI_REPLACEMENTS || [];
-  for (const rule of anti_ai_rules) {
-    clean_text = clean_text.replace(rule.pattern, rule.replace);
-  }
-
   return clean_text;
-}
-
-// ============================================================================
-// [STYLE HIERARCHY RESOLVERS]
-// ============================================================================
-
-/**
- * Resolves the active speaking style based on entity and narrative style hierarchy.
- * Priority: Entity Speaking Style > Narrative Style Preset > "casual" (default).
- * @param {Record<string, any> | null} [entity=null] - Active character or user entity.
- * @param {string | Record<string, any> | null} [narrative_style=null] - Active narrative style ID or style object.
- * @returns {SpeakingStyleId} Resolved speaking style identifier.
- */
-export function resolve_speaking_style(entity = null, narrative_style = null) {
-  const entity_style = entity?.speaking_style;
-  if (entity_style && VOICE.STYLES.includes(entity_style)) {
-    return /** @type {SpeakingStyleId} */ (entity_style);
-  }
-
-  const style_speaking = typeof narrative_style === "object" && narrative_style !== null ? narrative_style.speaking_style : null;
-
-  if (style_speaking && VOICE.STYLES.includes(style_speaking)) {
-    return /** @type {SpeakingStyleId} */ (style_speaking);
-  }
-
-  return "casual";
 }
 
 // ============================================================================

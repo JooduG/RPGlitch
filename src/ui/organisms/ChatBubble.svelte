@@ -10,7 +10,7 @@
   import { open_context_menu } from "./ContextMenu.svelte";
   import EntityCard from "./EntityCard.svelte";
   import { Avatar, Button, Icon, Typewriter, tooltip, Accordion } from "@atoms";
-  import { parse_message, render_think_html, resolve_speaking_style } from "@simulation";
+  import { parse_message, render_think_html } from "@simulation";
   import { entity_avatar_props, get_signature_color, safe_html } from "@utils";
 
   let {
@@ -56,12 +56,11 @@
   const signature_color = $derived(get_signature_color(entity, sender === "system" ? "var(--color-slate-600)" : "var(--color-slate-700)"));
   const is_extended = $derived(is_pinned || is_focused || is_editing);
 
-  const speaking_style = $derived(resolve_speaking_style(entity, session.active_fractal?.narrative_style || ""));
   const is_streaming_target = $derived(
     Boolean(execution.stream.active && (execution.stream.node_id === id || (meta?.id && execution.stream.node_id === meta.id))),
   );
   const active_text = $derived(is_streaming_target ? execution.stream.content : text);
-  const parsed = $derived(parse_message(active_text, speaking_style));
+  const parsed = $derived(parse_message(active_text));
   const display_text = $derived(parsed.displayText);
   const think_block = $derived(parsed.think || meta?.think || null);
   const has_display_text = $derived(Boolean(display_text && display_text !== "<p></p>"));
@@ -77,10 +76,10 @@
     if (!seed) return null;
     const plain = String(parsed.rawThink || meta?.think || "").trimStart();
     if (!plain.startsWith(seed)) return null;
-    const seed_html = render_think_html(seed, speaking_style);
+    const seed_html = render_think_html(seed);
     if (!seed_html) return null;
     const remainder = plain.slice(seed.length).replace(/^\n+/, "");
-    return { seed_html, remainder_html: render_think_html(remainder, speaking_style) };
+    return { seed_html, remainder_html: render_think_html(remainder) };
   });
 
   $effect(() => {

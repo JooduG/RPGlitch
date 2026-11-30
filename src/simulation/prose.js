@@ -47,12 +47,11 @@ function wrap_dialogue(html) {
 /**
  * Lightweight think-block markdown renderer (skips image-prompt & dialogue passes).
  * @param {string | null | undefined} raw_think
- * @param {"casual" | "lyrical" | "primal" | "clinical"} [register="casual"]
  * @returns {string | null}
  */
-export function render_think_html(raw_think, register = "casual") {
+export function render_think_html(raw_think) {
   if (!raw_think || !String(raw_think).trim()) return null;
-  const detoxed = clean_generated_prose(String(raw_think), register);
+  const detoxed = clean_generated_prose(String(raw_think));
   return sanitize(markdown.render(detoxed).trim());
 }
 
@@ -60,19 +59,18 @@ export function render_think_html(raw_think, register = "casual") {
  * Master parser running image prompt stripping, think extraction, cliché detox,
  * markdown rendering, sanitization, and dialogue quote wrapping.
  * @param {string | null | undefined} raw_text
- * @param {"casual" | "lyrical" | "primal" | "clinical"} [register="casual"]
  * @returns {{ displayText: string, think: string | null, rawThink: string | null, detoxedText: string }}
  */
-export function parse_message(raw_text, register = "casual") {
+export function parse_message(raw_text) {
   let text = clean_image_prompts(raw_text || "");
   const { content, think } = parse_think_block(text);
 
-  text = clean_generated_prose(content, register)
+  text = clean_generated_prose(content)
     .replace(/\[(?:covert|secret|private|hidden)\s*:[^\]]*\]/gi, "")
     .replace(/«(?:covert|secret|private|hidden)(?::[^»]*)?»/gi, "")
     .replace(/[ \t]{2,}/g, " ");
   text = format_tagged_fields(text, { see_hidden: "none" });
 
   const rendered = wrap_dialogue(sanitize(markdown.render(text).trim()));
-  return { displayText: rendered, think: render_think_html(think, register), rawThink: think || null, detoxedText: text };
+  return { displayText: rendered, think: render_think_html(think), rawThink: think || null, detoxedText: text };
 }

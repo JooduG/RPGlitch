@@ -21,7 +21,7 @@ describe("src/engine/lifecycle.js", () => {
     vi.restoreAllMocks();
     session.active_ai = { id: "ai-1", name: "Orion", type: "character" };
     session.active_user = { id: "u-1", name: "Glitch", type: "character" };
-    session.active_fractal = { id: "f-1", name: "Nova", type: "fractal", speaking_style: "casual" };
+    session.active_fractal = { id: "f-1", name: "Nova", type: "fractal" };
     session.round = 1;
     session.active_id = "story-1";
     session.feed = [];

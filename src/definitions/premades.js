@@ -267,7 +267,7 @@ export const PREMADES = Object.freeze([
  *   Elias experimental chaos, and fractal atmospheric pressure.
  * - 2026-09-06: Standardized blueprint layout and vector IDs across all entities:
  *   (1) Reordered keys to logical hierarchy: id, name, type, description, dynamics,
- *       profile_picture, visual_style, signature_color, voice, speaking_style/narrative_style,
+ *       profile_picture, visual_style, signature_color, voice, narrative_style,
  *       is_wanderer, eternal, present, future, past;
  *   (2) Upgraded past memories with semantic `usr_<entity>_<slug>` IDs and pruned redundant `meta: { origin: true }`;
  *   (3) Maintained paired eternal/present states and anchored past vector pools at blueprint bottom.

@@ -1,4 +1,3 @@
-import { VOICE } from "@config";
 import { describe, expect, it } from "vitest";
 import { NARRATIVE_STYLES, get_narrative_style } from "./narrative-styles.js";
 
@@ -14,14 +13,13 @@ describe("NARRATIVE_STYLES Preset Catalog", () => {
     expect(NARRATIVE_STYLES.arthur_morgan).toBeDefined();
   });
 
-  it("validates all style entries match required schema and canonical speaking styles", () => {
+  it("validates all style entries match required schema", () => {
     for (const [key, style] of Object.entries(NARRATIVE_STYLES)) {
       expect(style.id).toBe(key);
       expect(typeof style.name).toBe("string");
       expect(style.name.length).toBeGreaterThan(0);
       expect(typeof style.description).toBe("string");
       expect(Array.isArray(style.motif_keys)).toBe(true);
-      expect(VOICE.STYLES).toContain(style.speaking_style);
       expect(Array.isArray(style.triggers)).toBe(true);
     }
   });

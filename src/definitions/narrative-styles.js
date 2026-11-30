@@ -10,7 +10,6 @@
  *
  * Architecture & Modification Rules:
  * - Pure data definition module.
- * - All style entries must specify a valid speaking_style ("casual" | "lyrical" | "primal" | "clinical").
  * - `motif_keys`: Object.keys() of the style's motifs.
  * - `elements`: The input `keywords` array - author-genre tags rendered as `<SIGNATURE_ELEMENTS>` in the protocol layer.
  * ============================================================================
@@ -51,7 +50,6 @@
  * @property {string} name
  * @property {string} [portrait]
  * @property {string} description
- * @property {"casual" | "lyrical" | "primal" | "clinical"} speaking_style
  * @property {string[]} motif_keys  - Keys of the style's motif registry entries (used as keyword pool in the Director)
  * @property {string[]} [elements]  - Author-genre keyword tags rendered as `<SIGNATURE_ELEMENTS>` in the protocol layer
  * @property {Record<string, string>} [motifs]
@@ -72,7 +70,6 @@
  * @param {string} style_definition.name
  * @param {string} [style_definition.portrait]
  * @param {string} style_definition.description
- * @param {"casual" | "lyrical" | "primal" | "clinical"} style_definition.speaking_style
  * @param {string[]} style_definition.keywords
  * @param {StyleDNA} [style_definition.dna]
  * @param {Record<string, string>} [style_definition.motifs]
@@ -87,7 +84,6 @@ function define_style(style_definition) {
     name: style_definition.name,
     portrait: style_definition.portrait || "",
     description: style_definition.description,
-    speaking_style: style_definition.speaking_style,
     motif_keys,
     elements: style_definition.keywords || [],
     motifs: style_definition.motifs || {},
@@ -107,7 +103,6 @@ export const NARRATIVE_STYLES = Object.freeze({
     name: "No Narrative Style",
     portrait: "https://user.uploads.dev/file/f968b744a4afde6ab81c0e751dc5e972.png",
     description: "Standard system instructions without author style overlay.",
-    speaking_style: "casual",
     keywords: ["default", "neutral", "standard"],
     dna: {
       internal_ratio: 0.5,
@@ -123,7 +118,6 @@ export const NARRATIVE_STYLES = Object.freeze({
     portrait: "https://user.uploads.dev/file/ac255c9a8af91d5082b0063f2b686a71.png",
     description:
       "Lyrical, poetic, and intensely sensual prose that is deeply introspective and psychoanalytic, drawing heavily on dreams and subconscious thought.",
-    speaking_style: "lyrical",
     keywords: ["erotica", "queer_desire", "psychoanalysis", "dreams_vs_reality"],
     motifs: { sensual_submersion: "Sensory blur and lyrical interiority; emotional states surface as vast, intimate physical landscapes." },
     dna: {
@@ -166,7 +160,6 @@ export const NARRATIVE_STYLES = Object.freeze({
     name: "Anna Zaires",
     portrait: "https://user.uploads.dev/file/9da5e7dafb89e544ddbbe5df22fb25dc.png",
     description: "Dark psychological prose centered on captivity, obsession, rationalized control, and intense psychological dependence.",
-    speaking_style: "primal",
     keywords: ["captivity", "psychological", "dark_romance", "possession"],
     motifs: { captive_control: "Rationalized possession; obsessive hyper-focus and stark declarations of constraint." },
     dna: {
@@ -200,7 +193,6 @@ export const NARRATIVE_STYLES = Object.freeze({
     portrait: "https://user.uploads.dev/file/9a6c0d6bcc8e8f04e20eb99eb40cf83e.png",
     description:
       "Lush, operatic prose framing physical intimacy as rebellion inside unstable worlds. Lingers unflinchingly on bodily textures, light, and decaying architecture.",
-    speaking_style: "lyrical",
     keywords: ["psychological", "erotica", "political_rebellion", "decaying_beauty"],
     motifs: { decaying_opulence: "Lush operatic intimacy inside unstable worlds; linger on bodily textures, light, and decaying architecture." },
     dna: {
@@ -228,7 +220,6 @@ export const NARRATIVE_STYLES = Object.freeze({
     name: "Cara McKenna",
     portrait: "https://user.uploads.dev/file/f9636773932371f0b697841be8a6471d.png",
     description: "Gritty, realistic prose focused on raw vulnerability, working-class realism, and physical touch.",
-    speaking_style: "casual",
     keywords: ["contemporary", "working_class", "raw_vulnerability", "tactile_realism"],
     motifs: { tactile_grounding: "Raw working-class touch; feelings grounded in muscle tension, breathing rate, and physical friction." },
     dna: {
@@ -266,7 +257,6 @@ export const NARRATIVE_STYLES = Object.freeze({
     name: "Cormac McCarthy",
     portrait: "https://user.uploads.dev/file/d765a99e806b05f27cc8ba497ddf9ebe.png",
     description: "A brutalist, stark narrative style using polysyndeton, omitted punctuation, and an objective, unvarnished gaze.",
-    speaking_style: "casual",
     keywords: ["brutalist", "existential", "minimalist_punctuation", "gothic_western", "parched_stone", "biblical_cadence"],
     motifs: { blunt_fatalism: "Unvarnished brutalist gaze; emotional truth inferred purely from survival mechanics." },
     dna: {
@@ -294,7 +284,6 @@ export const NARRATIVE_STYLES = Object.freeze({
     name: "David Lynch",
     portrait: "https://user.uploads.dev/file/2948ac605cb8679e03e44010a28256a8.png",
     description: "A surreal narrative style governed by nightmare logic, auditory dread, temporal distortions, and uncanny mystery.",
-    speaking_style: "clinical",
     keywords: ["surrealism", "nightmare_logic", "uncanny", "neo_noir"],
     motifs: { uncanny_hum: "Nightmare logic beneath still surfaces; auditory dread and uncanny mystery in ordinary moments." },
     dna: {
@@ -322,7 +311,6 @@ export const NARRATIVE_STYLES = Object.freeze({
     name: "Edgar Allan Poe",
     portrait: "https://user.uploads.dev/file/3f38ae76ab4ec4ec95012e9a55e7871d.png",
     description: "Gothic horror driven by an unreliable narrator tracking paranoia, guilt, and psychological decay.",
-    speaking_style: "lyrical",
     keywords: ["gothic", "horror", "madness", "paranoia", "mortality", "sepulchral_damp", "nervous_hyperacusis"],
     motifs: { escalating_dread: "Feverish obsessive cadence; repetitive motifs building toward paranoid climax." },
     dna: {
@@ -360,7 +348,6 @@ export const NARRATIVE_STYLES = Object.freeze({
     name: "George R.R. Martin",
     portrait: "https://user.uploads.dev/file/75f11a255ea7017021f92c9ac3daa55d.png",
     description: "Grounded, multi-layered prose tracking political intrigue, moral compromise, and physical consequences.",
-    speaking_style: "casual",
     keywords: ["fantasy", "political_intrigue", "moral_ambiguity", "cost_of_power"],
     motifs: {
       court_paranoia: "Political intrigue and layered motive; every gesture weighted with courtly calculation and moral compromise.",
@@ -386,7 +373,6 @@ export const NARRATIVE_STYLES = Object.freeze({
     name: "Haruki Murakami",
     portrait: "https://user.uploads.dev/file/c6653cbd9c08962581583549307a67a2.png",
     description: "Detached, melancholic style blending domestic routines with sudden magical realism and vinyl records.",
-    speaking_style: "clinical",
     keywords: ["magical_realism", "surrealism", "existential", "melancholy"],
     motifs: { quiet_detachment: "Calm, slightly numb acceptance; domestic routine deforming seamlessly into the surreal." },
     dna: {
@@ -409,7 +395,6 @@ export const NARRATIVE_STYLES = Object.freeze({
     name: "H.D. Carlton",
     portrait: "https://user.uploads.dev/file/29fc25684e26e5c40d9b178b56e868d7.png",
     description: "Atmospheric dark romance combining gothic threat, stalker dynamics, and mafia-tier power imbalances.",
-    speaking_style: "primal",
     keywords: ["dark_romance", "stalker", "mafia", "obsession", "gothic"],
     motifs: { predatory_tension: "Hunted atmosphere; threat and arousal fused into an indivisible physiological rush." },
     dna: {
@@ -442,7 +427,6 @@ export const NARRATIVE_STYLES = Object.freeze({
     name: "H.P. Lovecraft",
     portrait: "https://user.uploads.dev/file/564941049ebb9e821caead0017d7423d.png",
     description: "Dense, clinical narrative tracing intellectual breakdown when confronted by cosmic forces.",
-    speaking_style: "lyrical",
     keywords: ["cosmic_horror", "gothic", "madness", "alienation"],
     motifs: { cosmic_insignificance: "Clinical metaphysical shock; human emotion replaced by absolute awe and alienation." },
     dna: {
@@ -466,7 +450,6 @@ export const NARRATIVE_STYLES = Object.freeze({
     name: "Jane Austen",
     portrait: "https://user.uploads.dev/file/c29b56aff50893999a69d6f2d2def874.png",
     description: "Witty, ironic Free Indirect Discourse observing propriety, conversational subtext, and social economics.",
-    speaking_style: "lyrical",
     keywords: ["romance", "historical", "satire", "social_propriety"],
     motifs: { ironic_decorum: "Free indirect irony beneath polished etiquette; subtext carried by subtle glances and social breach." },
     dna: {
@@ -504,7 +487,6 @@ export const NARRATIVE_STYLES = Object.freeze({
     name: "J.R.R. Tolkien",
     portrait: "https://user.uploads.dev/file/7a08520c84f425fd1572decead2f7880.png",
     description: "Earnest, elevated, archaic prose rich in mythic lore, duty, hope, and environmental reflection.",
-    speaking_style: "lyrical",
     keywords: ["fantasy", "mythic", "history_and_lineage", "duty"],
     motifs: { elegiac_light: "Mythic fading light; world-weariness and hope mirrored in the surrounding environment and sky." },
     dna: {
@@ -542,7 +524,6 @@ export const NARRATIVE_STYLES = Object.freeze({
     name: "Lee Child",
     portrait: "https://user.uploads.dev/file/68023c8a82d6e00c7de8047e09ee7764.png",
     description: "Terse, declarative, staccato prose stripped of figurative language. Built on spatial physics and momentum.",
-    speaking_style: "clinical",
     keywords: ["crime", "action", "tactical_minimalism", "procedural_efficiency"],
     motifs: { tactical_geometry: "Staccato spatial physics; exact leverage, elapsed time, and mechanical geometry over feeling." },
     dna: {
@@ -565,7 +546,6 @@ export const NARRATIVE_STYLES = Object.freeze({
     name: "Penelope Douglas",
     portrait: "https://user.uploads.dev/file/4711670ee787d7e40515def6b211a28f.png",
     description: "High-energy contemporary prose packed with confrontational angst, bully dynamics, sharp banter, and real-time emotional spirals.",
-    speaking_style: "primal",
     keywords: ["contemporary", "enemies_to_lovers", "angst", "banter", "power_dynamics"],
     motifs: { battlefield_vulnerability: "Confrontational angst; emotional vulnerability treated as a high-stakes battlefield with somatic grounding." },
     dna: {
@@ -593,7 +573,6 @@ export const NARRATIVE_STYLES = Object.freeze({
     name: "Philip K. Dick",
     portrait: "https://user.uploads.dev/file/223d14a8846614174325de0f76b11444.png",
     description: "Ontologically unstable narrative style driven by paranoia, identity shifts, and simulation glitches.",
-    speaking_style: "clinical",
     keywords: ["sci_fi", "paranoia", "simulation_theory", "identity_crisis"],
     motifs: { ontological_doubt: "Questioning the authenticity of reality and memory; paranoia threaded through plain declarations." },
     dna: {
@@ -622,7 +601,6 @@ export const NARRATIVE_STYLES = Object.freeze({
     portrait: "https://user.uploads.dev/file/da37829ce26ec85c9c065da0358246ad.png",
     description:
       "Flat, unadorned prose stripped of quotation marks. Focuses on interpersonal power dynamics, intellectualized feelings, alienation, and class friction.",
-    speaking_style: "clinical",
     keywords: ["minimalism", "clinical", "contemporary", "unpunctuated", "transgressive"],
     motifs: { numb_precision: "Flat, unadorned clinical observation; emotional turmoil dissected analytically without moral affect." },
     dna: {
@@ -650,7 +628,6 @@ export const NARRATIVE_STYLES = Object.freeze({
     name: "Samuel R. Delany",
     portrait: "https://user.uploads.dev/file/9b2f6375f89ff73e3696f8c085b03fb7.png",
     description: "Intellectualized, visceral queer erotica combining precise bodily mechanics with philosophy, structural linguistics, and urban decay.",
-    speaking_style: "lyrical",
     keywords: ["queer_erotica", "transgressive", "philosophical", "visceral_detail"],
     motifs: { anatomical_philosophy: "Intellectualized visceral precision; intimacy and taboo processed as social theory in physical terms." },
     dna: {
@@ -673,7 +650,6 @@ export const NARRATIVE_STYLES = Object.freeze({
     name: "Stephen King",
     portrait: "https://user.uploads.dev/file/371dfa7b61691bb424816e3f633f1208.png",
     description: "Grounded blue-collar realism punctured by plainspoken horror, regional colloquialisms, internal italics, and visceral dread.",
-    speaking_style: "casual",
     keywords: ["horror", "everyman", "folksy_dread", "visceral"],
     motifs: { folksy_dread: "Everyman horror; fear manifesting directly in bodily discomfort and plainspoken dread." },
     dna: {
@@ -706,7 +682,6 @@ export const NARRATIVE_STYLES = Object.freeze({
     name: "William Gibson",
     portrait: "https://user.uploads.dev/file/0eb908cd997da8d32fd7625077baab49.png",
     description: "Dense, detached neon-noir prose saturated with technical jargon, neologisms, and cybernetic metaphors.",
-    speaking_style: "clinical",
     keywords: ["sci_fi", "cyberpunk", "technology_as_body", "alienation", "circuit_grit", "phosphor_sheen"],
     motifs: {
       high_tech_low_life: "Dense neon-noir texture; psychological states register through hardware and software metaphors.",
@@ -733,7 +708,6 @@ export const NARRATIVE_STYLES = Object.freeze({
     portrait: "",
     description:
       "Sparse, unadorned prose driven by the 'Iceberg Theory'-short declarative sentences, zero flowery adverbs, and immense emotional subtext beneath stoic physical action.",
-    speaking_style: "casual",
     keywords: ["hardboiled", "minimalism", "iceberg_theory", "stoicism", "subtext"],
     motifs: {
       stoic_pain: "Mask pain behind curt declarative statements; heavy unspoken subtext.",
@@ -771,7 +745,6 @@ export const NARRATIVE_STYLES = Object.freeze({
     portrait: "",
     description:
       "Grimdark, cynical, and sharply comedic prose characterized by earthy wit, physical discomfort, raw brutality, and intentional bathos that deflates heroism.",
-    speaking_style: "primal",
     keywords: ["grimdark", "cynicism", "bathos", "visceral_combat", "dark_humor", "rusted_iron", "cynical_pragmatism"],
     motifs: { grim_bathos: "Caustic cynical wit that deflates drama; weary pragmatism grounded in bodily aches and mundane discomfort." },
     dna: {
@@ -804,7 +777,6 @@ export const NARRATIVE_STYLES = Object.freeze({
     name: "Arthur Morgan",
     portrait: "",
     description: "World-weary, visceral outlaw narrative filtering every observation through moral fatigue, laconic grit, and heavy sensory metaphors.",
-    speaking_style: "primal",
     keywords: ["outlaw", "visceral_pulp", "outlaw_grit", "moral_fatigue", "red_dead", "horsehair_and_leather", "trail_weariness"],
     motifs: { outlaw_fatigue: "World-weary moral exhaustion; every observation filtered through hardened instinct and laconic grit." },
     dna: {

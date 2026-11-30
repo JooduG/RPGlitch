@@ -142,7 +142,6 @@ export function normalize_entity(raw = {}) {
       entity_type === "fractal" ? "3rd_person"
       : src.pov === "3rd_person" ? "3rd_person"
       : "1st_person",
-    speaking_style: typeof src.speaking_style === "string" ? src.speaking_style.trim() : "casual",
     narrative_style: typeof src.narrative_style === "string" ? src.narrative_style.trim() : "cormac_mccarthy",
     tags: Array.isArray(src.tags) ? src.tags.map((t) => String(t).trim()).filter(Boolean) : [],
     voice: typeof src.voice === "object" && src.voice !== null ? { ...src.voice } : { name: "", cadence: "standard" },

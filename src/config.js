@@ -130,10 +130,9 @@ export const IMAGE_POLICY = Object.freeze({
 
 /**
  * Voice domain (single home; audio.js VOICE_CADENCES is a view over RATES):
- * speaking style ids, base speech-rate multipliers by cadence id, and dynamics rate shaping.
+ * base speech-rate multipliers by cadence id and dynamics rate shaping.
  */
 export const VOICE = Object.freeze({
-  STYLES: Object.freeze(["casual", "lyrical", "primal", "clinical"]),
   RATES: Object.freeze({ drawl: 0.85, measured: 0.95, standard: 1.0, brisk: 1.1, rapid: 1.2 }),
   SHAPING: Object.freeze({
     DYNAMICS_OFFSET: 0.001, // Per-point rate bend per dynamics unit away from neutral 50

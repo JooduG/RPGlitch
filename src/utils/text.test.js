@@ -208,12 +208,12 @@ describe("to_style_dropdown_items", () => {
   it("transforms registry map to dropdown options", () => {
     const map = {
       default: { id: "default", name: "Default Prose", description: "Standard voice" },
-      noir: { id: "noir", name: "Noir Detective", description: "Gritty streets", speaking_style: "primal", portrait: "noir.png" },
+      noir: { id: "noir", name: "Noir Detective", description: "Gritty streets", elements: ["noir", "gritty"], portrait: "noir.png" },
     };
     const items = to_style_dropdown_items(map, "default");
     expect(items).toEqual([
       { value: "default", label: "Default Prose", portrait: "", tag: "DEFAULT", tooltip: "Standard voice" },
-      { value: "noir", label: "Noir Detective", portrait: "noir.png", tag: "primal", tooltip: "Gritty streets" },
+      { value: "noir", label: "Noir Detective", portrait: "noir.png", tag: "noir", tooltip: "Gritty streets" },
     ]);
   });
 });

@@ -283,7 +283,7 @@ export function to_style_dropdown_items(styles_map, default_key = "default") {
     value: style.id || "",
     label: style.name || style.id || "",
     portrait: style.portrait || "",
-    tag: style.id === default_key ? "DEFAULT" : style.speaking_style || style.genre || "",
+    tag: style.id === default_key ? "DEFAULT" : style.elements?.[0] || style.genre || "",
     tooltip: style.description || style.name || "",
   }));
 }

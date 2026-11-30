@@ -249,8 +249,7 @@ export async function generate_closing(story_id, conclusion_status = "CONCLUDED"
 
     const response = await get_transport().stream(prompt, { role: "fractal", node_id, silent: true });
 
-    const fractal_style = typeof fractal_quadrant?.speaking_style === "string" ? fractal_quadrant.speaking_style : "casual";
-    const cleaned_prose = clean_generated_prose(parse_think_block(response || "").prose, fractal_style);
+    const cleaned_prose = clean_generated_prose(parse_think_block(response || "").prose);
 
     if (cleaned_prose && cleaned_prose.trim()) {
       await session.log_message(cleaned_prose, "fractal", fractal_name, {
@@ -287,7 +286,6 @@ export async function create_entity_with_profile(type, draft = {}, options = {})
     ...(name ? { name } : {}),
     ...(description ? { description } : {}),
     ...(raw_color ? { signature_color: raw_color } : {}),
-    ...(draft?.speaking_style ? { speaking_style: draft.speaking_style } : {}),
     eternal: { physical: description, non_physical: "" },
     present: { physical: description, non_physical: "" },
     future: "",

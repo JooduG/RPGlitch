@@ -2,13 +2,13 @@
 
 ## Overview
 
-`src/definitions/` holds the declarative rules, taxonomies, and style catalogs for **RPGlitch**: dynamics equilibrium protocols and trigger predicates, literary narrative style catalogs, the 4-layer character/fractal profile taxonomy, starter character and fractal blueprints, regex-based speaking-style and anti-AI prose detox dictionaries, and diffusion visual style specifications. Its public barrel [`index.js`](./index.js) (`@definitions`) re-exports `*` from all 6 definition modules, accompanied by 5 unit test suites (`narrative-styles.test.js`, `premades.test.js`, `profile-taxonomy.test.js`, `speaking-styles.test.js`, `visual-styles.test.js`).
+`src/definitions/` holds the declarative rules, taxonomies, and style catalogs for **RPGlitch**: dynamics equilibrium protocols and trigger predicates, literary narrative style catalogs, the 4-layer character/fractal profile taxonomy, starter character and fractal blueprints, regex-based prose detox dictionaries, and diffusion visual style specifications. Its public barrel [`index.js`](./index.js) (`@definitions`) re-exports `*` from all 6 definition modules, accompanied by 5 unit test suites (`narrative-styles.test.js`, `premades.test.js`, `profile-taxonomy.test.js`, `detox-rules.test.js`, `visual-styles.test.js`).
 
 ## Interface
 
 ### 1. Barrel Entry Point (`index.js`)
 
-- [`index.js`](./index.js) (`@definitions`): Re-exports `*` from `dynamics-registry.js`, `narrative-styles.js`, `premades.js`, `profile-taxonomy.js`, `speaking-styles.js`, and `visual-styles.js`.
+- [`index.js`](./index.js) (`@definitions`): Re-exports `*` from `dynamics-registry.js`, `narrative-styles.js`, `premades.js`, `profile-taxonomy.js`, `detox-rules.js`, and `visual-styles.js`.
 
 ### 2. Dynamics Registry & Physics Rules (`dynamics-registry.js`)
 
@@ -29,11 +29,10 @@
   - `PROFILE_SECTIONS_BY_TYPE`: Frozen `{ character, fractal }` UI/editor section layouts.
   - `resolve_entity_type(type)`, `canonicalize_field_key(field_name, entity_type = "character")`, `atom_for(entity_type, key)`, `caretaker_brief(entity_type = "character")`.
 
-### 5. Speaking Styles & Prose Detox Rules (`speaking-styles.js`, `speaking-styles.test.js`)
+### 5. Prose Detox & Anti-AI Rules (`detox-rules.js`, `detox-rules.test.js`)
 
-- [`speaking-styles.js`](./speaking-styles.js) (tested by [`speaking-styles.test.js`](./speaking-styles.test.js)):
-  - `SPEAKING_STYLE_RULES`: Frozen consolidated array of all 95 style-specific detox rules.
-  - `ANTI_AI_REPLACEMENTS`: Frozen array of 30 Tier 1A/1B `{ pattern, replace }` anti-AI substitution rules.
+- [`detox-rules.js`](./detox-rules.js) (tested by [`detox-rules.test.js`](./detox-rules.test.js)):
+  - `DETOX_RULES`: Frozen consolidated array of all 123 prose detox and Tier 1A/1B anti-AI substitution rules using unified replacement pools, conjugation maps, or callback functions.
 
 ### 6. Visual Diffusion Styles (`visual-styles.js`, `visual-styles.test.js`)
 
@@ -50,17 +49,17 @@
 
 - **Barrel Re-Export & Strictly Downward Imports (`index.js`)**: `src/definitions/index.js` re-exports `*` from all 7 definition modules; modules import solely from `@config` and `@utils`.
 - **Dynamics Axis & Rule Alignment (`dynamics-registry.js`)**: `DYNAMICS_RULES` is frozen (`Object.freeze([...])`); all 18 rules evaluate against a complete 6-axis dynamics map seeded at `DYNAMICS.SCALE.MID` (`50`).
-- **Narrative Style Key & Voice Integrity (`narrative-styles.js`)**: Every entry in `NARRATIVE_STYLES` enforces `key === record.id` and `speaking_style` in `{"casual", "lyrical", "primal", "clinical"}`.
+- **Narrative Style Key Integrity (`narrative-styles.js`)**: Every entry in `NARRATIVE_STYLES` enforces `key === record.id`.
 - **Symmetric 4-Layer Schema & Merge Semantics (`profile-taxonomy.js`)**: Only `character` and `fractal` temporal layers become internal `FIELD_ATOMS` (excluding `name`, `description`, `signature_color`, `pov`); `merge` is `"append"` exclusively for `past` and `"replace"` for all other layers. `canonicalize_field_key()` checks `fractal` aliases before `character` aliases when `entity_type === "fractal"` (otherwise checking `character` aliases only) and requires string inputs.
-- **Four-Style Rule Completeness & Ordering (`speaking-styles.js`)**: Every non-callback rule in `SPEAKING_STYLE_RULES` supplies all 4 canonical speaking style keys (`casual`, `lyrical`, `primal`, `clinical`), retains identical `pattern` and `regex` `/gi` `RegExp` references, and maintains specific-before-generic ordering across concatenated categories.
+- **Unified Rule Completeness & Ordering (`detox-rules.js`)**: Every non-callback rule in `DETOX_RULES` supplies a non-empty unified `string[]` replacement pool (or conjugation map of `string[]` pools), uses `pattern`-only `/gi` `RegExp` keys, and maintains specific-before-generic ordering across sections.
 - **Visual Style Engine Mutual Exclusion (`visual-styles.js`)**: `"none"` omits `engine`; all 25 styled entries define `medium`, `palette`, `texture`, and strictly one of `camera` or `composition` (never both).
 - **Premade Blueprint Shallow Freezing (`premades.js`)**: `PREMADES` is shallow-frozen (`Object.freeze([...])`) while individual blueprint objects are plain literals.
 
 ## Side Effects
 
-- **Pure Definitions**: `dynamics-registry.js`, `narrative-styles.js`, `premades.js`, `profile-taxonomy.js`, `speaking-styles.js`, `styles.js`, and `visual-styles.js` perform no external I/O, storage writes, or cross-module mutations.
+- **Pure Definitions**: `dynamics-registry.js`, `narrative-styles.js`, `premades.js`, `profile-taxonomy.js`, `detox-rules.js`, and `visual-styles.js` perform no external I/O, storage writes, or cross-module mutations.
 
 ## Verification
 
 - Run full suite: `npm test`
-- Run package unit tests: `npx vitest run src/definitions/` (runs all 5 test suites: `narrative-styles.test.js`, `premades.test.js`, `profile-taxonomy.test.js`, `speaking-styles.test.js`, `visual-styles.test.js`)
+- Run package unit tests: `npx vitest run src/definitions/` (runs all 5 test suites: `narrative-styles.test.js`, `premades.test.js`, `profile-taxonomy.test.js`, `detox-rules.test.js`, `visual-styles.test.js`)
