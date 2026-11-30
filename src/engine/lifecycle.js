@@ -9,7 +9,6 @@ import { apply_profile_to_entity, create_entity, detect_card_format, entities, n
 import { get_visual_style } from "@definitions";
 import { clear_generation_in_flight, mark_generation_in_flight, sweep_stale_ghosts, visual_engine } from "@media";
 import {
-  clean_generated_prose,
   compile_prompt,
   extract_aesthetic_traits,
   get_resolution_string,
@@ -249,10 +248,11 @@ export async function generate_closing(story_id, conclusion_status = "CONCLUDED"
 
     const response = await get_transport().stream(prompt, { role: "fractal", node_id, silent: true });
 
-    const cleaned_prose = clean_generated_prose(parse_think_block(response || "").prose);
+    // Persist raw model output; detox happens at render time in parse_message().
+    const raw_prose = parse_think_block(response || "").prose;
 
-    if (cleaned_prose && cleaned_prose.trim()) {
-      await session.log_message(cleaned_prose, "fractal", fractal_name, {
+    if (raw_prose && raw_prose.trim()) {
+      await session.log_message(raw_prose, "fractal", fractal_name, {
         turn_type: "SYSTEM_TURN",
         story_id,
         meta: { id: node_id, is_epilogue: true, conclusion_status, story_status: conclusion_status },
@@ -260,7 +260,7 @@ export async function generate_closing(story_id, conclusion_status = "CONCLUDED"
     }
 
     execution.lock();
-    return cleaned_prose;
+    return raw_prose;
   } finally {
     execution.end_stream();
   }

@@ -1,5 +1,8 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { clean_image_prompts, parse_think_block, safe_parse_json, sanitize_visual_text, strip_cognition_blocks } from "./llm-output.js";
+import { clean_generated_prose, clean_image_prompts, parse_think_block, safe_parse_json, sanitize_visual_text, strip_cognition_blocks } from "./llm-output.js";
+import { parse_message } from "./prose.js";
 import { resolve_style } from "@utils";
 
 describe("resolve_style (pure, no bridge)", () => {
@@ -97,5 +100,67 @@ describe("visual prompt scrubbing", () => {
   it("sanitize_visual_text rescues JSON prose and strips @tokens and template braces", () => {
     const raw = '{"_thought_process": "ok", "prompt": "Rain on @ORION {coat}", "negative_prompt": "blurry"}';
     expect(sanitize_visual_text(raw)).toBe("Rain on ORION coat");
+  });
+});
+
+describe("clean_generated_prose doubling, valency, pronoun & $1 regression", () => {
+  it("avoids subject, particle, adjective, and object doubling across bare-verb and phrase rules", () => {
+    const voice_rasps = clean_generated_prose("the voice rasps, cutting through the quiet.");
+    expect(voice_rasps).not.toMatch(/\bvoice\s+voice\b/i);
+    expect(voice_rasps).toMatch(/^the voice (croaks|grates|wheezes|growls), cutting through the quiet\.$/);
+
+    const rasped_out = clean_generated_prose("he rasped out a reply.");
+    expect(rasped_out).not.toMatch(/\bout\s+out\b/i);
+    expect(rasped_out).toMatch(/^he (croaked|grated|wheezed|growled) out a reply\.$/);
+
+    const sudden_spike = clean_generated_prose("a sudden spike of adrenaline hit him.");
+    expect(sudden_spike).not.toMatch(/\bsudden\s+sudden\b/i);
+
+    const rasping_reply = clean_generated_prose("she was rasping a reply.");
+    expect(rasping_reply).toMatch(/^she was (croaking|grating|wheezing|growling) a reply\.$/);
+  });
+
+  it("avoids hardcoded gendered pronouns and interpolates captured emotion without literal $1", () => {
+    const murmured = clean_generated_prose("she murmured softly.");
+    expect(murmured).not.toMatch(/\b(his|himself)\b/i);
+    expect(murmured).toMatch(/^she (muttered|whispered|spoke quietly|spoke low) softly\.$/);
+
+    const pang = clean_generated_prose("a pang of guilt hit her.");
+    expect(pang).not.toContain("$1");
+    expect(pang).toMatch(/^a (knot|wave|stab|twinge) of guilt hit her\.$/);
+  });
+
+  it("preserves noun phrases for bare-noun matches", () => {
+    expect(clean_generated_prose("the hum of the turbine grew louder.")).toMatch(
+      /^the (steady drone|low tone|background note|vibration) of the turbine grew louder\.$/,
+    );
+    expect(clean_generated_prose("a rasp in the dark.")).toMatch(/^a (rough, worn voice|harsh edge|low growl|raw scrape) in the dark\.$/);
+  });
+});
+
+describe("raw-at-rest / detox-at-render contract", () => {
+  it("parse_message detoxes displayText while preserving rawThink verbatim and keeping clean_generated_prose pure", () => {
+    const raw = "<think>sharp ozone</think>\nThe sharp ozone lingered.";
+    const parsed = parse_message(raw);
+
+    expect(parsed.rawThink).toBe("sharp ozone");
+    expect(parsed.displayText).not.toContain("ozone");
+    expect(parsed.think).not.toContain("ozone");
+    expect(raw).toBe("<think>sharp ozone</think>\nThe sharp ozone lingered.");
+  });
+
+  it("never calls clean_generated_prose in src/engine or src/data persistence layers", () => {
+    const dirs = ["src/engine", "src/data"];
+    const violators = [];
+    for (const dir of dirs) {
+      for (const file of fs.readdirSync(dir)) {
+        if (!file.endsWith(".js") || file.endsWith(".test.js")) continue;
+        const content = fs.readFileSync(path.join(dir, file), "utf8");
+        if (content.includes("clean_generated_prose")) {
+          violators.push(path.join(dir, file));
+        }
+      }
+    }
+    expect(violators).toEqual([]);
   });
 });

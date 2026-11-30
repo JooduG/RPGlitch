@@ -77,15 +77,17 @@ describe("src/engine/lifecycle.js", () => {
       expect(execution.loading).toBe(false);
     });
 
-    it("logs epilogue beat and locks execution in generate_closing", async () => {
-      vi.spyOn(transport_module, "get_transport").mockReturnValue({ stream: vi.fn().mockResolvedValue("<think>Curtain.</think>\nThe station powers down.") });
+    it("logs epilogue beat raw-at-rest and locks execution in generate_closing", async () => {
+      vi.spyOn(transport_module, "get_transport").mockReturnValue({
+        stream: vi.fn().mockResolvedValue("<think>Curtain.</think>\nThe sharp ozone fades as the station powers down."),
+      });
       const log_spy = vi.spyOn(session, "log_message").mockResolvedValue({ id: "ep-1" });
 
       const prose = await generate_closing("story-1", "CONCLUDED");
 
-      expect(prose).toBe("The station powers down.");
+      expect(prose).toBe("The sharp ozone fades as the station powers down.");
       expect(log_spy).toHaveBeenCalledWith(
-        "The station powers down.",
+        "The sharp ozone fades as the station powers down.",
         "fractal",
         "Nova",
         expect.objectContaining({ meta: expect.objectContaining({ is_epilogue: true, conclusion_status: "CONCLUDED" }) }),

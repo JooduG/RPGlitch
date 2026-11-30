@@ -62,5 +62,21 @@ describe("detox-rules taxonomy", () => {
       DETOX_RULES.reduce((acc, rule) => (typeof rule.replace === "function" ? acc.replace(rule.pattern, rule.replace) : acc), text);
 
     expect(apply_callbacks("Utilizing tapestries, we delved into it.")).toBe("Using weaves, we dug into it.");
+    expect(apply_callbacks("A pang of guilt hit her.")).toMatch(/^A (knot|wave|stab|twinge) of guilt hit her\.$/);
+    expect(apply_callbacks("A pang of guilt hit her.")).not.toContain("$1");
+  });
+
+  it("never embeds hardcoded gendered pronouns or literal $N tokens in pool strings", () => {
+    const forbidden_pronoun_re = /\b(his|her|him|himself|herself)\b/i;
+    const dollar_token_re = /\$\d/;
+    const pool_strings = DETOX_RULES.flatMap((rule) => {
+      if (typeof rule.replace === "function") return [];
+      return Array.isArray(rule.replace) ? rule.replace : Object.values(rule.replace).flat();
+    });
+    expect(pool_strings.length).toBeGreaterThan(0);
+    for (const item of pool_strings) {
+      expect(forbidden_pronoun_re.test(item)).toBe(false);
+      expect(dollar_token_re.test(item)).toBe(false);
+    }
   });
 });

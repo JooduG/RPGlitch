@@ -65,34 +65,34 @@ export const DETOX_RULES = Object.freeze([
   // Vocal & Dialogue Delivery
   // --------------------------------------------------------------------------
   create_detox_rule(/\bmurmur(ed|ing|s)?\b/gi, {
-    ed: ["said it quietly", "kept his voice low", "spoke half to himself", "ground it out low"],
-    ing: ["talking under his breath", "voice sinking low", "barely audible now", "keeping it low and rough"],
-    s: ["keeps it quiet", "drops his voice", "speaks low", "keeps it under his breath"],
+    ed: ["muttered", "whispered", "spoke quietly", "spoke low"],
+    ing: ["muttering", "whispering", "speaking quietly", "speaking low"],
+    s: ["mutters", "whispers", "speaks quietly", "speaks low"],
     "": ["quiet remark", "low aside", "soft comment", "low word"],
   }),
 
   create_detox_rule(/\bpurr(ed|ing|s)?\b/gi, {
-    ed: ["said it slow and easy", "gave the words a teasing edge", "let his tone go warm", "let it drag out slow"],
-    ing: ["voice gone warm and slow", "words coming out unhurried", "tone easing into something coy", "dragging the words out"],
-    s: ["says it slow", "gives the words a playful edge", "lets his tone warm up", "drags the words out slow"],
-    "": ["low teasing tone", "warm playful edge", "coy inflection", "low heavy tone"],
+    ed: ["drawled", "crooned", "coaxed", "teased"],
+    ing: ["drawling", "crooning", "coaxing", "teasing"],
+    s: ["drawls", "croons", "coaxes", "teases"],
+    "": ["low teasing tone", "warm playful edge", "coy inflection", "smooth tone"],
   }),
 
-  create_detox_rule(/\brough,?\s+(dismissive|dangerous)?\s*rasp\b/gi, ["rough, worn voice", "harsh edge to his tone", "low growl of a voice", "raw edge"]),
+  create_detox_rule(/\brough,?\s+(dismissive|dangerous)?\s*rasp\b/gi, ["rough, worn voice", "harsh edge", "low growl", "raw scrape"]),
 
   create_detox_rule(/\brasp(ed|ing|s)?\b/gi, {
-    ed: ["said it rough", "ground the words out", "let his voice go raw", "forced it out hoarse"],
-    ing: ["voice scraping rough", "forcing the words along", "going dry and strained", "grinding the words out"],
-    s: ["says it dry", "voice comes out rough", "forces it through gritted teeth", "scrapes the words out"],
-    "": ["rough, worn voice", "harsh edge to his tone", "low growl of a voice", "raw edge"],
+    ed: ["croaked", "grated", "wheezed", "growled"],
+    ing: ["croaking", "grating", "wheezing", "growling"],
+    s: ["croaks", "grates", "wheezes", "growls"],
+    "": ["rough, worn voice", "harsh edge", "low growl", "raw scrape"],
   }),
 
   create_detox_rule(/\bbreathless(ly)?\b/gi, {
-    ly: ["with no air left", "gasping the words out", "in a rush, out of air", "choking the words out"],
+    ly: ["with no air left", "in a rush, out of air", "between gasps", "short of breath"],
     "": ["out of air", "winded", "gasping", "short of breath"],
   }),
 
-  create_detox_rule(/\bdropping an octave\b/gi, ["voice dropping lower", "letting his voice go deep", "voice sinking down", "dropping his tone heavy and low"]),
+  create_detox_rule(/\bdropping an octave\b/gi, ["dropping lower", "going deeper", "sinking lower", "falling low"]),
 
   // --------------------------------------------------------------------------
   // Sound, Vibration & Motion
@@ -100,31 +100,31 @@ export const DETOX_RULES = Object.freeze([
   create_detox_rule(/\b(low|industrial|electrical|steady|soft)\s+hum\b/gi, ["current", "undertone", "drone", "vibration"], { keep_prefix: true }),
 
   create_detox_rule(/\bhum(med|ming|s)?\b/gi, {
-    med: ["droned steadily", "throbbed low", "reverberated through the walls", "vibrated low"],
-    ming: ["vibrating steadily", "whirring low", "droning faintly", "shaking the air faintly"],
-    s: ["resonates low", "pulses steadily", "judders faintly", "drones beneath the room"],
-    "": ["low tone", "steady drone", "background note", "low vibration"],
+    med: ["droned", "throbbed", "vibrated", "reverberated"],
+    ming: ["vibrating", "whirring", "droning", "throbbing"],
+    s: ["resonates", "pulses", "drones", "vibrates"],
+    "": ["steady drone", "low tone", "background note", "vibration"],
   }),
 
   create_detox_rule(/\bshiver(s|ed|ing)?\b/gi, {
-    "": ["flinch", "tense up", "jolt", "shudder"],
-    s: ["shudders", "stiffens", "jerks back", "flinches"],
-    ed: ["seized up", "went rigid for a second", "recoiled slightly", "flinched hard"],
-    ing: ["going rigid in waves", "shaking in short jolts", "unable to stay still", "flinching"],
+    "": ["flinch", "shudder", "jolt", "tremor"],
+    s: ["shudders", "stiffens", "flinches", "jolts"],
+    ed: ["shuddered", "stiffened", "recoiled", "flinched"],
+    ing: ["shuddering", "shaking", "flinching", "trembling"],
   }),
 
   create_detox_rule(/\bflutter(ed|ing|s)?\b(?!\s+(?:his|her|their|the|my|your|our|its|some|a|an|wings|curtains|flags|pages|eyelashes|lashes|paper)\s)/gi, {
-    ed: ["beat quickly", "skipped", "stirred", "thudded fast"],
-    ing: ["beating quickly", "stirring", "beating lightly", "thudding fast"],
-    s: ["beats quickly", "skips", "stirs", "thuds fast"],
-    "": ["quick beat", "light stir", "flurry", "quick pulse"],
+    ed: ["jumped", "skipped", "stirred", "thudded"],
+    ing: ["jumping", "stirring", "quivering", "thudding"],
+    s: ["jumps", "skips", "stirs", "thuds"],
+    "": ["quick beat", "light stir", "flurry", "pulse"],
   }),
 
   create_detox_rule(/\bflicker(ed|ing|s)?\b/gi, {
     ed: ["flashed", "blinked", "wavered", "stuttered"],
-    ing: ["flashing", "blinking", "wavering", "cutting in and out"],
+    ing: ["flashing", "blinking", "wavering", "stuttering"],
     s: ["flashes", "blinks", "wavers", "stutters"],
-    "": ["flash", "blink", "waver", "momentary glint"],
+    "": ["flash", "blink", "waver", "glint"],
   }),
 
   // --------------------------------------------------------------------------
@@ -138,10 +138,10 @@ export const DETOX_RULES = Object.freeze([
   ]),
 
   create_detox_rule(/\b(spike|surge|jolt|rush|flash|shot|hit)\s+of\s+adrenaline\b/gi, [
-    "sudden surge of instinct",
-    "sharp pulse of urgency",
-    "sudden focus",
-    "sudden kick in the chest",
+    "surge of instinct",
+    "pulse of urgency",
+    "jolt of focus",
+    "kick in the chest",
   ]),
 
   create_detox_rule(/\badrenaline\s+(spike|surge|jolt|rush|hit|spiking|surging)\b/gi, [
@@ -253,7 +253,7 @@ export const DETOX_RULES = Object.freeze([
 
   create_detox_rule(/\bspatial\s+disturbances?\b/gi, ["warp in the air", "rift in the air", "distortion in the air", "tear in the air"]),
 
-  create_detox_rule(/\bjolts?\s+of\s+electricity\b/gi, ["sharp pulses", "sudden charges", "sharp sparks", "raw shocks"]),
+  create_detox_rule(/\bjolts?\s+of\s+electricity\b/gi, ["pulses", "charges", "sparks", "shocks"]),
 
   create_detox_rule(/\bfroze\b/gi, ["went still", "stopped dead", "stiffened", "went rigid"]),
 
@@ -319,15 +319,19 @@ export const DETOX_RULES = Object.freeze([
 
   create_detox_rule(/\bpossessive(ly)?\b/gi, ["firmly", "tightly", "with clear intent", "hard"]),
 
-  create_detox_rule(/\bnibbl(es|ed|ing)\b/gi, ["biting lightly", "tugging gently", "grazing lightly", "catching with teeth"]),
+  create_detox_rule(/\bnibbl(es|ed|ing)\b/gi, {
+    es: ["bites lightly", "tugs gently", "grazes lightly"],
+    ed: ["bit lightly", "tugged gently", "grazed lightly"],
+    ing: ["biting lightly", "tugging gently", "grazing lightly"],
+  }),
 
   create_detox_rule(/\bearlobe(s)?\b/gi, ["ear", "side of the jaw", "neck", "curve of the jaw"]),
 
   create_detox_rule(/\bcaress(es|ed|ing)?\b/gi, {
-    ed: ["touched softly", "brushed against", "traced a line along", "slid hands over"],
-    ing: ["touching softly", "brushing against", "tracing a line along", "sliding hands over"],
-    es: ["touches softly", "brushes against", "traces a line along", "slides hands over"],
-    "": ["touch softly", "brush against", "trace a line along", "slide hands over"],
+    ed: ["brushed", "stroked", "grazed", "skimmed"],
+    ing: ["brushing", "stroking", "grazing", "skimming"],
+    es: ["brushes", "strokes", "grazes", "skims"],
+    "": ["brush", "stroke", "graze", "skim"],
   }),
 
   create_detox_rule(/\bnostril(s)?\s+(flared|filled)\b/gi, ["breath catching", "taking in a sharp breath", "breathing in deep", "sucking in air"]),
@@ -340,12 +344,7 @@ export const DETOX_RULES = Object.freeze([
     "": ["squish", "slosh", "churn underfoot", "splash through muck"],
   }),
 
-  create_detox_rule(/\btracing lazy circles\b/gi, [
-    "drawing slow circles",
-    "moving his fingers in loops",
-    "tracing idle shapes",
-    "rubbing slow, aimless circles",
-  ]),
+  create_detox_rule(/\btracing lazy circles\b/gi, ["drawing slow circles", "moving fingers in loops", "tracing idle shapes", "rubbing slow, aimless circles"]),
 
   create_detox_rule(/\b(?:thumbs?\s+)?rubb(?:ed|ing|s)?\s+(?:small\s+|gentle\s+|idle\s+|lazy\s+)?circles\s+(?:against|on|over|into)\b/gi, [
     "moving fingers lightly across",
@@ -376,12 +375,15 @@ export const DETOX_RULES = Object.freeze([
 
   create_detox_rule(/\bfor\s+the\s+first\s+time\s+in\s+(?:his|her|their|my)\s+life\b/gi, ["finally", "suddenly", "for once", "for once in a long time"]),
 
-  create_detox_rule(/\b(?:a\s+)?pang\s+of\s+(guilt|fear|desire|longing|regret|jealousy|panic|hunger|sorrow)\b/gi, [
-    "a sharp knot of $1",
-    "a sudden wave of $1",
-    "a tight knot of $1",
-    "a sudden ache of $1",
-  ]),
+  create_detox_rule(
+    /\b(a\s+)?pang\s+of\s+(guilt|fear|desire|longing|regret|jealousy|panic|hunger|sorrow)\b/gi,
+    (match, article = "", emotion = "", ...rest_parameters) => {
+      const offset = rest_parameters[rest_parameters.length - 2];
+      const nouns = ["knot", "wave", "stab", "twinge"];
+      const noun = nouns[Math.abs(offset) % nouns.length];
+      return match_case(match, `${article}${noun} of ${emotion}`);
+    },
+  ),
 
   create_detox_rule(/\byou(?:'re| are)\s+playing\s+with\s+fire\b/gi, [
     "you're pushing your luck",
