@@ -86,9 +86,8 @@
         onchange={handle_cadence_change}
         disabled={!profile_state.is_editing}
         label="Cadence"
-        neutral={2}
-        format={() => active_cadence?.label ?? ""}
-        style="--empty-fill: var(--signature-color, #555d66)" />
+        show_fill={false}
+        format={() => active_cadence?.label ?? ""} />
     </div>
   </div>
 </div>

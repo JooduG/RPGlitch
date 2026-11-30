@@ -158,7 +158,7 @@
             use:tooltip={"Click to copy seed"}
             aria-label="Click to copy seed"
             onclick={() => copy_text(preview_state.metadata.seed)}
-            class="glass-input h-12 w-full cursor-pointer text-center font-mono text-lg text-inherit outline-none">
+            class="glass-input h-12 w-full cursor-pointer items-center justify-center text-center font-mono text-lg text-inherit outline-none">
             {preview_state.metadata.seed}
           </button>
         {/if}

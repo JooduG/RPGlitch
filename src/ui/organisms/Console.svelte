@@ -396,7 +396,7 @@
                 class="pointer-events-auto flex h-6 w-10 shrink-0 items-center justify-center rounded-md bg-transparent text-slate-400 transition-colors hover:bg-slate-700/50 hover:text-white focus-visible:outline focus-visible:outline-offset-1 focus-visible:outline-slate-600 active:scale-95">
                 <Icon name={is_muted ? "volume_mute" : "volume"} class="size-5" />
               </Button>
-              <div class="h-4 w-28">
+              <div class="h-4 w-28" style:--signature-color="var(--color-electric-cyan)">
                 <Slider
                   min={0}
                   max={1}

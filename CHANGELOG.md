@@ -15,6 +15,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Slider & ImagePreview Alignment Fixes** (`src/ui/atoms/Slider.svelte`, `src/ui/organisms/AudioWing.svelte`, `src/ui/organisms/Console.svelte`, `src/ui/organisms/ImagePreview.svelte`): Centered the `ImagePreview` seed button (`items-center justify-center`), fixed `Slider` thumb vertical alignment (removed `top-1/2 -translate-y-1/2` conflict with `bits-ui`), defaulted `Slider` fill to left-to-thumb (`neutral ?? min`) over `var(--color-glass-sunken)` with `show_fill={false}` on `AudioWing` Cadence, and pinned `Console` Audio volume fill to `--color-electric-cyan`.
+
 - **Entity & Style Tile Typography Harmonization & `StyleTile` Dissolution** (`src/ui/atoms/Avatar.svelte`, `src/ui/Profile.svelte`, `src/ui/organisms/EntityCard.svelte`, `src/ui/organisms/ChatBubble.svelte`): Dissolved `src/ui/atoms/StyleTile.svelte` and `Avatar`'s single-use `overlay` prop directly into its 3 callers, replaced the monospace uppercase `<span>` label overlay with `<h5>` (`--font-heading` Space Grotesk bold, matching `EntityCard` titles and gradient scrim), and removed `fallback_class` overrides so entity and style avatars share identical container-scaled initials typography.
 
 - **UI & Dead-Code Polish**:
