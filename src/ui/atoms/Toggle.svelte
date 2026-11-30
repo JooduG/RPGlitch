@@ -11,7 +11,7 @@
 
 <div
   class={[
-    "group/toggle relative inline-flex cursor-pointer items-center gap-standard transition-opacity duration-300 ease-in-out select-none",
+    "group/toggle relative inline-flex min-w-0 cursor-pointer items-center gap-standard transition-opacity duration-300 ease-in-out select-none",
     disabled && "cursor-default! opacity-30",
     className,
   ]}
@@ -43,7 +43,7 @@
   </Switch.Root>
 
   {#if label}
-    <Label for={control_id} {disabled} class="w-auto! flex-none text-xs! [text-shadow:0_0_10px_rgba(0,0,0,0.5)] group-hover/toggle:brightness-125">
+    <Label for={control_id} {disabled} class="w-auto! min-w-0 flex-1 text-xs! [text-shadow:0_0_10px_rgba(0,0,0,0.5)] group-hover/toggle:brightness-125">
       {label}
     </Label>
   {/if}

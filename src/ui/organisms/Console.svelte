@@ -380,7 +380,7 @@
       <ScrollArea class="min-h-0 w-full">
         <div class="flex w-full flex-col gap-tight px-tight pb-standard" style:--signature-color="var(--color-frozen)">
           <!-- Deck A: Audio -->
-          <Accordion label="Audio" content_class="grid w-full grid-cols-2 items-center gap-standard">
+          <Accordion label="Audio" content_class="flex w-full flex-wrap items-center justify-between gap-standard">
             <Toggle
               label="NOTIFICATIONS"
               bind:value={Audio.notifications_enabled}
