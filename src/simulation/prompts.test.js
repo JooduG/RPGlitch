@@ -102,6 +102,34 @@ describe("purpose cores + optics", () => {
   it("resolve_image_resolution resolves dimensions across objects, strings, and fallbacks", () => {
     expect(resolve_image_resolution("story_scene")).toEqual({ width: 768, height: 512 });
     expect(resolve_image_resolution({ mode: "solo_entity" })).toEqual({ width: 512, height: 768 });
+    expect(resolve_image_resolution({ src: null, metadata: { mode: "story_scene" } })).toEqual({ width: 768, height: 512 });
+    expect(resolve_image_resolution("landscape")).toEqual({ width: 768, height: 512 });
+    expect(resolve_image_resolution("small_square")).toEqual({ width: 512, height: 512 });
     expect(resolve_image_resolution(null, "story_scene")).toEqual({ width: 768, height: 512 });
+  });
+
+  it("does not duplicate fractal.eternal traits into <MEMORIES> and anchors CARETAKER with empty JSON template", () => {
+    const prompt = compile_prompt({
+      core: "CHARACTER",
+      round: 1,
+      entities: {
+        AI: { id: "orion", name: "Orion" },
+        FRACTAL: {
+          id: "nova",
+          name: "Nova City",
+          eternal: { physical: "[TERRAIN: vertical neon city]", non_physical: "[CORE: sovereign sanctuary]" },
+          past: "[FOUNDING: built decades ago]",
+        },
+      },
+    });
+    const memories_section = prompt.match(/<MEMORIES>[\s\S]*?<\/MEMORIES>/)?.[0] || "";
+    expect(memories_section).toContain("built decades ago");
+    expect(memories_section).not.toContain("vertical neon city");
+    expect(memories_section).not.toContain("sovereign sanctuary");
+
+    expect(PURPOSE_CORES.CARETAKER.start_with()).toContain("Delta check:");
+    const caretaker_prompt = compile_prompt({ core: "CARETAKER", round: 1, entities: { AI: { id: "orion", name: "Orion" } } });
+    expect(caretaker_prompt).toContain('"eternal_physical": ""');
+    expect(caretaker_prompt).toContain('"past": ""');
   });
 });

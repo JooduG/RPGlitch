@@ -21,9 +21,18 @@
   }
 </script>
 
-<Label.Root
-  class={["flex w-full items-center gap-standard text-left type-uppercase-label text-slate-400", disabled ? "cursor-default" : "cursor-pointer", className]}
-  onclick={handle_click}
-  {...rest}>
-  {@render children?.()}
-</Label.Root>
+{#if rest.for}
+  <Label.Root
+    class={["flex w-full items-center gap-standard text-left type-uppercase-label text-slate-400", disabled ? "cursor-default" : "cursor-pointer", className]}
+    onclick={handle_click}
+    {...rest}>
+    {@render children?.()}
+  </Label.Root>
+{:else}
+  <span
+    class={["flex w-full items-center gap-standard text-left type-uppercase-label text-slate-400", disabled ? "cursor-default" : "cursor-pointer", className]}
+    onclick={handle_click}
+    {...rest}>
+    {@render children?.()}
+  </span>
+{/if}

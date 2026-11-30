@@ -61,9 +61,7 @@ export const DYNAMICS = Object.freeze({
     EXTREME_HIGH: 85, // Climax / breakthrough ceiling triggering automated visual synthesis beats
     MAX: 100, // Absolute ceiling on the 1-100 narrative tension and significance scale
   }),
-  PHYSICS: Object.freeze({
-    GRAVITY: 0.08, // Natural per-turn pull of unprovoked tension meters back toward MID
-  }),
+  GRAVITY: 0.08, // Natural per-turn pull of unprovoked tension meters back toward MID
   DELTA: Object.freeze({
     STANDARD: "±1-4", // Normal turn fluctuation guideline documented for LLM director in prompt
     EXTREME: "±8-12", // High drama / crisis turn fluctuation guideline documented for LLM director in prompt
@@ -108,19 +106,25 @@ export const EMOTIONAL_WEIGHT = Object.freeze({
 /** Calibrated empirical ratio (~3.35 chars/token) for prompt text budgeting. */
 export const CHARS_PER_TOKEN = 3.35;
 
+export const IMAGE_RESOLUTIONS = Object.freeze({
+  landscape: Object.freeze({ width: 768, height: 512 }),
+  portrait: Object.freeze({ width: 512, height: 768 }),
+  square: Object.freeze({ width: 768, height: 768 }),
+  small_square: Object.freeze({ width: 512, height: 512 }),
+});
+
 /**
  * Single home for image tuning, resolutions, trigger cadence, and upload bounds.
  */
 export const IMAGE_POLICY = Object.freeze({
-  TIERS: Object.freeze(["story_entities", "story_character", "solo_entity", "story_scene"]),
-  TIER_RESOLUTIONS: Object.freeze({
-    story_scene: Object.freeze({ width: 768, height: 512 }),
-    solo_entity: Object.freeze({ width: 512, height: 768 }),
-    story_character: Object.freeze({ width: 512, height: 768 }),
-    story_entities: Object.freeze({ width: 768, height: 768 }),
+  RESOLUTIONS: Object.freeze({
+    ...IMAGE_RESOLUTIONS,
+    story_scene: IMAGE_RESOLUTIONS.landscape,
+    solo_entity: IMAGE_RESOLUTIONS.portrait,
+    story_character: IMAGE_RESOLUTIONS.portrait,
+    story_entities: IMAGE_RESOLUTIONS.square,
   }),
   DISPLACEMENT_THRESHOLD: 50, // Cumulative cross-axis delta sum tripping an automatic scene image
-  DEFAULT_TIER: "story_scene", // Fallback tier for auto-triggered beats
   MAX_PENDING_IMAGES: 5, // Max queued + unresolved image beats before eviction (queue) / skip (spawn)
   UPLOAD: Object.freeze({
     MAX_IMAGE_SIZE_BYTES: 25 * 1024 * 1024, // 25 MB default maximum permissible image upload size

@@ -60,6 +60,7 @@
 
       <input
         type="number"
+        name={label ? `meter-${label.toLowerCase()}` : "meter-value"}
         aria-label={label || "Value"}
         class="meter-input w-10 [appearance:textfield] bg-transparent py-1 text-center type-data text-frisk outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
         value={clamped_value}

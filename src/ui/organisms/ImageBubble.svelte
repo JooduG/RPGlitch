@@ -21,7 +21,7 @@
   const get_src = (att) => (typeof att === "string" ? att : att?.src || "");
 
   function get_container_style(attachment, regenerate_key) {
-    const fallback_mode = (image_picker.regenerating_key === regenerate_key && image_picker.last_mode) || (is_fractal ? "landscape" : "character");
+    const fallback_mode = (image_picker.regenerating_key === regenerate_key && image_picker.last_mode) || (is_fractal ? "story_scene" : "story_character");
     const { width, height } = resolve_image_resolution(attachment, fallback_mode);
     const box_h = 480;
     const box_w = Math.round((box_h * width) / height);
@@ -37,7 +37,7 @@
         regenerate_image({
           prompt: opts.metadata.prompt || "A cinematic scene portrait",
           negative_prompt: opts.metadata.negative_prompt,
-          mode: opts.metadata.mode || (is_fractal ? "landscape" : "character"),
+          mode: opts.metadata.mode || (is_fractal ? "story_scene" : "story_character"),
           log_id: id,
           attach_idx,
           signature_color,

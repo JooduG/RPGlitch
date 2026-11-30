@@ -19,7 +19,7 @@
  * ============================================================================
  */
 
-import { DYNAMICS, IMAGE_POLICY, TEMPO_ROUNDS } from "@config";
+import { DYNAMICS, IMAGE_POLICY, IMAGE_RESOLUTIONS, TEMPO_ROUNDS } from "@config";
 import { caretaker_brief, get_visual_style } from "@definitions";
 import { PALETTE, get_signature_label } from "@utils";
 import { format_tagged_fields } from "./brackets.js";
@@ -119,7 +119,7 @@ ${thinking_block}
   CARETAKER: {
     identity: "caretaker",
     see_hidden: "all",
-    start_with: () => "<think>\n",
+    start_with: () => "<think>\nDelta check: ",
     resolve_identity_text: (context) =>
       `You are the Continuum Caretaker for target entity "${context.target_name}". Organize temporal state into canonical profile brackets.`,
     task_block: (context) => {
@@ -164,12 +164,12 @@ ${thinking_block}
 
     <OUTPUT_FORMAT mode="json">
       {
-        "eternal_physical": "[KEY: value]",
-        "eternal_non_physical": "[KEY: value]",
-        "present_physical": "[KEY: value]",
-        "present_non_physical": "[KEY: value]",
-        "future": "[KEY: value]",
-        "past": "[KEY: value]"
+        "eternal_physical": "",
+        "eternal_non_physical": "",
+        "present_physical": "",
+        "present_non_physical": "",
+        "future": "",
+        "past": ""
       }
     </OUTPUT_FORMAT>${input_block}
     > [!IMPORTANT]
@@ -491,11 +491,7 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
   let resolved_memories = memories;
   if (resolved_memories == null) {
     const primary = [...extract_memory_candidates(ai?.past || ""), ...extract_memory_candidates(user?.past || "")];
-    const lore = [
-      ...extract_memory_candidates(fractal?.past || ""),
-      ...extract_memory_candidates(typeof fractal?.eternal?.physical === "string" ? fractal.eternal.physical : ""),
-      ...extract_memory_candidates(typeof fractal?.eternal?.non_physical === "string" ? fractal.eternal.non_physical : ""),
-    ];
+    const lore = extract_memory_candidates(fractal?.past || "");
     resolved_memories =
       primary.length > 0 || lore.length > 0 ? select_context_memories({ primary_memories: primary, lore_memories: lore, query_vector: null }).selected : [];
   }
@@ -585,7 +581,7 @@ function get_resolution(mode) {
     .trim()
     .toLowerCase();
   const tier = TIER_ALIASES[key] || key;
-  return IMAGE_POLICY.TIER_RESOLUTIONS[tier] || IMAGE_POLICY.TIER_RESOLUTIONS.story_character;
+  return IMAGE_POLICY.RESOLUTIONS[tier] || IMAGE_RESOLUTIONS.portrait;
 }
 
 /**
@@ -599,7 +595,7 @@ export function resolve_image_resolution(item, fallback_mode = "character") {
     return get_resolution(item);
   }
   if (item && typeof item === "object") {
-    const candidate_mode = item.mode || item.tier || item.type || item.image_tier || fallback_mode;
+    const candidate_mode = item.mode || item.metadata?.mode || item.tier || item.metadata?.tier || item.type || item.image_tier || fallback_mode;
     return get_resolution(candidate_mode);
   }
   return get_resolution(fallback_mode);

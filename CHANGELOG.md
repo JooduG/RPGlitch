@@ -15,6 +15,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **`config.js` Resolution/Gravity Cleanup, Placeholder Aspect Ratio & `premades.js` Outfits**:
+  - Flattened `DYNAMICS.PHYSICS.GRAVITY` to `DYNAMICS.GRAVITY` (`src/config.js`, `src/simulation/dynamics.js`), added `IMAGE_POLICY.RESOLUTIONS` (`landscape`, `portrait`, `square`, `small_square`) mapped into `TIER_RESOLUTIONS`, and updated `resolve_image_resolution()` (`src/simulation/prompts.js`), `ImageBubble.svelte`, and `lifecycle.js` so image placeholders match their actual output aspect ratio.
+  - Replaced `{Option A|Option B}` outfit macros in `src/definitions/premades.js` (Orion, Glitch, Hank) with single concrete active outfits and `[CIVILIAN_ATTIRE: ... | hide]` for Orion.
+
+- **Caretaker / Visualizer / `past`-Array Purge & Label A11y Fixes (`src/simulation/prompts.js`, `src/engine/lifecycle.js`, `src/ui/organisms/DevBubble.svelte`, `src/ui/atoms/Label.svelte`)**:
+  - Purged all `past`-as-array legacy handling from `src/data/records.js` (`normalize_past_to_brackets`), `src/simulation/brackets.js` (`has_relational_link` + `scan_field`), and `src/ui/organisms/DevBubble.svelte` (`PAST` quadrant now renders `extract_bracket_items(meta.past)` directly).
+  - Anchored `PURPOSE_CORES.CARETAKER.start_with` inside `<think>` (`"<think>\nDelta check: "`) with empty `""` JSON template defaults, stopped duplicating `fractal.eternal` traits into `<MEMORIES>`, and fixed `refine_image_prompt()` `"story_scene"` entity wiring so `Nova City` is not duplicated as `<MAIN_CHARACTER>` + `<SCENARIO>` and cast likeness is passed.
+  - Updated `Label.svelte` to render `<span>` when `for` is omitted, fixed `Slider.svelte` (`aria-labelledby`) and `Profile.svelte` readonly labels, and added `name` attributes to `Console.svelte`, `Meter.svelte`, and `Profile.svelte` inputs.
+
 - **Detox Doubling/Valency/Pronoun Sweep & Raw-at-Rest Lock (`src/definitions/detox-rules.js`, `src/engine/lifecycle.js`)**:
   - Swept `DETOX_RULES` (`murmur`, `purr`, `rough rasp`, `rasp`, `breathless`, `dropping an octave`, `hum`, `shiver`, `flutter`, `flicker`, `spike of adrenaline`, `jolts of electricity`, `nibble`, `caress`, `tracing lazy circles`, `pang of ...`) to replace bare-verb multi-word predicates with drop-in valency-matched verbs (preserving `""` bare-noun pools), strip hardcoded `his`/`himself` pronouns and leading doubling adjectives, and interpolate `pang of <emotion>` via callback instead of literal `$1`.
   - Removed pre-persistence `clean_generated_prose(...)` from `generate_closing` in `src/engine/lifecycle.js` so epilogues persist raw-at-rest and detox only at render time in `parse_message()`, backed by regression and static boundary guard tests in `src/definitions/detox-rules.test.js`, `src/simulation/llm-output.test.js`, and `src/engine/lifecycle.test.js`.

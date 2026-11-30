@@ -38,7 +38,7 @@ import { clamp } from "@utils";
 export function step_dynamics(current = {}, baselines = {}, deltas = {}, { entropy = 50, scope = null } = {}) {
   const next = {};
   const axes = new Set([...Object.keys(current), ...Object.keys(deltas), ...Object.keys(baselines)]);
-  const rate = DYNAMICS.PHYSICS.GRAVITY * (1 - clamp(Number(entropy), 0, 100) / 200);
+  const rate = DYNAMICS.GRAVITY * (1 - clamp(Number(entropy), 0, 100) / 200);
 
   for (const axis of axes) {
     if (scope && DYNAMICS.AXES[axis]?.scope !== scope) continue;
@@ -159,7 +159,7 @@ export function resolve_image_trigger({ snapshot, prev_dynamics, director_data, 
     ai_band_crossed ? "story_character"
     : fractal_band_crossed ? "story_scene"
     : null;
-  const tier = band_tier || biased_character_tier || IMAGE_POLICY.DEFAULT_TIER;
+  const tier = band_tier || biased_character_tier || "story_scene";
 
   return { active: true, tier, next_image_beat_round: turn_round };
 }

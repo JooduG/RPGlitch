@@ -389,6 +389,7 @@
                 <span class="glass-input" data-expanded={profile_state.active_field?.key === "name"} style:--signature-color={signature_color}>
                   <input
                     bind:this={name_input}
+                    name="entity-name"
                     value={profile_state.draft_name ?? profile_state.char.name ?? ""}
                     aria-label={PROFILE_FIELDS.name.label}
                     class="z-20 box-border w-full border-none bg-transparent p-standard text-inherit outline-none"
@@ -462,7 +463,11 @@
                   {@const parsed = parse_bracket_field(raw)}
                   <div class="relative flex h-full w-full min-w-0 flex-col gap-tight">
                     {#if field.column_label}
-                      <Label class="justify-center drop-shadow-md" style="color: var(--signature-color);" disabled={!profile_state.is_editing} for={field_id}>
+                      <Label
+                        class="justify-center drop-shadow-md"
+                        style="color: var(--signature-color);"
+                        disabled={!profile_state.is_editing}
+                        for={profile_state.is_editing ? field_id : undefined}>
                         {field.column_label}
                       </Label>
                     {/if}

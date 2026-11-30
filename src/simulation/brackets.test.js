@@ -248,4 +248,11 @@ describe("extract_entity_relationships & has_bracket_bond", () => {
       { key: "PACT", value: "Blood oath", is_hidden: false, quadrant: "eternal" },
     ]);
   });
+
+  it("detects @TARGET relational links inside string entity.past", async () => {
+    const { has_bracket_bond } = await import("./brackets.js");
+    const entity = { past: "[RIVALRY: clashed with @SILVERS | show]" };
+    expect(has_bracket_bond(entity, "silvers")).toBe(true);
+    expect(has_bracket_bond(entity, "orion")).toBe(false);
+  });
 });

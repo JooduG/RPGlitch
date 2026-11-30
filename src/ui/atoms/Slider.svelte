@@ -46,7 +46,7 @@
   role="group">
   {#if label}
     <Label
-      for={control_id}
+      id={`${control_id}-label`}
       {disabled}
       class={["mt-tight w-auto! flex-none [text-shadow:0_0_10px_rgba(0,0,0,0.5)]", !disabled && "group-hover/slider:brightness-125"]}>
       {label}: {disabled ? "DISABLED" : format(value ?? 1.0)}
@@ -65,6 +65,7 @@
     {step}
     {disabled}
     id={control_id}
+    aria-labelledby={label ? `${control_id}-label` : undefined}
     {...rest}>
     {#snippet child({ props })}
       <div {...props} class="relative flex h-4 w-full cursor-pointer touch-none items-center select-none">

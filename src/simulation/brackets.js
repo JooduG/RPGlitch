@@ -602,14 +602,7 @@ export function extract_entity_relationships(entity, known_entities = [], perspe
   scan_field(entity.present?.non_physical, "present");
 
   // 3. Past
-  if (typeof entity.past === "string") {
-    scan_field(entity.past, "past");
-  } else if (Array.isArray(entity.past)) {
-    for (const vector of entity.past) {
-      const content = vector?.content || vector?.text || "";
-      scan_field(content, "past");
-    }
-  }
+  scan_field(entity.past, "past");
 
   // 4. Future
   scan_field(entity.future, "future");
@@ -796,7 +789,7 @@ export function has_bracket_bond(entity, target_identifier_or_entity) {
     entity?.present?.non_physical,
     entity?.eternal?.physical,
     entity?.present?.physical,
-    ...(Array.isArray(entity?.past) ? entity.past.map((item) => (typeof item === "string" ? item : item?.text)) : []),
+    typeof entity?.past === "string" ? entity.past : "",
     typeof entity?.future === "string" ? entity.future : "",
   ];
 

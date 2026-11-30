@@ -317,6 +317,7 @@
 {#snippet storymode_bar()}
   <textarea
     bind:this={textarea}
+    name="message-composer"
     class="m-0 box-border max-h-60 flex-1 resize-none border-none bg-transparent p-standard type-body text-frisk outline-none placeholder:text-slate-500 disabled:cursor-wait disabled:opacity-30"
     bind:value
     onkeydown={(e) => {

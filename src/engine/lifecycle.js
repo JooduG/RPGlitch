@@ -72,14 +72,21 @@ export async function refine_image_prompt(text, type = "character", entity = nul
       }
     }
 
+    const is_fractal_only = type === "fractal" || (target_entity?.type === "fractal" && type !== "story_scene");
+    const visualizer_entities =
+      is_fractal_only ? { AI: null, USER: null, FRACTAL: normalize_entity(target_entity || {}) }
+      : type === "story_scene" ?
+        {
+          AI: session.active_ai ? normalize_entity(session.active_ai) : null,
+          USER: session.active_user ? normalize_entity(session.active_user) : null,
+          FRACTAL: normalize_entity(session.active_fractal || target_entity || {}),
+        }
+      : { AI: normalize_entity(target_entity || {}), USER: null, FRACTAL: normalize_entity(session.active_fractal || {}) };
+
     const result = await run_image_prompt_step({
       transport: get_transport(),
       round: Number(session.round || 1),
-      entities: {
-        AI: type !== "fractal" ? normalize_entity(target_entity || {}) : null,
-        USER: null,
-        FRACTAL: type === "fractal" ? normalize_entity(target_entity || {}) : normalize_entity(session.active_fractal || {}),
-      },
+      entities: visualizer_entities,
       camera_note,
       subject_kind,
       signal,
@@ -343,12 +350,14 @@ export async function create_entity_with_profile(type, draft = {}, options = {})
     if (typeof visual_engine?.generate === "function" && typeof window !== "undefined") {
       try {
         const portrait_prompt = saved_entity.modifiers?.prompt || extract_aesthetic_traits(saved_entity) || saved_entity.description || saved_entity.name;
-        const portrait_promise = visual_engine.generate(portrait_prompt, { mode: "solo_entity", resolution: "512x512" }).then(async (image_result) => {
-          if (image_result?.image_url && saved_entity.id) {
-            await entities.update(saved_entity.id, { profile_picture: image_result.image_url });
-            await session.update_entity?.("character", saved_entity.id, { profile_picture: image_result.image_url });
-          }
-        });
+        const portrait_promise = visual_engine
+          .generate(portrait_prompt, { mode: "solo_entity", resolution: get_resolution_string("small_square") })
+          .then(async (image_result) => {
+            if (image_result?.image_url && saved_entity.id) {
+              await entities.update(saved_entity.id, { profile_picture: image_result.image_url });
+              await session.update_entity?.("character", saved_entity.id, { profile_picture: image_result.image_url });
+            }
+          });
         if (portrait_promise && typeof portrait_promise.catch === "function") {
           portrait_promise.catch((error) => console.warn(`[Lifecycle] Portrait generation for "${name}" failed:`, error?.message || error));
         }

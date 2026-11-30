@@ -57,13 +57,6 @@ function normalize_dynamics(raw_dynamics, entity_type) {
  * @returns {string}
  */
 function normalize_past_to_brackets(raw_past) {
-  // Legacy array shape: migrate each entry into its own bracket
-  if (Array.isArray(raw_past)) {
-    const items = raw_past.map((entry) => String(entry ?? "").trim()).filter(Boolean);
-    if (items.length === 0) return "";
-    return items.map((item) => (item.startsWith("[") && item.endsWith("]") ? item : `[MEMORY: ${item}]`)).join(" ");
-  }
-
   // If already a non-empty string, ensure it has brackets
   if (typeof raw_past === "string" && raw_past.trim().length > 0) {
     const trimmed = raw_past.trim();

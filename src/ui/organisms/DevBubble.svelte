@@ -64,12 +64,6 @@
 
   const time_label = $derived(timestamp.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }));
   const telemetry_card_label = $derived(meta ? get_telemetry_label(meta) : "");
-  const consolidated_vectors = $derived(
-    Array.isArray(meta?.vectors) ? meta.vectors
-    : Array.isArray(meta?.past) ? meta.past
-    : Array.isArray(meta?.memories) ? meta.memories
-    : [],
-  );
 
   const director_rows = $derived.by(() => {
     const deltas = meta?.deltas && typeof meta.deltas === "object" ? meta.deltas : null;
@@ -225,12 +219,7 @@
               {@render temporal_quadrant("ETERNAL", extract_bracket_items(meta.eternal))}
               {@render temporal_quadrant("PRESENT", extract_bracket_items(meta.present))}
               {@render temporal_quadrant("FUTURE", extract_bracket_items(meta.future))}
-              {#if consolidated_vectors.length > 0}
-                {@render temporal_quadrant(
-                  "PAST",
-                  consolidated_vectors.map((v) => v.content || v.directive),
-                )}
-              {/if}
+              {@render temporal_quadrant("PAST", extract_bracket_items(meta.past))}
             </div>
           {/if}
 
