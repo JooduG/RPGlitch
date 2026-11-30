@@ -48,7 +48,7 @@
     <Label
       for={control_id}
       {disabled}
-      class={["mt-tight w-auto flex-none [text-shadow:0_0_10px_rgba(0,0,0,0.5)]", !disabled && "group-hover/slider:brightness-125"]}>
+      class={["mt-tight w-auto! flex-none [text-shadow:0_0_10px_rgba(0,0,0,0.5)]", !disabled && "group-hover/slider:brightness-125"]}>
       {label}: {disabled ? "DISABLED" : format(value ?? 1.0)}
     </Label>
   {/if}
