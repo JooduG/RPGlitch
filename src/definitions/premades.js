@@ -173,7 +173,6 @@ export const PREMADES = Object.freeze([
     id: "nova",
     name: "Nova City",
     type: "fractal",
-    pov: "3rd_person",
     description: "Glittering queer sanctuary metropolis with a dangerous criminal underbelly known as Ytic'avon.",
     dynamics: { velocity: 56, entropy: 54 },
     narrative_style: "samuel_delany",
@@ -196,7 +195,6 @@ export const PREMADES = Object.freeze([
     id: "ashenweald",
     name: "Ashenweald",
     type: "fractal",
-    pov: "3rd_person",
     description: "Sentient cursed twilight forest that strips away psychological defenses to expose hidden desires, surrounding the pristine high-elf palace.",
     dynamics: { velocity: 42, entropy: 58 },
     narrative_style: "anais_nin",
@@ -219,7 +217,6 @@ export const PREMADES = Object.freeze([
     id: "tartarus",
     name: "Project Tartarus",
     type: "fractal",
-    pov: "3rd_person",
     description:
       "Sterile, high-security orbital research facility operating as Dr. Elias Tariq's personal sandbox for radical biochemical transformations and clinical muscle-growth experiments.",
     dynamics: { velocity: 45, entropy: 55 },

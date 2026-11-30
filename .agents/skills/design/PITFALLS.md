@@ -123,3 +123,9 @@
 - **Trigger**: Suppressing custom audit rules (`audit:design:typography`, `audit:dead-code`, `audit:hygiene`) or Stylelint `property-disallowed-list` on inline `style="..."` attributes in `.svelte` files.
 - **Wrong Behavior**: Adding `<!-- ignore-next-line -->` silently instead of fixing the underlying violation; placing `/* stylelint-disable-next-line ... */` outside `style="..."` (invalid HTML attribute position) or using `next-line` on the same line as the disallowed property.
 - **Correct Behavior**: Fix violations directly and always ask user approval before using `<!-- ignore-next-line -->` / `// ignore-next-line`. For inline `style="..."` attributes, place `/* stylelint-disable-line <rule> */` **inside** the quotes on the same line as the property.
+
+## Pitfall 21: `bits-ui` Slider Thumb Transform, `glass-input` Flex Centering & `Label` `w-full` Overflow (Occurrences: 1)
+
+- **Trigger**: Positioning `<Slider.Thumb>` inside `Slider.svelte`, centering text inside a `@utility glass-input` `<button>`, or placing `<Label>` (`w-full`) inside an inline-flex control (`Toggle.svelte`).
+- **Wrong Behavior**: Applying `top-1/2 -translate-y-1/2` on `<Slider.Thumb>` (collides with `bits-ui`'s inline `transform: translateX(-50%)` and shifts the thumb 8px below the track); relying on `text-center` alone on a `glass-input` button (its `display: flex` pins content top-left); or passing `w-auto flex-none` to `<Label>` inside `Toggle` (loses to `Label`'s `w-full` in Tailwind v4 and overflows adjacent grid columns, while `w-fit` on the wrapper shrinks the click target).
+- **Correct Behavior**: Anchor `<Slider.Thumb>` with `top-0` inside its `h-4` (`size-4`) flex track wrapper; add `items-center justify-center` on `glass-input` buttons; and use `min-w-0` on `Toggle`'s outer wrapper with `w-auto! min-w-0 flex-1` on its `<Label>` so hover and click targets fill the cell cleanly without overflowing.

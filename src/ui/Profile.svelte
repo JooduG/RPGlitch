@@ -601,29 +601,31 @@
                     {/if}
                   </span>
 
-                  <span aria-hidden="true" class="text-slate-500">·</span>
+                  {#if !is_fractal}
+                    <span aria-hidden="true" class="text-slate-500">·</span>
 
-                  <button
-                    type="button"
-                    aria-label={PROFILE_FIELDS.pov.label}
-                    aria-disabled={!profile_state.is_editing}
-                    tabindex={profile_state.is_editing ? 0 : -1}
-                    use:tooltip={PROFILE_FIELDS.pov.description}
-                    class={[
-                      "border-none bg-transparent p-0 type-uppercase-label transition-colors outline-none",
-                      profile_state.is_editing ?
-                        "cursor-pointer text-white hover:text-(--signature-color) focus-visible:underline"
-                      : "cursor-help text-slate-300",
-                    ]}
-                    onclick={() => {
-                      if (!profile_state.is_editing) return;
-                      profile_state.char.pov = profile_state.char.pov === "3rd_person" ? "1st_person" : "3rd_person";
-                      profile_state.mark_mutated();
-                    }}
-                    onfocus={() => profile_state.is_editing && profile_state.set_active_field("pov", PROFILE_FIELDS.pov.label)}
-                    onblur={() => profile_state.set_active_field("", "")}>
-                    {profile_state.char.pov === "1st_person" ? "1st person" : "3rd person"}
-                  </button>
+                    <button
+                      type="button"
+                      aria-label={PROFILE_FIELDS.pov.label}
+                      aria-disabled={!profile_state.is_editing}
+                      tabindex={profile_state.is_editing ? 0 : -1}
+                      use:tooltip={PROFILE_FIELDS.pov.description}
+                      class={[
+                        "border-none bg-transparent p-0 type-uppercase-label transition-colors outline-none",
+                        profile_state.is_editing ?
+                          "cursor-pointer text-white hover:text-(--signature-color) focus-visible:underline"
+                        : "cursor-help text-slate-300",
+                      ]}
+                      onclick={() => {
+                        if (!profile_state.is_editing) return;
+                        profile_state.char.pov = profile_state.char.pov === "3rd_person" ? "1st_person" : "3rd_person";
+                        profile_state.mark_mutated();
+                      }}
+                      onfocus={() => profile_state.is_editing && profile_state.set_active_field("pov", PROFILE_FIELDS.pov.label)}
+                      onblur={() => profile_state.set_active_field("", "")}>
+                      {profile_state.char.pov === "1st_person" ? "1st person" : "3rd person"}
+                    </button>
+                  {/if}
                 </div>
               {/if}
 

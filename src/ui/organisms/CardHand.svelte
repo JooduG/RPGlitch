@@ -290,12 +290,12 @@
       class="pointer-events-none fixed right-0 bottom-0 left-0 isolate z-overlay flex h-dvh w-screen flex-col items-center justify-end overflow-hidden pb-[calc(var(--spacing-row-unit)*0.1)]"
       role="dialog"
       aria-labelledby="hand-title">
-      <h2 id="hand-title" class="pointer-events-auto z-20 -mb-standard text-center text-slate-600 text-shadow-(--shadow-standard)">
+      <h2 id="hand-title" class="pointer-events-auto z-0 -mb-standard text-center text-slate-600 text-shadow-(--shadow-standard)">
         {hand_title}
       </h2>
 
       <div
-        class="relative h-[calc(var(--spacing-row-unit)*3.5)] w-full max-w-(--grid-width-max) origin-bottom pb-[calc(var(--spacing-row-unit)*0.2)] transition-transform duration-standard">
+        class="relative z-10 h-[calc(var(--spacing-row-unit)*3.5)] w-full max-w-(--grid-width-max) origin-bottom pb-[calc(var(--spacing-row-unit)*0.2)] transition-transform duration-standard">
         {@render FanSlot({ index: -2, angle: import_angle, z_index: 0, role_label: "Import", onclick: handle_open_import })}
         {@render FanSlot({ index: -1, angle: create_angle, z_index: 0, role_label: "Create New", onclick: handle_create_new })}
 

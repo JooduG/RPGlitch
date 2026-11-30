@@ -164,11 +164,17 @@ export class ProfileState {
 
   async handle_close(entity_type = "character") {
     if (this.is_packing_up) return false;
-    if (this.is_editing && this._user_mutated) {
-      const ok = await this.save(entity_type);
-      if (!ok) return false;
+    if (this.is_editing) {
+      if (this._user_mutated) {
+        const ok = await this.save(entity_type);
+        if (!ok) return false;
+      } else {
+        this.is_editing = false;
+        this.reset_active_field();
+        this.clear_identity_drafts();
+      }
+      return false;
     }
-    this.is_editing = false;
     if (app.settings.dev_mode && !motion.is_reduced) {
       this.is_packing_up = true;
       setTimeout(() => {

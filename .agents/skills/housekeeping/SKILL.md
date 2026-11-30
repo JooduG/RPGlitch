@@ -50,6 +50,7 @@ flowchart LR
 3. **Workspace Hygiene & P4 Purity**: Keep all transient scripts/logs inside `tmp/**` (never root), triage `#TODO-AI` comments via `npm run audit:backlog`, and prune dead exports via [graph-it](../graph-it/SKILL.md) (`npm run audit:dead-code`).
 4. **Verification Gate**: If `npm run agent:sync` / `npm run agent:sync:hooks` regenerated `.agents/hooks.json`, run `npx prettier --write .agents/hooks.json` before `npm run agent:test:hooks; if ($?) { npm run verify }`.
 5. **Pulse Synchronization**: When shipping tracked work, update `[Unreleased]` in `CHANGELOG.md` and prune shipped items from `ROADMAP.md`.
+6. **Workshop Mode (`tmp/workshop.flag`)**: When the user asks to enter workshop mode, create `tmp/workshop.flag` (bypasses `planning-handoff` and workshop-gated hooks for rapid iteration without doc/test ceremony); delete `tmp/workshop.flag` and run `npm run verify` when exiting workshop mode.
 
 ---
 

@@ -24,7 +24,7 @@ describe("premades registry", () => {
     expect(unique_ids.size).toBe(ids.length);
   });
 
-  it("assigns 1st_person POV to all characters and 3rd_person POV to all fractals", () => {
+  it("assigns 1st_person POV to all characters and omits POV on fractals", () => {
     const characters = PREMADES.filter((entity) => entity.type === "character");
     expect(characters.length).toBe(7);
     for (const character of characters) {
@@ -35,7 +35,7 @@ describe("premades registry", () => {
     const fractals = PREMADES.filter((entity) => entity.type === "fractal");
     expect(fractals.length).toBe(3);
     for (const fractal of fractals) {
-      expect(fractal.pov).toBe("3rd_person");
+      expect(fractal.pov).toBeUndefined();
       expect(Object.keys(VISUAL_STYLES)).toContain(fractal.visual_style);
       expect(Object.keys(NARRATIVE_STYLES)).toContain(fractal.narrative_style);
     }

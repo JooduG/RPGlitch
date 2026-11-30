@@ -139,9 +139,8 @@ export function normalize_entity(raw = {}) {
     signature_color: typeof src.signature_color === "string" ? src.signature_color.trim() : "",
     visual_style: typeof src.visual_style === "string" ? src.visual_style.trim() : "none",
     pov:
-      src.pov === "1st_person" ? "1st_person"
+      entity_type === "fractal" ? "3rd_person"
       : src.pov === "3rd_person" ? "3rd_person"
-      : entity_type === "fractal" ? "3rd_person"
       : "1st_person",
     speaking_style: typeof src.speaking_style === "string" ? src.speaking_style.trim() : "casual",
     narrative_style: typeof src.narrative_style === "string" ? src.narrative_style.trim() : "cormac_mccarthy",

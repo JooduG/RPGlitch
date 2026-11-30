@@ -99,8 +99,7 @@ export function is_workshop_mode(payload) {
   }
   try {
     const repo_root = resolve_repo_root(payload);
-    const flag_path = path.join(repo_root, "tmp", ".workshop_mode");
-    return fs.existsSync(flag_path);
+    return fs.existsSync(path.join(repo_root, "tmp", "workshop.flag")) || fs.existsSync(path.join(repo_root, "tmp", ".workshop_mode"));
   } catch {
     return false;
   }
@@ -506,6 +505,11 @@ export function handle_planning_handoff(payload) {
   }
 
   const repo_root = resolve_repo_root(payload);
+
+  if (fs.existsSync(path.join(repo_root, "tmp", "workshop.flag"))) {
+    send_hook_response({ decision: "stop" });
+    return;
+  }
 
   try {
     const status_output = execSync("git status --porcelain", { cwd: repo_root, encoding: "utf-8", stdio: ["ignore", "pipe", "ignore"] }).trim();
