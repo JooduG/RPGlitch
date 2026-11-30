@@ -3,6 +3,7 @@
  * Stateless LLM step executors (zero @state imports; transport injected).
  */
 
+import { TEMPORAL_KEYS } from "@definitions";
 import {
   calculate_turn_tempo,
   compile_prompt,
@@ -213,36 +214,10 @@ export async function run_memory_consolidation_step({ transport, round = 1, enti
 
   const parse_succeeded = Boolean(parsed);
   const _thought_process = think || parsed?._thought_process || "";
-  const eternal_physical = typeof parsed?.eternal_physical === "string" ? parsed.eternal_physical : "";
-  const eternal_non_physical = typeof parsed?.eternal_non_physical === "string" ? parsed.eternal_non_physical : "";
-  const present_physical = typeof parsed?.present_physical === "string" ? parsed.present_physical : "";
-  const present_non_physical = typeof parsed?.present_non_physical === "string" ? parsed.present_non_physical : "";
-  const future = typeof parsed?.future === "string" ? parsed.future : "";
-  const past = typeof parsed?.past === "string" ? parsed.past : "";
+  const fields = Object.fromEntries(TEMPORAL_KEYS.map((key) => [key, typeof parsed?.[key] === "string" ? parsed[key] : ""]));
+  const combined_bracket_text = Object.values(fields).filter(Boolean).join("\n");
 
-  const eternal = { physical: parse_tagged_fields(eternal_physical), non_physical: parse_tagged_fields(eternal_non_physical) };
-  const present = { physical: parse_tagged_fields(present_physical), non_physical: parse_tagged_fields(present_non_physical) };
-  const parsed_future = parse_tagged_fields(future);
-  const parsed_past = parse_tagged_fields(past);
-  const combined_bracket_text = [eternal_physical, eternal_non_physical, present_physical, present_non_physical, future, past].filter(Boolean).join("\n");
-
-  return {
-    raw,
-    target,
-    parse_succeeded,
-    _thought_process,
-    eternal,
-    present,
-    future: parsed_future,
-    past: parsed_past,
-    eternal_physical,
-    eternal_non_physical,
-    present_physical,
-    present_non_physical,
-    future_text: future,
-    past_text: past,
-    brackets: parse_tagged_fields(combined_bracket_text),
-  };
+  return { raw, target, parse_succeeded, _thought_process, fields, ...fields, brackets: parse_tagged_fields(combined_bracket_text) };
 }
 
 /**

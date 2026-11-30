@@ -38,7 +38,7 @@ export function detect_card_format(payload_json) {
     }
   }
 
-  if (candidate.eternal || candidate.present || candidate.dynamics) {
+  if (candidate.eternal_physical || candidate.present_physical || candidate.dynamics) {
     return "rpglitch";
   }
 
@@ -183,8 +183,8 @@ export function extract_card_from_png(binary_buffer) {
  */
 export function serialize_character_card(entity) {
   const target_entity = entity || {};
-  const physical_description = String(target_entity.eternal?.physical || "").trim();
-  const non_physical_personality = String(target_entity.eternal?.non_physical || "").trim();
+  const physical_description = String(target_entity.eternal_physical || "").trim();
+  const non_physical_personality = String(target_entity.eternal_non_physical || "").trim();
 
   const combined_description = [physical_description, non_physical_personality].filter((part) => part.length > 0).join("\n\n");
 
@@ -196,7 +196,7 @@ export function serialize_character_card(entity) {
       description: combined_description,
       personality: non_physical_personality,
       scenario: String(target_entity.future || "").trim(),
-      first_mes: String(target_entity.present?.non_physical || "").trim(),
+      first_mes: String(target_entity.present_non_physical || "").trim(),
       mes_example: "",
       creator_notes: String(target_entity.description || "").trim(),
       character_version: "1.0",

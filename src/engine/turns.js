@@ -5,6 +5,7 @@
  */
 
 import { db, normalize_entity } from "@data";
+import { PROFILE_FIELDS, TEMPORAL_KEYS } from "@definitions";
 import { Audio } from "@media";
 import {
   apply_tagged_field_deltas,
@@ -418,30 +419,14 @@ export async function dispatch_consolidation({ ai, user, fractal, history, round
 
     let has_changes = false;
     const entry_round = Number(context_round ?? 0);
+    const quadrant_updates = { eternal: [], present: [], future: [], past: [] };
 
-    if (caretaker_outcome.present_physical) {
-      target_entity.present = target_entity.present || { physical: "", non_physical: "" };
-      const current_phys = typeof target_entity.present.physical === "string" ? target_entity.present.physical : "";
-      target_entity.present.physical = apply_tagged_field_deltas(current_phys, caretaker_outcome.present_physical);
-      has_changes = true;
-    }
-
-    if (caretaker_outcome.present_non_physical) {
-      target_entity.present = target_entity.present || { physical: "", non_physical: "" };
-      const current_non = typeof target_entity.present.non_physical === "string" ? target_entity.present.non_physical : "";
-      target_entity.present.non_physical = apply_tagged_field_deltas(current_non, caretaker_outcome.present_non_physical);
-      has_changes = true;
-    }
-
-    if (caretaker_outcome.future_text) {
-      const current_future = typeof target_entity.future === "string" ? target_entity.future : "";
-      target_entity.future = apply_tagged_field_deltas(current_future, caretaker_outcome.future_text);
-      has_changes = true;
-    }
-
-    if (caretaker_outcome.past_text) {
-      const current_past = typeof target_entity.past === "string" ? target_entity.past : "";
-      target_entity.past = apply_tagged_field_deltas(current_past, caretaker_outcome.past_text);
+    for (const key of TEMPORAL_KEYS) {
+      const delta = caretaker_outcome.fields?.[key];
+      if (!delta) continue;
+      const current = typeof target_entity[key] === "string" ? target_entity[key] : "";
+      target_entity[key] = apply_tagged_field_deltas(current, delta);
+      quadrant_updates[PROFILE_FIELDS[key].quadrant].push(delta);
       has_changes = true;
     }
 
@@ -451,7 +436,6 @@ export async function dispatch_consolidation({ ai, user, fractal, history, round
 
       if (session.active_id) {
         try {
-          const present_combined = [caretaker_outcome.present_physical, caretaker_outcome.present_non_physical].filter(Boolean).join(" ");
           await session.log_message("", "system", "Caretaker", {
             turn_type: "SYSTEM_TURN",
             round: entry_round,
@@ -460,9 +444,10 @@ export async function dispatch_consolidation({ ai, user, fractal, history, round
             meta: {
               type: "CONTINUUM_FORMATION",
               target: target_key,
-              present: present_combined,
-              future: caretaker_outcome.future_text || "",
-              past: caretaker_outcome.past_text || "",
+              eternal: quadrant_updates.eternal.join(" "),
+              present: quadrant_updates.present.join(" "),
+              future: quadrant_updates.future.join(" "),
+              past: quadrant_updates.past.join(" "),
               thought_process: caretaker_outcome._thought_process || "",
             },
           });

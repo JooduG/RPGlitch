@@ -15,6 +15,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Flat 6-Key Temporal Schema & Single-Table `PROFILE_FIELDS` (`src/definitions/profile-taxonomy.js`, `src/data/records.js`, `src/engine/turns.js`, `src/ui/Profile.svelte.js`)**:
+  - Consolidated `PROFILE_FIELDS` into a single flat table (`id`, `name`, `description`, `pov`, plus the 6 temporal keys `eternal_physical`, `eternal_non_physical`, `present_physical`, `present_non_physical`, `future`, `past`), derived `TEMPORAL_KEYS` from `PROFILE_FIELDS`, dropped `FIELD_ATOMS`, `FLAT_LEAF_MAP`, `enhancer`, and `signature_color`, and flattened all 10 `PREMADES`.
+  - Deleted `src/utils/field-path.js` (`get_value`/`set_value`), unified `records.js` (`normalize_temporal_field` + single `apply_profile_to_entity` path), updated `steps.js`/`turns.js` (`dispatch_consolidation` now loops over all 6 `TEMPORAL_KEYS` symmetrically), and updated `brackets.js`, `prompts.js`, `card-codec.js`, `Profile.svelte`, `Profile.svelte.js`, and `DevBubble.svelte`.
+
 - **`config.js` Resolution/Gravity Cleanup, Placeholder Aspect Ratio & `premades.js` Outfits**:
   - Flattened `DYNAMICS.PHYSICS.GRAVITY` to `DYNAMICS.GRAVITY` (`src/config.js`, `src/simulation/dynamics.js`), added `IMAGE_POLICY.RESOLUTIONS` (`landscape`, `portrait`, `square`, `small_square`) mapped into `RESOLUTIONS` (dropping `TIERS`/`TIER_RESOLUTIONS`), updated `resolve_image_resolution()` (`src/simulation/prompts.js`), `ImageBubble.svelte`, and `lifecycle.js` so image placeholders match their actual output aspect ratio, and removed the legacy `Array.isArray(raw_future)` branch from `src/data/records.js` (`normalize_past_to_brackets` / `normalize_future_to_brackets` are now symmetrically string-only).
   - Replaced `{Option A|Option B}` outfit macros in `src/definitions/premades.js` (Orion, Glitch, Hank) with single concrete active outfits and `[CIVILIAN_ATTIRE: ... | hide]` for Orion.

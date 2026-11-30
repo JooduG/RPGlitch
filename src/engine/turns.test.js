@@ -97,7 +97,8 @@ describe("src/engine/turns.js", () => {
       session.active_ai = {
         id: "ai-1",
         name: "AI",
-        present: { physical: "[CLOTHING: jacket]", non_physical: "[MOOD: calm]" },
+        present_physical: "[CLOTHING: jacket]",
+        present_non_physical: "[MOOD: calm]",
         future: "[AGENDA: wait]",
         past: "[MEMORY: met the traveler]",
       };
@@ -122,8 +123,8 @@ describe("src/engine/turns.js", () => {
 
       await dispatch_consolidation({ ai: { id: "ai-1", name: "AI" }, round: 1 }, mock_transport);
 
-      expect(session.active_ai.present.physical).toContain("[INJURY: bruised knee]");
-      expect(session.active_ai.present.non_physical).toContain("[MOOD: alert]");
+      expect(session.active_ai.present_physical).toContain("[INJURY: bruised knee]");
+      expect(session.active_ai.present_non_physical).toContain("[MOOD: alert]");
       expect(session.active_ai.future).toContain("[AGENDA: scout the perimeter]");
       expect(session.active_ai.past).toContain("[MEMORY: heard strange noises near the gate]");
       expect(save_entity_spy).toHaveBeenCalledWith("character", expect.objectContaining({ id: "ai-1" }));

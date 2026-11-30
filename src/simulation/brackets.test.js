@@ -196,11 +196,10 @@ describe("extract_entity_relationships & has_bracket_bond", () => {
     const orion = {
       id: "orion",
       name: "Orion",
-      eternal: { physical: "[TATTOO: glowing mark from @NOVA]", non_physical: "[RIVALRY: @GLITCH hacker rivalry], [SPONSORSHIP: @SILVERS protein deal]" },
-      present: {
-        physical: "[DANCING_MAN: @GLITCH watching from the rooftop]",
-        non_physical: "[FOCUS: @SILVERS' posture], [SUSPICION: @SILVERS' motives | hide]",
-      },
+      eternal_physical: "[TATTOO: glowing mark from @NOVA]",
+      eternal_non_physical: "[RIVALRY: @GLITCH hacker rivalry], [SPONSORSHIP: @SILVERS protein deal]",
+      present_physical: "[DANCING_MAN: @GLITCH watching from the rooftop]",
+      present_non_physical: "[FOCUS: @SILVERS' posture], [SUSPICION: @SILVERS' motives | hide]",
       future: "[GOAL: dismantle @SILVERS' composure]",
       past: "[BREACH: @GLITCH and @SILVERS clashed at @NOVA]",
     };
@@ -220,7 +219,7 @@ describe("extract_entity_relationships & has_bracket_bond", () => {
     const entity = {
       id: "orion",
       name: "Orion",
-      present: { non_physical: "[PUBLIC: trusts @SILVERS | show], [SECRET: plotting against @SILVERS | hide], [NOTE: @UNKNOWN_HANDLE]" },
+      present_non_physical: "[PUBLIC: trusts @SILVERS | show], [SECRET: plotting against @SILVERS | hide], [NOTE: @UNKNOWN_HANDLE]",
     };
     const other_rels = extract_entity_relationships(entity, known, "other");
     expect(other_rels.get("SILVERS").present).toEqual(["[PUBLIC: trusts @SILVERS]"]);
@@ -228,13 +227,13 @@ describe("extract_entity_relationships & has_bracket_bond", () => {
   });
 
   it("expands @ME/@YOU and resolves ambient @USER/@CHAR/@FRACTAL", () => {
-    const entity = { id: "orion", name: "Orion", present: { non_physical: "[BOND: @ME watches @YOU and @USER]" } };
+    const entity = { id: "orion", name: "Orion", present_non_physical: "[BOND: @ME watches @YOU and @USER]" };
     const rels = extract_entity_relationships(entity, known, "owner", { USER: { id: "u1", name: "Alex" } });
     expect(rels.get("U1").present).toEqual(["[BOND: Orion watches Alex and Alex]"]);
   });
 
   it("has_bracket_bond detects @TARGET inside bracket values across quadrants", () => {
-    const fractal = { id: "nova", name: "Nova City", present: { physical: "[STAGE: @ORION is busting out some moves]" } };
+    const fractal = { id: "nova", name: "Nova City", present_physical: "[STAGE: @ORION is busting out some moves]" };
     expect(has_bracket_bond(fractal, { id: "orion", name: "Orion" })).toBe(true);
     expect(has_bracket_bond(fractal, { id: "silvers", name: "Silvers" })).toBe(false);
   });

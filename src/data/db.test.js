@@ -43,20 +43,31 @@ describe("seed_premades & entity-repository", () => {
   });
 });
 
-describe("normalize_entity past/future string-only symmetry", () => {
-  it("wraps bare string past/future into brackets and drops legacy arrays to empty string", async () => {
-    const { normalize_entity } = await import("./records.js");
+describe("normalize_entity & apply_profile_to_entity flat temporal symmetry", () => {
+  it("trims whitespace, normalizes @TARGET tokens, and drops non-string values across all 6 TEMPORAL_KEYS", async () => {
+    const { normalize_entity, apply_profile_to_entity } = await import("./records.js");
 
-    const bare = normalize_entity({ past: "Survived the breach", future: "Find the ledger" });
-    expect(bare.past).toBe("[MEMORY: Survived the breach]");
-    expect(bare.future).toBe("[AGENDA: Find the ledger]");
-
-    const bracketed = normalize_entity({ past: "[EVENT: @ORION arrived]", future: "[GOAL: escape]" });
-    expect(bracketed.past).toBe("[EVENT: @ORION arrived]");
-    expect(bracketed.future).toBe("[GOAL: escape]");
+    const normalized = normalize_entity({
+      eternal_physical: "  [EYES: cyan]  ",
+      eternal_non_physical: "Loyal to @orion\n",
+      present_physical: "\t[POSE: crouched]",
+      present_non_physical: "Watching @glitch",
+      past: "Survived the breach",
+      future: "Find the ledger",
+    });
+    expect(normalized.eternal_physical).toBe("[EYES: cyan]");
+    expect(normalized.eternal_non_physical).toBe("Loyal to @orion");
+    expect(normalized.present_physical).toBe("[POSE: crouched]");
+    expect(normalized.present_non_physical).toBe("Watching @glitch");
+    expect(normalized.past).toBe("Survived the breach");
+    expect(normalized.future).toBe("Find the ledger");
 
     const legacy_arrays = normalize_entity({ past: ["old memory"], future: ["old agenda"] });
     expect(legacy_arrays.past).toBe("");
     expect(legacy_arrays.future).toBe("");
+
+    apply_profile_to_entity(normalized, { memories: "[EVENT: won]", agenda: "[GOAL: escape]" });
+    expect(normalized.past).toBe("Survived the breach [EVENT: won]");
+    expect(normalized.future).toBe("[GOAL: escape]");
   });
 });

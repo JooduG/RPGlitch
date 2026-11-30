@@ -3,15 +3,13 @@
  * Reactive controller for entity editing.
  */
 import { normalize_entity as normalize } from "@data";
-import { atom_for, canonicalize_field_key, resolve_entity_type } from "@definitions";
+import { TEMPORAL_KEYS, atom_for, resolve_entity_type } from "@definitions";
 import { parse_entity_profile } from "@engine";
 import { motion } from "@media";
 import { app, session } from "@state";
-import { get_value, set_value } from "@utils";
 import { SvelteSet } from "svelte/reactivity";
 
 const DEFAULT_FIELD = { key: "visual-prompt", label: "Image Prompt" };
-const QUADRANT_PATHS = ["eternal.physical", "eternal.non_physical", "present.physical", "present.non_physical", "past", "future"];
 const ID_PATTERN = /^[A-Za-z0-9_-]{2,36}$/;
 
 const clean_id = (raw) =>
@@ -150,15 +148,14 @@ export class ProfileState {
     }
   }
 
-  get_safe_value(path) {
+  get_safe_value(key) {
     if (!this.char) return "";
-    const val = get_value(this.char, path);
-    return val ?? "";
+    return this.char[key] ?? "";
   }
 
-  set_field_value(path, value) {
+  set_field_value(key, value) {
     if (!this.char) return;
-    set_value(this.char, path, value);
+    this.char[key] = value;
     this._user_mutated = true;
   }
 
@@ -278,10 +275,9 @@ export class ProfileState {
     try {
       const structured = await parse_entity_profile(`Field: "${key}"\nCurrent Value: "${value}"\nEntity: ${this.char.name || "Entity"} (${type})`, type);
       if (!structured) return;
-      const output_key = canonicalize_field_key(key, type)?.replace(/\./g, "_") || null;
-      const field_val = output_key ? structured[output_key] || "" : "";
+      const field_val = structured[atom.path] || "";
       if (field_val) {
-        set_value(this.char, key, field_val.trim());
+        this.char[key] = field_val.trim();
         this._user_mutated = true;
       }
     } catch (err) {
@@ -294,15 +290,14 @@ export class ProfileState {
   async enhance_profile(entity_type) {
     if (this.is_saving) return;
     this.is_saving = true;
-    const locked_paths = [...QUADRANT_PATHS, "description"];
+    const locked_paths = [...TEMPORAL_KEYS, "description"];
     for (const path of locked_paths) this.busy_fields.add(path);
 
     try {
       const structured = await parse_entity_profile(this.char, entity_type);
       if (structured) {
-        for (const path of QUADRANT_PATHS) {
-          const output_key = path.replace(/\./g, "_");
-          if (structured[output_key]) set_value(this.char, path, structured[output_key]);
+        for (const key of TEMPORAL_KEYS) {
+          if (structured[key]) this.char[key] = structured[key];
         }
         this._user_mutated = true;
       }

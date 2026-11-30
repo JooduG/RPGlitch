@@ -23,6 +23,7 @@
  */
 
 import { LENGTH_THRESHOLDS, EMOTIONAL_WEIGHT } from "@config";
+import { PROFILE_FIELDS, TEMPORAL_KEYS } from "@definitions";
 import { collapse_whitespace, create_relational_context, parse_bracket_display_flags, parse_macros } from "@utils";
 import { strip_cognition_blocks } from "./llm-output.js";
 
@@ -593,19 +594,9 @@ export function extract_entity_relationships(entity, known_entities = [], perspe
     }
   };
 
-  // 1. Eternal (physical & non-physical)
-  scan_field(entity.eternal?.physical, "eternal");
-  scan_field(entity.eternal?.non_physical, "eternal");
-
-  // 2. Present (physical & non-physical)
-  scan_field(entity.present?.physical, "present");
-  scan_field(entity.present?.non_physical, "present");
-
-  // 3. Past
-  scan_field(entity.past, "past");
-
-  // 4. Future
-  scan_field(entity.future, "future");
+  for (const key of TEMPORAL_KEYS) {
+    scan_field(entity[key], PROFILE_FIELDS[key].quadrant);
+  }
 
   return relationships;
 }
@@ -784,14 +775,7 @@ export function has_bracket_bond(entity, target_identifier_or_entity) {
     target_ids.add(String(target_identifier_or_entity).trim().toLowerCase());
   }
 
-  const layers = [
-    entity?.eternal?.non_physical,
-    entity?.present?.non_physical,
-    entity?.eternal?.physical,
-    entity?.present?.physical,
-    typeof entity?.past === "string" ? entity.past : "",
-    typeof entity?.future === "string" ? entity.future : "",
-  ];
+  const layers = TEMPORAL_KEYS.map((key) => entity?.[key]);
 
   for (const text of layers) {
     if (typeof text !== "string" || text.indexOf("@") < 0) continue;

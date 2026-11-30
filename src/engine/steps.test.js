@@ -17,8 +17,10 @@ function create_step_fixtures() {
       name: "Alice",
       type: "character",
       pov: "1st_person",
-      eternal: { physical: "[BUILD: tall and athletic]", non_physical: "Analytical cybernetic specialist." },
-      present: { physical: "[JACKET: worn leather] [POSTURE: alert]", non_physical: "Guarded vigilance. [@BOB: guarded trust]" },
+      eternal_physical: "[BUILD: tall and athletic]",
+      eternal_non_physical: "Analytical cybernetic specialist.",
+      present_physical: "[JACKET: worn leather] [POSTURE: alert]",
+      present_non_physical: "Guarded vigilance. [@BOB: guarded trust]",
       future: "Infiltrate the mainframe.",
       past: [],
       dynamics: { chaos: 30, intensity: 70, openness: 40, affinity: 20 },
@@ -28,8 +30,10 @@ function create_step_fixtures() {
       name: "Bob",
       type: "character",
       pov: "1st_person",
-      eternal: { physical: "[BUILD: broad shoulders]", non_physical: "Veteran decker." },
-      present: { physical: "[COAT: dark trench coat]", non_physical: "Patient. [@ALICE: protective ally]" },
+      eternal_physical: "[BUILD: broad shoulders]",
+      eternal_non_physical: "Veteran decker.",
+      present_physical: "[COAT: dark trench coat]",
+      present_non_physical: "Patient. [@ALICE: protective ally]",
       future: "Provide tactical cover.",
       past: [],
       dynamics: { chaos: 20, intensity: 50, openness: 60, affinity: 70 },
@@ -38,8 +42,10 @@ function create_step_fixtures() {
       id: "SECTOR_FOUR",
       name: "Sector Four",
       type: "fractal",
-      eternal: { physical: "[LANDMARKS: rusted catwalks] [ATMOSPHERE: neon haze]", non_physical: "Degraded industrial district." },
-      present: { physical: "[WEATHER: acid drizzle]", non_physical: "Hostile and oppressive." },
+      eternal_physical: "[LANDMARKS: rusted catwalks] [ATMOSPHERE: neon haze]",
+      eternal_non_physical: "Degraded industrial district.",
+      present_physical: "[WEATHER: acid drizzle]",
+      present_non_physical: "Hostile and oppressive.",
       future: "Decay under acid rain.",
       past: [],
       dynamics: { velocity: 50, entropy: 80 },
@@ -149,10 +155,10 @@ Delta: Infiltrated perimeter, found lockpick.
 
     expect(result.target).toBe("AI");
     expect(result.parse_succeeded).toBe(true);
-    expect(result.present.physical[0].key).toBe("INVENTORY");
-    expect(result.present.non_physical[0].key).toBe("MOOD");
-    expect(result.future[0].key).toBe("GOAL");
-    expect(result.past[0].flags.weight).toBe(8);
+    expect(result.fields.present_physical).toContain("[INVENTORY:");
+    expect(result.fields.present_non_physical).toContain("[MOOD:");
+    expect(result.fields.future).toContain("[GOAL:");
+    expect(result.fields.past).toContain("w: 8");
     expect(result.brackets).toHaveLength(4);
   });
 

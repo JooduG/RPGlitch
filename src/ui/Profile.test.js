@@ -70,10 +70,10 @@ describe("ProfileState enhance_profile", () => {
     const enhance_call = state.enhance_profile("character");
 
     // Check that busy_fields are populated during enhancement
-    expect(state.busy_fields.has("eternal.physical")).toBe(true);
-    expect(state.busy_fields.has("eternal.non_physical")).toBe(true);
-    expect(state.busy_fields.has("present.physical")).toBe(true);
-    expect(state.busy_fields.has("present.non_physical")).toBe(true);
+    expect(state.busy_fields.has("eternal_physical")).toBe(true);
+    expect(state.busy_fields.has("eternal_non_physical")).toBe(true);
+    expect(state.busy_fields.has("present_physical")).toBe(true);
+    expect(state.busy_fields.has("present_non_physical")).toBe(true);
     expect(state.busy_fields.has("past")).toBe(true);
     expect(state.busy_fields.has("future")).toBe(true);
     expect(state.busy_fields.has("description")).toBe(true);
@@ -88,10 +88,10 @@ describe("ProfileState enhance_profile", () => {
     expect(state.char.description).not.toBe("New description");
 
     // Check that busy_fields are cleared after enhancement
-    expect(state.busy_fields.has("eternal.physical")).toBe(false);
-    expect(state.busy_fields.has("eternal.non_physical")).toBe(false);
-    expect(state.busy_fields.has("present.physical")).toBe(false);
-    expect(state.busy_fields.has("present.non_physical")).toBe(false);
+    expect(state.busy_fields.has("eternal_physical")).toBe(false);
+    expect(state.busy_fields.has("eternal_non_physical")).toBe(false);
+    expect(state.busy_fields.has("present_physical")).toBe(false);
+    expect(state.busy_fields.has("present_non_physical")).toBe(false);
     expect(state.busy_fields.has("past")).toBe(false);
     expect(state.busy_fields.has("future")).toBe(false);
     expect(state.busy_fields.has("description")).toBe(false);

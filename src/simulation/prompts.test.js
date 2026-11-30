@@ -59,11 +59,11 @@ describe("compile_prompt", () => {
   it("strips | hide non_physical brackets from COUNTERPART across the Epistemic Wall", () => {
     const guarded = {
       ...entities,
-      AI: { ...entities.AI, present: { non_physical: "[SECRET_AI: own hidden thought | hide]" } },
+      AI: { ...entities.AI, present_non_physical: "[SECRET_AI: own hidden thought | hide]" },
       USER: {
         ...entities.USER,
-        eternal: { non_physical: "[WOUND: hidden user trauma | hide]" },
-        present: { non_physical: "[PLOT: betray @A | hide], [MOOD: calm | show]" },
+        eternal_non_physical: "[WOUND: hidden user trauma | hide]",
+        present_non_physical: "[PLOT: betray @A | hide], [MOOD: calm | show]",
       },
     };
     const compiled = compile_prompt({ core: "character", round: 1, entities: guarded, history: [] });
@@ -88,8 +88,8 @@ describe("purpose cores + optics", () => {
 
   it("extract_aesthetic_traits concatenates visual_style cues, signature_color, and raw physical fields", () => {
     const traits = extract_aesthetic_traits({
-      eternal: { physical: "[HAIR: auburn], [SHIRT: linen]" },
-      present: { physical: "[SHIRT: bare]" },
+      eternal_physical: "[HAIR: auburn], [SHIRT: linen]",
+      present_physical: "[SHIRT: bare]",
       visual_style: "noir",
       signature_color: "Crimson Red",
     });
@@ -117,7 +117,8 @@ describe("purpose cores + optics", () => {
         FRACTAL: {
           id: "nova",
           name: "Nova City",
-          eternal: { physical: "[TERRAIN: vertical neon city]", non_physical: "[CORE: sovereign sanctuary]" },
+          eternal_physical: "[TERRAIN: vertical neon city]",
+          eternal_non_physical: "[CORE: sovereign sanctuary]",
           past: "[FOUNDING: built decades ago]",
         },
       },

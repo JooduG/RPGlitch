@@ -104,7 +104,7 @@ describe("src/engine/lifecycle.js", () => {
 
       const saved = await create_entity_with_profile(
         "character",
-        { name: "Kael", eternal: { physical: "[BUILD: lean]", non_physical: "" }, present: { physical: "", non_physical: "" } },
+        { name: "Kael", eternal_physical: "[BUILD: lean]", eternal_non_physical: "", present_physical: "", present_non_physical: "" },
         { run_sorter: false, generate_portrait: false, story_id: "story-1" },
       );
 

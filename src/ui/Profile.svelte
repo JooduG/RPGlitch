@@ -5,7 +5,15 @@
    */
   import { Avatar, Button, Icon, Label, Shimmer, tooltip } from "@atoms";
   import { serialize_character_card, serialize_entity_for_export } from "@data";
-  import { NARRATIVE_STYLES, PROFILE_FIELDS, PROFILE_SECTIONS_BY_TYPE, VISUAL_STYLES, get_narrative_style, get_visual_style } from "@definitions";
+  import {
+    NARRATIVE_STYLES,
+    PROFILE_FIELDS,
+    PROFILE_SECTIONS_BY_TYPE,
+    TEMPORAL_KEYS,
+    VISUAL_STYLES,
+    get_narrative_style,
+    get_visual_style,
+  } from "@definitions";
   import { motion } from "@media";
   import { BracketList, Dialog, Dropdown, MacroText, Modal, TextField } from "@molecules";
   import { AudioWing, DevWing, RelationalGraph, VisualWing } from "@organisms";
@@ -18,7 +26,7 @@
   /** @type {{ entity_type?: "character" | "fractal" }} */
   let { entity_type = "character" } = $props();
 
-  const TEMPORAL_FIELDS = new Set(["eternal.physical", "eternal.non_physical", "present.physical", "present.non_physical", "past", "future"]);
+  const TEMPORAL_FIELDS = new Set(TEMPORAL_KEYS);
   const AUTHOR_OPTIONS = to_style_dropdown_items(NARRATIVE_STYLES, "default");
   const VISUAL_STYLE_OPTIONS = to_style_dropdown_items(VISUAL_STYLES, "none");
 

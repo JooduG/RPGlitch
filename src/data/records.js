@@ -13,7 +13,7 @@
  */
 
 import { DYNAMICS } from "@config";
-import { canonicalize_field_key, default_dynamics_for_scope } from "@definitions";
+import { TEMPORAL_KEYS, atom_for, canonicalize_field_key, default_dynamics_for_scope } from "@definitions";
 import { generate_uuid } from "@utils";
 
 /**
@@ -47,41 +47,15 @@ function normalize_dynamics(raw_dynamics, entity_type) {
 }
 
 /**
- * Coerces a past-timeline string into a canonical bracket string.
- * Non-string inputs (including legacy arrays) return `""`; bare strings wrap in `[MEMORY: ...]`.
+ * Normalizes a temporal string field: strips leading/trailing whitespace and
+ * uppercases inline `@TARGET` tokens inside `[...]` brackets. Non-strings return `""`.
  *
- * @param {any} raw_past
+ * @param {any} raw
  * @returns {string}
  */
-function normalize_past_to_brackets(raw_past) {
-  // If already a non-empty string, ensure it has brackets
-  if (typeof raw_past === "string" && raw_past.trim().length > 0) {
-    const trimmed = raw_past.trim();
-    if (trimmed.startsWith("[") && trimmed.endsWith("]")) {
-      return trimmed;
-    }
-    // If it's a bare string without brackets, wrap it
-    return `[MEMORY: ${trimmed}]`;
-  }
-
-  return "";
-}
-
-/**
- * Coerces a future-trajectory string into a canonical bracket string.
- * Non-string inputs (including legacy arrays) return `""`; bare strings wrap in `[AGENDA: ...]`.
- *
- * @param {any} raw_future
- * @returns {string}
- */
-function normalize_future_to_brackets(raw_future) {
-  if (typeof raw_future !== "string") return "";
-  const trimmed = raw_future.trim();
-  if (!trimmed) return "";
-  if (trimmed.startsWith("[") && trimmed.includes(":")) {
-    return trimmed;
-  }
-  return `[AGENDA: ${trimmed}]`;
+function normalize_temporal_field(raw) {
+  if (typeof raw !== "string") return "";
+  return normalize_relational_brackets(raw.trim());
 }
 
 /**
@@ -106,14 +80,12 @@ export function normalize_entity(raw = {}) {
   const src = raw && typeof raw === "object" ? raw : {};
   const entity_type = src.type === "fractal" ? "fractal" : "character";
 
-  const eternal = src.eternal || {};
-  const present = src.present || {};
-
   // Visual modifiers (image prompt draft, mirror flag, generation seeds) are
   // user data, not derived state: preserve them through normalize so profile
   // saves, reads, and the VisualWing never see them vanish. Missing pieces
   // get safe defaults so `char.modifiers.prompt` is always readable.
   const raw_modifiers = src.modifiers && typeof src.modifiers === "object" ? src.modifiers : {};
+  const temporal_fields = Object.fromEntries(TEMPORAL_KEYS.map((key) => [key, normalize_temporal_field(src[key])]));
 
   return {
     id: src.id || generate_uuid(),
@@ -140,17 +112,8 @@ export function normalize_entity(raw = {}) {
     created_at: Number(src.created_at) || Date.now(),
     updated_at: Number(src.updated_at) || Date.now(),
 
-    // 4-Quadrant Temporal Model (with canonical uppercase [@TARGET: ...] relations)
-    eternal: {
-      physical: normalize_relational_brackets(typeof eternal.physical === "string" ? eternal.physical.trim() : ""),
-      non_physical: normalize_relational_brackets(typeof eternal.non_physical === "string" ? eternal.non_physical.trim() : ""),
-    },
-    present: {
-      physical: normalize_relational_brackets(typeof present.physical === "string" ? present.physical.trim() : ""),
-      non_physical: normalize_relational_brackets(typeof present.non_physical === "string" ? present.non_physical.trim() : ""),
-    },
-    future: normalize_relational_brackets(normalize_future_to_brackets(src.future)),
-    past: normalize_relational_brackets(normalize_past_to_brackets(src.past)),
+    // Flat 6-key temporal model (with canonical uppercase [@TARGET: ...] relations)
+    ...temporal_fields,
 
     // Dynamics Sliders (1-100)
     dynamics: normalize_dynamics(src.dynamics, entity_type),
@@ -193,55 +156,27 @@ export function serialize_entity_for_export(entity) {
 export function apply_profile_to_entity(entity, profile) {
   if (!profile || typeof profile !== "object") return entity;
 
-  // Flat keys route through the taxonomy authority (alias + human-shaped keys
-  // included). Past-append semantics are recorded on the atoms (merge:"append")
-  // and implemented by the dedicated branch above; future/tags/name keep their
-  // historical behavior below.
   for (const [key, value] of Object.entries(profile)) {
     // Identity/asset keys are set by the orchestrator, never by the profile.
     if (key === "profile_picture" || key === "image" || key === "id" || key === "type") continue;
 
-    if (key === "past") {
-      const incoming_items =
-        Array.isArray(value) ? value
-        : typeof value === "string" ? [value]
-        : null;
-      if (incoming_items) {
-        const cleaned_texts = incoming_items
-          .map((item) => {
-            if (typeof item === "string") return item;
-            if (item && typeof item === "object") return item.content || item.directive || JSON.stringify(item);
-            return "";
-          })
-          .map((text) => String(text || "").trim())
-          .filter(Boolean);
-        if (cleaned_texts.length > 0) {
-          const current_text = typeof entity.past === "string" ? entity.past.trim() : "";
-          entity.past = current_text ? `${current_text} ${cleaned_texts.join(" ")}` : cleaned_texts.join(" ");
-        }
-      }
-    } else if (key === "future" && typeof value === "string") {
-      entity.future = value.trim();
-    } else if (key === "tags" && Array.isArray(value)) {
+    if (key === "tags" && Array.isArray(value)) {
       entity.tags = value
         .map((tag) => String(tag).trim())
         .filter(Boolean)
         .slice(0, 30);
-    } else if (typeof value === "object" && !Array.isArray(value)) {
-      // Nested flat objects -> shallow-copy their string leaves.
-      for (const [sub_key, sub_value] of Object.entries(value)) {
-        if (typeof sub_value === "string") {
-          if (!entity[key]) entity[key] = {};
-          entity[key][sub_key] = sub_value;
-        }
-      }
     } else if (typeof value === "string") {
-      // Flat LLM keys -> nested DB schema; everything else lands verbatim.
-      const mapped_path = canonicalize_field_key(key, entity.type);
-      if (mapped_path) {
-        const [main_key, sub_key] = mapped_path.split(".");
-        if (!entity[main_key]) entity[main_key] = {};
-        entity[main_key][sub_key] = value;
+      const canonical_key = canonicalize_field_key(key, entity.type);
+      if (canonical_key) {
+        const cleaned = value.trim();
+        if (!cleaned) continue;
+        const atom = atom_for(entity.type, canonical_key);
+        if (atom?.merge === "append") {
+          const current = typeof entity[canonical_key] === "string" ? entity[canonical_key].trim() : "";
+          entity[canonical_key] = current ? `${current} ${cleaned}` : cleaned;
+        } else {
+          entity[canonical_key] = cleaned;
+        }
       } else if (key === "name") {
         entity.name = value.trim().slice(0, 80);
       } else {

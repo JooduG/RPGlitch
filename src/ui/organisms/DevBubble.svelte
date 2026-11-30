@@ -81,12 +81,12 @@
 
   const render_telemetry_text = (txt) => (txt ? parse_message(format_tagged_fields(clean_text_debris(txt), { see_hidden: "all" })).displayText : "");
 
-  function extract_bracket_items(text_or_obj) {
-    if (!text_or_obj) return [];
-    const raw = typeof text_or_obj === "string" ? text_or_obj : `${text_or_obj.physical || ""} ${text_or_obj.non_physical || ""}`.trim();
-    if (!raw) return [];
-    const entries = parse_bracket_entries(raw);
-    if (!entries.length) return [{ key: "", value: raw }];
+  function extract_bracket_items(raw) {
+    if (!raw || typeof raw !== "string") return [];
+    const trimmed = raw.trim();
+    if (!trimmed) return [];
+    const entries = parse_bracket_entries(trimmed);
+    if (!entries.length) return [{ key: "", value: trimmed }];
     return entries
       .filter((e) => !(e.visibility === "hide" || e.flags?.hide || e.hide))
       .map((e) => ({ key: String(e.key || "").toUpperCase(), value: String(e.value ?? "").trim() }))

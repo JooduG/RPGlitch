@@ -293,15 +293,17 @@ export async function create_entity_with_profile(type, draft = {}, options = {})
     ...(name ? { name } : {}),
     ...(description ? { description } : {}),
     ...(raw_color ? { signature_color: raw_color } : {}),
-    eternal: { physical: description, non_physical: "" },
-    present: { physical: description, non_physical: "" },
+    eternal_physical: description,
+    eternal_non_physical: "",
+    present_physical: description,
+    present_non_physical: "",
     future: "",
     past: "",
   });
   entity.dynamics_baseline = { ...entity.dynamics };
   entity.is_wanderer = false;
 
-  if (options.run_sorter || (!draft?.eternal && !draft?.present && (name || description))) {
+  if (options.run_sorter || (!draft?.eternal_physical && !draft?.present_physical && (name || description))) {
     try {
       const synthesis_source = [
         `Entity Name: ${entity.name}`,

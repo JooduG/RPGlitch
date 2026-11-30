@@ -393,8 +393,8 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
   // --- Block 2: Reality (World truths) ---
   let b2 = "";
   if (fractal) {
-    const fractal_eternal_phys = format_tagged_fields(fractal.eternal?.physical || "", { see_hidden, is_counterpart: false });
-    const fractal_eternal_non = format_tagged_fields(fractal.eternal?.non_physical || "", { see_hidden, is_counterpart: false });
+    const fractal_eternal_phys = format_tagged_fields(fractal.eternal_physical || "", { see_hidden, is_counterpart: false });
+    const fractal_eternal_non = format_tagged_fields(fractal.eternal_non_physical || "", { see_hidden, is_counterpart: false });
     const reality_content = [fractal_eternal_phys, fractal_eternal_non].filter(Boolean).join("\n").trim();
     if (reality_content) {
       b2 = `  <REALITY>${reality_content}</REALITY>`;
@@ -417,10 +417,10 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
   function render_entity_character(entity, tag_name, is_counterpart) {
     if (!entity) return "";
     const strip_inventory = see_hidden === "none";
-    const pres_phys = format_tagged_fields(entity.present?.physical || "", { see_hidden, is_counterpart, strip_inventory });
-    const eter_phys = format_tagged_fields(entity.eternal?.physical || "", { see_hidden, is_counterpart, strip_inventory });
-    const eter_non = format_tagged_fields(entity.eternal?.non_physical || "", { see_hidden, is_counterpart }).trim();
-    const pres_non = format_tagged_fields(entity.present?.non_physical || "", { see_hidden, is_counterpart }).trim();
+    const pres_phys = format_tagged_fields(entity.present_physical || "", { see_hidden, is_counterpart, strip_inventory });
+    const eter_phys = format_tagged_fields(entity.eternal_physical || "", { see_hidden, is_counterpart, strip_inventory });
+    const eter_non = format_tagged_fields(entity.eternal_non_physical || "", { see_hidden, is_counterpart }).trim();
+    const pres_non = format_tagged_fields(entity.present_non_physical || "", { see_hidden, is_counterpart }).trim();
 
     const children = [];
     if (eter_non) children.push(`      ### Personality\n      ${eter_non}`);
@@ -443,8 +443,8 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
   }
 
   if (npc) {
-    const npc_phys = format_tagged_fields(npc.eternal?.physical || "", { see_hidden, is_counterpart: true });
-    const npc_non_phys = npc.present?.non_physical?.trim() || "";
+    const npc_phys = format_tagged_fields(npc.eternal_physical || "", { see_hidden, is_counterpart: true });
+    const npc_non_phys = npc.present_non_physical?.trim() || "";
     const npc_content = [npc_phys, npc_non_phys].filter(Boolean).join("\n        ").trim();
 
     characters_list.push(`    <OTHER_CHARACTERS>
@@ -461,7 +461,7 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
   if (fractal) {
     const attr_str = format_dynamics_attrs(fractal.dynamics, "fractal");
 
-    const fractal_present = `${fractal.present?.physical || ""} ${fractal.present?.non_physical || ""}`.trim();
+    const fractal_present = `${fractal.present_physical || ""} ${fractal.present_non_physical || ""}`.trim();
     const clean_present = format_tagged_fields(fractal_present, { see_hidden, is_counterpart: false }).trim();
 
     if (clean_present || attr_str) {
@@ -627,8 +627,8 @@ export function extract_aesthetic_traits(entity = {}) {
     parts.push(hex ? `${color_label} (${hex})` : color_label);
   }
 
-  if (entity.eternal?.physical?.trim()) parts.push(entity.eternal.physical.trim());
-  if (entity.present?.physical?.trim()) parts.push(entity.present.physical.trim());
+  if (entity.eternal_physical?.trim()) parts.push(entity.eternal_physical.trim());
+  if (entity.present_physical?.trim()) parts.push(entity.present_physical.trim());
 
   return parts.join("\n");
 }
