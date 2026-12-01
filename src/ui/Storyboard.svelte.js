@@ -24,9 +24,9 @@ export function claimed_entity_lock(selected, claimed_ids) {
 function dress_deal_card(clone, entity) {
   if (!entity) return;
   const color = get_signature_color(entity, "var(--color-gunmetal)");
-  clone.style.setProperty("--signature-color", color);
+  clone.style.setProperty("--color-signature", color);
   clone.querySelectorAll("[style]").forEach((el) => {
-    if (el.style.getPropertyValue("--signature-color")) el.style.setProperty("--signature-color", color);
+    if (el.style.getPropertyValue("--color-signature")) el.style.setProperty("--color-signature", color);
   });
 
   if (entity.profile_picture) {

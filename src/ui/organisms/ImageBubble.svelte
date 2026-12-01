@@ -49,7 +49,7 @@
 </script>
 
 {#if attachments.length > 0}
-  <div class="relative flex w-full justify-center p-standard" style:--signature-color={signature_color} data-testid="image-bubble">
+  <div class="relative flex w-full justify-center p-standard" style:--color-signature={signature_color} data-testid="image-bubble">
     {#each attachments as attachment, attach_idx (get_src(attachment) || attach_idx)}
       {@const src = get_src(attachment)}
       {@const regenerate_key = `${id}:${attach_idx}`}
@@ -64,28 +64,28 @@
       {:else if image_picker.isReady(regenerate_key)}
         <Button
           variant="bare"
-          class="group relative flex cursor-pointer flex-col items-center justify-center gap-standard overflow-hidden rounded-xl border border-(--signature-color,slate-600)/30 bg-chalk/50 shadow-md transition-colors duration-standard hover:border-(--signature-color,slate-300)/80 hover:bg-chalk/80 hover:shadow-[0_0_24px_color-mix(in_srgb,var(--signature-color,white)_25%,transparent)]"
+          class="group relative flex cursor-pointer flex-col items-center justify-center gap-standard overflow-hidden rounded-xl border border-(--color-signature,slate-600)/30 bg-chalk/50 shadow-md transition-colors duration-standard hover:border-(--color-signature,slate-300)/80 hover:bg-chalk/80 hover:shadow-[0_0_24px_color-mix(in_srgb,var(--color-signature,white)_25%,transparent)]"
           style={container_style}
           onclick={() => open_picker()}
           aria-label="Select image from candidates">
           <div class="relative h-16 w-24 transition-transform duration-standard group-hover:scale-pulse">
             <div
-              class="absolute bottom-0 left-1/2 h-12 w-8 origin-bottom -translate-x-1/2 -rotate-18 rounded-sm border-2 border-(--signature-color,slate-400)/35 bg-(--signature-color,slate-600)/10 shadow-sm transition duration-standard group-hover:-translate-x-7 group-hover:-rotate-25 group-hover:border-(--signature-color,slate-300)/60 group-hover:bg-(--signature-color,slate-400)/25">
+              class="absolute bottom-0 left-1/2 h-12 w-8 origin-bottom -translate-x-1/2 -rotate-18 rounded-sm border-2 border-(--color-signature,slate-400)/35 bg-(--color-signature,slate-600)/10 shadow-sm transition duration-standard group-hover:-translate-x-7 group-hover:-rotate-25 group-hover:border-(--color-signature,slate-300)/60 group-hover:bg-(--color-signature,slate-400)/25">
             </div>
             <div
-              class="absolute bottom-0 left-1/2 z-1 h-12 w-8 origin-bottom -translate-x-1/2 rotate-0 rounded-sm border-2 border-(--signature-color,slate-400)/60 bg-(--signature-color,slate-600)/20 shadow-md transition duration-standard group-hover:-translate-y-1 group-hover:scale-pulse group-hover:border-(--signature-color,slate-200)/80 group-hover:bg-(--signature-color,slate-400)/35">
+              class="absolute bottom-0 left-1/2 z-1 h-12 w-8 origin-bottom -translate-x-1/2 rotate-0 rounded-sm border-2 border-(--color-signature,slate-400)/60 bg-(--color-signature,slate-600)/20 shadow-md transition duration-standard group-hover:-translate-y-1 group-hover:scale-pulse group-hover:border-(--color-signature,slate-200)/80 group-hover:bg-(--color-signature,slate-400)/35">
             </div>
             <div
-              class="absolute bottom-0 left-1/2 h-12 w-8 origin-bottom -translate-x-1/2 rotate-18 rounded-sm border-2 border-(--signature-color,slate-400)/35 bg-(--signature-color,slate-600)/10 shadow-sm transition duration-standard group-hover:translate-x-3 group-hover:rotate-25 group-hover:border-(--signature-color,slate-300)/60 group-hover:bg-(--signature-color,slate-400)/25">
+              class="absolute bottom-0 left-1/2 h-12 w-8 origin-bottom -translate-x-1/2 rotate-18 rounded-sm border-2 border-(--color-signature,slate-400)/35 bg-(--color-signature,slate-600)/10 shadow-sm transition duration-standard group-hover:translate-x-3 group-hover:rotate-25 group-hover:border-(--color-signature,slate-300)/60 group-hover:bg-(--color-signature,slate-400)/25">
             </div>
           </div>
           <div class="flex items-center gap-tight transition-transform duration-fast group-hover:scale-lift">
-            <span class="type-uppercase-label text-(--signature-color,slate-300) transition-colors duration-fast group-hover:text-white">
+            <span class="type-uppercase-label text-(--color-signature,slate-300) transition-colors duration-fast group-hover:text-white">
               Click to select
             </span>
             <Icon
               name="chevron_right"
-              class="size-3.5 text-(--signature-color,slate-300) transition duration-fast group-hover:translate-x-0.5 group-hover:text-white" />
+              class="size-3.5 text-(--color-signature,slate-300) transition duration-fast group-hover:translate-x-0.5 group-hover:text-white" />
           </div>
         </Button>
       {:else if is_failed}
@@ -117,16 +117,16 @@
       {:else if src && !image_picker.isRegenerating(regenerate_key)}
         <Button
           variant="bare"
-          class="mx-auto block w-fit overflow-hidden rounded-xl border border-(--signature-color,slate-600)/30 bg-chalk/50 transition-[filter] duration-200 hover:brightness-110"
+          class="mx-auto block w-fit overflow-hidden rounded-xl border border-(--color-signature,slate-600)/30 bg-chalk/50 transition-[filter] duration-200 hover:brightness-110"
           onclick={() => open_image_preview(preview_options)}
           aria-label="View Attachment">
           <img {src} alt="Attachment {attach_idx + 1}" class="mx-auto max-h-120 w-auto max-w-full cursor-zoom-in rounded-xl object-contain" />
         </Button>
       {:else}
         <div
-          class="relative flex flex-col items-center justify-center gap-standard overflow-hidden rounded-xl border border-(--signature-color,slate-600)/30 bg-chalk/50"
+          class="relative flex flex-col items-center justify-center gap-standard overflow-hidden rounded-xl border border-(--color-signature,slate-600)/30 bg-chalk/50"
           style={container_style}>
-          <Shimmer color="var(--signature-color,var(--color-cyan))" />
+          <Shimmer color="var(--color-signature,var(--color-cyan))" />
         </div>
       {/if}
     {/each}

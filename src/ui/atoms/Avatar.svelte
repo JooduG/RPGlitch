@@ -29,14 +29,14 @@
 
 <div
   class={["@container-size relative isolate flex h-full w-full items-center justify-center overflow-hidden", className]}
-  style={`--signature-color: ${signature_color};`}
+  style={`--color-signature: ${signature_color};`}
   {...rest}>
   {#if !has_media || has_error}
     <!-- ignore-next-line -->
     <div
       data-card-text
       aria-hidden="true"
-      class="pointer-events-none absolute inset-0 z-0 flex h-full w-full items-center justify-center bg-(--signature-color,#555d66) p-0 text-center font-heading text-[clamp(0.6rem,60cqi,6rem)] font-bold text-nowrap text-white uppercase opacity-95 filter-[drop-shadow(0_8px_16px_rgba(from_var(--signature-color,#555d66)_r_g_b/0.6))] select-none [text-shadow:var(--spacing-pixel)_var(--spacing-pixel)_0_var(--color-black),calc(-1*var(--spacing-pixel))_var(--spacing-pixel)_0_var(--color-black),var(--spacing-pixel)_calc(-1*var(--spacing-pixel))_0_var(--color-black),calc(-1*var(--spacing-pixel))_calc(-1*var(--spacing-pixel))_0_var(--color-black),0_0_calc(var(--spacing-unit)*2)_var(--signature-color,var(--color-frozen)),0_0_calc(var(--spacing-unit)*6)_rgba(from_var(--signature-color,var(--color-frozen))_r_g_b/0.6)]">
+      class="pointer-events-none absolute inset-0 z-0 flex h-full w-full items-center justify-center bg-(--color-signature,#555d66) p-0 text-center font-heading text-[clamp(0.6rem,60cqi,6rem)] font-bold text-nowrap text-white uppercase opacity-95 filter-[drop-shadow(0_8px_16px_rgba(from_var(--color-signature,#555d66)_r_g_b/0.6))] select-none [text-shadow:var(--spacing-pixel)_var(--spacing-pixel)_0_var(--color-black),calc(-1*var(--spacing-pixel))_var(--spacing-pixel)_0_var(--color-black),var(--spacing-pixel)_calc(-1*var(--spacing-pixel))_0_var(--color-black),calc(-1*var(--spacing-pixel))_calc(-1*var(--spacing-pixel))_0_var(--color-black),0_0_calc(var(--spacing-unit)*2)_var(--color-signature,var(--color-frozen)),0_0_calc(var(--spacing-unit)*6)_rgba(from_var(--color-signature,var(--color-frozen))_r_g_b/0.6)]">
       {resolved_initials}
     </div>
   {:else}
@@ -49,7 +49,7 @@
       <div
         aria-hidden="true"
         class="pointer-events-none absolute inset-0 z-10 opacity-25"
-        style="background: radial-gradient(circle at center, var(--signature-color) 0%, transparent 70%);">
+        style="background: radial-gradient(circle at center, var(--color-signature) 0%, transparent 70%);">
       </div>
     {/if}
 

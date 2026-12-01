@@ -15,8 +15,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Rename `color-dev` & Migrate `DESIGN.md` Colors to OKLCH (`DESIGN.md`, `src/media/design.css`, `src/utils/tokens.js`, `src/`)**:
+  - Renamed `color-dev-accent` to `color-dev` across `DESIGN.md` and `src/`, converted all 25 hex color tokens in `DESIGN.md` to `oklch(L C H)`, and regenerated `design.css` and `tokens.js`.
+
+- **Promote `--signature-color` to `--color-signature` (`DESIGN.md`, `src/media/design.css`, `src/utils/tokens.js`, UI components)**:
+  - Renamed `signature-color` to `color-signature` in `DESIGN.md` and replaced `text-(--signature-color)` / `bg-(--signature-color)` / `border-(--signature-color)` with native Tailwind `text-signature` / `bg-signature` / `border-signature` utilities across `src/`.
+
 - **Strip Host `normalize.css` at Boot (`src/main.js`, `src/main.test.js`)**:
-  - Added `strip_host_normalize_css()` to `app_bootstrap.init()` to remove Perchance-injected `normalize.css` `<link>` and unlayered `<style>` tags at boot so they cannot override layered Tailwind rules.
+  - Added `strip_host_normalize_css()` to `app_bootstrap.init()` to remove Perchance-injected `normalize.css` `<link>` and unlayered `<style>` tags at boot so they cannot override layered Tailwind rules, and deleted the now-redundant `src/media/perchance-shield.css`.
 
 - **Enforce 100% Custom `DESIGN.md` Palette (`--color-*: initial;`)**:
   - Added `--color-*: initial;` to `@theme` in `.agents/skills/design/scripts/sync-css.js`, replaced all 85 Tailwind default color-shade classes (`slate-*`, `neutral-*`, `zinc-*`, `red-*`, `amber-*`, `rose-*`, `emerald-*`, `cyan-*`) across `src/` with custom `DESIGN.md` tokens, and regenerated `design.css`.

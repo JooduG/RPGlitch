@@ -141,7 +141,7 @@
   aria-label="Visual settings"
   class="flex w-full flex-col gap-tight rounded-standard bg-frozen/30 p-standard backdrop-blur-mist"
   style:animation="wing-item-slide-down var(--motion-elastic) forwards"
-  style:--signature-color="var(--color-frozen)">
+  style:--color-signature="var(--color-frozen)">
   <Label>Signature Color</Label>
 
   <div class="isolate grid grid-cols-5 gap-tight">

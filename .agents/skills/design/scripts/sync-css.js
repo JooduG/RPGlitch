@@ -147,8 +147,8 @@ function buildJsBridge(flat_data) {
       if (!(name in colors)) {
         throw new Error(`[ERROR] signatures lists unknown color token "${name}". Fix DESIGN.md.`);
       }
-      if (!String(colors[name]).startsWith("#")) {
-        throw new Error(`[ERROR] signature "${name}" must reference a hex color token (got "${colors[name]}"). Fix DESIGN.md.`);
+      if (!/^(#|oklch\()/.test(String(colors[name]))) {
+        throw new Error(`[ERROR] signature "${name}" must reference a hex or oklch color token (got "${colors[name]}"). Fix DESIGN.md.`);
       }
       return name
         .replace(/^color-/, "")

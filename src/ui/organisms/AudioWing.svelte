@@ -55,7 +55,7 @@
   aria-label="Voice settings"
   class="flex w-full flex-col gap-tight rounded-standard bg-frozen/30 p-standard backdrop-blur-mist"
   style:animation="wing-item-slide-down var(--motion-elastic) forwards"
-  style:--signature-color="var(--color-frozen)">
+  style:--color-signature="var(--color-frozen)">
   <Label for="voice-select">Voice</Label>
 
   <div class="grid w-full grid-cols-[minmax(0,1fr)_auto] items-stretch gap-tight">

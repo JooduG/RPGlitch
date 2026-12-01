@@ -184,15 +184,15 @@
           <div class="pointer-events-none flex w-full shrink-0 justify-center gap-tight md:gap-standard" data-msg-style-badge>
             {#each active_tiles as tile (tile.name)}
               <div
-                style:--signature-color={f_color}
-                class="group/badge pointer-events-auto relative flex aspect-square min-w-0 flex-1 transform-gpu items-center justify-center overflow-hidden rounded-[clamp(0.5rem,9cqi,1rem)] border border-solid border-(--signature-color) bg-black/40 shadow-md transition duration-300 ease-in-out hover:scale-lift hover:brightness-glow">
+                style:--color-signature={f_color}
+                class="group/badge pointer-events-auto relative flex aspect-square min-w-0 flex-1 transform-gpu items-center justify-center overflow-hidden rounded-[clamp(0.5rem,9cqi,1rem)] border border-solid border-signature bg-black/40 shadow-md transition duration-300 ease-in-out hover:scale-lift hover:brightness-glow">
                 <Avatar src={tile.portrait || ""} alt={tile.name || "Style"} signature_color={f_color} class="rounded-[inherit]" />
                 {#if tile.name}
                   <div
                     class="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex min-h-[45%] flex-col items-center justify-end overflow-hidden rounded-b-[inherit] bg-linear-to-t from-black/75 via-black/55 via-45% to-transparent p-tight text-center opacity-0 transition-opacity duration-standard ease-in-out group-hover/badge:opacity-100">
                     <h5
                       data-card-text
-                      class="line-clamp-2 w-full text-center wrap-break-word text-(--signature-color,var(--color-frisk)) [text-shadow:0_2px_4px_var(--color-black)]">
+                      class="line-clamp-2 w-full text-center wrap-break-word text-(--color-signature,var(--color-frisk)) [text-shadow:0_2px_4px_var(--color-black)]">
                       {tile.name}
                     </h5>
                   </div>
@@ -219,9 +219,9 @@
       if (entity) app.toggle_profile(true, entity);
     }}
     oncontextmenu={handle_badge_contextmenu}
-    style:--signature-color={signature_color}
+    style:--color-signature={signature_color}
     class={[
-      "pointer-events-auto absolute top-1/2 isolate z-10 m-0 aspect-3/4 w-column-unit -translate-y-1/2 transform-[translateZ(0)] cursor-pointer overflow-hidden rounded-xl border border-solid border-(--signature-color,rgba(255,255,255,0.25)) bg-black/60 p-0 shadow-[0_4px_20px_rgba(0,0,0,0.5)] transition duration-300 ease-out select-none hover:scale-[1.02] hover:border-(--signature-color) hover:shadow-[0_0_calc(var(--spacing-unit)*4)_color-mix(in_srgb,var(--signature-color)_20%,transparent)] focus-visible:outline-none",
+      "pointer-events-auto absolute top-1/2 isolate z-10 m-0 aspect-3/4 w-column-unit -translate-y-1/2 transform-[translateZ(0)] cursor-pointer overflow-hidden rounded-xl border border-solid border-(--color-signature,rgba(255,255,255,0.25)) bg-black/60 p-0 shadow-[0_4px_20px_rgba(0,0,0,0.5)] transition duration-300 ease-out select-none hover:scale-[1.02] hover:border-signature hover:shadow-[0_0_calc(var(--spacing-unit)*4)_color-mix(in_srgb,var(--color-signature)_20%,transparent)] focus-visible:outline-none",
       side === "right" ? "right-[calc(var(--spacing-column-unit)*0.5)]" : "left-[calc(var(--spacing-column-unit)*0.5)]",
     ]}
     aria-label={aria_label}>
@@ -250,7 +250,7 @@
     <div
       data-active={is_extended}
       class="group glass-panel pointer-events-auto relative flex w-[calc(var(--spacing-column-unit)*5)] min-w-0 flex-col rounded-2xl transition duration-300 ease-out outline-none"
-      style:--signature-color={signature_color}
+      style:--color-signature={signature_color}
       tabindex="0"
       onclick={handle_message_click}
       onfocusin={() => (is_focused = true)}
@@ -259,7 +259,7 @@
       aria-label="Message Context">
       {#if is_extended}
         <div
-          class="relative flex h-9 w-full items-center justify-between overflow-hidden rounded-t-[15px] border-b border-white/10 bg-(--signature-color) px-standard transition-opacity duration-standard ease-out">
+          class="relative flex h-9 w-full items-center justify-between overflow-hidden rounded-t-[15px] border-b border-white/10 bg-signature px-standard transition-opacity duration-standard ease-out">
           <div class="flex items-center gap-tight overflow-hidden">
             <span class="type-uppercase-label whitespace-nowrap text-white">{entity_display_name}</span>
             <span class="type-data text-white/60">{time_label}</span>
@@ -325,14 +325,11 @@
           <TextField bind:value={local_text} is_edit={true} {signature_color} variant="bare" placeholder="Edit message..." />
         {:else if has_display_text || busy}
           <div
-            class="type-body text-pretty text-white [&_.dialogue]:text-[1.12em] [&_.dialogue]:font-medium [&_em]:italic [&_em]:opacity-75 [&_p]:mb-standard [&_p:last-child]:mb-0 [&_strong]:font-bold [&_strong]:text-(--signature-color,var(--color-frozen)) [&_strong]:[text-shadow:0_0_8px_color-mix(in_srgb,var(--signature-color,var(--color-frozen)),transparent_85%)]"
+            class="type-body text-pretty text-white [&_.dialogue]:text-[1.12em] [&_.dialogue]:font-medium [&_em]:italic [&_em]:opacity-75 [&_p]:mb-standard [&_p:last-child]:mb-0 [&_strong]:font-bold [&_strong]:text-(--color-signature,var(--color-frozen)) [&_strong]:[text-shadow:0_0_8px_color-mix(in_srgb,var(--color-signature,var(--color-frozen)),transparent_85%)]"
             style:content-visibility={!should_use_typewriter ? "auto" : undefined}>
             {#if !has_display_text}
-              <span
-                role="status"
-                aria-label="Generating response"
-                data-blink={!motion.is_reduced ? "true" : undefined}
-                class="inline-block text-(--signature-color)">▌</span>
+              <span role="status" aria-label="Generating response" data-blink={!motion.is_reduced ? "true" : undefined} class="inline-block text-signature"
+                >▌</span>
             {:else if should_use_typewriter}
               <Typewriter target_html={display_text} bind:is_finished={is_typing_finished} show_cursor={true} cursor_style="block" />
             {:else}

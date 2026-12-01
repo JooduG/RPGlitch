@@ -22,7 +22,7 @@
         {...props}
         aria-label={label || rest["aria-label"] || undefined}
         class={[
-          "group relative box-border shrink-0 cursor-pointer rounded-full border border-white/10 bg-chalk/60 backdrop-blur-sm transition-[background-color,box-shadow,filter,transform] duration-fast ease-out group-hover/toggle:brightness-125 focus-visible:outline focus-visible:outline-offset-1 focus-visible:outline-frozen active:scale-sink disabled:cursor-default data-disabled:cursor-default data-[state=checked]:border-transparent data-[state=checked]:bg-(--signature-color,#555d66) data-[state=checked]:group-hover/toggle:brightness-125",
+          "group relative box-border shrink-0 cursor-pointer rounded-full border border-white/10 bg-chalk/60 backdrop-blur-sm transition-[background-color,box-shadow,filter,transform] duration-fast ease-out group-hover/toggle:brightness-125 focus-visible:outline focus-visible:outline-offset-1 focus-visible:outline-frozen active:scale-sink disabled:cursor-default data-disabled:cursor-default data-[state=checked]:border-transparent data-[state=checked]:bg-(--color-signature,#555d66) data-[state=checked]:group-hover/toggle:brightness-125",
           size === "small" ? "h-4 w-7" : "h-6 w-10",
         ]}
         data-testid={test_id}>

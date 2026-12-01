@@ -332,10 +332,10 @@
             "col-span-full h-full flex-col rounded-none"
           : [has_wings ? "md:col-[2/8]" : "md:col-[4/10]", "row-start-1 my-auto h-[90dvh] rounded-2xl", is_fractal ? "flex-col" : "flex-row"],
         ]}
-        style:background-color="color-mix(in srgb, var(--signature-color) 1%, rgb(from var(--color-chalk) r g b / var(--opacity-muted)))"
-        style:border-color="color-mix(in srgb, var(--signature-color) 30%, transparent)"
+        style:background-color="color-mix(in srgb, var(--color-signature) 1%, rgb(from var(--color-chalk) r g b / var(--opacity-muted)))"
+        style:border-color="color-mix(in srgb, var(--color-signature) 30%, transparent)"
         style:backdrop-filter="blur(var(--blur-mist))"
-        style:--signature-color={signature_color}
+        style:--color-signature={signature_color}
         style:view-transition-name={target_morph_name}>
         <!-- Portrait / Banner -->
         <div
@@ -352,7 +352,7 @@
               : is_fractal ? "rounded-t-2xl border-0 border-b"
               : "rounded-l-2xl border-0",
             ]}
-            style:border-color="color-mix(in srgb, var(--signature-color) 30%, transparent)">
+            style:border-color="color-mix(in srgb, var(--color-signature) 30%, transparent)">
             {#if profile_state.busy_fields.has("generating-image")}
               <Shimmer color={signature_color || "var(--color-cyan)"} class="rounded-[inherit]" />
             {/if}
@@ -379,8 +379,8 @@
                       {#if style_cfg.active}
                         <div
                           use:tooltip={selected_item?.tooltip}
-                          style:--signature-color={signature_color}
-                          class="pointer-events-auto relative flex size-full transform-gpu items-center justify-center overflow-hidden rounded-xl border border-solid border-(--signature-color) bg-black/40 shadow-md transition duration-300 ease-in-out">
+                          style:--color-signature={signature_color}
+                          class="pointer-events-auto relative flex size-full transform-gpu items-center justify-center overflow-hidden rounded-xl border border-solid border-signature bg-black/40 shadow-md transition duration-300 ease-in-out">
                           <Avatar src={style_cfg.active.portrait || ""} alt={style_cfg.active.name || "Style"} {signature_color} class="rounded-[inherit]" />
                         </div>
                       {/if}
@@ -409,7 +409,7 @@
               style="/* stylelint-disable-next-line property-disallowed-list */
               color: {signature_color}; filter: drop-shadow(0 4px 16px rgb(0 0 0 / 0.4)); font-size: clamp(3rem, 7vw, 6rem); margin: 0;">
               {#if profile_state.is_editing}
-                <span class="glass-input" data-expanded={profile_state.active_field?.key === "name"} style:--signature-color={signature_color}>
+                <span class="glass-input" data-expanded={profile_state.active_field?.key === "name"} style:--color-signature={signature_color}>
                   <input
                     bind:this={name_input}
                     name="entity-name"
@@ -433,9 +433,9 @@
             </h1>
 
             {#if profile_state.is_editing}
-              <div class="glass-input" data-expanded={profile_state.active_field?.key === "summary"} style:--signature-color={signature_color}>
+              <div class="glass-input" data-expanded={profile_state.active_field?.key === "summary"} style:--color-signature={signature_color}>
                 <textarea
-                  class="z-20 m-0 max-h-[calc(var(--spacing-row-unit)*4)] min-h-row-unit w-full resize-none [scrollbar-color:color-mix(in_srgb,var(--signature-color)_40%,var(--color-gunmetal))_transparent] border-none bg-transparent p-standard text-left type-body [text-wrap:auto] text-frisk outline-none placeholder:text-frisk/60 placeholder:italic placeholder:opacity-60 [&::-webkit-scrollbar]:h-[calc(var(--spacing-unit)*2)] [&::-webkit-scrollbar]:w-[calc(var(--spacing-unit)*2)] [&::-webkit-scrollbar-thumb]:rounded-standard [&::-webkit-scrollbar-thumb]:bg-[color-mix(in_srgb,var(--signature-color)_40%,var(--color-gunmetal))] hover:[&::-webkit-scrollbar-thumb]:bg-[color-mix(in_srgb,var(--signature-color)_60%,var(--color-frisk))] [&::-webkit-scrollbar-track]:bg-transparent"
+                  class="z-20 m-0 max-h-[calc(var(--spacing-row-unit)*4)] min-h-row-unit w-full resize-none [scrollbar-color:color-mix(in_srgb,var(--color-signature)_40%,var(--color-gunmetal))_transparent] border-none bg-transparent p-standard text-left type-body [text-wrap:auto] text-frisk outline-none placeholder:text-frisk/60 placeholder:italic placeholder:opacity-60 [&::-webkit-scrollbar]:h-[calc(var(--spacing-unit)*2)] [&::-webkit-scrollbar]:w-[calc(var(--spacing-unit)*2)] [&::-webkit-scrollbar-thumb]:rounded-standard [&::-webkit-scrollbar-thumb]:bg-[color-mix(in_srgb,var(--color-signature)_40%,var(--color-gunmetal))] hover:[&::-webkit-scrollbar-thumb]:bg-[color-mix(in_srgb,var(--color-signature)_60%,var(--color-frisk))] [&::-webkit-scrollbar-track]:bg-transparent"
                   placeholder={ENTITY_TAXONOMY.summary?.description || ENTITY_TAXONOMY.summary?.label}
                   bind:value={profile_state.char.summary}
                   use:auto_resize
@@ -488,7 +488,7 @@
                     {#if field.column_label}
                       <Label
                         class="justify-center drop-shadow-md"
-                        style="color: var(--signature-color);"
+                        style="color: var(--color-signature);"
                         disabled={!profile_state.is_editing}
                         for={profile_state.is_editing ? field_id : undefined}>
                         {field.column_label}
@@ -649,9 +649,7 @@
                       use:tooltip={active_pov.description}
                       class={[
                         "border-none bg-transparent p-0 type-uppercase-label transition-colors outline-none",
-                        profile_state.is_editing ?
-                          "cursor-pointer text-white hover:text-(--signature-color) focus-visible:underline"
-                        : "cursor-help text-frisk/80",
+                        profile_state.is_editing ? "cursor-pointer text-white hover:text-signature focus-visible:underline" : "cursor-help text-frisk/80",
                       ]}
                       onclick={() => {
                         if (!profile_state.is_editing) return;
@@ -771,7 +769,7 @@
       "my-auto flex w-full min-w-0 items-center justify-center text-center transition-colors duration-standard",
       !is_mobile && "rotate-180 [text-orientation:mixed] [writing-mode:vertical-rl]",
     ]}
-    style="color: var(--signature-color); text-shadow: none;">
+    style="color: var(--color-signature); text-shadow: none;">
     {#if profile_state.is_editing && first_field_key}
       <!-- ignore-next-line -->
       <button

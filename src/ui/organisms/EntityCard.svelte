@@ -135,15 +135,15 @@
 <div
   data-card-root
   class={[
-    "group group/card @container relative isolate overflow-visible border border-(--signature-color) bg-gunmetal/25 shadow-standard transition duration-standard ease-in-out outline-none select-none after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-[inherit] after:border after:border-transparent after:shadow-[inset_0_0_0_1px_transparent] after:transition after:duration-standard after:ease-in-out",
+    "group group/card @container relative isolate overflow-visible border border-signature bg-gunmetal/25 shadow-standard transition duration-standard ease-in-out outline-none select-none after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-[inherit] after:border after:border-transparent after:shadow-[inset_0_0_0_1px_transparent] after:transition after:duration-standard after:ease-in-out",
     preview ? "pointer-events-none rounded-standard" : (
       "cursor-pointer rounded-none backdrop-blur-md hover:scale-lift hover:brightness-glow active:scale-sink active:brightness-dim md:rounded-standard"
     ),
     disabled ?
       "pointer-events-none transform-none! border-white/15 bg-transparent opacity-85 shadow-none! grayscale-[0.6] filter after:border-transparent after:shadow-none"
     : !preview &&
-      "hover:border-(--signature-color) hover:shadow-[0_0_calc(var(--spacing-unit)*4)_color-mix(in_srgb,var(--signature-color)_15%,transparent)] hover:after:border-(--signature-color,var(--color-slate-50)) hover:after:shadow-[inset_0_0_0_1px_var(--signature-color,var(--color-slate-50))]",
-    is_pressing && !disabled && !preview && "scale-sink border-(--signature-color)",
+      "hover:border-signature hover:shadow-[0_0_calc(var(--spacing-unit)*4)_color-mix(in_srgb,var(--color-signature)_15%,transparent)] hover:after:border-(--color-signature,var(--color-slate-50)) hover:after:shadow-[inset_0_0_0_1px_var(--color-signature,var(--color-slate-50))]",
+    is_pressing && !disabled && !preview && "scale-sink border-signature",
     is_library &&
       (is_fractal ?
         "h-[calc(var(--spacing-fractal-card-height)*0.5)] w-[calc(var(--spacing-fractal-card-width)*0.5)]"
@@ -153,7 +153,7 @@
       !is_message &&
       (is_fractal ? app.view !== "storymode" && "md:h-fractal-card-height md:w-fractal-card-width" : "md:h-character-card-height md:w-character-card-width"),
   ]}
-  style:--signature-color={signature_color}
+  style:--color-signature={signature_color}
   style:view-transition-name={transition_name}
   style:opacity={app.profile_open && app.editing_entity?.id === entity?.id && !is_library ? 0 : undefined}
   style:width={is_storymode_fractal ? "var(--spacing-character-card-width)" : undefined}
@@ -208,7 +208,7 @@
         this={is_library ? "h5" : "h3"}
         data-card-text
         class={[
-          "line-clamp-3 w-full text-center wrap-break-word text-(--signature-color,var(--color-frisk))",
+          "line-clamp-3 w-full text-center wrap-break-word text-(--color-signature,var(--color-frisk))",
           is_library ?
             "[text-shadow:0_1px_3px_var(--color-background-gradient-1),0_2px_6px_var(--color-background-gradient-1)]"
           : "[text-shadow:0_2px_4px_var(--color-black)]",
@@ -221,7 +221,7 @@
     {#if incoming_only}
       <div
         class="mt-tight flex w-full flex-col items-center gap-1.5 rounded-standard border border-white/10 bg-chalk/80 px-tight py-2 text-center backdrop-blur-mist">
-        <span class="type-uppercase-label text-(--signature-color,var(--color-dev-accent))">Unidirectional Relation</span>
+        <span class="type-uppercase-label text-(--color-signature,var(--color-dev))">Unidirectional Relation</span>
         <p class="type-body text-balance text-frisk">
           This connection originates exclusively from <span class="font-semibold text-frisk">{name}</span>'s profile. Open their profile to inspect.
         </p>
@@ -257,8 +257,8 @@
         {#each active_tiles as tile (tile.name)}
           <div
             use:tooltip={tile.description}
-            style:--signature-color={signature_color}
-            class="pointer-events-auto relative flex h-[clamp(2rem,18cqi,3rem)] w-[clamp(2rem,18cqi,3rem)] transform-gpu items-center justify-center overflow-hidden rounded-[clamp(0.5rem,9cqi,1rem)] border border-solid border-(--signature-color) bg-black/40 shadow-md transition duration-300 ease-in-out">
+            style:--color-signature={signature_color}
+            class="pointer-events-auto relative flex h-[clamp(2rem,18cqi,3rem)] w-[clamp(2rem,18cqi,3rem)] transform-gpu items-center justify-center overflow-hidden rounded-[clamp(0.5rem,9cqi,1rem)] border border-solid border-signature bg-black/40 shadow-md transition duration-300 ease-in-out">
             <Avatar src={tile.portrait || ""} alt={tile.name || "Style"} {signature_color} class="rounded-[inherit]" />
           </div>
         {/each}

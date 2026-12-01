@@ -94,12 +94,12 @@
     {#if part.color}
       <span
         class={[
-          "inline whitespace-nowrap text-(--signature-color)",
+          "inline whitespace-nowrap text-signature",
           is_display ?
-            "px-tight font-display [text-shadow:0_var(--spacing-pixel)_var(--spacing-pixel)_var(--color-black),0_0_var(--spacing-unit)_var(--signature-color),0_0_calc(var(--spacing-unit)*4)_rgb(from_var(--signature-color)_r_g_b/var(--opacity-whisper))]"
-          : "px-1 text-shadow-[0_0_var(--spacing-unit)_var(--signature-color),0_0_calc(var(--spacing-unit)*4)_rgb(from_var(--signature-color)_r_g_b/var(--opacity-whisper))]",
+            "px-tight font-display [text-shadow:0_var(--spacing-pixel)_var(--spacing-pixel)_var(--color-black),0_0_var(--spacing-unit)_var(--color-signature),0_0_calc(var(--spacing-unit)*4)_rgb(from_var(--color-signature)_r_g_b/var(--opacity-whisper))]"
+          : "px-1 text-shadow-[0_0_var(--spacing-unit)_var(--color-signature),0_0_calc(var(--spacing-unit)*4)_rgb(from_var(--color-signature)_r_g_b/var(--opacity-whisper))]",
         ]}
-        style:--signature-color={part.color}>{part.text}</span>
+        style:--color-signature={part.color}>{part.text}</span>
     {:else}
       <span
         class={[

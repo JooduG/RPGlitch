@@ -19,15 +19,15 @@
 
 <div
   role="status"
-  style:--signature-color="var(--color-dev-accent)"
+  style:--color-signature="var(--color-dev)"
   class="glass-panel relative flex w-full items-center justify-between gap-standard overflow-hidden rounded-2xl px-5 py-3.5 text-xs text-frisk">
   <div class="flex items-center gap-tight">
-    <span class="h-2 w-2 animate-pulse rounded-full bg-(--signature-color) shadow-[0_0_8px_var(--signature-color)]"></span>
+    <span class="h-2 w-2 animate-pulse rounded-full bg-signature shadow-[0_0_8px_var(--color-signature)]"></span>
     <span class="type-data text-frisk/80">{message}</span>
   </div>
   <Button variant="secondary" size="small" onclick={on_undo}>{action_label}</Button>
   <span
     aria-hidden="true"
-    class="absolute inset-x-0 bottom-0 h-px origin-left bg-(--signature-color)"
+    class="absolute inset-x-0 bottom-0 h-px origin-left bg-signature"
     style="animation: undo-countdown-shrink {undo_window_ms}ms linear forwards;"></span>
 </div>

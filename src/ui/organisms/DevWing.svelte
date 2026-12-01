@@ -25,7 +25,7 @@
   aria-label="Developer telemetry"
   class="flex w-full flex-col gap-standard rounded-standard bg-frozen/30 p-standard backdrop-blur-mist"
   style:animation="wing-item-slide-down var(--motion-elastic) forwards"
-  style:--signature-color="var(--color-dev-accent)">
+  style:--color-signature="var(--color-dev)">
   {#if active_dynamics.length > 0}
     <div class="grid grid-cols-2 gap-standard">
       {#each active_dynamics as dynamic (dynamic.key)}
@@ -47,11 +47,11 @@
 
   <div class="flex flex-col gap-tight">
     <div class="flex justify-between gap-standard">
-      <span class="type-uppercase-label text-(--signature-color) opacity-60">Born:</span>
+      <span class="type-uppercase-label text-signature opacity-60">Born:</span>
       <span class="type-data text-frisk">{format_datetime(profile_state.char?.created_at)}</span>
     </div>
     <div class="flex justify-between gap-standard">
-      <span class="type-uppercase-label text-(--signature-color) opacity-60">Sync:</span>
+      <span class="type-uppercase-label text-signature opacity-60">Sync:</span>
       <span class="type-data text-frisk">{format_datetime(profile_state.char?.updated_at)}</span>
     </div>
   </div>

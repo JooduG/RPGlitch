@@ -341,7 +341,7 @@
       {#snippet status()}
         <div class="flex items-center gap-standard">
           <span class="type-uppercase-label text-frisk">Source Payload</span>
-          <div class="flex items-center gap-tight type-data text-frisk" style="--signature-color: rgb(255 255 255 / 0.28);">
+          <div class="flex items-center gap-tight type-data text-frisk" style="--color-signature: rgb(255 255 255 / 0.28);">
             <Toggle size="small" label="Character" bind:value={import_character} disabled={import_loading} />
             <Toggle size="small" label="Fractal" bind:value={import_fractal} disabled={import_loading} />
           </div>

@@ -81,7 +81,7 @@
     }
 
     if (should_show_cursor) {
-      output += `<span class="ml-0.5 inline text-(--signature-color) animate-[blink_var(--transition-duration-slow,500ms)_step-end_infinite]">${cursor_glyph}</span>`;
+      output += `<span class="ml-0.5 inline text-signature animate-[blink_var(--transition-duration-slow,500ms)_step-end_infinite]">${cursor_glyph}</span>`;
     }
 
     for (let i = open_tags.length - 1; i >= 0; i--) {

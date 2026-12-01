@@ -221,7 +221,7 @@
       embedded ? "relative h-full w-full" : "fixed max-w-72 min-w-48",
     ]}
     style:z-index={embedded ? undefined : "var(--z-index-tooltip)"}
-    style:--signature-color={signature_color}
+    style:--color-signature={signature_color}
     role="menu"
     tabindex="-1"
     onclick={(e) => e.stopPropagation()}
@@ -234,13 +234,13 @@
         class="pointer-events-none absolute inset-0 h-full w-full scale-x-[-1.1] scale-y-110 object-cover opacity-whisper blur-md brightness-muted" />
       <div
         aria-hidden="true"
-        class="pointer-events-none absolute inset-0 bg-[color-mix(in_srgb,var(--signature-color)_10%,var(--color-background-gradient-1))]/80">
+        class="pointer-events-none absolute inset-0 bg-[color-mix(in_srgb,var(--color-signature)_10%,var(--color-background-gradient-1))]/80">
       </div>
     {/if}
     <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-(image:--noise-url) opacity-ghost mix-blend-overlay"></div>
 
     {#if target_name}
-      <h5 class="relative z-10 m-0 truncate border-b border-white/10 px-standard py-tight text-left text-(--signature-color)">
+      <h5 class="relative z-10 m-0 truncate border-b border-white/10 px-standard py-tight text-left text-signature">
         {target_name}
       </h5>
     {/if}
@@ -267,11 +267,11 @@
               class={[
                 "flex min-h-9 w-full! shrink-0 cursor-pointer items-center justify-start gap-tight rounded-none px-standard py-2 text-left type-interact transition-[background-color,color,transform] duration-fast ease-out outline-none select-none active:scale-sink disabled:cursor-not-allowed disabled:opacity-30",
                 item.active ?
-                  "text-(--signature-color) hover:bg-[color-mix(in_srgb,var(--signature-color)_16%,transparent)] hover:text-white"
-                : "text-frisk/90 hover:bg-[color-mix(in_srgb,var(--signature-color)_16%,transparent)] hover:text-white",
+                  "text-signature hover:bg-[color-mix(in_srgb,var(--color-signature)_16%,transparent)] hover:text-white"
+                : "text-frisk/90 hover:bg-[color-mix(in_srgb,var(--color-signature)_16%,transparent)] hover:text-white",
               ]}>
               {#if item.active}
-                <span class="size-1.5 shrink-0 rounded-full bg-(--signature-color) shadow-signature-glow"></span>
+                <span class="size-1.5 shrink-0 rounded-full bg-signature shadow-signature-glow"></span>
               {/if}
               <span class="truncate">{item.label}</span>
             </Button>

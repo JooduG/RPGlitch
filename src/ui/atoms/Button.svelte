@@ -90,8 +90,8 @@
     !is_flank &&
       variant !== "bare" &&
       "transition-[background-color,color,box-shadow,transform,filter,border-color] duration-fast ease-out data-[kinetic=true]:transition-[background-color,color,box-shadow,filter,border-color]",
-    variant === "primary" && "bg-frozen hover:bg-(--signature-color)",
-    variant === "secondary" && "bg-(--signature-color) hover:brightness-125",
+    variant === "primary" && "bg-frozen hover:bg-signature",
+    variant === "secondary" && "bg-signature hover:brightness-125",
     variant === "danger" && "bg-frozen hover:bg-red",
     variant === "invisible" && "bg-transparent text-frozen shadow-none! hover:bg-transparent hover:text-frisk hover:brightness-125",
     variant === "bare" && "border-none bg-transparent p-0 outline-none",

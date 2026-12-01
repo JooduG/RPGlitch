@@ -165,7 +165,7 @@
   <div
     role="group"
     aria-label={is_image_mode ? "Drop an image to set the portrait" : "Drop a file here"}
-    class={["rounded-xl transition duration-200", is_dragging && "ring-2 ring-(--signature-color)/70", dropzone_disabled && "pointer-events-none opacity-60"]}
+    class={["rounded-xl transition duration-200", is_dragging && "ring-2 ring-signature/70", dropzone_disabled && "pointer-events-none opacity-60"]}
     ondragover={(e) => {
       if (dropzone_disabled) return;
       e.preventDefault();
@@ -210,7 +210,7 @@
           <span class="shrink-0 type-uppercase-label text-frisk/80">{is_image_mode ? "Portrait" : "Avatar"}</span>
         {/if}
         {#if !is_image_mode && fetched_from}
-          <span class="truncate type-data text-(--signature-color)">{fetched_from}</span>
+          <span class="truncate type-data text-signature">{fetched_from}</span>
         {/if}
         {#if !is_image_mode && trimmed}
           <span class="shrink-0 type-data text-frozen">{value.length.toLocaleString()} chars</span>

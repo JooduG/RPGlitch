@@ -167,8 +167,8 @@
     "group/textfield relative flex h-full w-full flex-col overflow-hidden rounded-xl border border-solid border-transparent transition-[border-color,background] duration-300 ease-in-out before:pointer-events-none before:absolute before:inset-0 before:rounded-[inherit] before:mask-border-solid before:p-px before:transition-opacity before:duration-300 before:content-['']!",
     variant === "bare" && "border-none! bg-transparent! shadow-none! before:hidden!",
     is_expanded ?
-      "overflow-visible! bg-[color-mix(in_srgb,var(--color-dev-accent)_10%,rgb(23_23_23/0.65))] before:bg-[linear-gradient(to_bottom,var(--color-dev-accent),color-mix(in_srgb,var(--color-dev-accent),transparent_60%)_30%,transparent_80%)] before:opacity-100"
-    : "bg-[color-mix(in_srgb,var(--color-dev-accent)_4%,rgb(23_23_23/0.6))] before:bg-[linear-gradient(to_bottom,color-mix(in_srgb,transparent,var(--color-dev-accent)_60%),transparent_50%)] before:opacity-20",
+      "overflow-visible! bg-[color-mix(in_srgb,var(--color-dev)_10%,rgb(23_23_23/0.65))] before:bg-[linear-gradient(to_bottom,var(--color-dev),color-mix(in_srgb,var(--color-dev),transparent_60%)_30%,transparent_80%)] before:opacity-100"
+    : "bg-[color-mix(in_srgb,var(--color-dev)_4%,rgb(23_23_23/0.6))] before:bg-[linear-gradient(to_bottom,color-mix(in_srgb,transparent,var(--color-dev)_60%),transparent_50%)] before:opacity-20",
     is_disabled && "cursor-not-allowed opacity-30",
     busy && "cursor-wait *:pointer-events-none",
     className,
@@ -177,14 +177,14 @@
   data-busy={busy ? "true" : undefined}
   data-variant={variant}
   data-disabled={is_disabled ? "true" : undefined}
-  style="--color-dev-accent: {signature_color};"
+  style="--color-dev: {signature_color};"
   onfocusin={handle_focus_in}
   onfocusout={handle_focus_out}
   aria-busy={busy}
   aria-disabled={is_disabled}>
   {#if variant !== "bare"}
     <div
-      class="relative top-0 z-10 flex h-auto min-h-6 cursor-default flex-nowrap items-center justify-between overflow-hidden rounded-t-xl bg-(--color-dev-accent) px-3 py-1 whitespace-nowrap">
+      class="relative top-0 z-10 flex h-auto min-h-6 cursor-default flex-nowrap items-center justify-between overflow-hidden rounded-t-xl bg-(--color-dev) px-3 py-1 whitespace-nowrap">
       {#if busy}
         <Shimmer color={signature_color || "var(--color-cyan)"} class="rounded-t-xl" />
       {/if}
@@ -247,11 +247,11 @@
                 {#if token.type === "text"}
                   {@render token_content(token.content)}
                 {:else if token.type === "strong"}
-                  <strong class="font-bold text-(--color-dev-accent)">{@render token_content(token.content)}</strong>
+                  <strong class="font-bold text-(--color-dev)">{@render token_content(token.content)}</strong>
                 {:else if token.type === "em"}
                   <em class="italic opacity-30">{@render token_content(token.content)}</em>
                 {:else if token.type === "strong-em"}
-                  <strong class="font-extrabold text-(--color-dev-accent)"><em class="italic opacity-30">{@render token_content(token.content)}</em></strong>
+                  <strong class="font-extrabold text-(--color-dev)"><em class="italic opacity-30">{@render token_content(token.content)}</em></strong>
                 {:else if token.type === "quote"}
                   <span class="type-body">"{@render token_content(token.content)}"</span>
                 {/if}

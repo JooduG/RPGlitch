@@ -95,7 +95,7 @@
         <div class="flex w-full items-baseline justify-between gap-tight">
           <span
             style:color={key_color && !item.is_hidden ? key_color : undefined}
-            class={["text-left type-uppercase-label", item.is_hidden ? "text-frisk/55" : !key_color && "text-(--signature-color)"]}>
+            class={["text-left type-uppercase-label", item.is_hidden ? "text-frisk/55" : !key_color && "text-signature"]}>
             {#if key_parts}
               {#each key_parts as part, pi (pi)}{part}{#if pi < key_parts.length - 1}_<wbr />{/if}{/each}
             {:else}
@@ -124,12 +124,12 @@
   {#each nodes as part, i (i)}
     {#if part.is_var}
       <span
-        class="mx-0.5 inline-flex flex-wrap items-center gap-tight rounded border border-dashed border-(--signature-color)/25 bg-(--signature-color)/5 px-1.5 py-0.5 type-data text-frisk/80">
-        <span class="mr-0.5 type-data text-(--signature-color) opacity-70">⌥</span>
+        class="mx-0.5 inline-flex flex-wrap items-center gap-tight rounded border border-dashed border-signature/25 bg-signature/5 px-1.5 py-0.5 type-data text-frisk/80">
+        <span class="mr-0.5 type-data text-signature opacity-70">⌥</span>
         {#each part.choices as choiceNodes, idx (idx)}
           <span class="inline-flex items-center">{@render RenderChoiceNodes(choiceNodes)}</span>
           {#if idx < part.choices.length - 1}
-            <span class="mx-0.5 type-data text-(--signature-color)/40">/</span>
+            <span class="mx-0.5 type-data text-signature/40">/</span>
           {/if}
         {/each}
       </span>

@@ -379,7 +379,7 @@
         panel_open ? "opacity-100 delay-300 duration-200" : "opacity-0 delay-0 duration-150",
       ]}>
       <ScrollArea class="min-h-0 w-full">
-        <div class="flex w-full flex-col gap-tight px-tight pb-standard" style:--signature-color="var(--color-frozen)">
+        <div class="flex w-full flex-col gap-tight px-tight pb-standard" style:--color-signature="var(--color-frozen)">
           <!-- Deck A: Audio -->
           <Accordion label="Audio" content_class="flex w-full flex-wrap items-center justify-between gap-standard">
             <Toggle
@@ -397,7 +397,7 @@
                 class="pointer-events-auto flex h-6 w-10 shrink-0 items-center justify-center rounded-md bg-transparent text-frisk/60 transition-colors hover:bg-gunmetal/50 hover:text-white focus-visible:outline focus-visible:outline-offset-1 focus-visible:outline-frozen active:scale-95">
                 <Icon name={is_muted ? "volume_mute" : "volume"} class="size-5" />
               </Button>
-              <div class="h-4 w-28" style:--signature-color="var(--color-cyan)">
+              <div class="h-4 w-28" style:--color-signature="var(--color-cyan)">
                 <Slider
                   min={0}
                   max={1}
@@ -461,11 +461,11 @@
       : [
           "relative h-auto w-full justify-center rounded-none px-standard py-tight md:absolute md:bottom-0 md:min-h-[calc(var(--spacing-row-unit)*0.5)] md:rounded-[calc(var(--spacing-row-unit)*0.5)]",
           has_text && is_storymode ?
-            "border-(--signature-color,var(--color-frozen)) shadow-[0_0_calc(var(--spacing-unit)*4)_color-mix(in_srgb,var(--signature-color,var(--color-frozen))_30%,transparent)] md:w-[calc(var(--spacing-column-unit)*5)]"
+            "border-(--color-signature,var(--color-frozen)) shadow-[0_0_calc(var(--spacing-unit)*4)_color-mix(in_srgb,var(--color-signature,var(--color-frozen))_30%,transparent)] md:w-[calc(var(--spacing-column-unit)*5)]"
           : "md:w-[max(24rem,calc(var(--spacing-column-unit)*4))]",
         ],
     ]}
-    style:--signature-color={is_storymode ? signature_color : undefined}
+    style:--color-signature={is_storymode ? signature_color : undefined}
     style:view-transition-name="unified-console"
     style:width={!panel_open && story_locked ? "fit-content" : null}
     data-testid="unified-console">

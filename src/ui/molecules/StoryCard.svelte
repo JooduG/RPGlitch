@@ -64,8 +64,8 @@
       handler(e);
     }}
     class={[
-      "size-7 rounded-md border border-(--signature-color)/30 bg-(--signature-color)/20 p-1 text-frisk backdrop-blur-md transition-colors duration-200",
-      danger ? "hover:border-red/50 hover:bg-red/25 hover:text-red" : "hover:border-(--signature-color)/60 hover:bg-(--signature-color)/40 hover:text-frisk",
+      "size-7 rounded-md border border-signature/30 bg-signature/20 p-1 text-frisk backdrop-blur-md transition-colors duration-200",
+      danger ? "hover:border-red/50 hover:bg-red/25 hover:text-red" : "hover:border-signature/60 hover:bg-signature/40 hover:text-frisk",
     ]}>
     <Icon name={icon} class="size-4" />
   </Button>
@@ -77,10 +77,10 @@
   class={[
     "group @container relative flex w-full transform-[translateZ(0)] cursor-pointer items-center justify-between gap-tight overflow-hidden rounded-md border bg-black/15 p-tight text-left backdrop-blur-sm transition duration-standard ease-in-out @sm:p-standard",
     active ?
-      "border-(--signature-color) bg-white/10 shadow-[var(--shadow-signature-glow),var(--shadow-standard)]"
-    : "border-white/5 shadow-sm hover:border-(--signature-color) hover:bg-white/10 hover:shadow-md",
+      "border-signature bg-white/10 shadow-[var(--shadow-signature-glow),var(--shadow-standard)]"
+    : "border-white/5 shadow-sm hover:border-signature hover:bg-white/10 hover:shadow-md",
   ]}
-  style:--signature-color={signature_color}>
+  style:--color-signature={signature_color}>
   <Button variant="invisible" cover={true} aria-label={`Open ${story.title || "story"}`} {onclick} />
 
   <div class="pointer-events-none relative z-10 flex min-w-0 flex-1 flex-col gap-tight pl-tight">
@@ -90,7 +90,7 @@
           bind:this={title_input}
           bind:value={title_draft}
           aria-label="Story title"
-          class="pointer-events-auto w-full rounded-sm border border-(--signature-color) bg-black/40 px-1 py-0 text-inherit outline-none"
+          class="pointer-events-auto w-full rounded-sm border border-signature bg-black/40 px-1 py-0 text-inherit outline-none"
           onkeydown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();
@@ -111,7 +111,7 @@
       class={[
         "truncate type-data",
         story.state === "concluded" ? "text-amber"
-        : active ? "text-(--signature-color)"
+        : active ? "text-signature"
         : "text-frisk/75",
       ]}>
       {format_datetime(story.last_played)}{story.state === "concluded" ? " · CONCLUDED"
@@ -146,6 +146,6 @@
     ]}
     style:mask-image="linear-gradient(to left, black 0%, black 20%, transparent 100%)"
     style:background-image={story.fractal_profile_picture ? `url(${story.fractal_profile_picture})` : undefined}
-    style:background-color={story.fractal_profile_picture ? undefined : "var(--signature-color)"}>
+    style:background-color={story.fractal_profile_picture ? undefined : "var(--color-signature)"}>
   </div>
 </div>
