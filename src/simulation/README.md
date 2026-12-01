@@ -14,9 +14,9 @@ Rank 1 deterministic simulation domain (`@simulation`) housing pure bracket/pseu
 - [`dynamics.js`](./dynamics.js): `step_dynamics`, `evaluate_dynamics_directives`, `resolve_caretaker_target`, `resolve_image_trigger`.
 - [`history.js`](./history.js): `canonicalize_role`, `normalize_history_beat`, `filter_narrative_messages`, `decompose_story_title`, `calculate_turn_tempo`, `build_turn_summary`, `reconstruct_history_from_feed`, `match_speaker_snapshots`, `is_telemetry_meta`, `is_empty_narrative_message`.
 - [`llm-output.js`](./llm-output.js): `strip_cognition_blocks`, `safe_parse_json`, `sanitize_llm`, `parse_think_block`, `clean_generated_prose`, `resolve_speaking_style`, `clean_image_prompts`, `sanitize_visual_text`.
-- [`prose.js`](./prose.js): `render_think_html`, `parse_message`.
+- [`detox.js`](./detox.js): `DETOX_RULES`, `render_think_html`, `parse_message`.
 - [`retrieval.js`](./retrieval.js): `extract_memory_candidates`, `rank_memories`, `select_context_memories`.
-- [`prompts.js`](./prompts.js): `PURPOSE_CORES`, `compile_prompt`, `resolve_image_resolution`, `get_resolution_string`, `extract_aesthetic_traits`.
+- [`prompts.js`](./prompts.js): `PURPOSE_CORES`, `compile_prompt`, `resolve_image_resolution`, `get_resolution_string`, `fetch_image_prompt_parts`.
 
 ## Invariants
 

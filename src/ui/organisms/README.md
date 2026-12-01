@@ -25,7 +25,7 @@ Domain-aware presentation components and controllers (`@organisms`) built atop `
 
 - **Intra-Tier Imports**: Organisms import `@atoms` and `@molecules` via barrels, never `@organisms` or top-level views (`Storyboard`, `Storymode`, `Console`, `Profile`, `ImagePreview`); sibling organism imports use relative `./` paths.
 - **No Raw `bits-ui`**: Organisms never import `bits-ui` directly; headless primitives live exclusively in `@atoms` and `@molecules`.
-- **Signature Color Scoping**: `AudioWing` and `VisualWing` pin `--signature-color` to `--color-frozen`; `DevWing` pins `--signature-color` to `--color-electric-cyan`.
+- **Signature Color Scoping**: `AudioWing` and `VisualWing` pin `--color-signature` to `--color-frozen`; `DevWing` pins `--color-signature` to `--color-dev`.
 
 ## Side Effects
 
