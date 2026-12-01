@@ -64,7 +64,7 @@
       {:else if image_picker.isReady(regenerate_key)}
         <Button
           variant="bare"
-          class="group relative flex cursor-pointer flex-col items-center justify-center gap-standard overflow-hidden rounded-xl border border-(--color-signature,slate-600)/30 bg-chalk/50 shadow-md transition-colors duration-standard hover:border-(--color-signature,slate-300)/80 hover:bg-chalk/80 hover:shadow-[0_0_24px_color-mix(in_srgb,var(--color-signature,white)_25%,transparent)]"
+          class="group relative flex cursor-pointer flex-col items-center justify-center gap-standard overflow-hidden rounded-xl border border-(--color-signature,slate-600)/30 bg-chalk/50 shadow-md transition-colors duration-standard hover:border-(--color-signature,slate-300)/80 hover:bg-chalk/80 hover:shadow-[0_0_24px_color-mix(in_oklch,var(--color-signature,white)_25%,transparent)]"
           style={container_style}
           onclick={() => open_picker()}
           aria-label="Select image from candidates">

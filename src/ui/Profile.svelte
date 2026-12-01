@@ -332,8 +332,8 @@
             "col-span-full h-full flex-col rounded-none"
           : [has_wings ? "md:col-[2/8]" : "md:col-[4/10]", "row-start-1 my-auto h-[90dvh] rounded-2xl", is_fractal ? "flex-col" : "flex-row"],
         ]}
-        style:background-color="color-mix(in srgb, var(--color-signature) 1%, rgb(from var(--color-chalk) r g b / var(--opacity-muted)))"
-        style:border-color="color-mix(in srgb, var(--color-signature) 30%, transparent)"
+        style:background-color="color-mix(in oklch, var(--color-signature) 1%, oklch(from var(--color-chalk) l c h / var(--opacity-muted)))"
+        style:border-color="color-mix(in oklch, var(--color-signature) 30%, transparent)"
         style:backdrop-filter="blur(var(--blur-mist))"
         style:--color-signature={signature_color}
         style:view-transition-name={target_morph_name}>
@@ -352,7 +352,7 @@
               : is_fractal ? "rounded-t-2xl border-0 border-b"
               : "rounded-l-2xl border-0",
             ]}
-            style:border-color="color-mix(in srgb, var(--color-signature) 30%, transparent)">
+            style:border-color="color-mix(in oklch, var(--color-signature) 30%, transparent)">
             {#if profile_state.busy_fields.has("generating-image")}
               <Shimmer color={signature_color || "var(--color-cyan)"} class="rounded-[inherit]" />
             {/if}
@@ -435,7 +435,7 @@
             {#if profile_state.is_editing}
               <div class="glass-input" data-expanded={profile_state.active_field?.key === "summary"} style:--color-signature={signature_color}>
                 <textarea
-                  class="z-20 m-0 max-h-[calc(var(--spacing-row-unit)*4)] min-h-row-unit w-full resize-none [scrollbar-color:color-mix(in_srgb,var(--color-signature)_40%,var(--color-gunmetal))_transparent] border-none bg-transparent p-standard text-left type-body [text-wrap:auto] text-frisk outline-none placeholder:text-frisk/60 placeholder:italic placeholder:opacity-60 [&::-webkit-scrollbar]:h-[calc(var(--spacing-unit)*2)] [&::-webkit-scrollbar]:w-[calc(var(--spacing-unit)*2)] [&::-webkit-scrollbar-thumb]:rounded-standard [&::-webkit-scrollbar-thumb]:bg-[color-mix(in_srgb,var(--color-signature)_40%,var(--color-gunmetal))] hover:[&::-webkit-scrollbar-thumb]:bg-[color-mix(in_srgb,var(--color-signature)_60%,var(--color-frisk))] [&::-webkit-scrollbar-track]:bg-transparent"
+                  class="z-20 m-0 max-h-[calc(var(--spacing-row-unit)*4)] min-h-row-unit w-full resize-none [scrollbar-color:color-mix(in_oklch,var(--color-signature)_40%,var(--color-gunmetal))_transparent] border-none bg-transparent p-standard text-left type-body [text-wrap:auto] text-frisk outline-none placeholder:text-frisk/60 placeholder:italic placeholder:opacity-60 [&::-webkit-scrollbar]:h-[calc(var(--spacing-unit)*2)] [&::-webkit-scrollbar]:w-[calc(var(--spacing-unit)*2)] [&::-webkit-scrollbar-thumb]:rounded-standard [&::-webkit-scrollbar-thumb]:bg-[color-mix(in_oklch,var(--color-signature)_40%,var(--color-gunmetal))] hover:[&::-webkit-scrollbar-thumb]:bg-[color-mix(in_oklch,var(--color-signature)_60%,var(--color-frisk))] [&::-webkit-scrollbar-track]:bg-transparent"
                   placeholder={ENTITY_TAXONOMY.summary?.description || ENTITY_TAXONOMY.summary?.label}
                   bind:value={profile_state.char.summary}
                   use:auto_resize
@@ -516,7 +516,7 @@
                         {#if field.label}
                           <span
                             class={[
-                              "block max-w-full truncate type-interact whitespace-nowrap text-white opacity-80",
+                              "block max-w-full truncate type-interact whitespace-nowrap text-white/90 shadow-standard",
                               field.description ? "cursor-help" : "cursor-default",
                             ]}
                             use:tooltip
@@ -587,8 +587,8 @@
               <div
                 class="absolute inset-0 backdrop-blur-lg"
                 style:background={!is_fractal && !is_mobile ?
-                  "linear-gradient(to right, transparent 0%, color-mix(in srgb, rgb(from var(--color-chalk) r g b / var(--opacity-muted)) 65%, transparent) 35%, color-mix(in srgb, rgb(from var(--color-chalk) r g b / var(--opacity-muted)) 65%, transparent) 100%)"
-                : "color-mix(in srgb, rgb(from var(--color-chalk) r g b / var(--opacity-muted)) 65%, transparent)"}>
+                  "linear-gradient(to right, transparent 0%, color-mix(in oklch, oklch(from var(--color-chalk) l c h / var(--opacity-muted)) 65%, transparent) 35%, color-mix(in oklch, oklch(from var(--color-chalk) l c h / var(--opacity-muted)) 65%, transparent) 100%)"
+                : "color-mix(in oklch, oklch(from var(--color-chalk) l c h / var(--opacity-muted)) 65%, transparent)"}>
               </div>
             </div>
 

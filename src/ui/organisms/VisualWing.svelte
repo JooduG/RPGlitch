@@ -2,26 +2,16 @@
   import { VISUAL_STYLES } from "@definitions";
   import { PALETTE, SIGNATURE_COLORS, to_style_dropdown_items } from "@utils";
 
-  /** Returns HSL hue (0-360) for a hex color; neutrals sort last. */
-  function hex_hue(hex) {
-    const h = hex.replace("#", "").padEnd(6, "0");
-    const r = parseInt(h.slice(0, 2), 16) / 255;
-    const g = parseInt(h.slice(2, 4), 16) / 255;
-    const b = parseInt(h.slice(4, 6), 16) / 255;
-    const max = Math.max(r, g, b);
-    const min = Math.min(r, g, b);
-    if (max === min) return 361;
-    const d = max - min;
-    const hue =
-      max === r ? ((g - b) / d + (g < b ? 6 : 0)) / 6
-      : max === g ? ((b - r) / d + 2) / 6
-      : ((r - g) / d + 4) / 6;
-    return hue * 360;
+  /** Returns OKLCH hue (0-360) for spectrum sorting; neutrals sort last. */
+  function oklch_hue(color) {
+    const match = /oklch\(\s*[\d.]+\s+([\d.]+)\s+([\d.]+)/.exec(String(color || ""));
+    if (!match || Number(match[1]) === 0) return 361;
+    return Number(match[2]);
   }
 
   const SPECTRUM_COLORS = Object.entries(PALETTE)
     .filter(([name]) => SIGNATURE_COLORS.includes(name))
-    .sort(([, a], [, b]) => hex_hue(a) - hex_hue(b));
+    .sort(([, a], [, b]) => oklch_hue(a) - oklch_hue(b));
 
   const VISUAL_STYLE_OPTIONS = to_style_dropdown_items(VISUAL_STYLES, "none");
 </script>

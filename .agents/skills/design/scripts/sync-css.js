@@ -131,7 +131,7 @@ function buildJsBridge(flat_data) {
   const palette_css_variables = {};
 
   for (const [name, value] of Object.entries(colors).sort()) {
-    if (name.startsWith("color-") && typeof value === "string" && value.startsWith("#")) {
+    if (name.startsWith("color-") && typeof value === "string" && /^(#|oklch\()/.test(value)) {
       const label = name
         .replace(/^color-/, "")
         .split("-")

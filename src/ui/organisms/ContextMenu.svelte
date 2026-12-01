@@ -7,8 +7,8 @@
   import { capture_story_image, run_mock } from "@engine";
   import { Audio } from "@media";
   import { app, execution } from "@state";
-  import { open_image_preview } from "./ImagePreview.svelte.js";
   import { get_signature_color, on_dismiss_outside } from "@utils";
+  import { open_image_preview } from "./ImagePreview.svelte.js";
 
   const context_menu_state = $state({ open: false, entity: null, type: "ai", surface: "default", x: 0, y: 0, on_close: null });
 
@@ -232,9 +232,7 @@
         alt=""
         aria-hidden="true"
         class="pointer-events-none absolute inset-0 h-full w-full scale-x-[-1.1] scale-y-110 object-cover opacity-whisper blur-md brightness-muted" />
-      <div
-        aria-hidden="true"
-        class="pointer-events-none absolute inset-0 bg-[color-mix(in_srgb,var(--color-signature)_10%,var(--color-background-gradient-1))]/80">
+      <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-[color-mix(in_oklch,var(--color-signature)_10%,var(--color-bg-gradient-1))]/80">
       </div>
     {/if}
     <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-(image:--noise-url) opacity-ghost mix-blend-overlay"></div>
@@ -267,8 +265,8 @@
               class={[
                 "flex min-h-9 w-full! shrink-0 cursor-pointer items-center justify-start gap-tight rounded-none px-standard py-2 text-left type-interact transition-[background-color,color,transform] duration-fast ease-out outline-none select-none active:scale-sink disabled:cursor-not-allowed disabled:opacity-30",
                 item.active ?
-                  "text-signature hover:bg-[color-mix(in_srgb,var(--color-signature)_16%,transparent)] hover:text-white"
-                : "text-frisk/90 hover:bg-[color-mix(in_srgb,var(--color-signature)_16%,transparent)] hover:text-white",
+                  "text-signature hover:bg-[color-mix(in_oklch,var(--color-signature)_16%,transparent)] hover:text-white"
+                : "text-frisk/90 hover:bg-[color-mix(in_oklch,var(--color-signature)_16%,transparent)] hover:text-white",
               ]}>
               {#if item.active}
                 <span class="size-1.5 shrink-0 rounded-full bg-signature shadow-signature-glow"></span>

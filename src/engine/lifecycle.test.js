@@ -45,6 +45,14 @@ describe("src/engine/lifecycle.js", () => {
       expect(styled.prompt).toBe("Cinematic neon street");
       expect(unstyled.prompt).toBe("Cinematic neon street");
     });
+
+    it("returns empty prompt for story_scene when visualizer fails instead of raw prose", async () => {
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      vi.spyOn(transport_module, "get_transport").mockReturnValue({ stream: vi.fn().mockRejectedValue(new Error("Visualizer offline")) });
+
+      const result = await refine_image_prompt('"You\'re late," a voice rasps.', "story_scene", null, "none");
+      expect(result.prompt).toBe("");
+    });
   });
 
   describe("parse_entity_profile", () => {

@@ -191,10 +191,10 @@
     position: absolute;
     inset: 0;
     background-image:
-      radial-gradient(circle at 15% 50%, var(--color-background-gradient-1), transparent 50%),
-      radial-gradient(circle at 85% 30%, var(--color-background-gradient-2), transparent 50%),
-      radial-gradient(circle at 50% 80%, var(--color-background-gradient-3), transparent 50%),
-      radial-gradient(circle at 50% 10%, var(--color-background-gradient-4), transparent 50%);
+      radial-gradient(circle at 15% 50%, var(--color-bg-gradient-1), transparent 50%),
+      radial-gradient(circle at 85% 30%, var(--color-bg-gradient-2), transparent 50%),
+      radial-gradient(circle at 50% 80%, var(--color-bg-gradient-3), transparent 50%),
+      radial-gradient(circle at 50% 10%, var(--color-bg-gradient-4), transparent 50%);
     background-size: cover;
     background-attachment: fixed;
     background-repeat: no-repeat;

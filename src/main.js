@@ -79,7 +79,7 @@ export const app_bootstrap = {
                 <div style="background:var(--color-chalk); color:var(--color-red); padding:calc(var(--spacing-unit) * 8); font-family:var(--font-mono); height:100vh; overflow:auto;">
                     <h1 style="border-bottom: var(--spacing-unit) solid var(--color-red); padding-bottom: calc(var(--spacing-unit) * 2); margin-bottom: calc(var(--spacing-unit) * 4);">SYSTEM HALTED</h1>
                     <p style="color:var(--color-white); opacity:var(--opacity-whisper);">The engine failed to ignite. Check the console or stack trace below:</p>
-                    <pre id="user-content-error-stack" style="background:rgb(from var(--color-chalk) r g b / var(--opacity-muted)); padding:calc(var(--spacing-unit) * 4); border-radius:var(--radius-sharp); color:var(--color-red); white-space: pre-wrap; word-break: break-all;"></pre>
+                    <pre id="user-content-error-stack" style="background:oklch(from var(--color-chalk) l c h / var(--opacity-muted)); padding:calc(var(--spacing-unit) * 4); border-radius:var(--radius-sharp); color:var(--color-red); white-space: pre-wrap; word-break: break-all;"></pre>
                 </div>
             `;
       const fragment = sanitize_to_fragment(error_template);

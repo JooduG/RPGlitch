@@ -293,7 +293,7 @@
             center_hovered && incoming_edges.length > 0 && "scale-lift",
           ]}
           style:border-color={center_color}
-          style:box-shadow={`0 0 20px color-mix(in srgb, ${center_color} 25%, transparent)`}>
+          style:box-shadow={`0 0 20px color-mix(in oklch, ${center_color} 25%, transparent)`}>
           <Avatar {...entity_avatar_props(entity)} class="rounded-full" />
         </div>
         <span class="mt-tight max-w-22.5 truncate text-center type-data drop-shadow-md" style:color={center_color}>
@@ -326,7 +326,7 @@
           <div
             class="relative flex size-11 items-center justify-center overflow-hidden rounded-full border-2 bg-chalk/60 shadow-standard transition-transform duration-fast group-hover:scale-lift"
             style:border-color={node.color}
-            style:box-shadow={`0 0 12px color-mix(in srgb, ${node.color} 20%, transparent)`}>
+            style:box-shadow={`0 0 12px color-mix(in oklch, ${node.color} 20%, transparent)`}>
             <Avatar {...entity_avatar_props(node.entity || node)} class="rounded-full" />
           </div>
           <span class="mt-tight max-w-20 truncate text-center type-data drop-shadow-md" style:color={node.color}>

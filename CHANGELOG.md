@@ -15,8 +15,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Prologue Image Fallback Guard & `TextField` / `DESIGN.md` Cleanup (`src/engine/lifecycle.js`, `TextField.svelte`, `DESIGN.md`)**:
+  - Stopped `refine_image_prompt()` and `generate_opening()` from falling back to raw narrative prose when `VISUALIZER` fails on `"story_scene"`, unified `TextField.svelte` onto `--color-signature` / `bg-signature` / `text-signature`, and removed stale hex literals from `DESIGN.md` prose.
+
+- **Uniform OKLCH Color Mixing & Relative Alpha (`DESIGN.md`, `src/media/design.css`, `src/utils/tokens.js`, UI components)**:
+  - Converted all `rgb(from ... r g b / ...)` / `rgba(from ...)` and `color-mix(in srgb, ...)` expressions across `DESIGN.md` and `src/` to `oklch(from ... l c h / ...)` and `color-mix(in oklch, ...)`, and regenerated `design.css` and `tokens.js`.
+
 - **Rename `color-dev` & Migrate `DESIGN.md` Colors to OKLCH (`DESIGN.md`, `src/media/design.css`, `src/utils/tokens.js`, `src/`)**:
-  - Renamed `color-dev-accent` to `color-dev` across `DESIGN.md` and `src/`, converted all 25 hex color tokens in `DESIGN.md` to `oklch(L C H)`, and regenerated `design.css` and `tokens.js`.
+  - Renamed `color-dev-accent` to `color-dev` across `DESIGN.md` and `src/`, converted all 25 hex color tokens in `DESIGN.md` to `oklch(L C H)`, updated `sync-css.js` (`PALETTE`) and `VisualWing.svelte` (`oklch_hue`) for OKLCH, and regenerated `design.css` and `tokens.js`.
 
 - **Promote `--signature-color` to `--color-signature` (`DESIGN.md`, `src/media/design.css`, `src/utils/tokens.js`, UI components)**:
   - Renamed `signature-color` to `color-signature` in `DESIGN.md` and replaced `text-(--signature-color)` / `bg-(--signature-color)` / `border-(--signature-color)` with native Tailwind `text-signature` / `bg-signature` / `border-signature` utilities across `src/`.

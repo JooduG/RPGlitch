@@ -295,7 +295,7 @@
       class={[
         "whitespace-nowrap transition duration-standard",
         ready_to_begin ?
-          "text-emerald [text-shadow:0_0_0.5rem_color-mix(in_srgb,var(--color-emerald)_25%,transparent)] group-hover:scale-105 group-hover:brightness-125"
+          "text-emerald [text-shadow:0_0_0.5rem_color-mix(in_oklch,var(--color-emerald)_25%,transparent)] group-hover:scale-105 group-hover:brightness-125"
         : "text-frisk/80",
       ]}>
       {label_text}
@@ -461,7 +461,7 @@
       : [
           "relative h-auto w-full justify-center rounded-none px-standard py-tight md:absolute md:bottom-0 md:min-h-[calc(var(--spacing-row-unit)*0.5)] md:rounded-[calc(var(--spacing-row-unit)*0.5)]",
           has_text && is_storymode ?
-            "border-(--color-signature,var(--color-frozen)) shadow-[0_0_calc(var(--spacing-unit)*4)_color-mix(in_srgb,var(--color-signature,var(--color-frozen))_30%,transparent)] md:w-[calc(var(--spacing-column-unit)*5)]"
+            "border-(--color-signature,var(--color-frozen)) shadow-[0_0_calc(var(--spacing-unit)*4)_color-mix(in_oklch,var(--color-signature,var(--color-frozen))_30%,transparent)] md:w-[calc(var(--spacing-column-unit)*5)]"
           : "md:w-[max(24rem,calc(var(--spacing-column-unit)*4))]",
         ],
     ]}

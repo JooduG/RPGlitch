@@ -142,7 +142,7 @@
     disabled ?
       "pointer-events-none transform-none! border-white/15 bg-transparent opacity-85 shadow-none! grayscale-[0.6] filter after:border-transparent after:shadow-none"
     : !preview &&
-      "hover:border-signature hover:shadow-[0_0_calc(var(--spacing-unit)*4)_color-mix(in_srgb,var(--color-signature)_15%,transparent)] hover:after:border-(--color-signature,var(--color-slate-50)) hover:after:shadow-[inset_0_0_0_1px_var(--color-signature,var(--color-slate-50))]",
+      "hover:border-signature hover:shadow-[0_0_calc(var(--spacing-unit)*4)_color-mix(in_oklch,var(--color-signature)_15%,transparent)] hover:after:border-(--color-signature,var(--color-slate-50)) hover:after:shadow-[inset_0_0_0_1px_var(--color-signature,var(--color-slate-50))]",
     is_pressing && !disabled && !preview && "scale-sink border-signature",
     is_library &&
       (is_fractal ?
@@ -201,7 +201,7 @@
       : "min-h-[45%] px-tight pt-8 pb-standard",
     ]}
     style:background={has_brackets || incoming_only ?
-      "linear-gradient(to top, rgb(from var(--color-background-gradient-1) r g b / 0.96) 0%, rgb(from var(--color-background-gradient-1) r g b / 0.86) calc(100% - 2rem), transparent 100%)"
+      "linear-gradient(to top, oklch(from var(--color-bg-gradient-1) l c h / 0.96) 0%, oklch(from var(--color-bg-gradient-1) l c h / 0.86) calc(100% - 2rem), transparent 100%)"
     : undefined}>
     {#if !hide_title_for_brackets}
       <svelte:element
@@ -209,9 +209,7 @@
         data-card-text
         class={[
           "line-clamp-3 w-full text-center wrap-break-word text-(--color-signature,var(--color-frisk))",
-          is_library ?
-            "[text-shadow:0_1px_3px_var(--color-background-gradient-1),0_2px_6px_var(--color-background-gradient-1)]"
-          : "[text-shadow:0_2px_4px_var(--color-black)]",
+          is_library ? "[text-shadow:0_1px_3px_var(--color-bg-gradient-1),0_2px_6px_var(--color-bg-gradient-1)]" : "[text-shadow:0_2px_4px_var(--color-black)]",
           is_empty && "text-frisk opacity-60 transition-opacity duration-standard ease-in-out group-hover/card:opacity-100",
         ]}>
         {is_empty ? role_label || "Create New" : name}
@@ -238,7 +236,7 @@
     {:else if show_description}
       <p
         data-card-text
-        class="mt-tight line-clamp-3 max-h-18 type-body wrap-break-word whitespace-normal text-frisk opacity-80 transition-opacity duration-standard ease-in-out [text-shadow:0_1px_3px_rgb(from_var(--color-background-gradient-1)_r_g_b/0.8)]">
+        class="mt-tight line-clamp-3 max-h-18 type-body wrap-break-word whitespace-normal text-frisk opacity-80 transition-opacity duration-standard ease-in-out [text-shadow:0_1px_3px_oklch(from_var(--color-bg-gradient-1)_l_c_h/0.8)]">
         {#if entity?.summary}
           <MacroText text={entity.summary} owner={entity} entities={display_entities} on_select={(ent) => app.open_profile(ent)} />
         {:else}

@@ -13,9 +13,9 @@
     background: linear-gradient(
       115deg,
       transparent 35%,
-      color-mix(in srgb, var(--shimmer-color) 30%, transparent) 48%,
-      color-mix(in srgb, var(--shimmer-color) 45%, white) 50%,
-      color-mix(in srgb, var(--shimmer-color) 30%, transparent) 52%,
+      color-mix(in oklch, var(--shimmer-color) 30%, transparent) 48%,
+      color-mix(in oklch, var(--shimmer-color) 45%, white) 50%,
+      color-mix(in oklch, var(--shimmer-color) 30%, transparent) 52%,
       transparent 65%
     );
     background-size: 250% 100%;

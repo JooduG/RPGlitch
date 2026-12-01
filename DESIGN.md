@@ -2,10 +2,10 @@
 name: RPGlitch
 colors:
   color-amber: "oklch(0.837 0.164 84.43)"
-  color-background-gradient-1: "oklch(0.173 0.022 263.72)"
-  color-background-gradient-2: "oklch(0.215 0.038 273.77)"
-  color-background-gradient-3: "oklch(0.242 0.054 286.33)"
-  color-background-gradient-4: "oklch(0.26 0.048 259.93)"
+  color-bg-gradient-1: "oklch(0.173 0.022 263.72)"
+  color-bg-gradient-2: "oklch(0.215 0.038 273.77)"
+  color-bg-gradient-3: "oklch(0.242 0.054 286.33)"
+  color-bg-gradient-4: "oklch(0.26 0.048 259.93)"
   color-black: "oklch(0 0 0)"
   color-blue: "oklch(0.623 0.188 259.81)"
   color-chalk: "oklch(0.205 0 0)"
@@ -98,9 +98,9 @@ theme:
   scale-lift: "1.02"
   scale-pulse: "1.05"
   scale-sink: "0.97"
-  shadow-ambient: 0 0 calc(var(--spacing-unit) * 5) var(--color-background-gradient-1)
-  shadow-ghost: 0 var(--spacing-pixel) var(--spacing-pixel) rgb(from var(--color-background-gradient-1) r g b / var(--opacity-ghost))
-  shadow-standard: 0 var(--spacing-unit) var(--spacing-standard) rgb(from var(--color-background-gradient-1) r g b / var(--opacity-whisper))
+  shadow-ambient: 0 0 calc(var(--spacing-unit) * 5) var(--color-chalk)
+  shadow-ghost: 0 var(--spacing-pixel) var(--spacing-pixel) oklch(from var(--color-chalk) l c h / var(--opacity-ghost))
+  shadow-standard: 0 var(--spacing-unit) 0 oklch(from var(--color-chalk) l c h / var(--opacity-whisper))
   shadow-signature-glow: 0 0 var(--spacing-standard) var(--color-signature)
   spring-damping-default: "0.8"
   spring-stiffness-default: "0.15"
@@ -125,7 +125,7 @@ This specification is the single source of truth for the RPGlitch visual token s
 
 The interface is modeled as a subterranean Nordic research terminal - cool, deep, clinical, and restrained.
 
-- **Atmosphere**: Abyssal four-stop backgrounds (`--color-background-gradient-1` through `--color-background-gradient-4`), subtle film grain calibrated to 10% opacity (`--opacity-ghost` with `--noise-url`), and diffused glassmorphic surfaces (`--blur-mist`).
+- **Atmosphere**: Abyssal four-stop backgrounds (`--color-bg-gradient-1` through `--color-bg-gradient-4`), subtle film grain calibrated to 10% opacity (`--opacity-ghost` with `--noise-url`), and diffused glassmorphic surfaces (`--blur-mist`).
 - **Imagery Direction**: Prefer macro/micro natural textures (ice crystals, mineral grain, fabric weave), low-saturation palettes harmonized with the active signature color, and atmospheric stillness over high-action composition.
 - **4-Tier Architecture**: T1 Foundations (units, timings, palette hexes) → T2 Semantics (`colors`, `rounded`, `spacing`) → T3 Organisms (`spacing-character-*`, `spacing-fractal-*`) → T4 Realization (Tailwind utilities and custom `@utility` / `@layer base` rules compiled below).
 
@@ -133,7 +133,7 @@ The interface is modeled as a subterranean Nordic research terminal - cool, deep
 
 - **Core Neutrals & Surfaces**: `--color-chalk` (`#171717`, near-black charcoal surface), `--color-gunmetal` (`#334155`), `--color-frozen` (`#475569`), `--color-frisk` (`#f8fafc`, primary foreground text), `--color-white` (`#fff`), `--color-black` (`#000`).
 - **Developer Telemetry**: `--color-dev` aliases `--color-cyan` (`#11aecc`) for prompt brackets, vector diagnostics, and active engine telemetry.
-- **Entity Signatures**: The `signatures` list designates 15 vibrant accent tokens compiled into `SIGNATURE_COLORS`. Components resolve `--color-signature` dynamically per entity, falling back to `--color-frozen`. Because high-luminance signatures (`--color-yellow` `#fde047`, `--color-amber` `#fbbf24`, `--color-lime` `#84cc16`) fail `4.5:1` contrast under white text, text-bearing signature containers must use translucent `color-mix(in srgb, var(--color-signature) 10%, rgb(from var(--color-chalk) r g b / var(--opacity-muted)))` wells (or dark gradient scrims) over obsidian surfaces, or pair solid high-luminance fills with dark `--color-chalk` ink.
+- **Entity Signatures**: The `signatures` list designates 15 vibrant accent tokens compiled into `SIGNATURE_COLORS`. Components resolve `--color-signature` dynamically per entity, falling back to `--color-frozen`. Because high-luminance signatures (`--color-yellow`, `--color-amber`, `--color-lime`) fail `4.5:1` contrast under white text, text-bearing signature containers must use translucent `color-mix(in oklch, var(--color-signature) 10%, oklch(from var(--color-chalk) l c h / var(--opacity-muted)))` wells (or dark gradient scrims) over obsidian surfaces, or pair solid high-luminance fills with dark `--color-chalk` ink.
 
 ## Typography
 
@@ -261,7 +261,7 @@ Follow this decision order whenever styling text in a Svelte component:
     font-family: var(--font-mono);
     font-size: 0.875em;
     font-variant-numeric: tabular-nums;
-    background: rgb(from var(--color-chalk) r g b / var(--opacity-muted));
+    background: oklch(from var(--color-chalk) l c h / var(--opacity-muted));
     padding: var(--spacing-pixel) var(--spacing-unit);
     border-radius: var(--radius-sharp);
   }
@@ -407,7 +407,7 @@ Follow this decision order whenever styling text in a Svelte component:
 
 ## Elevation & Depth
 
-- **Tinted Abyssal Shadows**: `--shadow-ghost`, `--shadow-standard`, and `--shadow-ambient` tint drop-shadows with `--color-background-gradient-1` (`#0b101a`) rather than pure `#000` so surfaces merge naturally into the slate stage.
+- **Tinted Abyssal Shadows**: `--shadow-ghost`, `--shadow-standard`, and `--shadow-ambient` tint drop-shadows with `--color-bg-gradient-1` (`#0b101a`) rather than pure `#000` so surfaces merge naturally into the slate stage.
 - **Z-Index Hierarchy**: Stage panels sit below explicit global tiers: `--z-index-sticky` (`100`), `--z-index-overlay` (`200`), `--z-index-popover` (`300`), `--z-index-modal` (`400`), `--z-index-tooltip` (`500`), `--z-index-toast` (`600`), and `--z-index-max` (`999`). Local stacking inside components uses Tailwind's `z-0`–`z-30` inside `isolate` containers.
 - **Backdrop Filtration**: Glass panels pair `--color-chalk` (at `--opacity-muted`) / `--color-frozen` (at `--opacity-whisper`) with `--blur-mist` (`1rem`).
 
@@ -460,7 +460,7 @@ Two-tier motion discipline governs animations:
 @utility glass-panel {
   position: relative;
   border: var(--spacing-pixel) solid transparent;
-  background-color: color-mix(in srgb, var(--color-signature) 5%, rgb(from var(--color-chalk) r g b / var(--opacity-muted)));
+  background-color: color-mix(in oklch, var(--color-signature) 5%, oklch(from var(--color-chalk) l c h / var(--opacity-muted)));
   box-shadow: var(--shadow-standard);
   backdrop-filter: blur(var(--blur-mist));
   transition-property: background-color, border-color, box-shadow, opacity;
@@ -478,16 +478,16 @@ Two-tier motion discipline governs animations:
     opacity: var(--opacity-whisper);
     transition: var(--motion-dissolve);
     content: "";
-    background: linear-gradient(to bottom, color-mix(in srgb, transparent, var(--color-signature) 40%), transparent 40%);
+    background: linear-gradient(to bottom, color-mix(in oklch, transparent, var(--color-signature) 40%), transparent 40%);
   }
 
   &[data-active="true"],
   &[data-expanded="true"] {
-    background-color: color-mix(in srgb, var(--color-signature) 10%, rgb(from var(--color-chalk) r g b / var(--opacity-muted)));
+    background-color: color-mix(in oklch, var(--color-signature) 10%, oklch(from var(--color-chalk) l c h / var(--opacity-muted)));
 
     &::before {
       opacity: var(--opacity-solid);
-      background: linear-gradient(to bottom, var(--color-signature), color-mix(in srgb, var(--color-signature), transparent 60%) 30%, transparent 80%);
+      background: linear-gradient(to bottom, var(--color-signature), color-mix(in oklch, var(--color-signature), transparent 60%) 30%, transparent 80%);
     }
   }
 }
@@ -498,7 +498,7 @@ Two-tier motion discipline governs animations:
   width: 100%;
   border-radius: var(--radius-standard);
   border-color: transparent;
-  background-color: color-mix(in srgb, var(--color-signature) 4%, rgb(from var(--color-chalk) r g b / var(--opacity-muted)));
+  background-color: color-mix(in oklch, var(--color-signature) 4%, oklch(from var(--color-chalk) l c h / var(--opacity-muted)));
   transition-property: border-color, box-shadow, background;
   transition-duration: var(--transition-duration-fast);
   transition-timing-function: var(--ease-out);
@@ -514,17 +514,17 @@ Two-tier motion discipline governs animations:
     opacity: var(--opacity-whisper);
     transition: var(--motion-dissolve);
     content: "";
-    background: linear-gradient(to bottom, color-mix(in srgb, transparent, var(--color-signature) 40%), transparent 40%);
+    background: linear-gradient(to bottom, color-mix(in oklch, transparent, var(--color-signature) 40%), transparent 40%);
   }
 
   &:focus-within,
   &[data-expanded="true"] {
     border-color: transparent;
-    background-color: color-mix(in srgb, var(--color-signature) 8%, rgb(from var(--color-chalk) r g b / var(--opacity-muted)));
+    background-color: color-mix(in oklch, var(--color-signature) 8%, oklch(from var(--color-chalk) l c h / var(--opacity-muted)));
 
     &::before {
       opacity: var(--opacity-solid);
-      background: linear-gradient(to bottom, var(--color-signature), color-mix(in srgb, var(--color-signature), transparent 60%) 30%, transparent 80%);
+      background: linear-gradient(to bottom, var(--color-signature), color-mix(in oklch, var(--color-signature), transparent 60%) 30%, transparent 80%);
     }
   }
 }
@@ -535,8 +535,8 @@ Two-tier motion discipline governs animations:
   flex-direction: column;
   overflow: hidden;
   border-radius: var(--radius-sharp);
-  border: var(--spacing-pixel) solid color-mix(in srgb, var(--color-cyan) 20%, transparent);
-  background-color: rgb(from var(--color-chalk) r g b / var(--opacity-muted));
+  border: var(--spacing-pixel) solid color-mix(in oklch, var(--color-cyan) 20%, transparent);
+  background-color: oklch(from var(--color-chalk) l c h / var(--opacity-muted));
   text-align: left;
   font-family: var(--font-mono);
   backdrop-filter: blur(var(--blur-mist));
@@ -859,7 +859,7 @@ html:active-view-transition *::after {
 - **Do**: Preserve depth hierarchy through tinted `--shadow-*` tokens, XOR masked borders, and glassmorphic translucency.
 - **Do**: Keep interactive control transitions under 300ms using `--ease-out` / `--ease-in-out` and `--scale-sink` (`0.97`).
 - **Don't**: Use `ease-in` on UI transitions or bouncy springs on interactive controls.
-- **Don't**: Paint pure `#000` shadows for elevation drops; use `--color-background-gradient-1` tinted shadows so depth blends into the midnight palette.
+- **Don't**: Paint pure `#000` shadows for elevation drops; use `--color-bg-gradient-1` tinted shadows so depth blends into the midnight palette.
 - **Don't**: Mix `view-transition-name` with Svelte transition directives (`transition:`, `in:`, `out:`) on the same DOM node.
 - **Don't**: Edit generated outputs (`src/media/design.css`, `src/media/tokens.js`) by hand; always edit `DESIGN.md` and run `npm run sync:css`.
 - **Do**: Use bare `<h1>`–`<h6>` for headings and one of the four `type-*` utilities (`type-body`, `type-interact`, `type-uppercase-label`, `type-data`) for non-heading UI text.

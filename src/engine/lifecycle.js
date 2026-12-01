@@ -88,13 +88,13 @@ export async function refine_image_prompt(text, type = "character", entity = nul
     });
 
     const base_negative = style_def?.negative_prompt || "";
-    const prompt = result.prompt || trimmed_text;
+    const prompt = result.prompt || (type === "story_scene" ? "" : trimmed_text);
     const negative_prompt = [base_negative, result.negative_prompt].filter(Boolean).join(", ");
 
     return { prompt, negative_prompt, resolution: tier_resolution };
   } catch (err) {
-    console.warn("[refine_image_prompt] Visualizer refinement failed, using draft:", err);
-    return { prompt: text.trim(), negative_prompt: style_def?.negative_prompt || "", resolution: tier_resolution };
+    console.warn("[refine_image_prompt] Visualizer refinement failed:", err);
+    return { prompt: type === "story_scene" ? "" : text.trim(), negative_prompt: style_def?.negative_prompt || "", resolution: tier_resolution };
   }
 }
 
@@ -181,7 +181,10 @@ export async function generate_opening(story_id, { signal = null } = {}) {
       try {
         const story_style = session.active_fractal?.visual_style || null;
         const refined = await refine_image_prompt(prologue_text, "story_scene", session.active_fractal, story_style);
-        const final_prompt = refined?.prompt || prologue_text;
+        const final_prompt = refined?.prompt?.trim() || "";
+        if (!final_prompt) {
+          throw new Error("Visualizer prompt refinement failed");
+        }
         const img_result = await visual_engine.generate(final_prompt, { mode: "story_scene", negative_prompt: refined?.negative_prompt || "" });
         if (img_result?.image_url && session.active_id === story_id) {
           await session.update_attachment(prologue_image_id, 0, {

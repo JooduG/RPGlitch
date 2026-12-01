@@ -73,7 +73,7 @@
           class={[
             "relative h-1 w-full rounded-full border-none shadow-[inset_0_1px_1px_rgba(255,255,255,0.1)] transition-[filter] duration-standard ease-in-out group-hover/slider:brightness-125",
             show_fill ?
-              "bg-[linear-gradient(to_right,rgb(from_var(--color-chalk)_r_g_b/var(--opacity-muted))_0%,rgb(from_var(--color-chalk)_r_g_b/var(--opacity-muted))_var(--state-fill-start),var(--color-signature)_var(--state-fill-start),var(--color-signature)_var(--state-fill-end),rgb(from_var(--color-chalk)_r_g_b/var(--opacity-muted))_var(--state-fill-end),rgb(from_var(--color-chalk)_r_g_b/var(--opacity-muted))_100%)]"
+              "bg-[linear-gradient(to_right,oklch(from_var(--color-chalk)_l_c_h/var(--opacity-muted))_0%,oklch(from_var(--color-chalk)_l_c_h/var(--opacity-muted))_var(--state-fill-start),var(--color-signature)_var(--state-fill-start),var(--color-signature)_var(--state-fill-end),oklch(from_var(--color-chalk)_l_c_h/var(--opacity-muted))_var(--state-fill-end),oklch(from_var(--color-chalk)_l_c_h/var(--opacity-muted))_100%)]"
             : "bg-chalk/60",
           ]}></span>
         <Slider.Thumb index={0}>
