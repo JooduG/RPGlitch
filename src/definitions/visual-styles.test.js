@@ -34,31 +34,31 @@ describe("VISUAL_STYLES Preset Registry", () => {
     const vintage = VISUAL_STYLES.vintage;
     expect(vintage.id).toBe("vintage");
     expect(vintage.name).toBe("Vintage Film");
-    expect(vintage.positive_prompt).toContain("[MEDIUM:");
-    expect(vintage.positive_prompt).toContain("35mm analog film photo");
-    expect(vintage.negative_prompt).toContain("white border");
+    expect(vintage.positive_prompt).toContain("[ANALOG_SNAPSHOT:");
+    expect(vintage.positive_prompt).toContain("35mm analog film photograph");
+    expect(vintage.negative_prompt).toContain("white photo border");
     expect(vintage.negative_prompt).toContain("polaroid frame");
-    expect(vintage.negative_prompt).toContain("polaroid border");
   });
 
   it("configures lego_bricks with plastic studs and minifigure proportions", () => {
     const lego = VISUAL_STYLES.lego;
     expect(lego.id).toBe("lego");
     expect(lego.name).toContain("LEGO");
-    expect(lego.positive_prompt).toContain("plastic toy construction");
+    expect(lego.positive_prompt).toContain("[BRICK_DIORAMA:");
+    expect(lego.positive_prompt).toContain("LEGO brick-built");
     expect(lego.positive_prompt).toContain("studs");
   });
 
   it("configures analog_video with glitch artifacts and scanline stripes", () => {
     const vhs = VISUAL_STYLES.analog_video;
-    expect(vhs.positive_prompt).toContain("horizontal scanline stripes");
+    expect(vhs.positive_prompt).toContain("horizontal CRT scanlines");
     expect(vhs.positive_prompt).toContain("interlacing tear lines");
   });
 
   it("configures cinematic with widescreen optics and non-anime negative prompt", () => {
     const cinematic = VISUAL_STYLES.cinematic;
+    expect(cinematic.positive_prompt).toContain("[CINEMA_STILL:");
     expect(cinematic.positive_prompt).toContain("widescreen");
-    expect(cinematic.positive_prompt).toContain("[CAMERA:");
     expect(cinematic.positive_prompt).toContain("anamorphic");
     expect(cinematic.negative_prompt).toContain("anime");
     expect(cinematic.negative_prompt).toContain("cel-shaded");
@@ -77,13 +77,12 @@ describe("VISUAL_STYLES Preset Registry", () => {
     }
   });
 
-  it("validates active visual styles contain bracketed positive_prompt tokens", () => {
+  it("validates active visual styles contain bracketed positive_prompt tokens and deterministic negative_prompt", () => {
     const active_styles = Object.entries(VISUAL_STYLES).filter(([key]) => key !== "none");
     for (const [, style] of active_styles) {
-      expect(style.positive_prompt).toContain("[MEDIUM:");
-      expect(style.positive_prompt).toContain("[PALETTE:");
-      expect(style.positive_prompt).toContain("[TEXTURE:");
-      expect(style.positive_prompt.includes("[CAMERA:") || style.positive_prompt.includes("[COMPOSITION:")).toBe(true);
+      expect(style.positive_prompt).toMatch(/\[[A-Z0-9_]+:\s*.+?\]/);
+      expect(style.negative_prompt).toMatch(/\[[A-Z0-9_]+:\s*.+?\]/);
+      expect(style.negative_prompt).not.toMatch(/\{[^}]*\|[^}]*\}/);
     }
   });
 

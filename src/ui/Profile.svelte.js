@@ -7,6 +7,7 @@ import { ENTITY_TAXONOMY, TEMPORAL_KEYS, resolve_entity_type } from "@definition
 import { parse_entity_profile } from "@engine";
 import { motion } from "@media";
 import { app, session } from "@state";
+import { is_reserved_macro_token, normalize_relational_brackets } from "@utils";
 import { SvelteSet } from "svelte/reactivity";
 
 const DEFAULT_FIELD = { key: "visual-prompt", label: "Image Prompt" };
@@ -38,7 +39,7 @@ export class ProfileState {
   }
 
   get id_valid() {
-    return Boolean(this.char) && ENTITY_TAXONOMY.id.is_valid(this.char.id);
+    return Boolean(this.char) && this.validate_id(this.char.id).ok;
   }
 
   get name_valid() {
@@ -58,9 +59,40 @@ export class ProfileState {
     return !app.claimed_entity_ids.has(String(this.char.id));
   }
 
+  /**
+   * Validates an entity handle against format, reserved role macros, and roster uniqueness.
+   * @param {any} raw_id
+   * @returns {{ ok: boolean, cleaned: string, error: string }}
+   */
+  validate_id(raw_id) {
+    const cleaned = ENTITY_TAXONOMY.id.sanitize(raw_id);
+    if (!ENTITY_TAXONOMY.id.is_valid(cleaned)) {
+      return { ok: false, cleaned, error: ENTITY_TAXONOMY.id.description };
+    }
+    if (is_reserved_macro_token(cleaned)) {
+      return { ok: false, cleaned, error: `@${cleaned} is a reserved macro token.` };
+    }
+
+    const original_upper = String(this._original_id ?? this.char?.id ?? "")
+      .trim()
+      .toUpperCase();
+    const roster = [...(Array.isArray(app.characters) ? app.characters : []), ...(Array.isArray(app.fractal_list) ? app.fractal_list : [])];
+    const duplicate = roster.some((ent) => {
+      const existing_upper = String(ent?.id || "")
+        .trim()
+        .toUpperCase();
+      return existing_upper === cleaned && existing_upper !== original_upper;
+    });
+    if (duplicate) {
+      return { ok: false, cleaned, error: `@${cleaned} is already in use.` };
+    }
+
+    return { ok: true, cleaned, error: "" };
+  }
+
   sync_identity_drafts() {
     this._original_id = this.char ? String(this.char.id || "") : null;
-    this.draft_id = this.char ? String(this.char.id || "") : "";
+    this.draft_id = this.char ? ENTITY_TAXONOMY.id.sanitize(this.char.id) : "";
     this.draft_name = this.char ? String(this.char.name || "") : "";
     this.identity_error = "";
   }
@@ -74,21 +106,30 @@ export class ProfileState {
 
   commit_draft_id() {
     if (this.draft_id == null) return true;
-    const cleaned = ENTITY_TAXONOMY.id.sanitize(this.draft_id);
+    const { ok, cleaned, error } = this.validate_id(this.draft_id);
     if (cleaned !== this.draft_id) this.draft_id = cleaned;
-    if (!ENTITY_TAXONOMY.id.is_valid(cleaned)) return false;
+    if (!ok) {
+      this.identity_error = error;
+      return false;
+    }
     if (this.char && this.char.id !== cleaned) {
       this.char.id = cleaned;
       this._user_mutated = true;
     }
+    this.identity_error = "";
     return true;
   }
 
   commit_draft_name() {
     if (this.draft_name == null) return true;
-    if (!String(this.draft_name).trim()) return false;
-    if (this.char && this.char.name !== this.draft_name) {
-      this.char.name = this.draft_name;
+    const cleaned = String(this.draft_name).trim();
+    if (!cleaned) {
+      this.identity_error = "Name is required.";
+      return false;
+    }
+    if (cleaned !== this.draft_name) this.draft_name = cleaned;
+    if (this.char && this.char.name !== cleaned) {
+      this.char.name = cleaned;
       this._user_mutated = true;
     }
     return true;
@@ -195,14 +236,19 @@ export class ProfileState {
 
   async save(entity_type) {
     if (this.is_saving) return false;
-    this.commit_draft_id();
-    this.commit_draft_name();
-    if (!this.identity_valid) {
-      this.identity_error = !this.id_valid ? ENTITY_TAXONOMY.id.description : "Name is required.";
+    if (!this.commit_draft_id()) {
+      this.is_editing = true;
+      return false;
+    }
+    if (!this.commit_draft_name() || !this.identity_valid) {
+      if (!this.identity_error) {
+        this.identity_error = !this.id_valid ? ENTITY_TAXONOMY.id.description : "Name is required.";
+      }
       this.is_editing = true;
       return false;
     }
 
+    const resolved_type = resolve_entity_type(entity_type);
     this.identity_error = "";
     this.is_editing = false;
     this.is_saving = true;
@@ -211,18 +257,18 @@ export class ProfileState {
       const prev_id = this._original_id;
       const next_id = this.char.id;
 
-      await session.save_entity(entity_type, this.char);
+      await session.save_entity(resolved_type, this.char);
       if (prev_id && prev_id !== next_id) {
-        await session.delete_entity(entity_type, prev_id);
+        await session.delete_entity(resolved_type, prev_id);
       }
 
       await app.load_entities();
 
-      const list = entity_type === "character" ? app.characters : app.fractal_list;
+      const list = resolved_type === "character" ? app.characters : app.fractal_list;
       const updated = Array.isArray(list) ? list.find((e) => e.id === next_id) : null;
       const match_id = prev_id || next_id;
 
-      if (entity_type === "character") {
+      if (resolved_type === "character") {
         if (app.selected_ai?.id === match_id) app.selected_ai = updated;
         if (app.selected_user?.id === match_id) app.selected_user = updated;
       } else if (app.selected_fractal?.id === match_id) {
@@ -243,9 +289,11 @@ export class ProfileState {
   }
 
   async delete(entity_type) {
+    if (!this.char?.id) return;
+    const resolved_type = resolve_entity_type(entity_type);
     try {
-      await session.delete_entity(entity_type, this.char.id);
-      if (entity_type === "character") {
+      await session.delete_entity(resolved_type, this.char.id);
+      if (resolved_type === "character") {
         if (app.selected_ai?.id === this.char.id) app.selected_ai = null;
         if (app.selected_user?.id === this.char.id) app.selected_user = null;
       } else if (app.selected_fractal?.id === this.char.id) {
@@ -269,7 +317,7 @@ export class ProfileState {
       if (!structured) return;
       const field_val = structured[key] || "";
       if (field_val) {
-        this.char[key] = field_val.trim();
+        this.char[key] = normalize_relational_brackets(String(field_val).trim());
         this._user_mutated = true;
       }
     } catch (err) {
@@ -281,15 +329,16 @@ export class ProfileState {
 
   async enhance_profile(entity_type) {
     if (this.is_saving) return;
+    const resolved_type = resolve_entity_type(entity_type);
     this.is_saving = true;
     const locked_paths = [...TEMPORAL_KEYS, "summary"];
     for (const path of locked_paths) this.busy_fields.add(path);
 
     try {
-      const structured = await parse_entity_profile(this.char, entity_type);
+      const structured = await parse_entity_profile(this.char, resolved_type);
       if (structured) {
         for (const key of TEMPORAL_KEYS) {
-          if (structured[key]) this.char[key] = structured[key];
+          if (structured[key]) this.char[key] = normalize_relational_brackets(String(structured[key]).trim());
         }
         this._user_mutated = true;
       }

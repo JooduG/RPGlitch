@@ -51,6 +51,16 @@ export function sanitize_entity_id(raw, { trim_trailing = true } = {}) {
   return trim_trailing ? cleaned.replace(/[_-]+$/, "") : cleaned;
 }
 
+/**
+ * Normalizes bracket strings by uppercasing all inline `@TARGET` tokens inside `[...]` brackets.
+ * @param {string} text
+ * @returns {string}
+ */
+export function normalize_relational_brackets(text) {
+  if (typeof text !== "string" || !text.includes("@")) return text || "";
+  return text.replace(/\[[^\]]+\]/g, (bracket) => bracket.replace(MACRO_TOKEN_REGEX, (_, target) => `@${target.toUpperCase()}`));
+}
+
 export function create_relational_context({ me = null, you = null, speaker = null, listener = null, owner = null, target = null, witnesses = [] } = {}) {
   return Object.freeze({
     me,

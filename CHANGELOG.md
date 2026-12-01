@@ -15,6 +15,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Craft-Specific `VISUAL_STYLES` Brackets & Entity Handle Validation (`src/definitions/visual-styles.js`, `src/data/records.js`, `src/utils/macros.js`, `src/ui/Profile.svelte.js`)**:
+  - Updated `VISUAL_STYLES` `positive_prompt` and `negative_prompt` to use craft-specific semantic bracket keys and `{A|B}` dynamic variants, hoisted `normalize_relational_brackets` to `@utils/macros.js`, and centralized `ProfileState.validate_id` with live cursor-preserving handle sanitization.
+
 - **Flatten `VISUAL_STYLES` to `positive_prompt` (`src/definitions/visual-styles.js`, `src/engine/lifecycle.js`, `src/simulation/prompts.js`)**:
   - Merged `keywords` and `engine.{medium, palette, camera|composition, texture}` into a single bracketed `positive_prompt` string (`[MEDIUM: ...], [PALETTE: ...], [CAMERA|COMPOSITION: ...], [TEXTURE: ...]`) following `TEMPORAL_FIELD_SYNTAX`, and updated `refine_image_prompt` and `fetch_image_prompt_parts` to read `positive_prompt` directly.
 

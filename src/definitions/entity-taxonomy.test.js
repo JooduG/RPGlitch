@@ -11,8 +11,6 @@ describe("entity-taxonomy.js", () => {
     expect(ENTITY_TAXONOMY.id.max_length).toBe(36);
     expect(ENTITY_TAXONOMY.id.is_valid("ORION")).toBe(true);
     expect(ENTITY_TAXONOMY.id.is_valid("orion")).toBe(false);
-    expect(ENTITY_TAXONOMY.id.is_valid("USER")).toBe(false);
-    expect(ENTITY_TAXONOMY.id.is_valid("AI")).toBe(false);
     expect(ENTITY_TAXONOMY.id.is_valid("ORION_")).toBe(false);
     expect(ENTITY_TAXONOMY.id.sanitize(" a@b! ")).toBe("AB");
     expect(ENTITY_TAXONOMY.id.sanitize("orion_")).toBe("ORION");

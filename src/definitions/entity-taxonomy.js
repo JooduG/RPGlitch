@@ -10,7 +10,7 @@
  */
 
 import { LENGTH_THRESHOLDS } from "@config";
-import { ENTITY_ID_MAX_LENGTH, ENTITY_ID_MIN_LENGTH, ENTITY_ID_PATTERN, is_reserved_macro_token, sanitize_entity_id } from "@utils";
+import { ENTITY_ID_MAX_LENGTH, ENTITY_ID_MIN_LENGTH, ENTITY_ID_PATTERN, sanitize_entity_id } from "@utils";
 
 function deep_freeze(value) {
   if (!value || typeof value !== "object" || value instanceof RegExp) return value;
@@ -33,8 +33,8 @@ export const ENTITY_TAXONOMY = deep_freeze({
     min_length: ENTITY_ID_MIN_LENGTH,
     max_length: ENTITY_ID_MAX_LENGTH,
     pattern: ENTITY_ID_PATTERN,
-    sanitize: (raw, options) => sanitize_entity_id(raw, options),
-    is_valid: (value) => ENTITY_ID_PATTERN.test(String(value ?? "")) && !is_reserved_macro_token(value),
+    sanitize: sanitize_entity_id,
+    is_valid: (value) => ENTITY_ID_PATTERN.test(String(value ?? "")),
   },
   name: { label: "Name", description: "Entity name string" },
   summary: { label: "Summary", description: "HUMAN EYES ONLY: internal notes / OOC summary (never used in simulation)" },

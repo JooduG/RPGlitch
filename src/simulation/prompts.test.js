@@ -93,7 +93,7 @@ describe("purpose cores + optics", () => {
       visual_style: "noir",
       signature_color: "Crimson Red",
     });
-    expect(traits.prompt).toContain("silver gelatin film print");
+    expect(traits.prompt).toContain("silver gelatin theatrical print");
     expect(traits.prompt).toContain("[SIGNATURE_COLOR: Crimson Red #ef4444]");
     expect(traits.prompt).toContain("[HAIR: auburn], [SHIRT: linen]");
     expect(traits.prompt).toContain("[SHIRT: bare]");

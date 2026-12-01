@@ -88,7 +88,7 @@ describe("SessionStore (session)", () => {
     const story_id = await seed_story(4);
     await session.sync(String(story_id));
 
-    expect(session.active_ai?.id).toBe("AI-1");
+    expect(session.active_ai?.id).toBe("ai-1");
     expect(app.selected_ai).toEqual(draft_ai);
   });
 
@@ -110,14 +110,14 @@ describe("SessionStore (session)", () => {
     ]);
     await session.sync(String(story_id));
 
-    expect(Object.keys(session.active_npcs).sort()).toEqual(["NPC-ELIAS", "NPC-MIRA"]);
-    expect(session.active_npcs["NPC-ELIAS"].presence).toBe("active");
+    expect(Object.keys(session.active_npcs).sort()).toEqual(["npc-elias", "npc-mira"]);
+    expect(session.active_npcs["npc-elias"].presence).toBe("active");
 
-    await session.update_entity("character", "NPC-ELIAS", { name: "Elias Updated" });
-    expect(session.active_npcs["NPC-ELIAS"].name).toBe("Elias Updated");
+    await session.update_entity("character", "npc-elias", { name: "Elias Updated" });
+    expect(session.active_npcs["npc-elias"].name).toBe("Elias Updated");
 
-    await session.delete_entity("character", "NPC-ELIAS");
-    expect(session.active_npcs["NPC-ELIAS"]).toBeUndefined();
+    await session.delete_entity("character", "npc-elias");
+    expect(session.active_npcs["npc-elias"]).toBeUndefined();
   });
 
   it("logs, edits, and deletes entries and attachments in DB and feed", async () => {

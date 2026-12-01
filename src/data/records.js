@@ -13,8 +13,10 @@
  */
 
 import { DYNAMICS } from "@config";
-import { ENTITY_TAXONOMY, TEMPORAL_KEYS, default_dynamics_for_scope } from "@definitions";
-import { generate_uuid, sanitize_entity_id } from "@utils";
+import { ENTITY_TAXONOMY, TEMPORAL_KEYS, default_dynamics_for_scope, resolve_entity_type } from "@definitions";
+import { generate_uuid, normalize_relational_brackets } from "@utils";
+
+const RESERVED_PROFILE_KEYS = new Set(["profile_picture", "image", "id", "type"]);
 
 /**
  * Clamps a dynamics number to an integer between 1 and 100.
@@ -25,7 +27,7 @@ import { generate_uuid, sanitize_entity_id } from "@utils";
  */
 function clamp_dynamic(value, fallback = DYNAMICS.SCALE.MID) {
   const num = Number(value);
-  if (!Number.isFinite(num) || isNaN(num)) return fallback;
+  if (!Number.isFinite(num)) return fallback;
   return Math.max(DYNAMICS.SCALE.MIN, Math.min(DYNAMICS.SCALE.MAX, Math.round(num)));
 }
 
@@ -37,7 +39,7 @@ function clamp_dynamic(value, fallback = DYNAMICS.SCALE.MID) {
  * @returns {Record<string, number>}
  */
 function normalize_dynamics(raw_dynamics, entity_type) {
-  const scope = entity_type === "fractal" ? "fractal" : "character";
+  const scope = resolve_entity_type(entity_type);
   const dynamics = typeof raw_dynamics === "object" && raw_dynamics !== null ? raw_dynamics : {};
   const normalized = {};
   for (const axis of Object.keys(default_dynamics_for_scope(scope))) {
@@ -59,18 +61,6 @@ function normalize_temporal_field(raw) {
 }
 
 /**
- * Normalizes bracket strings by ensuring all inline relational entity tokens (@target)
- * inside `[...]` brackets are canonicalized to uppercase (`@TARGET`).
- *
- * @param {string} text
- * @returns {string}
- */
-function normalize_relational_brackets(text) {
-  if (typeof text !== "string" || !text.includes("@")) return text || "";
-  return text.replace(/\[[^\]]+\]/g, (bracket) => bracket.replace(/(?<!\w)@([a-z0-9_-]+)\b/gi, (_, target) => `@${target.toUpperCase()}`));
-}
-
-/**
  * Enforces pure 4-quadrant multiline bracket strings across all fields.
  *
  * @param {object} raw - entity row
@@ -78,7 +68,7 @@ function normalize_relational_brackets(text) {
  */
 export function normalize_entity(raw = {}) {
   const src = raw && typeof raw === "object" ? raw : {};
-  const entity_type = src.type === "fractal" ? "fractal" : "character";
+  const entity_type = resolve_entity_type(src.type);
 
   // Visual modifiers (image prompt draft, mirror flag, generation seeds) are
   // user data, not derived state: preserve them through normalize so profile
@@ -86,9 +76,10 @@ export function normalize_entity(raw = {}) {
   // get safe defaults so `char.modifiers.prompt` is always readable.
   const raw_modifiers = src.modifiers && typeof src.modifiers === "object" ? src.modifiers : {};
   const temporal_fields = Object.fromEntries(TEMPORAL_KEYS.map((key) => [key, normalize_temporal_field(src[key])]));
+  const existing_id = src.id != null ? String(src.id).trim() : "";
 
   return {
-    id: sanitize_entity_id(src.id) || sanitize_entity_id(generate_uuid()),
+    id: existing_id || generate_uuid().toUpperCase(),
     name: typeof src.name === "string" ? src.name.trim() : "Unnamed",
     type: entity_type,
     summary: typeof src.summary === "string" ? src.summary.trim() : "",
@@ -128,7 +119,7 @@ export function normalize_entity(raw = {}) {
  * @returns {object} fresh entity
  */
 export function create_entity(type = "character", overrides = {}) {
-  const entity_type = type === "fractal" ? "fractal" : "character";
+  const entity_type = resolve_entity_type(type);
   return normalize_entity({ name: entity_type === "character" ? "New Character" : "New Fractal", type: entity_type, ...overrides });
 }
 
@@ -158,7 +149,7 @@ export function apply_profile_to_entity(entity, profile) {
 
   for (const [key, value] of Object.entries(profile)) {
     // Identity/asset keys are set by the orchestrator, never by the profile.
-    if (key === "profile_picture" || key === "image" || key === "id" || key === "type") continue;
+    if (RESERVED_PROFILE_KEYS.has(key)) continue;
 
     if (key === "tags" && Array.isArray(value)) {
       entity.tags = value
@@ -168,7 +159,7 @@ export function apply_profile_to_entity(entity, profile) {
     } else if (typeof value === "string") {
       const field = ENTITY_TAXONOMY[key];
       if (field?.temporal_quadrant) {
-        const cleaned = value.trim();
+        const cleaned = normalize_temporal_field(value);
         if (!cleaned) continue;
         if (field.merge === "append") {
           const current = typeof entity[key] === "string" ? entity[key].trim() : "";

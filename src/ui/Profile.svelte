@@ -423,7 +423,7 @@
                     }}
                     onfocus={() => profile_state.set_active_field("name", ENTITY_TAXONOMY.name.label)}
                     onblur={() => {
-                      if (!profile_state.commit_draft_name()) profile_state.identity_error = "Name is required.";
+                      profile_state.commit_draft_name();
                       profile_state.set_active_field("", "");
                     }} />
                 </span>
@@ -609,19 +609,28 @@
                         type="text"
                         value={profile_state.draft_id ?? profile_state.char.id ?? ""}
                         placeholder="SLUG"
+                        minlength={ENTITY_TAXONOMY.id.min_length}
                         maxlength={ENTITY_TAXONOMY.id.max_length}
                         size={Math.max(4, (profile_state.draft_id ?? profile_state.char.id ?? "").length)}
                         aria-label={ENTITY_TAXONOMY.id.label}
                         use:tooltip={ENTITY_TAXONOMY.id.description}
                         class="field-sizing-content max-w-36 min-w-6 border-none bg-transparent p-0 text-inherit uppercase outline-none placeholder:text-slate-500"
                         oninput={(e) => {
-                          profile_state.draft_id = ENTITY_TAXONOMY.id.sanitize(e.currentTarget.value, { trim_trailing: false });
+                          const el = e.currentTarget;
+                          const start = el.selectionStart;
+                          const sanitized = ENTITY_TAXONOMY.id.sanitize(el.value, { trim_trailing: false });
+                          profile_state.draft_id = sanitized;
+                          if (el.value !== sanitized) {
+                            const delta = el.value.length - sanitized.length;
+                            el.value = sanitized;
+                            if (start != null) el.setSelectionRange(Math.max(0, start - delta), Math.max(0, start - delta));
+                          }
                           profile_state.identity_error = "";
                           profile_state.mark_mutated();
                         }}
                         onfocus={() => profile_state.set_active_field("id", ENTITY_TAXONOMY.id.label)}
                         onblur={() => {
-                          if (!profile_state.commit_draft_id()) profile_state.identity_error = ENTITY_TAXONOMY.id.description;
+                          profile_state.commit_draft_id();
                           profile_state.set_active_field("", "");
                         }} />
                     {:else}
