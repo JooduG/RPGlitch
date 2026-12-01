@@ -26,7 +26,7 @@
  * ============================================================================
  */
 
-import { DETOX_RULES } from "@definitions";
+import { DETOX_RULES } from "./detox.js";
 import { match_case, stable_pick } from "@utils";
 
 /**

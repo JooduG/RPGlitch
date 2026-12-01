@@ -18,7 +18,7 @@
  */
 
 import { DYNAMICS, IMAGE_POLICY, TEMPO_ROUNDS } from "@config";
-import { DYNAMICS_RULES, default_dynamics_for_scope } from "@definitions";
+import { DYNAMICS_RULES } from "@definitions";
 import { clamp } from "@utils";
 
 /**
@@ -52,6 +52,38 @@ export function step_dynamics(current = {}, baselines = {}, deltas = {}, { entro
 }
 
 /**
+ * Builds a fresh neutral-equilibrium dynamics snapshot for one scope.
+ * @param {"character" | "fractal"} scope
+ * @returns {Record<string, number>}
+ */
+export function default_dynamics_for_scope(scope) {
+  const out = {};
+  for (const [axis, def] of Object.entries(DYNAMICS.AXES)) {
+    if (def.scope === scope) out[axis] = DYNAMICS.SCALE.MID;
+  }
+  return out;
+}
+
+/**
+ * Evaluates a declarative dynamics threshold condition (`{ axis: { gt, gte, lt, lte }, or?: [...] }`).
+ * @param {Record<string, number>} dynamics
+ * @param {Record<string, any> | null | undefined} condition
+ * @returns {boolean}
+ */
+export function matches_dynamics_condition(dynamics, condition) {
+  if (!condition || typeof condition !== "object") return false;
+  if (Array.isArray(condition.or)) {
+    return condition.or.some((sub) => matches_dynamics_condition(dynamics, sub));
+  }
+  for (const [axis, rule] of Object.entries(condition)) {
+    const val = Number(dynamics?.[axis] ?? DYNAMICS.SCALE.MID);
+    if (rule.gt != null && !(val > rule.gt)) return false;
+    if (rule.lt != null && !(val < rule.lt)) return false;
+  }
+  return true;
+}
+
+/**
  * Evaluates all active dynamics rules for the current dynamics state.
  *
  * @param {object} [options={}]
@@ -64,7 +96,7 @@ export function evaluate_dynamics_directives({ ai_dynamics = {}, fractal_dynamic
   const protocols = [];
 
   for (const rule of DYNAMICS_RULES) {
-    if (rule.when(merged)) {
+    if (matches_dynamics_condition(merged, rule.when)) {
       protocols.push({ id: rule.id, text: rule.directive });
     }
   }

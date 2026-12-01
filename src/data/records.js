@@ -13,8 +13,9 @@
  */
 
 import { DYNAMICS } from "@config";
-import { ENTITY_TAXONOMY, TEMPORAL_KEYS, default_dynamics_for_scope, resolve_entity_type } from "@definitions";
-import { generate_uuid, normalize_relational_brackets } from "@utils";
+import { ENTITY_TAXONOMY, TEMPORAL_KEYS } from "@definitions";
+import { default_dynamics_for_scope } from "@simulation";
+import { resolve_entity_type, generate_uuid, normalize_relational_brackets } from "@utils";
 
 const RESERVED_PROFILE_KEYS = new Set(["profile_picture", "image", "id", "type"]);
 

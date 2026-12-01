@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { DETOX_RULES } from "./detox-rules.js";
+import { DETOX_RULES } from "./detox.js";
 
 const LEGACY_STYLE_KEYS = new Set(["casual", "lyrical", "primal", "clinical"]);
 

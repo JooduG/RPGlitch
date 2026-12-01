@@ -5,22 +5,22 @@
    */
   import { Avatar, Button, Icon, Label, Shimmer, tooltip } from "@atoms";
   import { serialize_character_card, serialize_entity_for_export } from "@data";
-  import {
-    NARRATIVE_STYLES,
-    ENTITY_TAXONOMY,
-    TEMPORAL_FIELD_SYNTAX,
-    TEMPORAL_KEYS,
-    VISUAL_STYLES,
-    get_narrative_style,
-    get_visual_style,
-    resolve_entity_type,
-  } from "@definitions";
+  import { NARRATIVE_STYLES, ENTITY_TAXONOMY, TEMPORAL_FIELD_SYNTAX, TEMPORAL_KEYS, VISUAL_STYLES } from "@definitions";
   import { motion } from "@media";
   import { BracketList, Dialog, Dropdown, MacroText, Modal, TextField } from "@molecules";
   import { AudioWing, DevWing, RelationalGraph, VisualWing } from "@organisms";
   import { safe_parse_pseudo_json } from "@simulation";
   import { app, execution, session } from "@state";
-  import { auto_resize, download_json_file, entity_avatar_props, get_signature_color, normalize_comma_spacing, to_style_dropdown_items } from "@utils";
+  import {
+    sanitize_entity_id,
+    resolve_entity_type,
+    auto_resize,
+    download_json_file,
+    entity_avatar_props,
+    get_signature_color,
+    normalize_comma_spacing,
+    to_style_dropdown_items,
+  } from "@utils";
   import { fade } from "svelte/transition";
   import { ProfileState } from "./Profile.svelte.js";
 
@@ -91,7 +91,7 @@
         aria_label: "Select Narrative Style",
         items: AUTHOR_OPTIONS,
         is_default: !profile_state.char.narrative_style || profile_state.char.narrative_style === "default",
-        active: get_narrative_style(profile_state.char.narrative_style),
+        active: NARRATIVE_STYLES[profile_state.char.narrative_style] ?? NARRATIVE_STYLES.default,
         match_width_mobile: false,
       },
       {
@@ -100,7 +100,7 @@
         aria_label: "Select Visual Style",
         items: VISUAL_STYLE_OPTIONS,
         is_default: !profile_state.char.visual_style || profile_state.char.visual_style === "none",
-        active: get_visual_style(profile_state.char.visual_style),
+        active: VISUAL_STYLES[profile_state.char.visual_style] ?? VISUAL_STYLES.none,
         match_width_mobile: true,
       },
     ];
@@ -617,7 +617,7 @@
                         oninput={(e) => {
                           const el = e.currentTarget;
                           const start = el.selectionStart;
-                          const sanitized = ENTITY_TAXONOMY.id.sanitize(el.value, { trim_trailing: false });
+                          const sanitized = sanitize_entity_id(el.value, { trim_trailing: false });
                           profile_state.draft_id = sanitized;
                           if (el.value !== sanitized) {
                             const delta = el.value.length - sanitized.length;

@@ -20,8 +20,8 @@
  */
 
 import { DYNAMICS, IMAGE_POLICY, IMAGE_RESOLUTIONS, TEMPO_ROUNDS } from "@config";
-import { ENTITY_TAXONOMY, TEMPORAL_FIELD_SYNTAX, get_visual_style, resolve_entity_type } from "@definitions";
-import { PALETTE, get_signature_label } from "@utils";
+import { ENTITY_TAXONOMY, TEMPORAL_FIELD_SYNTAX, VISUAL_STYLES } from "@definitions";
+import { resolve_entity_type, PALETTE, get_signature_label } from "@utils";
 import { format_tagged_fields } from "./brackets.js";
 import { evaluate_dynamics_directives } from "./dynamics.js";
 import { extract_memory_candidates, select_context_memories } from "./retrieval.js";
@@ -611,7 +611,7 @@ export function fetch_image_prompt_parts(entity = {}) {
   if (!entity) return { prompt: "", negative_prompt: "" };
   const parts = [];
 
-  const style = entity.visual_style ? get_visual_style(entity.visual_style) : null;
+  const style = entity.visual_style ? (VISUAL_STYLES[entity.visual_style] ?? VISUAL_STYLES.none) : null;
   if (style?.positive_prompt) parts.push(style.positive_prompt);
   const negative_prompt = style?.negative_prompt?.trim() || "";
 

@@ -15,6 +15,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Merge `prose.js` + `detox-rules.js` into `src/simulation/detox.js`**:
+  - Merged `src/simulation/prose.js` into `src/simulation/detox-rules.js`, renamed to `src/simulation/detox.js` (and `detox.test.js`), deleted `prose.js`, and updated `src/simulation/` imports.
+
+- **Strictly Data-Only `src/definitions/` Leaf (`src/definitions/*`, `src/simulation/*`, `src/utils/macros.js`)**:
+  - Moved `detox-rules.js` (and `detox-rules.test.js`) to `src/simulation/`, relocated `resolve_entity_type` to `src/utils/macros.js` and `default_dynamics_for_scope` + `matches_dynamics_condition` to `src/simulation/dynamics.js`, converted all `when` predicates in `dynamics-registry.js` and `narrative-styles.js` to declarative threshold objects, froze `VISUAL_STYLES` and `NARRATIVE_STYLES` on null prototypes, and removed `get_visual_style`, `get_narrative_style`, `deep_freeze`, `id.sanitize`, and `id.is_valid` from `src/definitions/`.
+
 - **Prologue Image Fallback Guard & `TextField` / `DESIGN.md` Cleanup (`src/engine/lifecycle.js`, `TextField.svelte`, `DESIGN.md`)**:
   - Stopped `refine_image_prompt()` and `generate_opening()` from falling back to raw narrative prose when `VISUALIZER` fails on `"story_scene"`, unified `TextField.svelte` onto `--color-signature` / `bg-signature` / `text-signature`, and removed stale hex literals from `DESIGN.md` prose.
 

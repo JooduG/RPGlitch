@@ -264,3 +264,8 @@ export function resolve_display_macro_segments(text, owner, entities = {}, conte
   }
   return segments;
 }
+
+/** Normalizes entity type into "fractal" or "character". */
+export function resolve_entity_type(type) {
+  return type === "fractal" ? "fractal" : "character";
+}

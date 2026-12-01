@@ -23,8 +23,7 @@ import {
   set_active_session_id,
   update_log_attachment,
 } from "@data";
-import { default_dynamics_for_scope } from "@definitions";
-import { decompose_story_title, match_speaker_snapshots } from "@simulation";
+import { default_dynamics_for_scope, decompose_story_title, match_speaker_snapshots } from "@simulation";
 import { get_signature_color } from "@utils";
 import { execution } from "./execution.svelte.js";
 import { app } from "./interface.svelte.js";

@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { default_dynamics_for_scope } from "@definitions";
-import { evaluate_dynamics_directives, resolve_caretaker_target, resolve_image_trigger, step_dynamics } from "./dynamics.js";
+import { default_dynamics_for_scope, evaluate_dynamics_directives, resolve_caretaker_target, resolve_image_trigger, step_dynamics } from "./dynamics.js";
 
 describe("step_dynamics", () => {
   it("settles toward baselines with the live physics (50+10 @entropy50 -> 59)", () => {
@@ -15,7 +14,7 @@ describe("step_dynamics", () => {
 
 describe("protocols + rotation", () => {
   it("emits matching baseline protocols with directive text and no dead-zone guards", () => {
-    const protocols = evaluate_dynamics_directives({ ai_dynamics: { chaos: 90, intensity: 75, affinity: 75 }, fractal_dynamics: {} });
+    const protocols = evaluate_dynamics_directives({ ai_dynamics: { chaos: 90, intensity: 76, affinity: 76 }, fractal_dynamics: { entropy: 20 } });
     expect(protocols.every((p) => typeof p.text === "string" && p.text.length > 0)).toBe(true);
     const ids = protocols.map((p) => p.id);
     expect(ids).toContain("UNBOUND");
@@ -32,15 +31,15 @@ describe("protocols + rotation", () => {
   });
 
   it("enforces mutual exclusion between single-axis protocols and Paradox Compounds", () => {
-    const adr = evaluate_dynamics_directives({ ai_dynamics: { intensity: 75 }, fractal_dynamics: { velocity: 50 } }).map((p) => p.id);
+    const adr = evaluate_dynamics_directives({ ai_dynamics: { intensity: 76 }, fractal_dynamics: { velocity: 50 } }).map((p) => p.id);
     expect(adr).toContain("ADRENALINE");
     expect(adr).not.toContain("TENSION");
 
-    const sus = evaluate_dynamics_directives({ ai_dynamics: { intensity: 50 }, fractal_dynamics: { velocity: 25 } }).map((p) => p.id);
+    const sus = evaluate_dynamics_directives({ ai_dynamics: { intensity: 20 }, fractal_dynamics: { velocity: 24 } }).map((p) => p.id);
     expect(sus).toContain("SUSPENSION");
     expect(sus).not.toContain("TENSION");
 
-    const ten = evaluate_dynamics_directives({ ai_dynamics: { intensity: 75 }, fractal_dynamics: { velocity: 25 } }).map((p) => p.id);
+    const ten = evaluate_dynamics_directives({ ai_dynamics: { intensity: 76 }, fractal_dynamics: { velocity: 24 } }).map((p) => p.id);
     expect(ten).toContain("TENSION");
     expect(ten).not.toContain("ADRENALINE");
     expect(ten).not.toContain("SUSPENSION");

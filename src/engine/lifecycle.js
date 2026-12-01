@@ -6,7 +6,7 @@
 
 import { IMAGE_POLICY } from "@config";
 import { apply_profile_to_entity, create_entity, detect_card_format, entities, normalize_entity, parse_character_card, stories } from "@data";
-import { get_visual_style } from "@definitions";
+import { VISUAL_STYLES } from "@definitions";
 import { clear_generation_in_flight, mark_generation_in_flight, sweep_stale_ghosts, visual_engine } from "@media";
 import {
   compile_prompt,
@@ -47,7 +47,7 @@ export async function refine_image_prompt(text, type = "character", entity = nul
     style_key = session.active_fractal.visual_style;
   }
 
-  const style_def = get_visual_style(style_key);
+  const style_def = VISUAL_STYLES[style_key] ?? VISUAL_STYLES.none;
   const tier_resolution = get_resolution_string(type);
 
   try {

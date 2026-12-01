@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { clean_generated_prose, clean_image_prompts, parse_think_block, safe_parse_json, sanitize_visual_text, strip_cognition_blocks } from "./llm-output.js";
-import { parse_message } from "./prose.js";
+import { parse_message } from "./detox.js";
 import { resolve_style } from "@utils";
 
 describe("resolve_style (pure, no bridge)", () => {

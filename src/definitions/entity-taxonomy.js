@@ -10,15 +10,6 @@
  */
 
 import { LENGTH_THRESHOLDS } from "@config";
-import { ENTITY_ID_MAX_LENGTH, ENTITY_ID_MIN_LENGTH, ENTITY_ID_PATTERN, sanitize_entity_id } from "@utils";
-
-function deep_freeze(value) {
-  if (!value || typeof value !== "object" || value instanceof RegExp) return value;
-  for (const child of Object.values(value)) {
-    deep_freeze(child);
-  }
-  return Object.freeze(value);
-}
 
 // ── 1. Canonical Flat Field Taxonomy ──────────────────────────────────────────
 
@@ -26,16 +17,17 @@ function deep_freeze(value) {
 export const TEMPORAL_FIELD_SYNTAX =
   "Format: comma-separated [KEY: value] brackets; optional | show / | hide and | w:1-10 flags; {Option A|Option B} for dynamic variants; uppercase @ID to reference entities.";
 
-export const ENTITY_TAXONOMY = deep_freeze({
-  id: {
+const ID_MIN_LENGTH = 2;
+const ID_MAX_LENGTH = 36;
+
+export const ENTITY_TAXONOMY = Object.freeze({
+  id: Object.freeze({
     label: "Entity Handle",
-    description: `Unique @ID (${ENTITY_ID_MIN_LENGTH}–${ENTITY_ID_MAX_LENGTH} chars: A–Z, 0–9, _ or -; must start & end with A–Z or 0–9).`,
-    min_length: ENTITY_ID_MIN_LENGTH,
-    max_length: ENTITY_ID_MAX_LENGTH,
-    pattern: ENTITY_ID_PATTERN,
-    sanitize: sanitize_entity_id,
-    is_valid: (value) => ENTITY_ID_PATTERN.test(String(value ?? "")),
-  },
+    description: `Unique @ID (${ID_MIN_LENGTH}–${ID_MAX_LENGTH} chars: A–Z, 0–9, _ or -; must start & end with A–Z or 0–9).`,
+    min_length: ID_MIN_LENGTH,
+    max_length: ID_MAX_LENGTH,
+    pattern: new RegExp(`^[A-Z0-9][A-Z0-9_-]{0,${ID_MAX_LENGTH - ID_MIN_LENGTH}}[A-Z0-9]$`),
+  }),
   name: { label: "Name", description: "Entity name string" },
   summary: { label: "Summary", description: "HUMAN EYES ONLY: internal notes / OOC summary (never used in simulation)" },
   pov: {
@@ -133,14 +125,3 @@ export const ENTITY_TAXONOMY = deep_freeze({
 
 /** Canonical ordered list of the 6 temporal field keys, derived directly from `ENTITY_TAXONOMY`. */
 export const TEMPORAL_KEYS = Object.freeze(Object.keys(ENTITY_TAXONOMY).filter((key) => Boolean(ENTITY_TAXONOMY[key]?.temporal_quadrant)));
-
-// ── 2. Entity-Type & Field Routing Helpers ────────────────────────────────────
-
-/**
- * Normalizes entity type: `"fractal"` -> `"fractal"`, everything else -> `"character"`.
- * @param {string} [type]
- * @returns {"character" | "fractal"}
- */
-export function resolve_entity_type(type) {
-  return type === "fractal" ? "fractal" : "character";
-}

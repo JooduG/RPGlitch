@@ -3,11 +3,11 @@
  * Reactive controller for entity editing.
  */
 import { normalize_entity as normalize } from "@data";
-import { ENTITY_TAXONOMY, TEMPORAL_KEYS, resolve_entity_type } from "@definitions";
+import { ENTITY_TAXONOMY, TEMPORAL_KEYS } from "@definitions";
 import { parse_entity_profile } from "@engine";
 import { motion } from "@media";
 import { app, session } from "@state";
-import { is_reserved_macro_token, normalize_relational_brackets } from "@utils";
+import { ENTITY_ID_PATTERN, sanitize_entity_id, resolve_entity_type, is_reserved_macro_token, normalize_relational_brackets } from "@utils";
 import { SvelteSet } from "svelte/reactivity";
 
 const DEFAULT_FIELD = { key: "visual-prompt", label: "Image Prompt" };
@@ -65,8 +65,8 @@ export class ProfileState {
    * @returns {{ ok: boolean, cleaned: string, error: string }}
    */
   validate_id(raw_id) {
-    const cleaned = ENTITY_TAXONOMY.id.sanitize(raw_id);
-    if (!ENTITY_TAXONOMY.id.is_valid(cleaned)) {
+    const cleaned = sanitize_entity_id(raw_id);
+    if (!ENTITY_ID_PATTERN.test(String(cleaned ?? ""))) {
       return { ok: false, cleaned, error: ENTITY_TAXONOMY.id.description };
     }
     if (is_reserved_macro_token(cleaned)) {
@@ -92,7 +92,7 @@ export class ProfileState {
 
   sync_identity_drafts() {
     this._original_id = this.char ? String(this.char.id || "") : null;
-    this.draft_id = this.char ? ENTITY_TAXONOMY.id.sanitize(this.char.id) : "";
+    this.draft_id = this.char ? sanitize_entity_id(this.char.id) : "";
     this.draft_name = this.char ? String(this.char.name || "") : "";
     this.identity_error = "";
   }

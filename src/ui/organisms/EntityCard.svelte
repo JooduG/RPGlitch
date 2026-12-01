@@ -13,7 +13,7 @@
    * Unified card component supporting library fan, storyboard slot/panel, and message variants.
    */
   import { Avatar, Icon, tooltip } from "@atoms";
-  import { get_narrative_style, get_visual_style } from "@definitions";
+  import { NARRATIVE_STYLES, VISUAL_STYLES } from "@definitions";
   import { BracketList, MacroText } from "@molecules";
   import { app, session } from "@state";
   import { entity_avatar_props, get_signature_color } from "@utils";
@@ -247,8 +247,8 @@
   </div>
 
   {#if is_fractal && variant === "panel" && app.view !== "storymode"}
-    {@const narrative_style = entity?.narrative_style ? get_narrative_style(entity.narrative_style) : null}
-    {@const visual_style = entity?.visual_style ? get_visual_style(entity.visual_style) : null}
+    {@const narrative_style = entity?.narrative_style ? (NARRATIVE_STYLES[entity.narrative_style] ?? NARRATIVE_STYLES.default) : null}
+    {@const visual_style = entity?.visual_style ? (VISUAL_STYLES[entity.visual_style] ?? VISUAL_STYLES.none) : null}
     {@const active_tiles = [narrative_style?.id !== "default" ? narrative_style : null, visual_style?.id !== "none" ? visual_style : null].filter(Boolean)}
     {#if active_tiles.length > 0}
       <div data-card-badge class="pointer-events-none absolute top-[clamp(0.25rem,4cqi,0.5rem)] left-[clamp(0.25rem,4cqi,0.5rem)] z-20 flex flex-col gap-tight">
