@@ -16,7 +16,7 @@
 
   const entity = $derived(session.resolve_feed_entity(sender, character_name));
 
-  const signature_color = $derived(get_signature_color(entity, sender === "system" ? "var(--color-frozen)" : "var(--color-slate-700)"));
+  const signature_color = $derived(get_signature_color(entity, sender === "system" ? "var(--color-frozen)" : "var(--color-gunmetal)"));
 
   const get_src = (att) => (typeof att === "string" ? att : att?.src || "");
 

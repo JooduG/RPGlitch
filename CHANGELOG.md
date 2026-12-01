@@ -15,6 +15,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **OKLCH Neutral Hue `none`, Uniform `L: 0.7 / C: 0.2` Signatures & Stale `--color-slate-*` Fallback Cleanup (`DESIGN.md`, `src/media/design.css`, `src/utils/tokens.js`, `ChatBubble.svelte`, `ImageBubble.svelte`, `EntityCard.svelte`)**:
+  - Updated `color-black`, `color-chalk`, `color-frisk`, `color-frozen`, `color-gunmetal`, and `color-white` in `DESIGN.md` to achromatic `oklch(L 0 none)`, standardized all 15 signature colors to `oklch(0.7 0.2 H)` (hues rounded to nearest 5°, with `purple`/`violet` split to `300`/`310`), synced `design.css` and `tokens.js`, and replaced stale `--color-slate-700`/`--color-slate-50` fallbacks with `--color-gunmetal` and `--color-frisk`.
+
 - **Prune `src/media/image-generation.js` & Re-Home Ghost Sweep (`src/media/image-generation.js`, `src/engine/lifecycle.js`, `src/engine/chrono.svelte.js`, `src/main.js`, `src/ui/organisms/ImagePreview.svelte.js`)**:
   - Flattened `visual_engine` into a pure Rank 2 Perchance image dispatcher (`generate`, `generate_candidates`, `reset`), replaced hardcoded SVG fallback dimensions with `IMAGE_RESOLUTIONS.portrait`, moved in-flight tracking and `sweep_stale_ghosts()` into `src/engine/lifecycle.js` (dropping the `{ session }` DI shim and zero-read `image_ghost_swept` flag), and removed the redundant `generate_image_candidates` wrapper.
 

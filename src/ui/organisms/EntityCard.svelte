@@ -142,7 +142,7 @@
     disabled ?
       "pointer-events-none transform-none! border-white/15 bg-transparent opacity-85 shadow-none! grayscale-[0.6] filter after:border-transparent after:shadow-none"
     : !preview &&
-      "hover:border-signature hover:shadow-[0_0_calc(var(--spacing-unit)*4)_color-mix(in_oklch,var(--color-signature)_15%,transparent)] hover:after:border-(--color-signature,var(--color-slate-50)) hover:after:shadow-[inset_0_0_0_1px_var(--color-signature,var(--color-slate-50))]",
+      "hover:border-signature hover:shadow-[0_0_calc(var(--spacing-unit)*4)_color-mix(in_oklch,var(--color-signature)_15%,transparent)] hover:after:border-(--color-signature,var(--color-frisk)) hover:after:shadow-[inset_0_0_0_1px_var(--color-signature,var(--color-frisk))]",
     is_pressing && !disabled && !preview && "scale-sink border-signature",
     is_library &&
       (is_fractal ?

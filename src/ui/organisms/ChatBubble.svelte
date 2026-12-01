@@ -53,7 +53,7 @@
 
   const entity = $derived(session.resolve_feed_entity(sender, character_name));
 
-  const signature_color = $derived(get_signature_color(entity, sender === "system" ? "var(--color-frozen)" : "var(--color-slate-700)"));
+  const signature_color = $derived(get_signature_color(entity, sender === "system" ? "var(--color-frozen)" : "var(--color-gunmetal)"));
   const is_extended = $derived(is_pinned || is_focused || is_editing);
 
   const is_streaming_target = $derived(

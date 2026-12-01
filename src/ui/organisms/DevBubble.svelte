@@ -207,7 +207,7 @@
             <p class="type-data text-frisk/60">
               Updated brackets merged into {resolve_entity_name(meta.target, session) || String(meta.target || "target entity")}’s profile fields.
             </p>
-            <div class="flex flex-col gap-tight pb-tight">
+            <div class="flex flex-col gap-tight">
               {@render temporal_quadrant("ETERNAL", extract_bracket_items(meta.eternal))}
               {@render temporal_quadrant("PRESENT", extract_bracket_items(meta.present))}
               {@render temporal_quadrant("FUTURE", extract_bracket_items(meta.future))}
@@ -216,7 +216,7 @@
           {/if}
 
           {#if meta.type === "VECTOR_RESOLUTION"}
-            <div class="flex flex-col gap-tight pb-tight">
+            <div class="flex flex-col gap-tight">
               {#if meta.vector}
                 {@render temporal_quadrant(vector_label(meta.vector.type, "past"), [meta.vector.content], true)}
               {/if}
