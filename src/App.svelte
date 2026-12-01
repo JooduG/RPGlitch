@@ -16,8 +16,14 @@
 
   const is_mobile = $derived(app.viewport.mobile);
   const is_storymode = $derived(app.view === "storymode");
-  const active_fractal = $derived(session.active_fractal || app.selected_fractal);
-  const fractal_url = $derived(active_fractal?.profile_picture || "");
+  const stage_ai = $derived(is_storymode ? session.active_ai || app.selected_ai : app.selected_ai || session.active_ai);
+  const stage_fractal = $derived(is_storymode ? session.active_fractal || app.selected_fractal : app.selected_fractal || session.active_fractal);
+  const stage_user = $derived(is_storymode ? session.active_user || app.selected_user : app.selected_user || session.active_user);
+  const fractal_url = $derived(stage_fractal?.profile_picture || "");
+
+  const aura_ai = $derived(stage_ai ? get_signature_color(stage_ai, "transparent") : "transparent");
+  const aura_fractal = $derived(stage_fractal ? get_signature_color(stage_fractal, "transparent") : "transparent");
+  const aura_user = $derived(stage_user ? get_signature_color(stage_user, "transparent") : "transparent");
 
   // Restore physics intensity whenever streaming starts
   $effect(() => {
@@ -97,6 +103,15 @@
           </div>
         {/if}
       {/key}
+    </div>
+
+    <div
+      data-bg="aura"
+      data-mobile={is_mobile}
+      data-reduced={motion.is_reduced}
+      style:--color-aura-ai={aura_ai}
+      style:--color-aura-fractal={aura_fractal}
+      style:--color-aura-user={aura_user}>
     </div>
 
     <div
@@ -198,6 +213,53 @@
     background-size: cover;
     background-attachment: fixed;
     background-repeat: no-repeat;
+  }
+
+  @property --color-aura-ai {
+    syntax: "<color>";
+    inherits: false;
+    initial-value: transparent;
+  }
+
+  @property --color-aura-fractal {
+    syntax: "<color>";
+    inherits: false;
+    initial-value: transparent;
+  }
+
+  @property --color-aura-user {
+    syntax: "<color>";
+    inherits: false;
+    initial-value: transparent;
+  }
+
+  [data-bg="aura"] {
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(circle at calc(50% - var(--spacing-column-unit) * 4) 50%, color-mix(in oklab, var(--color-aura-ai) 40%, transparent), transparent 45%),
+      radial-gradient(circle at 50% 50%, color-mix(in oklab, var(--color-aura-fractal) 30%, transparent), transparent 45%),
+      radial-gradient(circle at calc(50% + var(--spacing-column-unit) * 4) 50%, color-mix(in oklab, var(--color-aura-user) 40%, transparent), transparent 45%);
+    mix-blend-mode: color;
+    transition:
+      --color-aura-ai var(--transition-duration-slow) var(--ease-out),
+      --color-aura-fractal var(--transition-duration-slow) var(--ease-out),
+      --color-aura-user var(--transition-duration-slow) var(--ease-out);
+  }
+
+  [data-bg="aura"][data-mobile="true"] {
+    background-image:
+      radial-gradient(circle at 25% calc(50% + var(--spacing-row-unit) * 2), color-mix(in oklab, var(--color-aura-ai) 40%, transparent), transparent 45%),
+      radial-gradient(
+        circle at 50% calc(50% - var(--spacing-row-unit) * 2.5),
+        color-mix(in oklab, var(--color-aura-fractal) 30%, transparent),
+        transparent 45%
+      ),
+      radial-gradient(circle at 75% calc(50% + var(--spacing-row-unit) * 2), color-mix(in oklab, var(--color-aura-user) 40%, transparent), transparent 45%);
+  }
+
+  [data-bg="aura"][data-reduced="true"] {
+    transition: none;
   }
 
   [data-card-flip-rotor] {

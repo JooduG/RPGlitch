@@ -15,6 +15,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Spatial Cast-Signature Ambient Aura (`src/App.svelte`)**:
+  - Added a `[data-bg="aura"]` ambient glow layer above the blurred fractal backdrop and below the film grain using `mix-blend-mode: color` and grid-locked `--spacing-column-unit` / `--spacing-row-unit` radial origins for desktop and mobile, smoothly transitioning cast signature colors via `@property`.
+
 - **OKLCH 10-Signature Wheel, Arctic Steel-Blue Neutrals & `color-dev` Migration (`DESIGN.md`, `src/media/design.css`, `src/utils/tokens.js`, `premades.js`, UI components)**:
   - Streamlined `signatures` to 10 distinct OKLCH accent colors (`rose`, `red`, `orange`, `amber`, `lime`, `emerald`, `teal`, `blue`, `violet`, `pink`), pointed `color-dev` to `color-teal`, migrated all UI `cyan` utilities/fallbacks to `dev`, updated premade `Cyan`/`Purple`/`Forest` references to `Teal`/`Violet`/`Emerald`, set `black`/`chalk`/`white` to `oklch(L 0 none)` and `gunmetal`/`frozen`/`frisk` to the cool steel-blue ramp, and replaced stale `--color-slate-700`/`--color-slate-50` fallbacks.
 
