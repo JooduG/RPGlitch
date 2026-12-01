@@ -71,7 +71,7 @@
   [data-dev="grid"] [data-label] {
     position: absolute;
     color: var(--color-frozen);
-    background: var(--color-void-black);
+    background: var(--color-black);
     padding: 0 var(--spacing-tight);
     opacity: var(--opacity-whisper);
   }

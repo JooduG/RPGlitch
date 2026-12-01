@@ -230,8 +230,7 @@
 
 <div class={["relative flex w-full items-center justify-center", custom_class]}>
   {#if resolved_edges.length === 0}
-    <div
-      class="flex w-full flex-col items-center justify-center rounded-standard border border-white/10 bg-glass-sunken p-6 text-center [backdrop-filter:var(--blur-mist)]">
+    <div class="flex w-full flex-col items-center justify-center rounded-standard border border-white/10 bg-chalk/60 p-6 text-center backdrop-blur-mist">
       <div class="flex size-10 items-center justify-center rounded-full bg-white/5 text-frisk/60">
         <Icon name="relations" class="size-5" />
       </div>
@@ -290,7 +289,7 @@
         onpointerleave={() => (center_hovered = false)}>
         <div
           class={[
-            "relative flex size-14 items-center justify-center overflow-hidden rounded-full border-2 bg-glass-sunken shadow-standard transition-transform duration-fast",
+            "relative flex size-14 items-center justify-center overflow-hidden rounded-full border-2 bg-chalk/60 shadow-standard transition-transform duration-fast",
             center_hovered && incoming_edges.length > 0 && "scale-lift",
           ]}
           style:border-color={center_color}
@@ -325,7 +324,7 @@
           style:left="{node.x}px"
           style:top="{node.y}px">
           <div
-            class="relative flex size-11 items-center justify-center overflow-hidden rounded-full border-2 bg-glass-sunken shadow-standard transition-transform duration-fast group-hover:scale-lift"
+            class="relative flex size-11 items-center justify-center overflow-hidden rounded-full border-2 bg-chalk/60 shadow-standard transition-transform duration-fast group-hover:scale-lift"
             style:border-color={node.color}
             style:box-shadow={`0 0 12px color-mix(in srgb, ${node.color} 20%, transparent)`}>
             <Avatar {...entity_avatar_props(node.entity || node)} class="rounded-full" />

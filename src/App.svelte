@@ -84,14 +84,14 @@
   id="main-content"
   class="relative z-10 h-dvh w-full animate-[fade-in_var(--transition-duration-slow)_var(--ease-out)_forwards] overflow-hidden text-left"
   data-view={app.view}>
-  <div class="pointer-events-none fixed inset-0 z-0 h-dvh w-screen overflow-hidden bg-neutral-900" aria-hidden="true">
+  <div class="pointer-events-none fixed inset-0 z-0 h-dvh w-screen overflow-hidden bg-chalk" aria-hidden="true">
     <div data-bg="gradient"></div>
 
     <div class="absolute inset-0" style:view-transition-name={is_storymode && !app.transitioning_profile ? "entity-morph-fractal" : undefined}>
       {#key fractal_url}
         {#if fractal_url}
           <div
-            class="absolute inset-0 bg-cover bg-center opacity-muted filter-[var(--blur-mist)_brightness(var(--brightness-muted))]"
+            class="absolute inset-0 bg-cover bg-center opacity-muted blur-mist brightness-muted"
             style:background-image={`url('${fractal_url}')`}
             transition:fade|global={{ duration: motion.is_reduced ? 0 : 1200 }}>
           </div>

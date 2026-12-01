@@ -295,8 +295,8 @@
       class={[
         "whitespace-nowrap transition duration-standard",
         ready_to_begin ?
-          "text-emerald-green [text-shadow:0_0_0.5rem_color-mix(in_srgb,var(--color-emerald-green)_25%,transparent)] group-hover:scale-105 group-hover:brightness-125"
-        : "text-slate-300",
+          "text-emerald [text-shadow:0_0_0.5rem_color-mix(in_srgb,var(--color-emerald)_25%,transparent)] group-hover:scale-105 group-hover:brightness-125"
+        : "text-frisk/80",
       ]}>
       {label_text}
     </h6>
@@ -318,7 +318,7 @@
   <textarea
     bind:this={textarea}
     name="message-composer"
-    class="m-0 box-border max-h-60 flex-1 resize-none border-none bg-transparent p-standard type-body text-frisk outline-none placeholder:text-slate-500 disabled:cursor-wait disabled:opacity-30"
+    class="m-0 box-border max-h-60 flex-1 resize-none border-none bg-transparent p-standard type-body text-frisk outline-none placeholder:text-frozen disabled:cursor-wait disabled:opacity-30"
     bind:value
     onkeydown={(e) => {
       if (e.key === "Enter" && !e.shiftKey) {
@@ -336,11 +336,11 @@
 
   {#if pending.length > 0}
     <span
-      class="flex shrink-0 items-center gap-tight type-uppercase-label text-amber-300"
+      class="flex shrink-0 items-center gap-tight type-uppercase-label text-amber"
       use:tooltip={pending.length > 1 ?
         `${pending.length} messages queued; they send when the current turn finishes.`
       : "Message queued; it sends when the current turn finishes."}>
-      <span class="inline-block size-1.5 shrink-0 animate-pulse rounded-full bg-amber-400" role="status" aria-label="Status indicator"></span>
+      <span class="inline-block size-1.5 shrink-0 animate-pulse rounded-full bg-amber" role="status" aria-label="Status indicator"></span>
       {pending.length > 1 ? `${pending.length} queued` : "Queued"}
     </span>
   {/if}
@@ -352,7 +352,7 @@
       onclick={handle_stop}
       aria-label="Stop Generation"
       actions={[(node) => roll(node, -1), tooltip]}
-      class="touch-target-coarse text-slate-400 transition-colors hover:bg-transparent! hover:text-red-500!">
+      class="touch-target-coarse text-frisk/60 transition-colors hover:bg-transparent! hover:text-red!">
       <Icon name="octagon" class="block size-icon-medium" />
     </Button>
   {:else}
@@ -394,10 +394,10 @@
                 onclick={toggle_mute}
                 aria-label={is_muted ? "Unmute" : "Mute"}
                 actions={[[tooltip, is_muted ? "Unmute" : "Mute"]]}
-                class="pointer-events-auto flex h-6 w-10 shrink-0 items-center justify-center rounded-md bg-transparent text-slate-400 transition-colors hover:bg-slate-700/50 hover:text-white focus-visible:outline focus-visible:outline-offset-1 focus-visible:outline-slate-600 active:scale-95">
+                class="pointer-events-auto flex h-6 w-10 shrink-0 items-center justify-center rounded-md bg-transparent text-frisk/60 transition-colors hover:bg-gunmetal/50 hover:text-white focus-visible:outline focus-visible:outline-offset-1 focus-visible:outline-frozen active:scale-95">
                 <Icon name={is_muted ? "volume_mute" : "volume"} class="size-5" />
               </Button>
-              <div class="h-4 w-28" style:--signature-color="var(--color-electric-cyan)">
+              <div class="h-4 w-28" style:--signature-color="var(--color-cyan)">
                 <Slider
                   min={0}
                   max={1}
@@ -455,13 +455,13 @@
 <div class="pointer-events-none relative z-sticky flex w-full items-center justify-center">
   <div
     class={[
-      "pointer-events-auto z-sticky flex flex-col bg-glass-elevated shadow-2xl shadow-black/50 [backdrop-filter:var(--blur-mist)] transition-[height,min-height,max-height,width,max-width] duration-500 ease-in-out md:max-h-[calc(var(--spacing-row-unit)*9)]",
+      "pointer-events-auto z-sticky flex flex-col bg-frozen/30 shadow-2xl shadow-black/50 backdrop-blur-mist transition-[height,min-height,max-height,width,max-width] duration-500 ease-in-out md:max-h-[calc(var(--spacing-row-unit)*9)]",
       panel_open ?
         "absolute bottom-0 w-full justify-end rounded-none p-standard md:w-[calc(var(--spacing-column-unit)*5)] md:rounded-[calc(var(--spacing-row-unit)*0.5)]"
       : [
           "relative h-auto w-full justify-center rounded-none px-standard py-tight md:absolute md:bottom-0 md:min-h-[calc(var(--spacing-row-unit)*0.5)] md:rounded-[calc(var(--spacing-row-unit)*0.5)]",
           has_text && is_storymode ?
-            "border-(--signature-color,var(--color-slate-600)) shadow-[0_0_calc(var(--spacing-unit)*4)_color-mix(in_srgb,var(--signature-color,var(--color-slate-600))_30%,transparent)] md:w-[calc(var(--spacing-column-unit)*5)]"
+            "border-(--signature-color,var(--color-frozen)) shadow-[0_0_calc(var(--spacing-unit)*4)_color-mix(in_srgb,var(--signature-color,var(--color-frozen))_30%,transparent)] md:w-[calc(var(--spacing-column-unit)*5)]"
           : "md:w-[max(24rem,calc(var(--spacing-column-unit)*4))]",
         ],
     ]}
@@ -482,7 +482,7 @@
         {@render storyboard_bar()}
       {:else if story_locked}
         <div class="flex w-full flex-col items-center gap-tight">
-          <span class={["type-uppercase-label", session.active_story?.conclusion_status === "COLLAPSED" ? "text-rose-400/90" : "text-amber-300/90"]}>
+          <span class={["type-uppercase-label", session.active_story?.conclusion_status === "COLLAPSED" ? "text-rose/90" : "text-amber/90"]}>
             {session.active_story?.conclusion_status === "COLLAPSED" ? "💀 Story Collapsed" : "✨ Story Concluded"}
           </span>
           <div class="flex w-full items-center justify-center gap-tight">

@@ -332,9 +332,9 @@
             "col-span-full h-full flex-col rounded-none"
           : [has_wings ? "md:col-[2/8]" : "md:col-[4/10]", "row-start-1 my-auto h-[90dvh] rounded-2xl", is_fractal ? "flex-col" : "flex-row"],
         ]}
-        style:background-color="color-mix(in srgb, var(--signature-color) 1%, var(--color-glass-sunken))"
+        style:background-color="color-mix(in srgb, var(--signature-color) 1%, rgb(from var(--color-chalk) r g b / var(--opacity-muted)))"
         style:border-color="color-mix(in srgb, var(--signature-color) 30%, transparent)"
-        style:backdrop-filter="var(--blur-mist)"
+        style:backdrop-filter="blur(var(--blur-mist))"
         style:--signature-color={signature_color}
         style:view-transition-name={target_morph_name}>
         <!-- Portrait / Banner -->
@@ -354,7 +354,7 @@
             ]}
             style:border-color="color-mix(in srgb, var(--signature-color) 30%, transparent)">
             {#if profile_state.busy_fields.has("generating-image")}
-              <Shimmer color={signature_color || "var(--color-electric-cyan)"} class="rounded-[inherit]" />
+              <Shimmer color={signature_color || "var(--color-cyan)"} class="rounded-[inherit]" />
             {/if}
             <Avatar {...entity_avatar_props(profile_state.char)} contain={true} landscape={is_fractal} />
           </div>
@@ -435,7 +435,7 @@
             {#if profile_state.is_editing}
               <div class="glass-input" data-expanded={profile_state.active_field?.key === "summary"} style:--signature-color={signature_color}>
                 <textarea
-                  class="z-20 m-0 max-h-[calc(var(--spacing-row-unit)*4)] min-h-row-unit w-full resize-none [scrollbar-color:color-mix(in_srgb,var(--signature-color)_40%,var(--color-gunmetal))_transparent] border-none bg-transparent p-standard text-left type-body [text-wrap:auto] text-frisk outline-none placeholder:text-slate-400 placeholder:italic placeholder:opacity-60 [&::-webkit-scrollbar]:h-[calc(var(--spacing-unit)*2)] [&::-webkit-scrollbar]:w-[calc(var(--spacing-unit)*2)] [&::-webkit-scrollbar-thumb]:rounded-standard [&::-webkit-scrollbar-thumb]:bg-[color-mix(in_srgb,var(--signature-color)_40%,var(--color-gunmetal))] hover:[&::-webkit-scrollbar-thumb]:bg-[color-mix(in_srgb,var(--signature-color)_60%,var(--color-frisk))] [&::-webkit-scrollbar-track]:bg-transparent"
+                  class="z-20 m-0 max-h-[calc(var(--spacing-row-unit)*4)] min-h-row-unit w-full resize-none [scrollbar-color:color-mix(in_srgb,var(--signature-color)_40%,var(--color-gunmetal))_transparent] border-none bg-transparent p-standard text-left type-body [text-wrap:auto] text-frisk outline-none placeholder:text-frisk/60 placeholder:italic placeholder:opacity-60 [&::-webkit-scrollbar]:h-[calc(var(--spacing-unit)*2)] [&::-webkit-scrollbar]:w-[calc(var(--spacing-unit)*2)] [&::-webkit-scrollbar-thumb]:rounded-standard [&::-webkit-scrollbar-thumb]:bg-[color-mix(in_srgb,var(--signature-color)_40%,var(--color-gunmetal))] hover:[&::-webkit-scrollbar-thumb]:bg-[color-mix(in_srgb,var(--signature-color)_60%,var(--color-frisk))] [&::-webkit-scrollbar-track]:bg-transparent"
                   placeholder={ENTITY_TAXONOMY.summary?.description || ENTITY_TAXONOMY.summary?.label}
                   bind:value={profile_state.char.summary}
                   use:auto_resize
@@ -443,7 +443,7 @@
                   onblur={() => profile_state.set_active_field("", "")}></textarea>
               </div>
             {:else if profile_state.char.summary}
-              <p class={["m-0 type-body text-balance whitespace-pre-wrap text-slate-200 opacity-90", is_fractal ? "text-left" : "text-right"]}>
+              <p class={["m-0 type-body text-balance whitespace-pre-wrap text-frisk opacity-90", is_fractal ? "text-left" : "text-right"]}>
                 {profile_state.char.summary}
               </p>
             {/if}
@@ -453,7 +453,7 @@
             {#each fractal_styles as style_cfg (style_cfg.key)}
               {#if profile_state.is_editing || !style_cfg.is_default}
                 <div class="mt-tight flex w-full flex-col gap-tight px-standard">
-                  <span class="type-uppercase-label text-slate-400">{style_cfg.label}</span>
+                  <span class="type-uppercase-label text-frisk/60">{style_cfg.label}</span>
                   {#if profile_state.is_editing}
                     <Dropdown
                       bind:value={profile_state.char[style_cfg.key]}
@@ -463,7 +463,7 @@
                       class="w-full max-w-sm"
                       onchange={() => profile_state.mark_mutated()} />
                   {:else}
-                    <span class="cursor-default type-body text-slate-300 italic" use:tooltip={`${style_cfg.active.name}: ${style_cfg.active.description}`}>
+                    <span class="cursor-default type-body text-frisk/80 italic" use:tooltip={`${style_cfg.active.name}: ${style_cfg.active.description}`}>
                       {style_cfg.active.name}
                     </span>
                   {/if}
@@ -516,7 +516,7 @@
                         {#if field.label}
                           <span
                             class={[
-                              "block max-w-full truncate type-interact whitespace-nowrap text-pure-white opacity-80",
+                              "block max-w-full truncate type-interact whitespace-nowrap text-white opacity-80",
                               field.description ? "cursor-help" : "cursor-default",
                             ]}
                             use:tooltip
@@ -546,11 +546,10 @@
 
                     {#if should_show_bracket_tip(field.key, raw)}
                       <p
-                        class="m-0 flex items-center gap-tight rounded-md border border-cyan-500/20 bg-cyan-950/20 px-tight py-1 text-xs text-cyan-300/80"
+                        class="m-0 flex items-center gap-tight rounded-md border border-cyan/20 bg-cyan/20 px-tight py-1 text-xs text-cyan/80"
                         transition:fade={{ duration: 150 }}>
-                        <span class="shrink-0 type-uppercase-label text-cyan-400">Tip</span>
-                        <span
-                          >The engine reasons best with multiple bracketed directives <code class="text-cyan-200">[KEY: value]</code> or distinct lines.</span>
+                        <span class="shrink-0 type-uppercase-label text-cyan">Tip</span>
+                        <span>The engine reasons best with multiple bracketed directives <code class="text-cyan">[KEY: value]</code> or distinct lines.</span>
                       </p>
                     {/if}
                   </div>
@@ -588,8 +587,8 @@
               <div
                 class="absolute inset-0 backdrop-blur-lg"
                 style:background={!is_fractal && !is_mobile ?
-                  "linear-gradient(to right, transparent 0%, color-mix(in srgb, var(--color-glass-sunken) 65%, transparent) 35%, color-mix(in srgb, var(--color-glass-sunken) 65%, transparent) 100%)"
-                : "color-mix(in srgb, var(--color-glass-sunken) 65%, transparent)"}>
+                  "linear-gradient(to right, transparent 0%, color-mix(in srgb, rgb(from var(--color-chalk) r g b / var(--opacity-muted)) 65%, transparent) 35%, color-mix(in srgb, rgb(from var(--color-chalk) r g b / var(--opacity-muted)) 65%, transparent) 100%)"
+                : "color-mix(in srgb, rgb(from var(--color-chalk) r g b / var(--opacity-muted)) 65%, transparent)"}>
               </div>
             </div>
 
@@ -599,7 +598,7 @@
                 <div
                   class={[
                     "inline-flex max-w-full items-center gap-tight rounded-md border bg-black/25 px-2.5 py-1 type-uppercase-label whitespace-nowrap transition-colors",
-                    profile_state.identity_error ? "border-red-400/60" : "border-white/10",
+                    profile_state.identity_error ? "border-red/60" : "border-white/10",
                     profile_state.is_editing && "focus-within:border-white/35",
                   ]}>
                   <span class="inline-flex min-w-0 items-center" style:color={signature_color}>
@@ -614,7 +613,7 @@
                         size={Math.max(4, (profile_state.draft_id ?? profile_state.char.id ?? "").length)}
                         aria-label={ENTITY_TAXONOMY.id.label}
                         use:tooltip={ENTITY_TAXONOMY.id.description}
-                        class="field-sizing-content max-w-36 min-w-6 border-none bg-transparent p-0 text-inherit uppercase outline-none placeholder:text-slate-500"
+                        class="field-sizing-content max-w-36 min-w-6 border-none bg-transparent p-0 text-inherit uppercase outline-none placeholder:text-frozen"
                         oninput={(e) => {
                           const el = e.currentTarget;
                           const start = el.selectionStart;
@@ -640,7 +639,7 @@
 
                   {#if !is_fractal}
                     {@const active_pov = ENTITY_TAXONOMY.pov[profile_state.char.pov === "first" ? "first" : "third"]}
-                    <span aria-hidden="true" class="text-slate-500">·</span>
+                    <span aria-hidden="true" class="text-frozen">·</span>
 
                     <button
                       type="button"
@@ -652,7 +651,7 @@
                         "border-none bg-transparent p-0 type-uppercase-label transition-colors outline-none",
                         profile_state.is_editing ?
                           "cursor-pointer text-white hover:text-(--signature-color) focus-visible:underline"
-                        : "cursor-help text-slate-300",
+                        : "cursor-help text-frisk/80",
                       ]}
                       onclick={() => {
                         if (!profile_state.is_editing) return;
@@ -668,7 +667,7 @@
               {/if}
 
               {#if profile_state.is_editing && profile_state.identity_error}
-                <p role="alert" class="m-0 type-data text-red-300/95">{profile_state.identity_error}</p>
+                <p role="alert" class="m-0 type-data text-red/95">{profile_state.identity_error}</p>
               {/if}
             </div>
 

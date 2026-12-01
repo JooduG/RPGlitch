@@ -73,8 +73,8 @@
           class={[
             "relative h-1 w-full rounded-full border-none shadow-[inset_0_1px_1px_rgba(255,255,255,0.1)] transition-[filter] duration-standard ease-in-out group-hover/slider:brightness-125",
             show_fill ?
-              "bg-[linear-gradient(to_right,var(--color-glass-sunken)_0%,var(--color-glass-sunken)_var(--state-fill-start),var(--signature-color,var(--color-frozen))_var(--state-fill-start),var(--signature-color,var(--color-frozen))_var(--state-fill-end),var(--color-glass-sunken)_var(--state-fill-end),var(--color-glass-sunken)_100%)]"
-            : "bg-glass-sunken",
+              "bg-[linear-gradient(to_right,rgb(from_var(--color-chalk)_r_g_b/var(--opacity-muted))_0%,rgb(from_var(--color-chalk)_r_g_b/var(--opacity-muted))_var(--state-fill-start),var(--signature-color)_var(--state-fill-start),var(--signature-color)_var(--state-fill-end),rgb(from_var(--color-chalk)_r_g_b/var(--opacity-muted))_var(--state-fill-end),rgb(from_var(--color-chalk)_r_g_b/var(--opacity-muted))_100%)]"
+            : "bg-chalk/60",
           ]}></span>
         <Slider.Thumb index={0}>
           {#snippet child({ props: thumbProps })}
@@ -83,7 +83,7 @@
               class={[
                 "absolute top-0 size-4 scale-100 cursor-pointer rounded-full border-none transition-[scale,filter,background-color,box-shadow] duration-standard ease-in-out",
                 disabled ? "bg-frozen opacity-30 shadow-none" : (
-                  [value > min ? "bg-pure-white" : "bg-frisk", "shadow-[0_2px_8px_rgba(0,0,0,0.4)] active:scale-[1.1]"]
+                  [value > min ? "bg-white" : "bg-frisk", "shadow-[0_2px_8px_rgba(0,0,0,0.4)] active:scale-[1.1]"]
                 ),
               ]}>
             </span>

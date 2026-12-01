@@ -64,10 +64,8 @@
       handler(e);
     }}
     class={[
-      "size-7 rounded-md border border-(--signature-color)/30 bg-(--signature-color)/20 p-1 text-slate-200 backdrop-blur-md transition-colors duration-200",
-      danger ?
-        "hover:border-red-500/50 hover:bg-red-500/25 hover:text-red-300"
-      : "hover:border-(--signature-color)/60 hover:bg-(--signature-color)/40 hover:text-slate-50",
+      "size-7 rounded-md border border-(--signature-color)/30 bg-(--signature-color)/20 p-1 text-frisk backdrop-blur-md transition-colors duration-200",
+      danger ? "hover:border-red/50 hover:bg-red/25 hover:text-red" : "hover:border-(--signature-color)/60 hover:bg-(--signature-color)/40 hover:text-frisk",
     ]}>
     <Icon name={icon} class="size-4" />
   </Button>
@@ -79,7 +77,7 @@
   class={[
     "group @container relative flex w-full transform-[translateZ(0)] cursor-pointer items-center justify-between gap-tight overflow-hidden rounded-md border bg-black/15 p-tight text-left backdrop-blur-sm transition duration-standard ease-in-out @sm:p-standard",
     active ?
-      "border-(--signature-color) bg-white/10 shadow-[var(--signature-glow),var(--shadow-standard)]"
+      "border-(--signature-color) bg-white/10 shadow-[var(--shadow-signature-glow),var(--shadow-standard)]"
     : "border-white/5 shadow-sm hover:border-(--signature-color) hover:bg-white/10 hover:shadow-md",
   ]}
   style:--signature-color={signature_color}>
@@ -112,7 +110,7 @@
     <span
       class={[
         "truncate type-data",
-        story.state === "concluded" ? "text-amber-400"
+        story.state === "concluded" ? "text-amber"
         : active ? "text-(--signature-color)"
         : "text-frisk/75",
       ]}>

@@ -186,7 +186,7 @@
     <div
       class="relative top-0 z-10 flex h-auto min-h-6 cursor-default flex-nowrap items-center justify-between overflow-hidden rounded-t-xl bg-(--color-dev-accent) px-3 py-1 whitespace-nowrap">
       {#if busy}
-        <Shimmer color={signature_color || "var(--color-electric-cyan)"} class="rounded-t-xl" />
+        <Shimmer color={signature_color || "var(--color-cyan)"} class="rounded-t-xl" />
       {/if}
       {#if is_expanded}
         {#if status}
@@ -214,7 +214,7 @@
       <textarea
         {...rest}
         class={[
-          "relative z-10 m-0 box-border block min-h-10 w-full resize-none scrollbar-thin scrollbar-thumb-slate-700 scrollbar-track-transparent overflow-x-hidden overflow-y-auto border-none bg-transparent p-standard text-left type-body text-wrap text-frisk outline-none placeholder:text-slate-400/60 placeholder:italic [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-xl [&::-webkit-scrollbar-thumb]:bg-slate-700 [&::-webkit-scrollbar-thumb:hover]:bg-slate-50 [&::-webkit-scrollbar-track]:bg-transparent",
+          "relative z-10 m-0 box-border block min-h-10 w-full resize-none scrollbar-thin scrollbar-thumb-gunmetal scrollbar-track-transparent overflow-x-hidden overflow-y-auto border-none bg-transparent p-standard text-left type-body text-wrap text-frisk outline-none placeholder:text-frisk/60 placeholder:italic [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-xl [&::-webkit-scrollbar-thumb]:bg-gunmetal [&::-webkit-scrollbar-thumb:hover]:bg-frisk [&::-webkit-scrollbar-track]:bg-transparent",
           font_size_class,
           busy && "cursor-wait",
         ]}
@@ -230,7 +230,7 @@
       <div
         {...rest}
         class={[
-          "relative z-10 box-border min-h-10 w-full scrollbar-thin scrollbar-thumb-slate-700 scrollbar-track-transparent overflow-x-hidden overflow-y-auto p-standard text-left type-body text-wrap text-slate-200 outline-none select-text",
+          "relative z-10 box-border min-h-10 w-full scrollbar-thin scrollbar-thumb-gunmetal scrollbar-track-transparent overflow-x-hidden overflow-y-auto p-standard text-left type-body text-wrap text-frisk outline-none select-text",
           font_size_class,
           busy ? "cursor-wait" : "cursor-text",
         ]}
@@ -259,7 +259,7 @@
             </p>
           {/each}
         {:else}
-          <span class="font-normal text-slate-400/60 italic">{placeholder}</span>
+          <span class="font-normal text-frisk/60 italic">{placeholder}</span>
         {/if}
       </div>
     {/if}

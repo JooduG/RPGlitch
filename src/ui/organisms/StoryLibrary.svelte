@@ -101,7 +101,7 @@
       {/each}
     </div>
   {:else}
-    <p class="m-0 py-standard text-center text-sm text-slate-500 italic">No stories yet..</p>
+    <p class="m-0 py-standard text-center text-sm text-frozen italic">No stories yet..</p>
   {/if}
 </Accordion>
 

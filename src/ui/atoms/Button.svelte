@@ -83,24 +83,24 @@
   type="button"
   class={[
     variant !== "bare" && [
-      "pointer-events-auto inline-flex cursor-pointer items-center justify-center gap-tight rounded-xl border border-solid border-transparent type-interact text-pure-white no-underline shadow-sm shadow-black/20 select-none focus-visible:outline focus-visible:outline-offset-1 focus-visible:outline-white active:scale-sink disabled:pointer-events-none disabled:transform-none disabled:opacity-30 disabled:shadow-none disabled:grayscale data-[kinetic=true]:active:scale-100 [&_.icon]:pointer-events-none",
+      "pointer-events-auto inline-flex cursor-pointer items-center justify-center gap-tight rounded-xl border border-solid border-transparent type-interact text-white no-underline shadow-sm shadow-black/20 select-none focus-visible:outline focus-visible:outline-offset-1 focus-visible:outline-white active:scale-sink disabled:pointer-events-none disabled:transform-none disabled:opacity-30 disabled:shadow-none disabled:grayscale data-[kinetic=true]:active:scale-100 [&_.icon]:pointer-events-none",
       !cover && "relative",
       size_class,
     ],
     !is_flank &&
       variant !== "bare" &&
       "transition-[background-color,color,box-shadow,transform,filter,border-color] duration-fast ease-out data-[kinetic=true]:transition-[background-color,color,box-shadow,filter,border-color]",
-    variant === "primary" && "bg-slate-600 hover:bg-(--signature-color)",
+    variant === "primary" && "bg-frozen hover:bg-(--signature-color)",
     variant === "secondary" && "bg-(--signature-color) hover:brightness-125",
-    variant === "danger" && "bg-slate-600 hover:bg-red-500",
-    variant === "invisible" && "bg-transparent text-slate-600 shadow-none! hover:bg-transparent hover:text-slate-50 hover:brightness-125",
+    variant === "danger" && "bg-frozen hover:bg-red",
+    variant === "invisible" && "bg-transparent text-frozen shadow-none! hover:bg-transparent hover:text-frisk hover:brightness-125",
     variant === "bare" && "border-none bg-transparent p-0 outline-none",
     square && variant !== "bare" && "aspect-square shrink-0",
     cover && variant !== "bare" && "absolute inset-0 z-10 h-full min-h-0 w-full rounded-[inherit] border-none bg-transparent p-0 shadow-none!",
     busy && "pointer-events-none cursor-wait brightness-90 grayscale-30",
     is_flank &&
       variant !== "bare" &&
-      "border-none bg-transparent text-slate-50 opacity-60 shadow-none! transition-[transform,color,opacity] duration-fast ease-out hover:scale-[1.02] hover:opacity-100 active:scale-sink disabled:pointer-events-none disabled:transform-none disabled:opacity-30 disabled:grayscale data-[kinetic=true]:hover:scale-100 data-[kinetic=true]:active:scale-100 [&_svg]:fill-slate-50 [&_svg]:transition-colors [&_svg]:duration-fast [&_svg]:disabled:fill-slate-600",
+      "border-none bg-transparent text-frisk opacity-60 shadow-none! transition-[transform,color,opacity] duration-fast ease-out hover:scale-[1.02] hover:opacity-100 active:scale-sink disabled:pointer-events-none disabled:transform-none disabled:opacity-30 disabled:grayscale data-[kinetic=true]:hover:scale-100 data-[kinetic=true]:active:scale-100 [&_svg]:fill-frisk [&_svg]:transition-colors [&_svg]:duration-fast [&_svg]:disabled:fill-gunmetal",
     className,
   ]}
   aria-busy={busy}

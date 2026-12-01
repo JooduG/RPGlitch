@@ -308,7 +308,7 @@
 
       {#if visible_feed.length === 0 && !execution.busy}
         <div
-          class="flex h-full flex-col items-center justify-center gap-standard p-standard text-center text-slate-600 [&>p]:max-w-[calc(var(--spacing-column-unit)*8)]">
+          class="flex h-full flex-col items-center justify-center gap-standard p-standard text-center text-frozen [&>p]:max-w-[calc(var(--spacing-column-unit)*8)]">
           <p>Establishing context stream... If the screen remains black, please check your network or AI plugin settings.</p>
           <Button variant="primary" onclick={() => chrono_engine.retry()} label="Retry Connection" />
         </div>

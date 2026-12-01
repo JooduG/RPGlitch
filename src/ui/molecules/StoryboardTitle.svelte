@@ -96,7 +96,7 @@
         class={[
           "inline whitespace-nowrap text-(--signature-color)",
           is_display ?
-            "px-tight font-display [text-shadow:0_var(--spacing-pixel)_var(--spacing-pixel)_var(--color-void-black),0_0_var(--spacing-unit)_var(--signature-color),0_0_calc(var(--spacing-unit)*4)_rgb(from_var(--signature-color)_r_g_b/var(--opacity-whisper))]"
+            "px-tight font-display [text-shadow:0_var(--spacing-pixel)_var(--spacing-pixel)_var(--color-black),0_0_var(--spacing-unit)_var(--signature-color),0_0_calc(var(--spacing-unit)*4)_rgb(from_var(--signature-color)_r_g_b/var(--opacity-whisper))]"
           : "px-1 text-shadow-[0_0_var(--spacing-unit)_var(--signature-color),0_0_calc(var(--spacing-unit)*4)_rgb(from_var(--signature-color)_r_g_b/var(--opacity-whisper))]",
         ]}
         style:--signature-color={part.color}>{part.text}</span>
@@ -105,8 +105,8 @@
         class={[
           "inline",
           is_display ?
-            "px-tight font-display whitespace-normal text-shadow-[0_var(--spacing-pixel)_var(--spacing-pixel)_var(--color-void-black),0_0_var(--spacing-unit)_var(--color-void-black)]"
-          : "px-1 text-shadow-[0_0_var(--spacing-unit)_var(--color-void-black)]",
+            "px-tight font-display whitespace-normal text-shadow-[0_var(--spacing-pixel)_var(--spacing-pixel)_var(--color-black),0_0_var(--spacing-unit)_var(--color-black)]"
+          : "px-1 text-shadow-[0_0_var(--spacing-unit)_var(--color-black)]",
         ]}>{part.text}</span>
     {/if}
   {/each}
@@ -130,7 +130,7 @@
         role="textbox"
         tabindex="0"
         aria-label="Story Title"
-        class="pointer-events-auto inline-block min-w-8 cursor-text outline-none text-shadow-[0_var(--spacing-pixel)_var(--spacing-pixel)_var(--color-void-black),0_0_var(--spacing-unit)_var(--color-void-black)]"
+        class="pointer-events-auto inline-block min-w-8 cursor-text outline-none text-shadow-[0_var(--spacing-pixel)_var(--spacing-pixel)_var(--color-black),0_0_var(--spacing-unit)_var(--color-black)]"
         bind:textContent={draft}
         onclick={handle_edit_click}
         oninput={handle_input}
@@ -146,7 +146,7 @@
         onclick={enter_edit}
         ondblclick={handle_reset}>
         {#if is_custom}
-          <span class="text-shadow-[0_var(--spacing-pixel)_var(--spacing-pixel)_var(--color-void-black),0_0_var(--spacing-unit)_var(--color-void-black)]"
+          <span class="text-shadow-[0_var(--spacing-pixel)_var(--spacing-pixel)_var(--color-black),0_0_var(--spacing-unit)_var(--color-black)]"
             >{custom_title}</span>
         {:else}
           {@render PartSpans(true)}

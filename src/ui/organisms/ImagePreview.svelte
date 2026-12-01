@@ -141,7 +141,7 @@
 
   {#if has_metadata}
     <div
-      class="pointer-events-auto flex h-fit max-h-[95dvh] w-full shrink-0 scrollbar-none flex-col gap-standard self-center overflow-y-auto rounded-standard bg-glass-elevated p-standard [backdrop-filter:var(--blur-mist)] md:max-h-[85dvh] md:w-[calc(var(--spacing-column-unit)*3)] [&::-webkit-scrollbar]:hidden"
+      class="pointer-events-auto flex h-fit max-h-[95dvh] w-full shrink-0 scrollbar-none flex-col gap-standard self-center overflow-y-auto rounded-standard bg-frozen/30 p-standard backdrop-blur-mist md:max-h-[85dvh] md:w-[calc(var(--spacing-column-unit)*3)] [&::-webkit-scrollbar]:hidden"
       onclick={(e) => e.stopPropagation()}>
       {#if preview_state.metadata.prompt}
         {@render PromptField("Positive Prompt", preview_state.metadata.prompt)}
@@ -217,13 +217,13 @@
   class="relative flex min-h-[60dvh] w-[clamp(20rem,95vw,96rem)] flex-col items-center justify-center gap-8 px-tight py-6">
   {#if image_picker.error}
     <div class="flex flex-col items-center gap-standard" in:fade={{ duration: motion.is_reduced ? 0 : 200 }}>
-      <p class="text-lg text-red-400">{image_picker.error}</p>
+      <p class="text-lg text-red">{image_picker.error}</p>
       <Button variant="bare" class="rounded-lg bg-white/10 px-6 py-tight font-bold text-white transition-colors hover:bg-white/20" onclick={close_regenerate}>
         Close
       </Button>
     </div>
   {:else if image_picker.candidates.length < 2}
-    <div class="relative h-64 w-48 overflow-hidden rounded-xl border border-white/10 bg-neutral-900/50" in:fade={{ duration: motion.is_reduced ? 0 : 200 }}>
+    <div class="relative h-64 w-48 overflow-hidden rounded-xl border border-white/10 bg-chalk/50" in:fade={{ duration: motion.is_reduced ? 0 : 200 }}>
       <Shimmer />
     </div>
   {:else}
@@ -245,34 +245,34 @@
           class={[
             "group relative shrink-0 origin-bottom rounded-(--radius-sharp) bg-[#f5f0e6] pt-tight pb-10 shadow-[0_8px_24px_rgba(0,0,0,0.6)] transition duration-300 ease-out",
             card_width_class,
-            image_picker.selected_index === i ? "scale-105 cursor-default ring-2 ring-emerald-400/60"
+            image_picker.selected_index === i ? "scale-105 cursor-default ring-2 ring-emerald/60"
             : image_picker.selected_index !== null ? "scale-95 cursor-default opacity-40"
             : "cursor-pointer hover:scale-[1.02] hover:shadow-[0_12px_32px_rgba(0,0,0,0.7)]",
           ]}
           style={`rotate: ${rot}deg;`}
           onclick={() => select_candidate(i)}
           aria-label={`Select candidate ${letter}`}>
-          <div class="relative overflow-hidden bg-neutral-200" style:aspect-ratio={`${cW} / ${cH}`}>
+          <div class="relative overflow-hidden bg-frisk" style:aspect-ratio={`${cW} / ${cH}`}>
             <img src={candidate.url} alt={`Candidate ${letter}`} class="h-full w-full object-cover" />
             {#if image_picker.selected_index === i}
-              <div class="absolute inset-0 flex items-center justify-center bg-emerald-500/20">
-                <div class="rounded-full bg-emerald-400 p-standard text-white shadow-lg">
+              <div class="absolute inset-0 flex items-center justify-center bg-emerald/20">
+                <div class="rounded-full bg-emerald p-standard text-white shadow-lg">
                   <Icon name="check" class="size-6 stroke-3" />
                 </div>
               </div>
             {/if}
           </div>
-          <span class="absolute right-0 bottom-0 left-0 flex h-10 items-center justify-center type-uppercase-label text-neutral-800">{letter}</span>
+          <span class="absolute right-0 bottom-0 left-0 flex h-10 items-center justify-center type-uppercase-label text-chalk">{letter}</span>
         </Button>
       {/each}
     </div>
 
     {#if image_picker.selected_index === null}
       <div class="flex flex-wrap items-center justify-center gap-tight" in:fade={{ duration: motion.is_reduced ? 0 : 300 }}>
-        <span class="type-uppercase-label text-slate-400">Choose One or</span>
+        <span class="type-uppercase-label text-frisk/60">Choose One or</span>
         <Button
           variant="bare"
-          class="flex items-center gap-tight rounded-lg bg-white/10 px-standard py-tight font-bold text-pure-white transition-colors duration-200 hover:bg-white/20"
+          class="flex items-center gap-tight rounded-lg bg-white/10 px-standard py-tight font-bold text-white transition-colors duration-200 hover:bg-white/20"
           onclick={handle_picker_regenerate}>
           <Icon name="refresh" class="size-4 stroke-[1.5]" />
           <span class="type-uppercase-label">Discard & Regenerate</span>

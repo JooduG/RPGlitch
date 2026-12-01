@@ -16,7 +16,7 @@
 
   const entity = $derived(session.resolve_feed_entity(sender, character_name));
 
-  const signature_color = $derived(get_signature_color(entity, sender === "system" ? "var(--color-slate-600)" : "var(--color-slate-700)"));
+  const signature_color = $derived(get_signature_color(entity, sender === "system" ? "var(--color-frozen)" : "var(--color-slate-700)"));
 
   const get_src = (att) => (typeof att === "string" ? att : att?.src || "");
 
@@ -58,13 +58,13 @@
       {@const is_failed = typeof attachment === "object" && Boolean(attachment?.metadata?.failed)}
 
       {#if image_picker.hasError(regenerate_key)}
-        <div class="flex flex-col items-center justify-center gap-tight rounded-xl bg-red-900/20 p-standard" style={container_style}>
-          <p class="text-center text-sm text-red-400">{image_picker.error}</p>
+        <div class="flex flex-col items-center justify-center gap-tight rounded-xl bg-red/20 p-standard" style={container_style}>
+          <p class="text-center text-sm text-red">{image_picker.error}</p>
         </div>
       {:else if image_picker.isReady(regenerate_key)}
         <Button
           variant="bare"
-          class="group relative flex cursor-pointer flex-col items-center justify-center gap-standard overflow-hidden rounded-xl border border-(--signature-color,slate-600)/30 bg-neutral-900/50 shadow-md transition-colors duration-standard hover:border-(--signature-color,slate-300)/80 hover:bg-neutral-800/80 hover:shadow-[0_0_24px_color-mix(in_srgb,var(--signature-color,white)_25%,transparent)]"
+          class="group relative flex cursor-pointer flex-col items-center justify-center gap-standard overflow-hidden rounded-xl border border-(--signature-color,slate-600)/30 bg-chalk/50 shadow-md transition-colors duration-standard hover:border-(--signature-color,slate-300)/80 hover:bg-chalk/80 hover:shadow-[0_0_24px_color-mix(in_srgb,var(--signature-color,white)_25%,transparent)]"
           style={container_style}
           onclick={() => open_picker()}
           aria-label="Select image from candidates">
@@ -80,27 +80,27 @@
             </div>
           </div>
           <div class="flex items-center gap-tight transition-transform duration-fast group-hover:scale-lift">
-            <span class="type-uppercase-label text-(--signature-color,slate-300) transition-colors duration-fast group-hover:text-pure-white">
+            <span class="type-uppercase-label text-(--signature-color,slate-300) transition-colors duration-fast group-hover:text-white">
               Click to select
             </span>
             <Icon
               name="chevron_right"
-              class="size-3.5 text-(--signature-color,slate-300) transition duration-fast group-hover:translate-x-0.5 group-hover:text-pure-white" />
+              class="size-3.5 text-(--signature-color,slate-300) transition duration-fast group-hover:translate-x-0.5 group-hover:text-white" />
           </div>
         </Button>
       {:else if is_failed}
         <div
-          class="relative flex flex-col items-center justify-center gap-tight overflow-hidden rounded-xl border border-red-900/50 bg-red-950/25 p-standard"
+          class="relative flex flex-col items-center justify-center gap-tight overflow-hidden rounded-xl border border-red/50 bg-red/25 p-standard"
           style={container_style}>
-          <Icon name="octagon" class="size-8 text-red-400/80" />
-          <p class="text-center text-xs font-medium text-red-300">Image generation failed</p>
-          <p class="text-center type-data text-red-400/70">The image service timed out. Retry or remove.</p>
+          <Icon name="octagon" class="size-8 text-red/80" />
+          <p class="text-center text-xs font-medium text-red">Image generation failed</p>
+          <p class="text-center type-data text-red/70">The image service timed out. Retry or remove.</p>
           <div class="flex items-center gap-tight">
             {#if preview_options.on_regenerate}
               <Button
                 variant="bare"
                 onclick={preview_options.on_regenerate}
-                class="rounded-md border border-red-400/40 bg-red-950/40 px-3 py-1 type-interact text-red-200 transition-colors hover:border-red-300/70 hover:text-white">
+                class="rounded-md border border-red/40 bg-red/40 px-3 py-1 type-interact text-red transition-colors hover:border-red/70 hover:text-white">
                 Retry
               </Button>
             {/if}
@@ -108,7 +108,7 @@
               <Button
                 variant="bare"
                 onclick={preview_options.on_delete}
-                class="rounded-md border border-red-400/30 px-3 py-1 type-interact text-red-200/70 transition-colors hover:border-red-300/60 hover:text-white">
+                class="rounded-md border border-red/30 px-3 py-1 type-interact text-red/70 transition-colors hover:border-red/60 hover:text-white">
                 Remove
               </Button>
             {/if}
@@ -117,16 +117,16 @@
       {:else if src && !image_picker.isRegenerating(regenerate_key)}
         <Button
           variant="bare"
-          class="mx-auto block w-fit overflow-hidden rounded-xl border border-(--signature-color,slate-600)/30 bg-neutral-900/50 transition-[filter] duration-200 hover:brightness-110"
+          class="mx-auto block w-fit overflow-hidden rounded-xl border border-(--signature-color,slate-600)/30 bg-chalk/50 transition-[filter] duration-200 hover:brightness-110"
           onclick={() => open_image_preview(preview_options)}
           aria-label="View Attachment">
           <img {src} alt="Attachment {attach_idx + 1}" class="mx-auto max-h-120 w-auto max-w-full cursor-zoom-in rounded-xl object-contain" />
         </Button>
       {:else}
         <div
-          class="relative flex flex-col items-center justify-center gap-standard overflow-hidden rounded-xl border border-(--signature-color,slate-600)/30 bg-neutral-900/50"
+          class="relative flex flex-col items-center justify-center gap-standard overflow-hidden rounded-xl border border-(--signature-color,slate-600)/30 bg-chalk/50"
           style={container_style}>
-          <Shimmer color="var(--signature-color,var(--color-electric-cyan))" />
+          <Shimmer color="var(--signature-color,var(--color-cyan))" />
         </div>
       {/if}
     {/each}

@@ -207,13 +207,13 @@
             src={image_data}
             alt={is_image_mode ? "Portrait" : "Import Avatar"}
             class="size-7 shrink-0 rounded-md border border-white/10 object-cover shadow-md" />
-          <span class="shrink-0 type-uppercase-label text-slate-300">{is_image_mode ? "Portrait" : "Avatar"}</span>
+          <span class="shrink-0 type-uppercase-label text-frisk/80">{is_image_mode ? "Portrait" : "Avatar"}</span>
         {/if}
         {#if !is_image_mode && fetched_from}
           <span class="truncate type-data text-(--signature-color)">{fetched_from}</span>
         {/if}
         {#if !is_image_mode && trimmed}
-          <span class="shrink-0 type-data text-slate-500">{value.length.toLocaleString()} chars</span>
+          <span class="shrink-0 type-data text-frozen">{value.length.toLocaleString()} chars</span>
         {/if}
       </div>
 

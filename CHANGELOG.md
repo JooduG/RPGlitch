@@ -15,6 +15,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Enforce 100% Custom `DESIGN.md` Palette (`--color-*: initial;`)**:
+  - Added `--color-*: initial;` to `@theme` in `.agents/skills/design/scripts/sync-css.js`, replaced all 85 Tailwind default color-shade classes (`slate-*`, `neutral-*`, `zinc-*`, `red-*`, `amber-*`, `rose-*`, `emerald-*`, `cyan-*`) across `src/` with custom `DESIGN.md` tokens, and regenerated `design.css`.
+
+- **Drop Prefixes on Signature Colors, `white`, and `black` (`DESIGN.md`, `src/media/design.css`, `src/utils/tokens.js`, `src/`)**:
+  - Renamed all 15 signature color tokens (`adrenaline-pink` → `pink`, `crimson-red` → `red`, `electric-cyan` → `cyan`, etc.) plus `pure-white` → `white` and `void-black` → `black` across `DESIGN.md`, `src/`, and tests, and regenerated `design.css` and `tokens.js`.
+
+- **Unify Dev Components onto `--signature-color` (`DevWing.svelte`, `UndoToast.svelte`, `DevBubble.svelte`)**:
+  - Set `style:--signature-color="var(--color-dev-accent)"` at the root of `DevWing.svelte`, `UndoToast.svelte`, and `DevBubble.svelte`, and updated all child accents to inherit `--signature-color` instead of repeating `dev-accent` or `text-cyan-400`.
+
+- **Purge Redundant `--signature-color` Fallbacks (`DESIGN.md`, `Slider.svelte`, `src/media/design.css`, `src/utils/tokens.js`)**:
+  - Removed redundant `, var(--color-frozen)` fallbacks from `var(--signature-color, var(--color-frozen))` across `DESIGN.md` and `Slider.svelte` since `--signature-color` defaults to `--color-frozen` globally, and regenerated `design.css` and `tokens.js`.
+
+- **Prefix `shadow-signature-glow` & Reuse `spacing-standard` (`DESIGN.md`, `src/media/design.css`, `src/utils/tokens.js`, `ContextMenu.svelte`, `StoryCard.svelte`)**:
+  - Renamed `signature-glow` to `shadow-signature-glow` (enabling `shadow-signature-glow` in `ContextMenu.svelte`), reused `spacing-standard` in `blur-mist`, `shadow-standard`, and `shadow-signature-glow`, and regenerated `design.css` and `tokens.js`.
+
+- **Convert `blur-mist` to Native Tailwind `--blur-*` Token (`DESIGN.md`, `src/media/design.css`, `src/utils/tokens.js`, UI components)**:
+  - Changed `blur-mist` in `DESIGN.md` to a bare length (`calc(var(--spacing-unit) * 4)`), replaced `[backdrop-filter:var(--blur-mist)]` with `backdrop-blur-mist` across 8 Svelte components and `blur-mist brightness-muted` in `App.svelte`, and regenerated `design.css` and `tokens.js`.
+
+- **Purge `color-glass-*` Tokens (`DESIGN.md`, `src/media/design.css`, `src/utils/tokens.js`, UI components)**:
+  - Removed `color-glass-elevated`, `color-glass-peak`, and `color-glass-sunken` from `DESIGN.md`, replaced all `src/` usages with `bg-frozen/30`, `bg-chalk/60`, `bg-chalk/80`, and `rgb(from var(--color-chalk) r g b / var(--opacity-muted))`, and regenerated `design.css` and `tokens.js`.
+
 - **Craft-Specific `VISUAL_STYLES` Brackets & Entity Handle Validation (`src/definitions/visual-styles.js`, `src/data/records.js`, `src/utils/macros.js`, `src/ui/Profile.svelte.js`)**:
   - Updated `VISUAL_STYLES` `positive_prompt` and `negative_prompt` to use craft-specific semantic bracket keys and `{A|B}` dynamic variants, hoisted `normalize_relational_brackets` to `@utils/macros.js`, and centralized `ProfileState.validate_id` with live cursor-preserving handle sanitization.
 

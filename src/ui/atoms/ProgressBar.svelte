@@ -23,16 +23,14 @@
     {value}
     {min}
     {max}
-    class="relative h-2.5 w-full overflow-hidden rounded-full border-none bg-slate-700/50 shadow-[inset_0_1px_1px_rgba(255,255,255,0.05)]">
+    class="relative h-2.5 w-full overflow-hidden rounded-full border-none bg-gunmetal/50 shadow-[inset_0_1px_1px_rgba(255,255,255,0.05)]">
     {#if is_indeterminate}
       <div
-        class="absolute inset-y-0 w-1/3 animate-[progress-indeterminate_var(--transition-duration-slow)_var(--ease-in-out)_infinite] rounded-full bg-electric-cyan shadow-[0_0_8px_var(--color-electric-cyan)]"
+        class="absolute inset-y-0 w-1/3 animate-[progress-indeterminate_var(--transition-duration-slow)_var(--ease-in-out)_infinite] rounded-full bg-cyan shadow-[0_0_8px_var(--color-cyan)]"
         style:animation-play-state={motion.is_reduced ? "paused" : "running"}>
       </div>
     {:else}
-      <div
-        class="absolute inset-0 origin-left rounded-full bg-electric-cyan shadow-[0_0_8px_var(--color-electric-cyan)]"
-        style:transform="scaleX({pct_tween.current / 100})">
+      <div class="absolute inset-0 origin-left rounded-full bg-cyan shadow-[0_0_8px_var(--color-cyan)]" style:transform="scaleX({pct_tween.current / 100})">
       </div>
     {/if}
   </Progress.Root>

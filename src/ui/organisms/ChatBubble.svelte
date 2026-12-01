@@ -53,7 +53,7 @@
 
   const entity = $derived(session.resolve_feed_entity(sender, character_name));
 
-  const signature_color = $derived(get_signature_color(entity, sender === "system" ? "var(--color-slate-600)" : "var(--color-slate-700)"));
+  const signature_color = $derived(get_signature_color(entity, sender === "system" ? "var(--color-frozen)" : "var(--color-slate-700)"));
   const is_extended = $derived(is_pinned || is_focused || is_editing);
 
   const is_streaming_target = $derived(
@@ -192,7 +192,7 @@
                     class="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex min-h-[45%] flex-col items-center justify-end overflow-hidden rounded-b-[inherit] bg-linear-to-t from-black/75 via-black/55 via-45% to-transparent p-tight text-center opacity-0 transition-opacity duration-standard ease-in-out group-hover/badge:opacity-100">
                     <h5
                       data-card-text
-                      class="line-clamp-2 w-full text-center wrap-break-word text-(--signature-color,var(--color-frisk)) [text-shadow:0_2px_4px_var(--color-void-black)]">
+                      class="line-clamp-2 w-full text-center wrap-break-word text-(--signature-color,var(--color-frisk)) [text-shadow:0_2px_4px_var(--color-black)]">
                       {tile.name}
                     </h5>
                   </div>
@@ -261,8 +261,8 @@
         <div
           class="relative flex h-9 w-full items-center justify-between overflow-hidden rounded-t-[15px] border-b border-white/10 bg-(--signature-color) px-standard transition-opacity duration-standard ease-out">
           <div class="flex items-center gap-tight overflow-hidden">
-            <span class="type-uppercase-label whitespace-nowrap text-pure-white">{entity_display_name}</span>
-            <span class="type-data text-pure-white/60">{time_label}</span>
+            <span class="type-uppercase-label whitespace-nowrap text-white">{entity_display_name}</span>
+            <span class="type-data text-white/60">{time_label}</span>
           </div>
 
           <div class="flex items-center gap-tight">
@@ -307,7 +307,7 @@
               <div
                 class="terminal-box max-h-75 overflow-y-auto p-standard type-data text-pretty text-[#f2f7fa] [&_.think-block-container]:font-mono! [&_.think-block-container_*]:font-mono! [&_em]:italic [&_em]:opacity-75 [&_p]:mb-standard">
                 {#if director_split}
-                  <div class="mb-tight border-l-2 border-cyan-400 bg-cyan-400/10 px-tight py-1 text-cyan-200">
+                  <div class="mb-tight border-l-2 border-cyan bg-cyan/10 px-tight py-1 text-cyan">
                     <div class="think-block-container contents" use:safe_html={director_split.seed_html}></div>
                   </div>
                   {#if director_split.remainder_html}
@@ -325,7 +325,7 @@
           <TextField bind:value={local_text} is_edit={true} {signature_color} variant="bare" placeholder="Edit message..." />
         {:else if has_display_text || busy}
           <div
-            class="type-body text-pretty text-pure-white [&_.dialogue]:text-[1.12em] [&_.dialogue]:font-medium [&_em]:italic [&_em]:opacity-75 [&_p]:mb-standard [&_p:last-child]:mb-0 [&_strong]:font-bold [&_strong]:text-(--signature-color,var(--color-slate-400)) [&_strong]:[text-shadow:0_0_8px_color-mix(in_srgb,var(--signature-color,var(--color-slate-400)),transparent_85%)]"
+            class="type-body text-pretty text-white [&_.dialogue]:text-[1.12em] [&_.dialogue]:font-medium [&_em]:italic [&_em]:opacity-75 [&_p]:mb-standard [&_p:last-child]:mb-0 [&_strong]:font-bold [&_strong]:text-(--signature-color,var(--color-frozen)) [&_strong]:[text-shadow:0_0_8px_color-mix(in_srgb,var(--signature-color,var(--color-frozen)),transparent_85%)]"
             style:content-visibility={!should_use_typewriter ? "auto" : undefined}>
             {#if !has_display_text}
               <span

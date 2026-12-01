@@ -91,10 +91,10 @@ describe("purpose cores + optics", () => {
       eternal_physical: "[HAIR: auburn], [SHIRT: linen]",
       present_physical: "[SHIRT: bare]",
       visual_style: "noir",
-      signature_color: "Crimson Red",
+      signature_color: "Red",
     });
     expect(traits.prompt).toContain("silver gelatin theatrical print");
-    expect(traits.prompt).toContain("[SIGNATURE_COLOR: Crimson Red #ef4444]");
+    expect(traits.prompt).toContain("[SIGNATURE_COLOR: Red #ef4444]");
     expect(traits.prompt).toContain("[HAIR: auburn], [SHIRT: linen]");
     expect(traits.prompt).toContain("[SHIRT: bare]");
     expect(traits.negative_prompt).toBeTruthy();

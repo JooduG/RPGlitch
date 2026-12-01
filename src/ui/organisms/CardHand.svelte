@@ -290,7 +290,7 @@
       class="pointer-events-none fixed right-0 bottom-0 left-0 isolate z-overlay flex h-dvh w-screen flex-col items-center justify-end overflow-hidden pb-[calc(var(--spacing-row-unit)*0.1)]"
       role="dialog"
       aria-labelledby="hand-title">
-      <h2 id="hand-title" class="pointer-events-auto z-0 -mb-standard text-center text-slate-600 text-shadow-(--shadow-standard)">
+      <h2 id="hand-title" class="pointer-events-auto z-0 -mb-standard text-center text-frozen text-shadow-(--shadow-standard)">
         {hand_title}
       </h2>
 
@@ -326,7 +326,7 @@
   }}>
   <div class="flex flex-col gap-tight font-sans">
     {#if import_error_message}
-      <div class="rounded-standard border border-red-500/20 bg-red-500/10 p-standard text-xs text-red-400">
+      <div class="rounded-standard border border-red/20 bg-red/10 p-standard text-xs text-red">
         {import_error_message}
       </div>
     {/if}
@@ -341,7 +341,7 @@
       {#snippet status()}
         <div class="flex items-center gap-standard">
           <span class="type-uppercase-label text-frisk">Source Payload</span>
-          <div class="flex items-center gap-tight type-data text-slate-200" style="--signature-color: rgb(255 255 255 / 0.28);">
+          <div class="flex items-center gap-tight type-data text-frisk" style="--signature-color: rgb(255 255 255 / 0.28);">
             <Toggle size="small" label="Character" bind:value={import_character} disabled={import_loading} />
             <Toggle size="small" label="Fractal" bind:value={import_fractal} disabled={import_loading} />
           </div>

@@ -53,7 +53,7 @@
 <div
   role="region"
   aria-label="Voice settings"
-  class="flex w-full flex-col gap-tight rounded-standard bg-glass-elevated p-standard [backdrop-filter:var(--blur-mist)]"
+  class="flex w-full flex-col gap-tight rounded-standard bg-frozen/30 p-standard backdrop-blur-mist"
   style:animation="wing-item-slide-down var(--motion-elastic) forwards"
   style:--signature-color="var(--color-frozen)">
   <Label for="voice-select">Voice</Label>

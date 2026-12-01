@@ -78,11 +78,23 @@ describe("VISUAL_STYLES Preset Registry", () => {
   });
 
   it("validates active visual styles contain bracketed positive_prompt tokens and deterministic negative_prompt", () => {
+    const has_balanced_braces = (text) => {
+      let depth = 0;
+      for (const ch of text) {
+        if (ch === "{") depth += 1;
+        else if (ch === "}") depth -= 1;
+        if (depth < 0) return false;
+      }
+      return depth === 0;
+    };
+
     const active_styles = Object.entries(VISUAL_STYLES).filter(([key]) => key !== "none");
     for (const [, style] of active_styles) {
       expect(style.positive_prompt).toMatch(/\[[A-Z0-9_]+:\s*.+?\]/);
       expect(style.negative_prompt).toMatch(/\[[A-Z0-9_]+:\s*.+?\]/);
       expect(style.negative_prompt).not.toMatch(/\{[^}]*\|[^}]*\}/);
+      expect(has_balanced_braces(style.positive_prompt)).toBe(true);
+      expect(has_balanced_braces(style.negative_prompt)).toBe(true);
     }
   });
 

@@ -179,7 +179,7 @@
       "pointer-events-auto relative h-full w-full overflow-hidden rounded-[inherit] transition-opacity duration-300 ease-in-out [&_.avatar-wrapper]:h-full [&_.avatar-wrapper]:w-full [&_.avatar-wrapper]:object-cover [&_.profile-picture]:h-full [&_.profile-picture]:w-full [&_.profile-picture]:object-cover [&_img]:h-full [&_img]:w-full [&_img]:object-cover",
       disabled ? "opacity-20 grayscale filter"
       : incoming_only ? "opacity-muted grayscale"
-      : is_empty ? "flex flex-col items-center justify-center gap-standard text-slate-50 opacity-60 group-hover/card:opacity-100"
+      : is_empty ? "flex flex-col items-center justify-center gap-standard text-frisk opacity-60 group-hover/card:opacity-100"
       : "opacity-100",
     ]}>
     {#if !is_empty}
@@ -211,7 +211,7 @@
           "line-clamp-3 w-full text-center wrap-break-word text-(--signature-color,var(--color-frisk))",
           is_library ?
             "[text-shadow:0_1px_3px_var(--color-background-gradient-1),0_2px_6px_var(--color-background-gradient-1)]"
-          : "[text-shadow:0_2px_4px_var(--color-void-black)]",
+          : "[text-shadow:0_2px_4px_var(--color-black)]",
           is_empty && "text-frisk opacity-60 transition-opacity duration-standard ease-in-out group-hover/card:opacity-100",
         ]}>
         {is_empty ? role_label || "Create New" : name}
@@ -220,7 +220,7 @@
 
     {#if incoming_only}
       <div
-        class="mt-tight flex w-full flex-col items-center gap-1.5 rounded-standard border border-white/10 bg-glass-sunken/80 px-tight py-2 text-center [backdrop-filter:var(--blur-mist)]">
+        class="mt-tight flex w-full flex-col items-center gap-1.5 rounded-standard border border-white/10 bg-chalk/80 px-tight py-2 text-center backdrop-blur-mist">
         <span class="type-uppercase-label text-(--signature-color,var(--color-dev-accent))">Unidirectional Relation</span>
         <p class="type-body text-balance text-frisk">
           This connection originates exclusively from <span class="font-semibold text-frisk">{name}</span>'s profile. Open their profile to inspect.

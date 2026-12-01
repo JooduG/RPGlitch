@@ -11,7 +11,7 @@
 
 <Collapsible.Root bind:open class={["w-full", className]}>
   <Collapsible.Trigger
-    class="group flex w-full cursor-pointer items-center justify-between py-tight text-left text-slate-400 transition-colors hover:text-pure-white disabled:cursor-not-allowed disabled:opacity-40">
+    class="group flex w-full cursor-pointer items-center justify-between py-tight text-left text-frisk/60 transition-colors hover:text-white disabled:cursor-not-allowed disabled:opacity-40">
     <span class="type-uppercase-label">{label}</span>
     <span class={["type-data opacity-50 transition-transform", open && "rotate-180"]}>▼</span>
   </Collapsible.Trigger>

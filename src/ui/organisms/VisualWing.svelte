@@ -139,7 +139,7 @@
 <div
   role="region"
   aria-label="Visual settings"
-  class="flex w-full flex-col gap-tight rounded-standard bg-glass-elevated p-standard [backdrop-filter:var(--blur-mist)]"
+  class="flex w-full flex-col gap-tight rounded-standard bg-frozen/30 p-standard backdrop-blur-mist"
   style:animation="wing-item-slide-down var(--motion-elastic) forwards"
   style:--signature-color="var(--color-frozen)">
   <Label>Signature Color</Label>
@@ -212,10 +212,10 @@
         <span class="type-uppercase-label text-frisk">Positive Prompt</span>
         {#if generate_error}
           <span
-            class="inline-flex items-center gap-tight rounded-full border border-red-500/15 bg-red-500/15 px-tight py-0.5 type-uppercase-label text-red-500"
+            class="inline-flex items-center gap-tight rounded-full border border-red/15 bg-red/15 px-tight py-0.5 type-uppercase-label text-red"
             data-loading={is_prompt_busy}>
             <span>ERROR</span>
-            <span class="text-slate-400 opacity-80">{generate_error}</span>
+            <span class="text-frisk/60 opacity-80">{generate_error}</span>
           </span>
         {/if}
       </div>

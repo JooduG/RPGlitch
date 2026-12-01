@@ -67,7 +67,7 @@
                 <div
                   {...contentProps}
                   class={[
-                    "pointer-events-auto relative isolate z-modal flex w-[90vw] cursor-default flex-col justify-between gap-standard overflow-hidden rounded-standard bg-glass-elevated p-standard [backdrop-filter:var(--blur-mist)] transition-[filter] duration-standard before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:bg-(--noise-url) before:opacity-10 before:mix-blend-overlay sm:w-[calc(var(--spacing-column-unit)*3)]",
+                    "pointer-events-auto relative isolate z-modal flex w-[90vw] cursor-default flex-col justify-between gap-standard overflow-hidden rounded-standard bg-frozen/30 p-standard backdrop-blur-mist transition-[filter] duration-standard before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:bg-(--noise-url) before:opacity-10 before:mix-blend-overlay sm:w-[calc(var(--spacing-column-unit)*3)]",
                     busy && "pointer-events-none cursor-wait brightness-75 grayscale",
                   ]}
                   in:overlay_in={{ duration: duration_in }}

@@ -1,54 +1,49 @@
 ---
 name: RPGlitch
-version: alpha
 colors:
-  color-adrenaline-pink: "#ec4899"
+  color-amber: "#fbbf24"
   color-background-gradient-1: "#0b101a"
   color-background-gradient-2: "#14182b"
   color-background-gradient-3: "#1e1b38"
   color-background-gradient-4: "#16243b"
+  color-black: "#000"
+  color-blue: "#3b82f6"
   color-chalk: "#171717"
-  color-crimson-red: "#ef4444"
-  color-deep-indigo: "#818cf8"
-  color-dev-accent: "{colors.color-electric-cyan}"
-  color-electric-cyan: "#11aecc"
-  color-emerald-green: "#10b981"
-  color-forest-green: "#15803d"
+  color-cyan: "#11aecc"
+  color-dev-accent: "{colors.color-cyan}"
+  color-emerald: "#10b981"
+  color-forest: "#15803d"
   color-frisk: "#f8fafc"
   color-frozen: "#475569"
-  color-glass-elevated: "#4755694d"
-  color-glass-peak: "#fff9"
-  color-glass-sunken: "#17171799"
   color-gunmetal: "#334155"
-  color-lemon-yellow: "#fde047"
-  color-proud-purple: "#a855f7"
-  color-pumpkin-amber: "#fbbf24"
-  color-pure-white: "#fff"
-  color-rusty-orange: "#f97316"
-  color-scientific-teal: "#14b8a6"
-  color-soft-rose: "#fb7185"
-  color-space-blue: "#3b82f6"
-  color-toxic-green: "#84cc16"
-  color-twilight-violet: "#c084fc"
-  color-void-black: "#000"
-  empty-fill: "rgb(23 23 23 / 0.6)"
+  color-indigo: "#818cf8"
+  color-lime: "#84cc16"
+  color-orange: "#f97316"
+  color-pink: "#ec4899"
+  color-purple: "#a855f7"
+  color-red: "#ef4444"
+  color-rose: "#fb7185"
+  color-teal: "#14b8a6"
+  color-violet: "#c084fc"
+  color-white: "#fff"
+  color-yellow: "#fde047"
   signature-color: "{colors.color-frozen}"
 signatures:
-  - color-adrenaline-pink
-  - color-crimson-red
-  - color-deep-indigo
-  - color-electric-cyan
-  - color-emerald-green
-  - color-forest-green
-  - color-lemon-yellow
-  - color-proud-purple
-  - color-pumpkin-amber
-  - color-rusty-orange
-  - color-scientific-teal
-  - color-soft-rose
-  - color-space-blue
-  - color-toxic-green
-  - color-twilight-violet
+  - color-pink
+  - color-red
+  - color-indigo
+  - color-cyan
+  - color-emerald
+  - color-forest
+  - color-yellow
+  - color-purple
+  - color-amber
+  - color-orange
+  - color-teal
+  - color-rose
+  - color-blue
+  - color-lime
+  - color-violet
 typography:
   font-display:
     fontFamily: '"Satisfy", cursive'
@@ -82,7 +77,7 @@ spacing:
   spacing-tight: calc(var(--spacing-unit) * 2)
   spacing-unit: 0.25rem
 theme:
-  blur-mist: blur(calc(var(--spacing-unit) * 4))
+  blur-mist: "{spacing.spacing-standard}"
   brightness-dim: "0.9"
   brightness-glow: "1.1"
   brightness-muted: "0.3"
@@ -105,8 +100,8 @@ theme:
   scale-sink: "0.97"
   shadow-ambient: 0 0 calc(var(--spacing-unit) * 5) var(--color-background-gradient-1)
   shadow-ghost: 0 var(--spacing-pixel) var(--spacing-pixel) rgb(from var(--color-background-gradient-1) r g b / var(--opacity-ghost))
-  shadow-standard: 0 var(--spacing-unit) calc(var(--spacing-unit) * 4) rgb(from var(--color-background-gradient-1) r g b / var(--opacity-whisper))
-  signature-glow: 0 0 calc(var(--spacing-unit) * 4) var(--signature-color, var(--color-frozen))
+  shadow-standard: 0 var(--spacing-unit) var(--spacing-standard) rgb(from var(--color-background-gradient-1) r g b / var(--opacity-whisper))
+  shadow-signature-glow: 0 0 var(--spacing-standard) var(--signature-color)
   spring-damping-default: "0.8"
   spring-stiffness-default: "0.15"
   state-fill-end: 100%
@@ -136,9 +131,9 @@ The interface is modeled as a subterranean Nordic research terminal - cool, deep
 
 ## Colors
 
-- **Core Neutrals & Surfaces**: `--color-chalk` (`#171717`, near-black charcoal surface), `--color-gunmetal` (`#334155`), `--color-frozen` (`#475569`), `--color-frisk` (`#f8fafc`, primary foreground text), `--color-pure-white` (`#fff`), `--color-void-black` (`#000`), and translucency wells `--color-glass-sunken`, `--color-glass-elevated`, `--color-glass-peak`, `--empty-fill`.
-- **Developer Telemetry**: `--color-dev-accent` aliases `--color-electric-cyan` (`#11aecc`) for prompt brackets, vector diagnostics, and active engine telemetry.
-- **Entity Signatures**: The `signatures` list designates 15 vibrant accent tokens compiled into `SIGNATURE_COLORS`. Components resolve `--signature-color` dynamically per entity, falling back to `--color-frozen`. Because high-luminance signatures (`--color-lemon-yellow` `#fde047`, `--color-pumpkin-amber` `#fbbf24`, `--color-toxic-green` `#84cc16`) fail `4.5:1` contrast under white text, text-bearing signature containers must use translucent `color-mix(in srgb, var(--signature-color) 10%, var(--color-glass-sunken))` wells (or dark gradient scrims) over obsidian surfaces, or pair solid high-luminance fills with dark `--color-chalk` ink.
+- **Core Neutrals & Surfaces**: `--color-chalk` (`#171717`, near-black charcoal surface), `--color-gunmetal` (`#334155`), `--color-frozen` (`#475569`), `--color-frisk` (`#f8fafc`, primary foreground text), `--color-white` (`#fff`), `--color-black` (`#000`).
+- **Developer Telemetry**: `--color-dev-accent` aliases `--color-cyan` (`#11aecc`) for prompt brackets, vector diagnostics, and active engine telemetry.
+- **Entity Signatures**: The `signatures` list designates 15 vibrant accent tokens compiled into `SIGNATURE_COLORS`. Components resolve `--signature-color` dynamically per entity, falling back to `--color-frozen`. Because high-luminance signatures (`--color-yellow` `#fde047`, `--color-amber` `#fbbf24`, `--color-lime` `#84cc16`) fail `4.5:1` contrast under white text, text-bearing signature containers must use translucent `color-mix(in srgb, var(--signature-color) 10%, rgb(from var(--color-chalk) r g b / var(--opacity-muted)))` wells (or dark gradient scrims) over obsidian surfaces, or pair solid high-luminance fills with dark `--color-chalk` ink.
 
 ## Typography
 
@@ -205,7 +200,7 @@ Follow this decision order whenever styling text in a Svelte component:
 
   .skip-link:focus-visible {
     top: var(--spacing-standard);
-    outline: var(--spacing-pixel) solid var(--color-pure-white);
+    outline: var(--spacing-pixel) solid var(--color-white);
   }
 
   /* Structural Headings (locked to 0.25rem vertical rhythm; h4 = body size) */
@@ -217,7 +212,7 @@ Follow this decision order whenever styling text in a Svelte component:
     margin: 0;
     font-family: var(--font-heading);
     font-weight: 700;
-    color: var(--color-pure-white);
+    color: var(--color-white);
     text-shadow: var(--shadow-ambient);
   }
 
@@ -266,7 +261,7 @@ Follow this decision order whenever styling text in a Svelte component:
     font-family: var(--font-mono);
     font-size: 0.875em;
     font-variant-numeric: tabular-nums;
-    background: var(--color-glass-sunken);
+    background: rgb(from var(--color-chalk) r g b / var(--opacity-muted));
     padding: var(--spacing-pixel) var(--spacing-unit);
     border-radius: var(--radius-sharp);
   }
@@ -414,7 +409,7 @@ Follow this decision order whenever styling text in a Svelte component:
 
 - **Tinted Abyssal Shadows**: `--shadow-ghost`, `--shadow-standard`, and `--shadow-ambient` tint drop-shadows with `--color-background-gradient-1` (`#0b101a`) rather than pure `#000` so surfaces merge naturally into the slate stage.
 - **Z-Index Hierarchy**: Stage panels sit below explicit global tiers: `--z-index-sticky` (`100`), `--z-index-overlay` (`200`), `--z-index-popover` (`300`), `--z-index-modal` (`400`), `--z-index-tooltip` (`500`), `--z-index-toast` (`600`), and `--z-index-max` (`999`). Local stacking inside components uses Tailwind's `z-0`–`z-30` inside `isolate` containers.
-- **Backdrop Filtration**: Glass panels pair `--color-glass-sunken` / `--color-glass-elevated` with `--blur-mist` (`1rem`).
+- **Backdrop Filtration**: Glass panels pair `--color-chalk` (at `--opacity-muted`) / `--color-frozen` (at `--opacity-whisper`) with `--blur-mist` (`1rem`).
 
 ## Shapes
 
@@ -430,7 +425,7 @@ Active T4 utilities compiled from this specification:
 
 - `@utility mask-border-solid`: XOR gradient mask utility for 1px illuminated borders on `::before` pseudo-elements.
 - `@utility glass-input`: Full-width glassmorphic field wrapper with signature-tinted hover/focus border glow and translucent well.
-- `@utility terminal-box`: Monospaced console container styled with `--color-glass-sunken`, `--blur-mist`, `--radius-sharp`, and `--color-electric-cyan` borders.
+- `@utility terminal-box`: Monospaced console container styled with `--color-chalk` (at `--opacity-muted`), `--blur-mist`, `--radius-sharp`, and `--color-cyan` borders.
 - `@utility message--prologue` / `@utility prologue-awaiting-flight`: Opacity staging utilities for storyboard-to-storymode prologue card flight landing.
 
 Two-tier motion discipline governs animations:
@@ -465,9 +460,9 @@ Two-tier motion discipline governs animations:
 @utility glass-panel {
   position: relative;
   border: var(--spacing-pixel) solid transparent;
-  background-color: color-mix(in srgb, var(--signature-color, var(--color-frozen)) 5%, var(--color-glass-sunken));
+  background-color: color-mix(in srgb, var(--signature-color) 5%, rgb(from var(--color-chalk) r g b / var(--opacity-muted)));
   box-shadow: var(--shadow-standard);
-  backdrop-filter: var(--blur-mist);
+  backdrop-filter: blur(var(--blur-mist));
   transition-property: background-color, border-color, box-shadow, opacity;
   transition-duration: var(--transition-duration-standard);
   transition-timing-function: var(--ease-out);
@@ -483,21 +478,16 @@ Two-tier motion discipline governs animations:
     opacity: var(--opacity-whisper);
     transition: var(--motion-dissolve);
     content: "";
-    background: linear-gradient(to bottom, color-mix(in srgb, transparent, var(--signature-color, var(--color-frozen)) 40%), transparent 40%);
+    background: linear-gradient(to bottom, color-mix(in srgb, transparent, var(--signature-color) 40%), transparent 40%);
   }
 
   &[data-active="true"],
   &[data-expanded="true"] {
-    background-color: color-mix(in srgb, var(--signature-color, var(--color-frozen)) 10%, var(--color-glass-sunken));
+    background-color: color-mix(in srgb, var(--signature-color) 10%, rgb(from var(--color-chalk) r g b / var(--opacity-muted)));
 
     &::before {
       opacity: var(--opacity-solid);
-      background: linear-gradient(
-        to bottom,
-        var(--signature-color, var(--color-frozen)),
-        color-mix(in srgb, var(--signature-color, var(--color-frozen)), transparent 60%) 30%,
-        transparent 80%
-      );
+      background: linear-gradient(to bottom, var(--signature-color), color-mix(in srgb, var(--signature-color), transparent 60%) 30%, transparent 80%);
     }
   }
 }
@@ -508,7 +498,7 @@ Two-tier motion discipline governs animations:
   width: 100%;
   border-radius: var(--radius-standard);
   border-color: transparent;
-  background-color: color-mix(in srgb, var(--signature-color, var(--color-frozen)) 4%, var(--color-glass-sunken));
+  background-color: color-mix(in srgb, var(--signature-color) 4%, rgb(from var(--color-chalk) r g b / var(--opacity-muted)));
   transition-property: border-color, box-shadow, background;
   transition-duration: var(--transition-duration-fast);
   transition-timing-function: var(--ease-out);
@@ -524,22 +514,17 @@ Two-tier motion discipline governs animations:
     opacity: var(--opacity-whisper);
     transition: var(--motion-dissolve);
     content: "";
-    background: linear-gradient(to bottom, color-mix(in srgb, transparent, var(--signature-color, var(--color-frozen)) 40%), transparent 40%);
+    background: linear-gradient(to bottom, color-mix(in srgb, transparent, var(--signature-color) 40%), transparent 40%);
   }
 
   &:focus-within,
   &[data-expanded="true"] {
     border-color: transparent;
-    background-color: color-mix(in srgb, var(--signature-color, var(--color-frozen)) 8%, var(--color-glass-sunken));
+    background-color: color-mix(in srgb, var(--signature-color) 8%, rgb(from var(--color-chalk) r g b / var(--opacity-muted)));
 
     &::before {
       opacity: var(--opacity-solid);
-      background: linear-gradient(
-        to bottom,
-        var(--signature-color, var(--color-frozen)),
-        color-mix(in srgb, var(--signature-color, var(--color-frozen)), transparent 60%) 30%,
-        transparent 80%
-      );
+      background: linear-gradient(to bottom, var(--signature-color), color-mix(in srgb, var(--signature-color), transparent 60%) 30%, transparent 80%);
     }
   }
 }
@@ -550,11 +535,11 @@ Two-tier motion discipline governs animations:
   flex-direction: column;
   overflow: hidden;
   border-radius: var(--radius-sharp);
-  border: var(--spacing-pixel) solid color-mix(in srgb, var(--color-electric-cyan) 20%, transparent);
-  background-color: var(--color-glass-sunken);
+  border: var(--spacing-pixel) solid color-mix(in srgb, var(--color-cyan) 20%, transparent);
+  background-color: rgb(from var(--color-chalk) r g b / var(--opacity-muted));
   text-align: left;
   font-family: var(--font-mono);
-  backdrop-filter: var(--blur-mist);
+  backdrop-filter: blur(var(--blur-mist));
   transition-property: border-color, box-shadow;
   transition-duration: var(--transition-duration-standard);
   transition-timing-function: var(--ease-out);

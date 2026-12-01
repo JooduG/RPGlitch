@@ -98,13 +98,13 @@
   <div
     class={[
       "flex gap-standard rounded border-l-2 px-3 py-tight type-data",
-      muted ? "border-l-slate-500 bg-black/20" : "border-l-(--color-dev-accent) bg-black/40",
+      muted ? "border-l-frozen bg-black/20" : "border-l-(--signature-color) bg-black/40",
     ]}>
-    <span class={["w-28 shrink-0 uppercase", muted ? "text-slate-400" : "text-dev-accent"]}>{label}</span>
+    <span class={["w-28 shrink-0 uppercase", muted ? "text-frisk/60" : "text-(--signature-color)"]}>{label}</span>
     {#if html}
-      <span class={["flex-1", muted ? "text-slate-300" : "text-slate-200"]} use:safe_html={text}></span>
+      <span class={["flex-1", muted ? "text-frisk/80" : "text-frisk"]} use:safe_html={text}></span>
     {:else}
-      <span class={["flex-1", muted ? "text-slate-300" : "text-slate-200"]}>{text}</span>
+      <span class={["flex-1", muted ? "text-frisk/80" : "text-frisk"]}>{text}</span>
     {/if}
   </div>
 {/snippet}
@@ -122,18 +122,18 @@
     <div
       class={[
         "flex gap-standard rounded border-l-2 px-3 py-tight type-data",
-        isMuted ? "border-l-slate-500 bg-black/20" : "border-l-(--color-dev-accent) bg-black/40",
+        isMuted ? "border-l-frozen bg-black/20" : "border-l-(--signature-color) bg-black/40",
       ]}>
-      <span class={["inline-flex w-28 shrink-0 items-center gap-1.5 uppercase", isMuted ? "text-slate-400" : "text-dev-accent"]}>
+      <span class={["inline-flex w-28 shrink-0 items-center gap-1.5 uppercase", isMuted ? "text-frisk/60" : "text-(--signature-color)"]}>
         <Icon name={label.toLowerCase().startsWith("past") ? "past" : label.toLowerCase()} class="size-3.5 shrink-0" />
         {label}
       </span>
-      <div class={["flex flex-1 flex-wrap gap-tight", isMuted ? "text-slate-300" : "text-slate-200"]}>
+      <div class={["flex flex-1 flex-wrap gap-tight", isMuted ? "text-frisk/80" : "text-frisk"]}>
         {#each chip_items as item, i (i)}
           {#if item.key}
             <span class="inline-flex max-w-full items-baseline gap-tight rounded border border-white/10 bg-white/5 px-2.5 py-1">
-              <span class="shrink-0 type-uppercase-label text-dev-accent">{item.key}</span>
-              <span class="min-w-0 text-slate-100">
+              <span class="shrink-0 type-uppercase-label text-(--signature-color)">{item.key}</span>
+              <span class="min-w-0 text-frisk">
                 <MacroText text={item.value} entities={session.display_entities} on_select={(ent) => app.open_profile(ent)} />
               </span>
             </span>
@@ -154,8 +154,8 @@
       class="group glass-panel relative flex w-[calc(var(--spacing-column-unit)*6)] min-w-0 flex-col overflow-hidden rounded"
       style:--signature-color="var(--color-dev-accent)">
       {#if telemetry_card_label}
-        <div class="flex min-h-10 items-center gap-tight border-b border-white/10 px-standard py-tight type-uppercase-label text-dev-accent">
-          <span class="size-1.5 shrink-0 animate-pulse rounded-full bg-dev-accent shadow-[0_0_6px_var(--color-dev-accent)]"></span>
+        <div class="flex min-h-10 items-center gap-tight border-b border-white/10 px-standard py-tight type-uppercase-label text-(--signature-color)">
+          <span class="size-1.5 shrink-0 animate-pulse rounded-full bg-(--signature-color) shadow-[0_0_6px_var(--signature-color)]"></span>
           <span class="min-w-0 translate-y-px truncate">{telemetry_card_label}</span>
           <span class="ml-auto shrink-0 translate-y-px type-data text-white/40">{time_label}</span>
         </div>
@@ -163,26 +163,26 @@
 
       <div class="flex flex-col gap-standard p-standard">
         {#if meta.type === "STORY_START"}
-          <p class="type-data text-slate-300">The simulation engine has anchored a new narrative sequence.</p>
+          <p class="type-data text-frisk/80">The simulation engine has anchored a new narrative sequence.</p>
         {:else}
           {#if meta.trigger_image === true}
             {@const disp = meta.image_signals?.displacement || 0}
             {@const disp_thresh = meta.image_signals?.displacement_threshold || 50}
-            <div class="flex flex-wrap items-center gap-tight rounded border border-(--color-dev-accent)/20 bg-black/40 px-3 py-tight text-xs">
-              <span class="size-1.5 animate-pulse rounded-full bg-dev-accent shadow-[0_0_6px_var(--color-dev-accent)]"></span>
-              <span class="type-uppercase-label text-dev-accent">Trigger Image</span>
+            <div class="flex flex-wrap items-center gap-tight rounded border border-(--signature-color)/20 bg-black/40 px-3 py-tight text-xs">
+              <span class="size-1.5 animate-pulse rounded-full bg-(--signature-color) shadow-[0_0_6px_var(--signature-color)]"></span>
+              <span class="type-uppercase-label text-(--signature-color)">Trigger Image</span>
               {#if meta.image_tier}
-                <span class="rounded bg-dev-accent/15 px-1.5 py-0.5 type-uppercase-label text-dev-accent">{meta.image_tier}</span>
+                <span class="rounded bg-(--signature-color)/15 px-1.5 py-0.5 type-uppercase-label text-(--signature-color)">{meta.image_tier}</span>
               {/if}
               {#if meta.image_source}
-                <span class="type-uppercase-label text-slate-400">({meta.image_source})</span>
+                <span class="type-uppercase-label text-frisk/60">({meta.image_source})</span>
               {/if}
               {#if meta.image_signals?.band_entry}
                 {@const be = meta.image_signals.band_entry}
-                <span class="type-data text-slate-400">· Band: {be.axis} {be.from} → {be.to} ({be.band})</span>
+                <span class="type-data text-frisk/60">· Band: {be.axis} {be.from} → {be.to} ({be.band})</span>
               {/if}
               {#if disp > 0 && disp >= disp_thresh}
-                <span class="type-data text-slate-400">· Displacement: {disp}/{disp_thresh}</span>
+                <span class="type-data text-frisk/60">· Displacement: {disp}/{disp_thresh}</span>
               {/if}
             </div>
           {/if}
@@ -191,15 +191,15 @@
             <div class="grid grid-cols-2 gap-standard">
               {#each director_rows as row (row.axis)}
                 <div class="flex items-center justify-between gap-standard">
-                  <span class="min-w-20 text-xs text-slate-400 lowercase">{row.axis}</span>
+                  <span class="min-w-20 text-xs text-frisk/60 lowercase">{row.axis}</span>
                   <div class="flex flex-1 items-center gap-standard">
                     <div class="relative h-1.5 flex-1 overflow-hidden rounded-full bg-white/5">
-                      <div class="absolute left-0 h-full bg-dev-accent" style:width="{row.fill}%"></div>
+                      <div class="absolute left-0 h-full bg-(--signature-color)" style:width="{row.fill}%"></div>
                     </div>
                     <div class="flex min-w-16 items-center justify-end gap-tight type-data">
                       <span class="text-frisk">{row.level != null ? get_percentage(row.level) : `${row.delta > 0 ? "+" : ""}${row.delta}`}</span>
                       {#if row.level != null}
-                        <span class={row.delta > 0 ? "text-dev-accent" : "text-slate-500"}>({row.delta > 0 ? "+" : ""}{row.delta})</span>
+                        <span class={row.delta > 0 ? "text-(--signature-color)" : "text-frozen"}>({row.delta > 0 ? "+" : ""}{row.delta})</span>
                       {/if}
                     </div>
                   </div>
@@ -212,7 +212,7 @@
           {#if meta.camera_note}{@render InfoRow("Camera", meta.camera_note)}{/if}
 
           {#if meta.type === "CONTINUUM_FORMATION" || meta.type === "MEMORY_FORMATION"}
-            <p class="type-data text-slate-400">
+            <p class="type-data text-frisk/60">
               Updated brackets merged into {resolve_entity_name(meta.target, session) || String(meta.target || "target entity")}’s profile fields.
             </p>
             <div class="flex flex-col gap-tight pb-tight">
