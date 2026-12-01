@@ -81,7 +81,7 @@ export const DYNAMICS = Object.freeze({
 
 /** Canonical string-length thresholds across simulation, ingestion, and bracketed fields. */
 export const LENGTH_THRESHOLDS = Object.freeze({
-  TINY: 36, // 36 chars: RFC 4122 UUID / @ID ceiling & 1 snappy prose beat
+  TINY: 25, // snappy prose beat
   SMALL: 150, // < 150 characters -> 1-2 beats
   COMPACT: 200, // Physical & agenda baseline floor
   MEDIUM: 300, // Psychological & past memory floor

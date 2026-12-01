@@ -10,7 +10,7 @@ import { get_visual_style } from "@definitions";
 import { clear_generation_in_flight, mark_generation_in_flight, sweep_stale_ghosts, visual_engine } from "@media";
 import {
   compile_prompt,
-  extract_aesthetic_traits,
+  fetch_image_prompt_parts,
   get_resolution_string,
   parse_think_block,
   reconstruct_history_from_feed,
@@ -52,12 +52,7 @@ export async function refine_image_prompt(text, type = "character", entity = nul
 
   try {
     const target_entity = entity || (type === "fractal" ? session.active_fractal : session.active_ai);
-    const style_cues =
-      style_def?.engine ?
-        [style_def.engine.medium, style_def.engine.camera, style_def.engine.composition, style_def.engine.palette, style_def.engine.texture]
-          .filter(Boolean)
-          .join("; ")
-      : "";
+    const style_cues = style_def?.positive_prompt || "";
     const trimmed_text = text.trim();
     const camera_note = style_cues ? `${trimmed_text} | Aesthetic Style: ${style_cues}` : trimmed_text;
 
@@ -351,9 +346,11 @@ export async function create_entity_with_profile(type, draft = {}, options = {})
   if (options.generate_portrait !== false && entity_type === "character") {
     if (typeof visual_engine?.generate === "function" && typeof window !== "undefined") {
       try {
-        const portrait_prompt = saved_entity.modifiers?.prompt || extract_aesthetic_traits(saved_entity) || saved_entity.summary || saved_entity.name;
+        const parts = fetch_image_prompt_parts(saved_entity);
+        const portrait_prompt = saved_entity.modifiers?.prompt || parts.prompt || saved_entity.summary || saved_entity.name;
+        const portrait_negative = saved_entity.modifiers?.negative_prompt || parts.negative_prompt || "";
         const portrait_promise = visual_engine
-          .generate(portrait_prompt, { mode: "solo_entity", resolution: get_resolution_string("small_square") })
+          .generate(portrait_prompt, { mode: "solo_entity", negative_prompt: portrait_negative, resolution: get_resolution_string("small_square") })
           .then(async (image_result) => {
             if (image_result?.image_url && saved_entity.id) {
               await entities.update(saved_entity.id, { profile_picture: image_result.image_url });

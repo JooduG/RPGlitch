@@ -20,22 +20,12 @@
 // ============================================================================
 
 /**
- * @typedef {Object} VisualStyleEngine
- * @property {string} medium - Artistic medium and capture method
- * @property {string} palette - Lighting, color tones, and ambient mood
- * @property {string} [camera] - Optical lens and framing details (used for camera-captured media)
- * @property {string} [composition] - Artistic layout and perspective (used for non-lens illustrations)
- * @property {string} texture - Surface grain, material finish, and fine details
- */
-
-/**
  * @typedef {Object} VisualStyle
  * @property {string} id - Unique identifier matching the registry key
  * @property {string} name - Display title shown in user interface dropdowns
  * @property {string} portrait - Preview thumbnail asset path
  * @property {string} description - Detailed aesthetic summary for tooltips
- * @property {string[]} keywords - Visual descriptor keywords injected into generation
- * @property {VisualStyleEngine} [engine] - Structured prompt component tokens
+ * @property {string} positive_prompt - Bracketed positive style tokens ([MEDIUM: ...], [PALETTE: ...], [CAMERA|COMPOSITION: ...], [TEXTURE: ...])
  * @property {string} negative_prompt - Style-differentiating negative prompt
  */
 
@@ -50,7 +40,7 @@ export const VISUAL_STYLES = Object.freeze({
     name: "Unstyled Draft",
     portrait: "https://user.uploads.dev/file/f968b744a4afde6ab81c0e751dc5e972.png",
     description: "Raw prompt generation without visual style engine tokens, enforcing baseline quality guards.",
-    keywords: ["none", "unstyled", "draft", "unmodified"],
+    positive_prompt: "",
     negative_prompt: "blurry, low resolution, compressed artifacts, watermark, bad anatomy, distorted features",
   },
 
@@ -63,13 +53,8 @@ export const VISUAL_STYLES = Object.freeze({
     name: "RAW Photography",
     portrait: "https://user.uploads.dev/file/f3cf9efe77281754064a6629e354d799.png",
     description: "Authentic candid photograph capturing natural everyday lighting, unposed perspectives, and realistic skin micro-textures.",
-    keywords: ["photography", "realistic", "candid", "raw", "lifelike", "natural", "snapshot"],
-    engine: {
-      medium: "photorealistic live-action candid photograph, authentic real-life snapshot, unposed documentary capture",
-      palette: "natural ambient illumination, authentic neutral color balance, unedited organic daylight and shade",
-      camera: "35mm street photography lens, eye-level candid framing, crisp natural focus, realistic depth of field",
-      texture: "organic skin micro-textures, true-to-life surface details, fine natural material weave, unretouched subtle imperfections",
-    },
+    positive_prompt:
+      "[MEDIUM: photorealistic live-action candid photograph, authentic real-life snapshot, unposed documentary capture], [PALETTE: natural ambient illumination, authentic neutral color balance, unedited organic daylight and shade], [CAMERA: 35mm street photography lens, eye-level candid framing, crisp natural focus, realistic depth of field], [TEXTURE: organic skin micro-textures, true-to-life surface details, fine natural material weave, unretouched subtle imperfections]",
     negative_prompt:
       "studio lighting, beauty dish, Hasselblad commercial polish, glamor retouching, heavy flash glare, mirror selfie, selfie arm, smartphone camera UI, anime, illustration, 3d render, cartoon, drawing, painting, digital painting, smooth airbrushed, cel-shaded, vector, cctv, surveillance",
   },
@@ -79,13 +64,8 @@ export const VISUAL_STYLES = Object.freeze({
     name: "Fashion Magazine",
     portrait: "https://user.uploads.dev/file/2112636b40fd390a0a7654395f608c59.png",
     description: "Sleek high-fashion editorial aesthetic with opulent metallic tones and dramatic studio rim lighting.",
-    keywords: ["fashion", "editorial", "magazine", "vogue", "glamour", "high_fashion"],
-    engine: {
-      medium: "photorealistic live-action high-fashion editorial photography in the style of Vogue magazine cover shoot",
-      palette: "opulent metallic accents, rich luxury tones, dramatic studio rim lighting",
-      camera: "85mm fashion editorial lens, crisp studio key light, polished beauty dish lighting",
-      texture: "sleek polished editorial print quality, crisp high-fashion detail, flawless editorial finish",
-    },
+    positive_prompt:
+      "[MEDIUM: photorealistic live-action high-fashion editorial photography in the style of Vogue magazine cover shoot], [PALETTE: opulent metallic accents, rich luxury tones, dramatic studio rim lighting], [CAMERA: 85mm fashion editorial lens, crisp studio key light, polished beauty dish lighting], [TEXTURE: sleek polished editorial print quality, crisp high-fashion detail, flawless editorial finish]",
     negative_prompt:
       "watermark, white background, rugged grunge texture, anime, illustration, 3d render, drawing, painting, cel-shaded, vector, cctv, surveillance",
   },
@@ -95,13 +75,8 @@ export const VISUAL_STYLES = Object.freeze({
     name: "Cinematic Film",
     portrait: "https://user.uploads.dev/file/67a672baf7752bf089eea071f15a9ca9.png",
     description: "Atmospheric widescreen cinema shot featuring 35mm anamorphic optics, volumetric light shafts, and crushed shadows.",
-    keywords: ["cinematic", "film", "volumetric", "anamorphic", "movie", "dramatic", "shadows"],
-    engine: {
-      medium: "photorealistic live-action widescreen 35mm cinematic feature film capture",
-      palette: "dramatic cinematic color grade, volumetric light shafts, deep crushed shadow voids, warm key and cold fill lighting",
-      camera: "35mm anamorphic prime lens, shallow depth of field, optical lens flare, dramatic wide-angle perspective",
-      texture: "subtle organic 35mm film grain, atmospheric volumetric dust haze, rich specular highlights",
-    },
+    positive_prompt:
+      "[MEDIUM: photorealistic live-action widescreen 35mm cinematic feature film capture], [PALETTE: dramatic cinematic color grade, volumetric light shafts, deep crushed shadow voids, warm key and cold fill lighting], [CAMERA: 35mm anamorphic prime lens, shallow depth of field, optical lens flare, dramatic wide-angle perspective], [TEXTURE: subtle organic 35mm film grain, atmospheric volumetric dust haze, rich specular highlights]",
     negative_prompt:
       "amateur photo, flat lighting, 2d drawing, cartoon, anime, low poly, noisy, distorted features, raw snapshot, vector, illustration, 3d render, painting, cel-shaded, cctv, surveillance",
   },
@@ -111,13 +86,8 @@ export const VISUAL_STYLES = Object.freeze({
     name: "Film Noir",
     portrait: "https://user.uploads.dev/file/26f37e3915eaabab9248491fc3687f2e.png",
     description: "Classic 1940s detective cinema aesthetic featuring high-contrast black and white, hard chiaroscuro shadows, and venetian blinds light.",
-    keywords: ["film_noir", "monochrome", "detective", "1940s", "shadows"],
-    engine: {
-      medium: "photorealistic live-action 1940s monochrome cinema frame, silver gelatin film print",
-      palette: "high contrast black and white, deep shadow voids, harsh key lighting, silver midtones",
-      camera: "35mm vintage camera, hard-edge shadows, chiaroscuro lighting, dutch angle tilt",
-      texture: "organic medium film grain, cigarette smoke haze, wet pavement reflections",
-    },
+    positive_prompt:
+      "[MEDIUM: photorealistic live-action 1940s monochrome cinema frame, silver gelatin film print], [PALETTE: high contrast black and white, deep shadow voids, harsh key lighting, silver midtones], [CAMERA: 35mm vintage camera, hard-edge shadows, chiaroscuro lighting, dutch angle tilt], [TEXTURE: organic medium film grain, cigarette smoke haze, wet pavement reflections]",
     negative_prompt:
       "color, vibrant, saturated, modern, digital, anime, cartoon, illustration, 3d render, drawing, painting, cel-shaded, vector, cctv, surveillance",
   },
@@ -127,13 +97,8 @@ export const VISUAL_STYLES = Object.freeze({
     name: "Vintage Film",
     portrait: "https://user.uploads.dev/file/c7f758d7f2997cf541d721fb428e77cf.png",
     description: "Authentic 35mm analog film photo featuring soft optical focus, faded vintage color shifts, and gentle mechanical lens flare.",
-    keywords: ["vintage", "film", "analog", "retro", "35mm", "film_grain"],
-    engine: {
-      medium: "photorealistic live-action 35mm analog film photo, authentic 1970s snapshot, nostalgic vintage capture",
-      palette: "warm faded vintage color shifts, muted golden and amber tones, natural daylight with soft warm cast, slightly crushed warm shadows",
-      camera: "classic vintage 35mm mechanical rangefinder camera, 50mm prime lens, soft optical vignette, gentle authentic lens flare",
-      texture: "authentic organic film grain, soft analog halation around highlights, subtle edge vignetting, natural film emulsion warmth",
-    },
+    positive_prompt:
+      "[MEDIUM: photorealistic live-action 35mm analog film photo, authentic 1970s snapshot, nostalgic vintage capture], [PALETTE: warm faded vintage color shifts, muted golden and amber tones, natural daylight with soft warm cast, slightly crushed warm shadows], [CAMERA: classic vintage 35mm mechanical rangefinder camera, 50mm prime lens, soft optical vignette, gentle authentic lens flare], [TEXTURE: authentic organic film grain, soft analog halation around highlights, subtle edge vignetting, natural film emulsion warmth]",
     negative_prompt:
       "white border, polaroid frame, instant photo border, polaroid outline, polaroid border, crisp 4k, sharp modern lens, professional studio lighting, 3d render, anime, harsh digital sharpness, vector, cgi, monochrome, cartoon, illustration, drawing, painting, cel-shaded",
   },
@@ -144,13 +109,8 @@ export const VISUAL_STYLES = Object.freeze({
     portrait: "https://user.uploads.dev/file/644012b0a426a455889d5a8881d69e72.png",
     description:
       "Uncanny lofi 1990s VHS tape snapshot or high-angle CCTV security camera screen capture with scanlines, tracking glitches, and lens distortion.",
-    keywords: ["analog_video", "vhs", "cctv", "found_footage", "surveillance", "glitch", "scanlines", "camcorder", "interlacing"],
-    engine: {
-      medium: "photorealistic live-action magnetic tape analog horror frame, CCTV security screen capture, low-fi video snapshot",
-      palette: "unsettling washed-out low-light shadows, desaturated phosphor cast, harsh dark contrast, heavy video sensor noise",
-      camera: "low-resolution handheld camcorder optics or ceiling-mounted fisheye security lens, wide-angle distortion, out-of-focus motion framing",
-      texture: "VHS tracking glitch lines, horizontal scanline stripes, video interlacing tear lines, chromatic edge bleeding, timestamp overlay, video noise",
-    },
+    positive_prompt:
+      "[MEDIUM: photorealistic live-action magnetic tape analog horror frame, CCTV security screen capture, low-fi video snapshot], [PALETTE: unsettling washed-out low-light shadows, desaturated phosphor cast, harsh dark contrast, heavy video sensor noise], [CAMERA: low-resolution handheld camcorder optics or ceiling-mounted fisheye security lens, wide-angle distortion, out-of-focus motion framing], [TEXTURE: VHS tracking glitch lines, horizontal scanline stripes, video interlacing tear lines, chromatic edge bleeding, timestamp overlay, video noise]",
     negative_prompt:
       "crisp 4k, sharp focus, modern digital camera, vibrant studio lighting, 3d render, vector, oil painting, illustration, anime, cartoon, drawing, cel-shaded",
   },
@@ -164,13 +124,8 @@ export const VISUAL_STYLES = Object.freeze({
     name: "Anime & Manga",
     portrait: "https://user.uploads.dev/file/293e5b0c1e675dd32d6f0eb968a47e50.png",
     description: "Vibrant cel-shaded Japanese anime & manga art style with clean line work, expressive key framing, and stylized proportions.",
-    keywords: ["anime", "manga", "cel_shading", "illustration", "2d", "stylized"],
-    engine: {
-      medium: "Japanese anime and manga cel-shaded 2D illustration keyframe",
-      palette: "vibrant saturated anime colors, clean flat cel shading with sharp rim light accents",
-      composition: "dynamic dramatic anime keyframe angles, foreshortened perspective, expressive focal framing",
-      texture: "smooth crisp anime ink line art, flat color fills with subtle gradient shading",
-    },
+    positive_prompt:
+      "[MEDIUM: Japanese anime and manga cel-shaded 2D illustration keyframe], [PALETTE: vibrant saturated anime colors, clean flat cel shading with sharp rim light accents], [COMPOSITION: dynamic dramatic anime keyframe angles, foreshortened perspective, expressive focal framing], [TEXTURE: smooth crisp anime ink line art, flat color fills with subtle gradient shading]",
     negative_prompt: "photograph, realistic human skin pores, 3d render, oil painting, watercolor, rough charcoal sketch, crosshatching, raw photo",
   },
 
@@ -179,13 +134,8 @@ export const VISUAL_STYLES = Object.freeze({
     name: "Studio Ghibli",
     portrait: "https://user.uploads.dev/file/4aaf95f0ba916c7498c960abb4ecd87e.png",
     description: "Warm hand-painted animation style with lush scenic landscapes, soft watercolor wash backgrounds, and nostalgic warmth.",
-    keywords: ["studio_ghibli", "anime", "hand_painted", "nostalgic", "whimsical"],
-    engine: {
-      medium: "Studio Ghibli 2D anime background matte painting art",
-      palette: "warm earthy tones, soft pastel skies, lush natural landscapes, gentle golden light",
-      composition: "wide establishing environmental layout, gentle framing, intimate focal subject with soft background depth",
-      texture: "hand-painted watercolor backgrounds, soft cel shading on characters, visible brush texture",
-    },
+    positive_prompt:
+      "[MEDIUM: Studio Ghibli 2D anime background matte painting art], [PALETTE: warm earthy tones, soft pastel skies, lush natural landscapes, gentle golden light], [COMPOSITION: wide establishing environmental layout, gentle framing, intimate focal subject with soft background depth], [TEXTURE: hand-painted watercolor backgrounds, soft cel shading on characters, visible brush texture]",
     negative_prompt: "photograph, 3d render, realistic, dark, gritty, cyberpunk, harsh neon lighting, photorealism, flat cel-shaded modern anime linework",
   },
 
@@ -194,13 +144,8 @@ export const VISUAL_STYLES = Object.freeze({
     name: "Classic 2D (Disney)",
     portrait: "https://user.uploads.dev/file/ab3d3721f029e356d540c524df0d876d.png",
     description: "Golden-age hand-drawn 2D animation featuring ink-and-paint cels, painterly gouache backgrounds, and fairytale warmth.",
-    keywords: ["disney", "2d", "classic_animation", "hand_drawn", "cel_art", "fairytale"],
-    engine: {
-      medium: "golden age 2d feature animation cel in the style of classic Walt Disney hand-drawn animation",
-      palette: "warm theatrical key lighting, luminous fairytale jewel tones, soft pastel background washes",
-      composition: "expressive storytelling staging, theatrical silhouette, sweeping organic curves",
-      texture: "clean hand-inked cel outlines, matte gouache background paint, subtle analog film scan texture",
-    },
+    positive_prompt:
+      "[MEDIUM: golden age 2d feature animation cel in the style of classic Walt Disney hand-drawn animation], [PALETTE: warm theatrical key lighting, luminous fairytale jewel tones, soft pastel background washes], [COMPOSITION: expressive storytelling staging, theatrical silhouette, sweeping organic curves], [TEXTURE: clean hand-inked cel outlines, matte gouache background paint, subtle analog film scan texture]",
     negative_prompt: "3d render, cgi, photorealistic, raw photograph, sharp digital vector, modern 3d animation, low poly, noisy, anime cel shading, cyberpunk",
   },
 
@@ -209,13 +154,8 @@ export const VISUAL_STYLES = Object.freeze({
     name: "3D Animation (Pixar)",
     portrait: "https://user.uploads.dev/file/27615c2c471da91f2052c4505a945053.png",
     description: "Stylized 3D CGI feature film artwork combining Pixar character warmth, ray-traced global illumination, and Unreal Engine 5 optical depth.",
-    keywords: ["cgi", "animation", "3d", "pixar", "unreal_engine", "raytracing", "stylized"],
-    engine: {
-      medium: "3d animated feature film digital artwork, high-end CGI scene render in the style of Pixar and Unreal Engine 5",
-      palette: "physically based lighting, warm studio key light, soft rim glow, volumetric light shafts, harmonious color palette",
-      camera: "35mm digital feature film camera setup, ray-traced global illumination optics, shallow depth of field, ambient occlusion depth",
-      texture: "soft subsurface skin scattering, velvety fabric weaves, physically based material shaders, smooth polished CGI surfaces",
-    },
+    positive_prompt:
+      "[MEDIUM: 3d animated feature film digital artwork, high-end CGI scene render in the style of Pixar and Unreal Engine 5], [PALETTE: physically based lighting, warm studio key light, soft rim glow, volumetric light shafts, harmonious color palette], [CAMERA: 35mm digital feature film camera setup, ray-traced global illumination optics, shallow depth of field, ambient occlusion depth], [TEXTURE: soft subsurface skin scattering, velvety fabric weaves, physically based material shaders, smooth polished CGI surfaces]",
     negative_prompt: "photograph, grainy, raw film, realistic human skin pores, rough impasto, 2d drawing, vector, line art, flat",
   },
 
@@ -229,13 +169,8 @@ export const VISUAL_STYLES = Object.freeze({
     portrait: "https://user.uploads.dev/file/5e3cdfcde02ff1d1d9c2c5f0588dd4ae.png",
     description:
       "Dimension-agnostic orthographic isometric artwork featuring a fixed 45-degree parallel grid perspective, crisp geometric alignment, and clean spatial layout.",
-    keywords: ["isometric", "orthographic", "grid", "parallel_projection", "game_art", "diagramatic"],
-    engine: {
-      medium: "orthographic isometric projection artwork, clean grid-aligned spatial illustration",
-      palette: "clean vibrant color blocking, soft directional lighting, uniform ambient shadow depth",
-      composition: "fixed 45-degree orthographic projection, corner-facing parallel perspective grid, aligned spatial layout",
-      texture: "crisp uniform line definition, smooth form transitions, clean matte surface shading",
-    },
+    positive_prompt:
+      "[MEDIUM: orthographic isometric projection artwork, clean grid-aligned spatial illustration], [PALETTE: clean vibrant color blocking, soft directional lighting, uniform ambient shadow depth], [COMPOSITION: fixed 45-degree orthographic projection, corner-facing parallel perspective grid, aligned spatial layout], [TEXTURE: crisp uniform line definition, smooth form transitions, clean matte surface shading]",
     negative_prompt: "perspective distortion, converging horizon lines, wide-angle lens, camera lens flare, cinematic depth-of-field blur",
   },
 
@@ -244,13 +179,8 @@ export const VISUAL_STYLES = Object.freeze({
     name: "Pixel Art",
     portrait: "https://user.uploads.dev/file/87f3a245a478d2bdfeb284e5d8a83327.png",
     description: "Retro 16-bit video game sprite aesthetic featuring a limited color palette, crisp blocky pixel grids, and dithered shading.",
-    keywords: ["pixel_art", "retro", "16bit", "dithered", "indie_game"],
-    engine: {
-      medium: "retro pixel art, 16-bit video game sprite",
-      palette: "limited 32-color palette, dithered shading, vibrant contrasting colors",
-      composition: "fixed orthographic perspective, side-scroller or top-down grid alignment",
-      texture: "crisp square pixels, visible dithering patterns, zero anti-aliasing, blocky forms",
-    },
+    positive_prompt:
+      "[MEDIUM: retro pixel art, 16-bit video game sprite], [PALETTE: limited 32-color palette, dithered shading, vibrant contrasting colors], [COMPOSITION: fixed orthographic perspective, side-scroller or top-down grid alignment], [TEXTURE: crisp square pixels, visible dithering patterns, zero anti-aliasing, blocky forms]",
     negative_prompt: "photograph, realistic, smooth, anti-aliased, high resolution, 3d render, oil painting, camera lens, vector",
   },
 
@@ -263,13 +193,8 @@ export const VISUAL_STYLES = Object.freeze({
     name: "Claymation",
     portrait: "https://user.uploads.dev/file/1be495044d258e39e940aa68eaa04c5f.png",
     description: "Tactile stop-motion plasticine animation style with visible thumbprints, miniature set depth, and soft physical lighting.",
-    keywords: ["claymation", "stop_motion", "clay", "tactile", "sculpture", "animation"],
-    engine: {
-      medium: "claymation stop-motion animation capture in the style of Aardman animations, plasticine sculpture",
-      palette: "saturated physical clay pigments, soft studio warm spotlighting",
-      camera: "50mm macro lens, shallow depth of field, miniature physical set perspective",
-      texture: "visible finger impressions in clay, subtle seam lines, matte plasticine texture, felt background materials",
-    },
+    positive_prompt:
+      "[MEDIUM: claymation stop-motion animation capture in the style of Aardman animations, plasticine sculpture], [PALETTE: saturated physical clay pigments, soft studio warm spotlighting], [CAMERA: 50mm macro lens, shallow depth of field, miniature physical set perspective], [TEXTURE: visible finger impressions in clay, subtle seam lines, matte plasticine texture, felt background materials]",
     negative_prompt: "digital vector, smooth CGI, glossy render, photograph of real human, flat 2d, drawing",
   },
 
@@ -278,14 +203,8 @@ export const VISUAL_STYLES = Object.freeze({
     name: "LEGO®",
     portrait: "https://user.uploads.dev/file/120b2c46188fb711a93bc68b9bf1eadc.png",
     description: "Simulated physical toy block diorama featuring glossy minifigures and ABS plastic building blocks macro-photographed with tilt-shift depth.",
-    keywords: ["lego", "plastic", "brick", "toy", "minifigure", "macro"],
-    engine: {
-      medium: "plastic toy construction brick artwork, blocky LEGO minifigure character illustration, brick-built macro diorama model",
-      palette: "vibrant primary ABS plastic colors, glossy solid minifigure skin tones, rich bold building block tones",
-      camera: "60mm macro lens photography, shallow depth of field, tilt-shift miniature set focal perspective, eye-level toy camera shot",
-      texture:
-        "glossy injection-molded ABS plastic surfaces, visible circular interlocking plastic studs with embossed logo micro-detail, plastic mold seam lines, crisp smooth plastic reflections",
-    },
+    positive_prompt:
+      "[MEDIUM: plastic toy construction brick artwork, blocky LEGO minifigure character illustration, brick-built macro diorama model], [PALETTE: vibrant primary ABS plastic colors, glossy solid minifigure skin tones, rich bold building block tones], [CAMERA: 60mm macro lens photography, shallow depth of field, tilt-shift miniature set focal perspective, eye-level toy camera shot], [TEXTURE: glossy injection-molded ABS plastic surfaces, visible circular interlocking plastic studs with embossed logo micro-detail, plastic mold seam lines, crisp smooth plastic reflections]",
     negative_prompt:
       "photorealistic human skin pores, organic human features, realistic anatomical human joints, smooth paper drawing, watercolor, 3d CGI film rendering, cloth fabric weave",
   },
@@ -295,14 +214,8 @@ export const VISUAL_STYLES = Object.freeze({
     name: "Papercraft",
     portrait: "https://user.uploads.dev/file/db3cb7104f2da620eccc08dc5f535988.png",
     description: "Macro-photographed papercraft diorama built from layered, hand-cut card stock with tactile depth and paper-edge shadows.",
-    keywords: ["papercraft", "paper", "cut_paper", "diorama", "miniature", "macro_photography", "tactile", "layered"],
-    engine: {
-      medium: "macro-photographed papercraft diorama, a tangible miniature set built from layered cut construction paper and card stock",
-      palette: "flat saturated construction-paper hues, soft pastel gradient washes between paper layers, warm directional studio spotlighting",
-      camera: "60mm macro lens photography, shallow depth of field, tilt-shift miniature-set perspective, low raking sidelight carving out paper-edge shadows",
-      texture:
-        "visible fibrous paper grain, crisp die-cut edges, stacked drop shadows between depth planes, gentle finger-pressed creases, matte uncoated paper surface",
-    },
+    positive_prompt:
+      "[MEDIUM: macro-photographed papercraft diorama, a tangible miniature set built from layered cut construction paper and card stock], [PALETTE: flat saturated construction-paper hues, soft pastel gradient washes between paper layers, warm directional studio spotlighting], [CAMERA: 60mm macro lens photography, shallow depth of field, tilt-shift miniature-set perspective, low raking sidelight carving out paper-edge shadows], [TEXTURE: visible fibrous paper grain, crisp die-cut edges, stacked drop shadows between depth planes, gentle finger-pressed creases, matte uncoated paper surface]",
     negative_prompt:
       "flat vector illustration, digital collage, photorealistic human skin, 3d CGI render, glossy injection-molded plastic, painted canvas texture, watercolor bleed",
   },
@@ -317,13 +230,8 @@ export const VISUAL_STYLES = Object.freeze({
     portrait: "https://user.uploads.dev/file/861133eb1b50d4e3c957c0e8402ea5f2.png",
     description:
       "Bold graphic novel, pop art screenprint, and risograph poster aesthetic featuring black ink outlines, Ben-Day halftone dots, and spot-color translucent ink bleeds.",
-    keywords: ["graphic_print", "comic_book", "pop_art", "risograph", "halftone", "ben_day", "spot_color", "ink"],
-    engine: {
-      medium: "bold graphic novel illustration, pop art Ben-Day dot screenprint, spot-color risograph poster artwork",
-      palette: "flat primary color blocks, high-contrast saturation, overlapping translucent neon ink bleeds",
-      composition: "dynamic poster-scale focal close-up, dramatic action panel framing, bold graphic silhouette staging",
-      texture: "heavy black ink outlines, Ben-Day halftone screen dots, recycled paper grain, subtle ink registration misalignments",
-    },
+    positive_prompt:
+      "[MEDIUM: bold graphic novel illustration, pop art Ben-Day dot screenprint, spot-color risograph poster artwork], [PALETTE: flat primary color blocks, high-contrast saturation, overlapping translucent neon ink bleeds], [COMPOSITION: dynamic poster-scale focal close-up, dramatic action panel framing, bold graphic silhouette staging], [TEXTURE: heavy black ink outlines, Ben-Day halftone screen dots, recycled paper grain, subtle ink registration misalignments]",
     negative_prompt: "photograph, realistic skin, 3d render, soft watercolor, oil painting impasto, airbrush digital gradient, raw camera photo",
   },
 
@@ -332,13 +240,8 @@ export const VISUAL_STYLES = Object.freeze({
     name: "Ukiyo-e Woodblock Print",
     portrait: "https://user.uploads.dev/file/c6978746b0f5ae93937c7890fced148c.png",
     description: "Traditional Edo-period Japanese woodblock print featuring organic sumi-e ink contours, flat mineral pigments, and wood grain impressions.",
-    keywords: ["ukiyo_e", "japanese", "woodblock", "traditional", "print", "hokusai"],
-    engine: {
-      medium: "traditional Edo-period ukiyo-e woodblock print in the style of Hokusai",
-      palette: "flat mineral pigments, muted earth tones, sumi-e black ink",
-      composition: "asymmetrical Japanese layout, flat space perspective, atmospheric horizon wave framing",
-      texture: "visible relief wood grain impressions, fibrous hand-pressed washi paper texture",
-    },
+    positive_prompt:
+      "[MEDIUM: traditional Edo-period ukiyo-e woodblock print in the style of Hokusai], [PALETTE: flat mineral pigments, muted earth tones, sumi-e black ink], [COMPOSITION: asymmetrical Japanese layout, flat space perspective, atmospheric horizon wave framing], [TEXTURE: visible relief wood grain impressions, fibrous hand-pressed washi paper texture]",
     negative_prompt: "photograph, modern 3d render, glossy reflections, volumetric lighting, oil painting, western comics",
   },
 
@@ -347,13 +250,8 @@ export const VISUAL_STYLES = Object.freeze({
     name: "Stained Glass",
     portrait: "https://user.uploads.dev/file/b24924f2fd7d826540b4f2757dad7767.png",
     description: "Gothic cathedral stained glass artwork with backlit translucent jewel-toned glass panels and dark lead came borders.",
-    keywords: ["stained_glass", "gothic", "mosaic", "glass", "backlit", "artisan"],
-    engine: {
-      medium: "gothic cathedral stained glass window mosaic",
-      palette: "luminous backlit jewel-toned translucent glass panels",
-      composition: "symmetrical architectural framing, arched window border layout",
-      texture: "thick black lead came soldering contours, subtle glass air bubbles, crackled surface refractions",
-    },
+    positive_prompt:
+      "[MEDIUM: gothic cathedral stained glass window mosaic], [PALETTE: luminous backlit jewel-toned translucent glass panels], [COMPOSITION: symmetrical architectural framing, arched window border layout], [TEXTURE: thick black lead came soldering contours, subtle glass air bubbles, crackled surface refractions]",
     negative_prompt: "photograph, realistic skin, 3d digital render, canvas, paper drawing, flat vector",
   },
 
@@ -366,13 +264,8 @@ export const VISUAL_STYLES = Object.freeze({
     name: "Oil Painting",
     portrait: "https://user.uploads.dev/file/29d4709051646f4e5bffbbd0f34e2048.png",
     description: "Classical fine art oil painting with thick impasto brushwork, layered glazes, rich chiaroscuro, and luminous depth.",
-    keywords: ["oil_painting", "classical", "impasto", "traditional", "baroque"],
-    engine: {
-      medium: "thick impasto oil painting in the style of Michelangelo and Rembrandt, classical fine art masterwork",
-      palette: "rich layered glazes, warm earth tones, deep chiaroscuro, varnished luminous depth",
-      composition: "baroque triangular composition, dramatic atmospheric staging",
-      texture: "visible thick brush strokes, palette knife marks, canvas weave texture, crackled glaze",
-    },
+    positive_prompt:
+      "[MEDIUM: thick impasto oil painting in the style of Michelangelo and Rembrandt, classical fine art masterwork], [PALETTE: rich layered glazes, warm earth tones, deep chiaroscuro, varnished luminous depth], [COMPOSITION: baroque triangular composition, dramatic atmospheric staging], [TEXTURE: visible thick brush strokes, palette knife marks, canvas weave texture, crackled glaze]",
     negative_prompt: "photograph, digital, smooth, flat, cel_shaded, anime, vector, camera lens, 3d render",
   },
 
@@ -381,13 +274,8 @@ export const VISUAL_STYLES = Object.freeze({
     name: "Watercolor",
     portrait: "https://user.uploads.dev/file/115456547820baafccc89970b7c5fb7a.png",
     description: "Delicate watercolor painting featuring soft wet-on-wet washes, pigment diffusion bleeding, and granulating textures.",
-    keywords: ["watercolor", "painting", "organic", "soft", "translucent"],
-    engine: {
-      medium: "delicate watercolor painting, wet-on-wet technique",
-      palette: "soft translucent washes, bleeding pigment edges, pastel undertones with granulating textures",
-      composition: "fluid organic framing, gentle vignetting, soft negative space balance",
-      texture: "cold-press paper grain texture visible through washes, pooling water marks, dry brush accents",
-    },
+    positive_prompt:
+      "[MEDIUM: delicate watercolor painting, wet-on-wet technique], [PALETTE: soft translucent washes, bleeding pigment edges, pastel undertones with granulating textures], [COMPOSITION: fluid organic framing, gentle vignetting, soft negative space balance], [TEXTURE: cold-press paper grain texture visible through washes, pooling water marks, dry brush accents]",
     negative_prompt: "photograph, 3d render, sharp hard edges, digital, vector, cel_shaded, camera lens, heavy oil impasto",
   },
 
@@ -396,13 +284,8 @@ export const VISUAL_STYLES = Object.freeze({
     name: "Monochrome Sketch",
     portrait: "https://user.uploads.dev/file/5658673d879658c2dd722fdf1791f688.png",
     description: "Detailed monochrome fine-nib ink, smudged charcoal, and heavy graphite pencil study featuring dramatic chiaroscuro and dense crosshatching.",
-    keywords: ["monochrome_sketch", "ink", "charcoal", "graphite", "line_art", "crosshatching", "drawing"],
-    engine: {
-      medium: "detailed monochrome ink drawing, smudged charcoal study, gestural graphite and pencil illustration",
-      palette: "deep velvety blacks, rich gray tonal gradients, stark white paper highlights, polished black leather sheen",
-      composition: "dramatic chiaroscuro framing, bold heroic contours, expressive fine-line nib work",
-      texture: "heavy tooth cotton paper grain, dusty charcoal smudges, fine crosshatched ink lines, smooth shaded graphite, stippling",
-    },
+    positive_prompt:
+      "[MEDIUM: detailed monochrome ink drawing, smudged charcoal study, gestural graphite and pencil illustration], [PALETTE: deep velvety blacks, rich gray tonal gradients, stark white paper highlights, polished black leather sheen], [COMPOSITION: dramatic chiaroscuro framing, bold heroic contours, expressive fine-line nib work], [TEXTURE: heavy tooth cotton paper grain, dusty charcoal smudges, fine crosshatched ink lines, smooth shaded graphite, stippling]",
     negative_prompt: "color, digital painting, smooth vector, clean lines, 3d render, photo, cel_shaded, neon",
   },
 
@@ -411,13 +294,8 @@ export const VISUAL_STYLES = Object.freeze({
     name: "Notebook Doodle",
     portrait: "https://user.uploads.dev/file/34dc78c445a2749a4cc1dff08db37033.png",
     description: "Casual ballpoint pen and marker doodles drawn in notebook margins with quirky line art and scribbled shading.",
-    keywords: ["doodle", "sketch", "notebook", "scribble", "margin_art", "casual", "hand_drawn"],
-    engine: {
-      medium: "raw unedited ballpoint pen sketch on lined notebook paper",
-      palette: "monochrome ballpoint ink on grid-lined paper, subtle highlighter accents",
-      composition: "loose spontaneous margin layout, asymmetric framing, playful quirky proportions",
-      texture: "hand-drawn pen scribbles, ink bleed pooling, blue lined paper grid, soft paper creases",
-    },
+    positive_prompt:
+      "[MEDIUM: raw unedited ballpoint pen sketch on lined notebook paper], [PALETTE: monochrome ballpoint ink on grid-lined paper, subtle highlighter accents], [COMPOSITION: loose spontaneous margin layout, asymmetric framing, playful quirky proportions], [TEXTURE: hand-drawn pen scribbles, ink bleed pooling, blue lined paper grid, soft paper creases]",
     negative_prompt: "3d render, photograph, polished digital artwork, smooth digital gradient, vector, studio lighting, hyperrealistic",
   },
 
@@ -430,13 +308,8 @@ export const VISUAL_STYLES = Object.freeze({
     name: "Retro Pulp Cover",
     portrait: "https://user.uploads.dev/file/a166f0706f17833ab3990b791d9937ab.png",
     description: "Vivid 1950s fantasy and sci-fi paperback book illustration featuring dramatic gouache brushwork and theatrical staging.",
-    keywords: ["pulp", "retro", "50s", "paperback", "sci-fi", "gouache"],
-    engine: {
-      medium: "1950s pulp magazine cover illustration in the style of Frank Frazetta, vintage paperback gouache painting",
-      palette: "vivid primary accents, warm highlights, deep cool shadows, dramatic rim lighting",
-      composition: "diagonal dynamic action composition, dramatic hero posing, space for cover typography",
-      texture: "visible gouache brush strokes, matte paperboard texture, vintage newsprint color bleed",
-    },
+    positive_prompt:
+      "[MEDIUM: 1950s pulp magazine cover illustration in the style of Frank Frazetta, vintage paperback gouache painting], [PALETTE: vivid primary accents, warm highlights, deep cool shadows, dramatic rim lighting], [COMPOSITION: diagonal dynamic action composition, dramatic hero posing, space for cover typography], [TEXTURE: visible gouache brush strokes, matte paperboard texture, vintage newsprint color bleed]",
     negative_prompt: "modern 3d render, photograph, clean digital vector, minimalist flat design, cyberpunk neon, anime",
   },
 
@@ -445,13 +318,8 @@ export const VISUAL_STYLES = Object.freeze({
     name: "Cyberpunk",
     portrait: "https://user.uploads.dev/file/643e256027b322312bea15c98e3f937e.png",
     description: "Neon-soaked dystopian aesthetic with wet rain-slicked asphalt, holographic interfaces, and high-tech urban grime.",
-    keywords: ["cyberpunk", "neon", "scifi", "dystopian", "chrome"],
-    engine: {
-      medium: "neon cyberpunk dystopian digital concept art matte painting",
-      palette: "vibrant neon accents, deep blacks, holographic iridescent accents, harsh LED lighting",
-      camera: "wide-angle anamorphic lens, low angle dramatic perspective, optical lens flares",
-      texture: "polished chrome reflections, rain-streaked glass, circuit board patterns, holographic noise",
-    },
+    positive_prompt:
+      "[MEDIUM: neon cyberpunk dystopian digital concept art matte painting], [PALETTE: vibrant neon accents, deep blacks, holographic iridescent accents, harsh LED lighting], [CAMERA: wide-angle anamorphic lens, low angle dramatic perspective, optical lens flares], [TEXTURE: polished chrome reflections, rain-streaked glass, circuit board patterns, holographic noise]",
     negative_prompt: "medieval, fantasy, natural, pastoral, watercolor, oil painting, antique, sunny, historical",
   },
 
@@ -460,13 +328,8 @@ export const VISUAL_STYLES = Object.freeze({
     name: "Synthwave",
     portrait: "https://user.uploads.dev/file/f2150b87f7133e099c38bbe384a7eaa1.png",
     description: "80s outrun synthwave and 90s vaporwave digital collage blending neon grid horizons, pastel cyan/magenta gradients, and CRT scan lines.",
-    keywords: ["synthwave", "vaporwave", "retro", "80s", "90s", "neon", "pastel", "glitch"],
-    engine: {
-      medium: "retro 1980s synthwave digital airbrush art, nostalgic 1990s vaporwave digital 3d collage",
-      palette: "vibrant retro-futuristic cyan and magenta gradients, glowing twilight horizon, pastel washes",
-      composition: "low ground vanishing-point grid floor, multi-plane collage layout, symmetrical poster framing",
-      texture: "chrome reflections, glowing neon glass tubes, subtle CRT scanlines, pixelated gradient steps",
-    },
+    positive_prompt:
+      "[MEDIUM: retro 1980s synthwave digital airbrush art, nostalgic 1990s vaporwave digital 3d collage], [PALETTE: vibrant retro-futuristic cyan and magenta gradients, glowing twilight horizon, pastel washes], [COMPOSITION: low ground vanishing-point grid floor, multi-plane collage layout, symmetrical poster framing], [TEXTURE: chrome reflections, glowing neon glass tubes, subtle CRT scanlines, pixelated gradient steps]",
     negative_prompt: "medieval, natural, realistic, documentary, watercolor, oil painting, historical, classical oil portrait",
   },
 });

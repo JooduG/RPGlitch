@@ -12,7 +12,7 @@
  *      `select_context_memories` off the passed entities (an explicit array —
  *      even empty — is used as-is).
  * 2. Image & Diffusion Prompting (`resolve_image_resolution`,
- *    `get_resolution_string`, `extract_aesthetic_traits`).
+ *    `get_resolution_string`, `fetch_image_prompt_parts`).
  *
  * Pure, stateless, deterministic. No Svelte runes, no IndexedDB, no DOM.
  * Imports only Rank 0 (`@config`, `@definitions`, `@utils`) + siblings.
@@ -607,26 +607,24 @@ export function get_resolution_string(mode) {
   return `${dims.width}x${dims.height}`;
 }
 
-export function extract_aesthetic_traits(entity = {}) {
-  if (!entity) return "";
+export function fetch_image_prompt_parts(entity = {}) {
+  if (!entity) return { prompt: "", negative_prompt: "" };
   const parts = [];
 
   const style = entity.visual_style ? get_visual_style(entity.visual_style) : null;
-  if (style?.id !== "none" && style?.engine) {
-    const cues = [style.engine.medium, style.engine.palette, style.engine.camera, style.engine.composition, style.engine.texture].filter(Boolean).join(", ");
-    if (cues) parts.push(cues);
-  }
+  if (style?.positive_prompt) parts.push(style.positive_prompt);
+  const negative_prompt = style?.negative_prompt?.trim() || "";
 
   const color_label = get_signature_label(entity);
   if (color_label) {
     const hex = /** @type {Record<string, string>} */ (PALETTE)[color_label];
-    parts.push(hex ? `${color_label} (${hex})` : color_label);
+    parts.push(hex ? `[SIGNATURE_COLOR: ${color_label} ${hex}]` : color_label);
   }
 
   if (entity.eternal_physical?.trim()) parts.push(entity.eternal_physical.trim());
   if (entity.present_physical?.trim()) parts.push(entity.present_physical.trim());
 
-  return parts.join("\n");
+  return { prompt: parts.join(", "), negative_prompt };
 }
 
 /**

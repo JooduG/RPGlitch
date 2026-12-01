@@ -35,7 +35,7 @@
   import { refine_image_prompt } from "@engine";
   import { visual_engine } from "@media";
   import { Dropdown, SourceField, TextField } from "@molecules";
-  import { extract_aesthetic_traits, sanitize_visual_text } from "@simulation";
+  import { fetch_image_prompt_parts, sanitize_visual_text } from "@simulation";
   import { get_signature_label, PALETTE_CSS_VARIABLES } from "@utils";
 
   let { profile_state } = $props();
@@ -71,7 +71,9 @@
 
     try {
       if (!prompt_value) {
-        profile_state.char.modifiers.prompt = extract_aesthetic_traits(profile_state.char);
+        const { prompt, negative_prompt } = fetch_image_prompt_parts(profile_state.char);
+        profile_state.char.modifiers.prompt = prompt;
+        if (negative_prompt) profile_state.char.modifiers.negative_prompt = negative_prompt;
         profile_state.mark_mutated();
       } else if (has_prompt_text) {
         const result = await refine_image_prompt(profile_state.char.modifiers.prompt, profile_state.char.type, profile_state.char);

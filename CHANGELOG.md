@@ -15,6 +15,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Flatten `VISUAL_STYLES` to `positive_prompt` (`src/definitions/visual-styles.js`, `src/engine/lifecycle.js`, `src/simulation/prompts.js`)**:
+  - Merged `keywords` and `engine.{medium, palette, camera|composition, texture}` into a single bracketed `positive_prompt` string (`[MEDIUM: ...], [PALETTE: ...], [CAMERA|COMPOSITION: ...], [TEXTURE: ...]`) following `TEMPORAL_FIELD_SYNTAX`, and updated `refine_image_prompt` and `fetch_image_prompt_parts` to read `positive_prompt` directly.
+
+- **Rename `extract_aesthetic_traits` to `fetch_image_prompt_parts` (`src/simulation/prompts.js`, `src/engine/lifecycle.js`, `src/ui/organisms/VisualWing.svelte`)**:
+  - Renamed `extract_aesthetic_traits` to `fetch_image_prompt_parts` across source and tests, removed the redundant `style?.id !== "none"` guard in `src/simulation/prompts.js`, and updated it to return `{ prompt, negative_prompt }` so `VisualWing.svelte` populates `modifiers.negative_prompt` and `lifecycle.js` passes it to portrait generation.
+
 - **Flat 6-Key Temporal Schema & Single-Table `ENTITY_TAXONOMY` (`src/definitions/profile-taxonomy.js`, `src/data/records.js`, `src/engine/turns.js`, `src/ui/Profile.svelte.js`)**:
   - Consolidated `ENTITY_TAXONOMY` into a single flat table in `src/definitions/entity-taxonomy.js` (`id`, `name`, `summary`, `pov` with `first`/`third` rules, plus the 6 temporal keys `eternal_physical`, `eternal_non_physical`, `present_physical`, `present_non_physical`, `future`, `past` using `temporal_quadrant`, `substance`, and `floor` — replacing `FIELD_FLOORS` in `config.js`), derived `TEMPORAL_KEYS` from `ENTITY_TAXONOMY`, extracted `TEMPORAL_FIELD_SYNTAX` and merged `directive` into `description`, aligned `LENGTH_THRESHOLDS.TINY` to `36` (RFC 4122 UUID / `@ID` ceiling), dropped `FIELD_ATOMS`, `FLAT_LEAF_MAP`, `enhancer`, `signature_color`, `aliases`, `canonicalize_field_key`, `atom_for`, `caretaker_brief`, and `PROFILE_SECTIONS_BY_TYPE`, and flattened all 10 `PREMADES`.
   - Deleted `src/utils/field-path.js` (`get_value`/`set_value`), unified `records.js` (`normalize_temporal_field` + single `apply_profile_to_entity` path), updated `steps.js`/`turns.js` (`dispatch_consolidation` now loops over all 6 `TEMPORAL_KEYS` symmetrically), and updated `brackets.js`, `prompts.js`, `card-codec.js`, `Profile.svelte`, `Profile.svelte.js`, and `DevBubble.svelte`.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compile_prompt, extract_aesthetic_traits, PURPOSE_CORES, resolve_image_resolution } from "./prompts.js";
+import { compile_prompt, fetch_image_prompt_parts, PURPOSE_CORES, resolve_image_resolution } from "./prompts.js";
 
 function assert_balanced_xml_and_hygiene(prompt) {
   expect(typeof prompt).toBe("string");
@@ -86,17 +86,18 @@ describe("purpose cores + optics", () => {
     for (const core of ["DIRECTOR", "CHARACTER", "CARETAKER", "VISUALIZER"]) expect(PURPOSE_CORES[core]).toBeTruthy();
   });
 
-  it("extract_aesthetic_traits concatenates visual_style cues, signature_color, and raw physical fields", () => {
-    const traits = extract_aesthetic_traits({
+  it("fetch_image_prompt_parts concatenates visual_style cues, signature_color, and raw physical fields", () => {
+    const traits = fetch_image_prompt_parts({
       eternal_physical: "[HAIR: auburn], [SHIRT: linen]",
       present_physical: "[SHIRT: bare]",
       visual_style: "noir",
       signature_color: "Crimson Red",
     });
-    expect(traits).toContain("silver gelatin film print");
-    expect(traits).toContain("Crimson Red (#ef4444)");
-    expect(traits).toContain("[HAIR: auburn], [SHIRT: linen]");
-    expect(traits).toContain("[SHIRT: bare]");
+    expect(traits.prompt).toContain("silver gelatin film print");
+    expect(traits.prompt).toContain("[SIGNATURE_COLOR: Crimson Red #ef4444]");
+    expect(traits.prompt).toContain("[HAIR: auburn], [SHIRT: linen]");
+    expect(traits.prompt).toContain("[SHIRT: bare]");
+    expect(traits.negative_prompt).toBeTruthy();
   });
 
   it("resolve_image_resolution resolves dimensions across objects, strings, and fallbacks", () => {

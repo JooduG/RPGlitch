@@ -16,6 +16,7 @@ Separate production call counts from `*.test.js` calls using `npm run audit:dead
 2. **Fragmented same-concern modules:** Co-changing sibling files within the **same Rank** that add hop count without isolating a contract.
 3. **Speculative generality & dead state (`P4` / `P5`):** Zero-read flags, `src/config.js` exports without active consumers, ignored options-bag keys at downstream call sites, single-implementation abstractions, duplicate caches/lists, and legacy shims.
 4. **Internal defensive boilerplate:** Empty `try/catch`, silent `catch { return; }`, redundant internal null checks already guaranteed by entry boundaries, and unreachable fallbacks.
+5. **Parallel lookup tables & duplicated domain text:** Separate per-field maps (e.g., floors/quotas split from the main taxonomy), hardcoded lists that can be derived via `.filter()`, split UI vs. LLM vs. error strings that repeat the same scope/syntax, or UI-jargon keys (`column`, `description.description`) and legacy alias matchers.
 
 ## RPGlitch Guardrails (Do NOT Flag as Incidental)
 

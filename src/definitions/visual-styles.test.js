@@ -34,10 +34,8 @@ describe("VISUAL_STYLES Preset Registry", () => {
     const vintage = VISUAL_STYLES.vintage;
     expect(vintage.id).toBe("vintage");
     expect(vintage.name).toBe("Vintage Film");
-    expect(vintage.keywords).toContain("vintage");
-    expect(vintage.keywords).toContain("35mm");
-    expect(vintage.engine).toBeDefined();
-    expect(vintage.engine.medium).toContain("35mm analog film photo");
+    expect(vintage.positive_prompt).toContain("[MEDIUM:");
+    expect(vintage.positive_prompt).toContain("35mm analog film photo");
     expect(vintage.negative_prompt).toContain("white border");
     expect(vintage.negative_prompt).toContain("polaroid frame");
     expect(vintage.negative_prompt).toContain("polaroid border");
@@ -47,56 +45,45 @@ describe("VISUAL_STYLES Preset Registry", () => {
     const lego = VISUAL_STYLES.lego;
     expect(lego.id).toBe("lego");
     expect(lego.name).toContain("LEGO");
-    expect(lego.keywords).toContain("lego");
-    expect(lego.keywords).toContain("minifigure");
-    expect(lego.engine).toBeDefined();
-    expect(lego.engine.medium).toContain("plastic toy construction");
-    expect(lego.engine.texture).toContain("studs");
+    expect(lego.positive_prompt).toContain("plastic toy construction");
+    expect(lego.positive_prompt).toContain("studs");
   });
 
   it("configures analog_video with glitch artifacts and scanline stripes", () => {
     const vhs = VISUAL_STYLES.analog_video;
-    expect(vhs.keywords).toContain("scanlines");
-    expect(vhs.keywords).toContain("glitch");
-    expect(vhs.keywords).toContain("surveillance");
-    expect(vhs.engine).toBeDefined();
-    expect(vhs.engine.texture).toContain("horizontal scanline stripes");
-    expect(vhs.engine.texture).toContain("interlacing tear lines");
+    expect(vhs.positive_prompt).toContain("horizontal scanline stripes");
+    expect(vhs.positive_prompt).toContain("interlacing tear lines");
   });
 
   it("configures cinematic with widescreen optics and non-anime negative prompt", () => {
     const cinematic = VISUAL_STYLES.cinematic;
-    expect(cinematic.keywords).toContain("cinematic");
-    expect(cinematic.keywords).toContain("film");
-    expect(cinematic.keywords).toContain("anamorphic");
-    expect(cinematic.engine).toBeDefined();
-    expect(cinematic.engine.medium).toContain("widescreen");
-    expect(cinematic.engine.camera).toContain("anamorphic");
+    expect(cinematic.positive_prompt).toContain("widescreen");
+    expect(cinematic.positive_prompt).toContain("[CAMERA:");
+    expect(cinematic.positive_prompt).toContain("anamorphic");
     expect(cinematic.negative_prompt).toContain("anime");
     expect(cinematic.negative_prompt).toContain("cel-shaded");
   });
 
-  it("validates all presets match required schema structure without category", () => {
+  it("validates all presets match required schema structure without category, keywords, or engine", () => {
     for (const [key, style] of Object.entries(VISUAL_STYLES)) {
       expect(style.id).toBe(key);
       expect(typeof style.name).toBe("string");
       expect(style.name.length).toBeGreaterThan(0);
       expect(typeof style.description).toBe("string");
-      expect(Array.isArray(style.keywords)).toBe(true);
+      expect(typeof style.positive_prompt).toBe("string");
+      expect("keywords" in style).toBe(false);
+      expect("engine" in style).toBe(false);
       expect("category" in style).toBe(false);
     }
   });
 
-  it("validates active visual engines contain structured tokens", () => {
+  it("validates active visual styles contain bracketed positive_prompt tokens", () => {
     const active_styles = Object.entries(VISUAL_STYLES).filter(([key]) => key !== "none");
     for (const [, style] of active_styles) {
-      expect(style.engine).toBeDefined();
-      expect(typeof style.engine.medium).toBe("string");
-      expect(style.engine.medium.length).toBeGreaterThan(0);
-      expect(typeof style.engine.palette).toBe("string");
-      expect(style.engine.palette.length).toBeGreaterThan(0);
-      expect(typeof style.engine.texture).toBe("string");
-      expect(style.engine.texture.length).toBeGreaterThan(0);
+      expect(style.positive_prompt).toContain("[MEDIUM:");
+      expect(style.positive_prompt).toContain("[PALETTE:");
+      expect(style.positive_prompt).toContain("[TEXTURE:");
+      expect(style.positive_prompt.includes("[CAMERA:") || style.positive_prompt.includes("[COMPOSITION:")).toBe(true);
     }
   });
 

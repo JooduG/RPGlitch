@@ -4,10 +4,8 @@
  * for simulation prompts, schema validation, and display segments.
  */
 
-import { LENGTH_THRESHOLDS } from "@config";
-
 export const ENTITY_ID_MIN_LENGTH = 2;
-export const ENTITY_ID_MAX_LENGTH = LENGTH_THRESHOLDS.TINY;
+export const ENTITY_ID_MAX_LENGTH = 36;
 
 /** Anchored uppercase handle regex: 2–36 chars (A–Z, 0–9, _ or -), starting and ending with A–Z or 0–9. */
 export const ENTITY_ID_PATTERN = new RegExp(`^[A-Z0-9][A-Z0-9_-]{${ENTITY_ID_MIN_LENGTH - 2},${ENTITY_ID_MAX_LENGTH - 2}}[A-Z0-9]$`);

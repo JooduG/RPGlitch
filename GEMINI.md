@@ -45,7 +45,7 @@ Enforced by [graphit.architecture.json](./graphit.architecture.json) (`npm run a
   - All XML prompt compilation envelopes (`<SYSTEM>`, `<AXIOMATIC_CONSTITUTION>`, `PURPOSE_CORES`) live exclusively in [src/simulation/prompts.js](./src/simulation/prompts.js).
   - Lower layers (`@data`, `@media`, `@simulation`, `@definitions`, `@utils`) must never initiate LLM jobs; all LLM queuing and single-flight preemption flow from `src/engine/transport.js` (`LLM_PRIORITY.FOREGROUND = 10`, `BACKGROUND = 1`).
 - **Epistemic Wall & Relational Syntax Law**:
-  - Entity relations use value-referenced `@TARGET_ID` tokens inside semantic brackets (`[KEY: ... @TARGET_ID ... | flags]`).
+  - Entity IDs are canonical uppercase handles (`ENTITY_TAXONOMY.id`, 2–36 chars `A-Z`, `0-9`, `_`, `-`, excluding reserved role tokens); relations use `@TARGET_ID` tokens inside semantic brackets (`[KEY: ... @TARGET_ID ... | flags]`).
   - Filter **all** `physical` and `non_physical` bracketed state via `format_tagged_fields(..., { see_hidden, is_counterpart })` in [src/simulation/brackets.js](./src/simulation/brackets.js), and keep visual prompt/style construction strictly in the prompt pipeline (`refine_image_prompt()` -> `visual_engine.generate()`) while `src/media/image-generation.js` stays a pure transport pipe with `sanitize_visual_text()` at the Perchance boundary.
 - **Premade vs. Database Sovereignty**: Static premade catalogs (`PREMADES`) may only be imported by [src/data/entity-repository.js](./src/data/entity-repository.js) and `src/definitions/` (enforced by `premades.test.js`). Runtime code reads entities strictly from IndexedDB / runtime state; `seed_premades()` never overwrites existing DB fields.
 
@@ -57,7 +57,7 @@ Enforced by [graphit.architecture.json](./graphit.architecture.json) (`npm run a
 - **Turn Execution & Streaming**: `execution` in [src/state/execution.svelte.js](./src/state/execution.svelte.js) (`phase`, `role`, `busy`, `loading`, `stream`, `recover`).
 - **UI Navigation, Settings & Staging**: `app` in [src/state/interface.svelte.js](./src/state/interface.svelte.js) (`view`, `profile_open`, `settings`, `selected_*`); image lightbox state lives in [src/ui/organisms/ImagePreview.svelte.js](./src/ui/organisms/ImagePreview.svelte.js) (`image_preview`).
 - **Audio Engine**: [src/media/audio.svelte.js](./src/media/audio.svelte.js) (`Audio`).
-- **Simulation & Dynamics**: Detailed 3-turn heartbeat, Speaking Styles (`casual`, `lyrical`, `primal`, `clinical` + `detox_prose`), and Quad-Partitioned Entity schemas (`eternal`, `present`, `past`, `future`) live in [README.md](./README.md) and [.agents/skills/simulation/SKILL.md](./.agents/skills/simulation/SKILL.md); `usr_` memories carry `is_origin` (`1.5x` relevance multiplier).
+- **Simulation & Entity Taxonomy**: Canonical entity metadata (`id`, `name`, `summary`, `pov`), flat 6-key temporal schema (`eternal_physical`, `eternal_non_physical`, `present_physical`, `present_non_physical`, `future`, `past` with `temporal_quadrant`, `substance`, `floor`, `merge`), `TEMPORAL_KEYS`, and `TEMPORAL_FIELD_SYNTAX` live in [src/definitions/entity-taxonomy.js](./src/definitions/entity-taxonomy.js). Detailed 3-turn heartbeat and Speaking Styles live in [README.md](./README.md) and [.agents/skills/simulation/SKILL.md](./.agents/skills/simulation/SKILL.md); `usr_` memories carry `is_origin` (`1.5x` relevance multiplier).
 
 ---
 
