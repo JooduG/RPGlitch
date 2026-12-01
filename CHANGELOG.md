@@ -15,6 +15,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Prune `src/media/image-generation.js` & Re-Home Ghost Sweep (`src/media/image-generation.js`, `src/engine/lifecycle.js`, `src/engine/chrono.svelte.js`, `src/main.js`, `src/ui/organisms/ImagePreview.svelte.js`)**:
+  - Flattened `visual_engine` into a pure Rank 2 Perchance image dispatcher (`generate`, `generate_candidates`, `reset`), replaced hardcoded SVG fallback dimensions with `IMAGE_RESOLUTIONS.portrait`, moved in-flight tracking and `sweep_stale_ghosts()` into `src/engine/lifecycle.js` (dropping the `{ session }` DI shim and zero-read `image_ghost_swept` flag), and removed the redundant `generate_image_candidates` wrapper.
+
 - **Merge `prose.js` + `detox-rules.js` into `src/simulation/detox.js`**:
   - Merged `src/simulation/prose.js` into `src/simulation/detox-rules.js`, renamed to `src/simulation/detox.js` (and `detox.test.js`), deleted `prose.js`, and updated `src/simulation/` imports.
 

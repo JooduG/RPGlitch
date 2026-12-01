@@ -4,11 +4,10 @@
  * retry, continue-in-place, abort rollback, and single-attempt orphan recovery.
  */
 
-import { reset_generation_in_flight } from "@media";
 import { build_turn_summary } from "@simulation";
 import { app, execution, session } from "@state";
 import { create_from_selection, regenerate as regenerate_trailing_turns, send as send_user_turn } from "@data";
-import { generate_opening } from "./lifecycle.js";
+import { generate_opening, reset_generation_in_flight } from "./lifecycle.js";
 import { is_abort_error } from "./transport.js";
 import { continue_turn, reset_turn_scope, run_turn } from "./turns.js";
 

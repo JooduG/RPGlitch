@@ -116,3 +116,9 @@ Always read [DESIGN.md](../../../DESIGN.md) before UI work. `DESIGN.md` is the s
 - [ ] `npm run sync:css` and `npm run test:sync` pass if `DESIGN.md` changed.
 - [ ] `npm run audit:design` and `npm run verify` exit `0`.
 - [ ] Browser layout & CLS (`< 0.1`) inspected via `chrome-devtools` on modified views/modals (`:4001` or `:8080`).
+
+## Tailwind v4 Token & OKLCH Invariants
+
+- Keep `--blur-*` and `--brightness-*` values bare (no `blur()`/`brightness()` wrapper) so Tailwind v4 generates native `backdrop-blur-*` and `brightness-*` utilities.
+- Prefix dynamic theme colors with `color-*` (`color-signature`, `color-dev`) so Tailwind generates native `text-signature` / `bg-signature` / `border-signature` utilities that dynamically inherit `style:--color-signature`.
+- `--color-*: initial;` locks Tailwind to 100% `DESIGN.md` OKLCH tokens (keep `color-white` and `color-black` in `DESIGN.md`, and keep `sync-css.js` accepting `oklch(`).

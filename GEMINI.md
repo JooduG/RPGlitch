@@ -39,7 +39,7 @@ Enforced by [graphit.architecture.json](./graphit.architecture.json) (`npm run a
   4. `src/state/` (`@state`: `session.svelte.js`, `execution.svelte.js`, `interface.svelte.js`) (Rank 3)
   5. `src/data/` (`@data`) & `src/media/` (`@media`) - mutually isolated peer leaves (Rank 2)
   6. `src/simulation/` (`@simulation`: `brackets.js`, `detox.js`, `dynamics.js`, `history.js`, `llm-output.js`, `prompts.js`, `retrieval.js`) (Rank 1)
-  7. `src/definitions/` (`@definitions`, strictly data-only) & `src/utils/` (`@utils`) (Rank 0) -> `src/config.js` (`@config`, zero-dependency leaf)
+  7. `src/definitions/` (`@definitions`, strictly data-only: zero exported functions, zero inline callbacks, null-prototype frozen lookup maps `Object.freeze(Object.assign(Object.create(null), { ... }))`, allowed to import only `@config`) & `src/utils/` (`@utils`) (Rank 0) -> `src/config.js` (`@config`, zero-dependency leaf)
 - **Cross-Folder Barrel Mandate**: Use module alias barrels (`@atoms`, `@data`, `@engine`, `@media`, `@molecules`, `@organisms`, `@simulation`, `@state`, `@ui`, `@utils`) for **all** cross-folder imports; use relative `./file.js` strictly inside the same folder (**no self-barrel `@<own-folder>` imports**). Keep `tsconfig.json` (`baseUrl` + `paths` matching `vite.config.js`) in sync so `graph-it` resolves all `@alias` edges. Re-export public symbols cleanly through `index.js` and target barrels in unit test mocks.
 - **Prompt Sovereign & Zero Downward LLM Leaks**:
   - All XML prompt compilation envelopes (`<SYSTEM>`, `<AXIOMATIC_CONSTITUTION>`, `PURPOSE_CORES`) live exclusively in [src/simulation/prompts.js](./src/simulation/prompts.js).

@@ -4,18 +4,11 @@
  * prologue/epilogue beats, entity birth, and user draft ghostwriting.
  */
 
-import { IMAGE_POLICY } from "@config";
+import { IMAGE_POLICY, TIMING_MS } from "@config";
 import { apply_profile_to_entity, create_entity, detect_card_format, entities, normalize_entity, parse_character_card, stories } from "@data";
 import { VISUAL_STYLES } from "@definitions";
-import { clear_generation_in_flight, mark_generation_in_flight, sweep_stale_ghosts, visual_engine } from "@media";
-import {
-  compile_prompt,
-  fetch_image_prompt_parts,
-  get_resolution_string,
-  parse_think_block,
-  reconstruct_history_from_feed,
-  sanitize_visual_text,
-} from "@simulation";
+import { visual_engine } from "@media";
+import { compile_prompt, fetch_image_prompt_parts, get_resolution_string, parse_think_block, reconstruct_history_from_feed } from "@simulation";
 import { app, execution, session } from "@state";
 import { run_generation_step, run_image_prompt_step, run_schema_extraction_step } from "./steps.js";
 import { get_transport, is_abort_error } from "./transport.js";
@@ -451,7 +444,7 @@ export async function capture_story_image({ subject = "ai", prompt = "", kind = 
   if (!story_id) return null;
 
   if (background) {
-    if ((await sweep_stale_ghosts({ session })) >= IMAGE_POLICY.MAX_PENDING_IMAGES) {
+    if ((await sweep_stale_ghosts()) >= IMAGE_POLICY.MAX_PENDING_IMAGES) {
       return null;
     }
   }
@@ -583,34 +576,84 @@ export async function capture_story_image({ subject = "ai", prompt = "", kind = 
   }
 }
 
+const _in_flight_image_generations = new Set();
+
+function mark_generation_in_flight(id, attachment_index = 0) {
+  if (id == null) return;
+  _in_flight_image_generations.add(`${id}:${attachment_index}`);
+}
+
+function clear_generation_in_flight(id, attachment_index = 0) {
+  if (id == null) return;
+  _in_flight_image_generations.delete(`${id}:${attachment_index}`);
+}
+
 /**
- * Generates image candidates using visual engine and prompt recovery helpers.
- *
- * @param {string} prompt
- * @param {Object} [options={}]
- * @returns {Promise<Array<any>>}
+ * Clears in-flight attachment locks and resets the visual circuit breaker.
  */
-export async function generate_image_candidates(prompt, options = {}) {
-  const { mode = "story_character", negative_prompt = "", count = 3 } = options;
-  let final_prompt = String(prompt || "");
-  let final_negative = negative_prompt;
+export function reset_generation_in_flight() {
+  _in_flight_image_generations.clear();
+  visual_engine.reset();
+}
 
-  if (final_prompt.trim().startsWith("{")) {
-    try {
-      const parsed = JSON.parse(final_prompt.trim());
-      if (parsed.prompt && typeof parsed.prompt === "string") {
-        final_prompt = parsed.prompt;
-        if (parsed.negative_prompt) final_negative = parsed.negative_prompt;
+/**
+ * Sweeps stale unresolved image placeholders and returns the remaining active
+ * pending ghost count in a single IndexedDB pass.
+ * @returns {Promise<number>}
+ */
+export async function sweep_stale_ghosts() {
+  try {
+    const story_id = session.active_id;
+    if (!story_id) return 0;
+
+    const entries = await session.load_log(story_id);
+    if (!entries) return 0;
+    const now = Date.now();
+    let pending_count = 0;
+
+    for (const entry of entries) {
+      const attachments = entry?.attachments || [];
+      for (let attachment_index = 0; attachment_index < attachments.length; attachment_index++) {
+        const attachment = attachments[attachment_index];
+        if (!attachment || attachment.src != null) continue;
+
+        if (_in_flight_image_generations.has(`${entry.id}:${attachment_index}`)) {
+          pending_count++;
+          continue;
+        }
+
+        const is_failed = attachment.metadata?.failed === true;
+        const requested_at = Number(attachment.metadata?.requested_at) || entry.created_at || 0;
+        const is_stale = now - requested_at > TIMING_MS.CEILING;
+        const is_empty_text = !entry.text || !entry.text.trim();
+        const is_prologue_image = entry.meta?.is_prologue_image === true;
+
+        if (is_empty_text && (is_failed || is_stale)) {
+          if (is_prologue_image) {
+            if (!is_failed) {
+              await session.update_attachment(entry.id, attachment_index, {
+                src: null,
+                metadata: { ...(attachment.metadata || {}), failed: true, error: "Prologue image timed out." },
+              });
+            }
+          } else {
+            await session.delete_entry(entry.id);
+          }
+        } else if (is_stale && !is_failed) {
+          await session.update_attachment(entry.id, attachment_index, {
+            src: null,
+            metadata: { ...(attachment.metadata || {}), failed: true, error: "Image beat timed out before it could resolve." },
+          });
+        } else if (!is_failed) {
+          pending_count++;
+        }
       }
-    } catch {
-      /* Prose or partial JSON falls through */
     }
+    return pending_count;
+  } catch {
+    /* sweep must never throw into trigger execution */
+    return 0;
   }
-
-  final_prompt = sanitize_visual_text(final_prompt);
-  final_negative = sanitize_visual_text(final_negative);
-
-  return await visual_engine.generate_candidates(final_prompt, { mode, negative_prompt: final_negative, count });
 }
 
 /**

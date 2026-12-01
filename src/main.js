@@ -6,8 +6,8 @@
 import "@media/design.css";
 import App from "@/App.svelte";
 import { save_session_checkpoint, seed_premades, set_versionchange_quiesce } from "@data";
-import { install_freeze_watchdog } from "@engine";
-import { Audio, sweep_stale_ghosts } from "@media";
+import { install_freeze_watchdog, sweep_stale_ghosts } from "@engine";
+import { Audio } from "@media";
 import { app, execution, session } from "@state";
 import { ensure_theme_tokens, install_environment_hardening, sanitize_to_fragment } from "@utils";
 import { mount } from "svelte";
@@ -62,7 +62,7 @@ export const app_bootstrap = {
       if (session.active_id) {
         try {
           await session.refresh_feed?.();
-          await sweep_stale_ghosts?.({ session });
+          await sweep_stale_ghosts();
           app?.set_view?.("storymode");
         } catch (syncErr) {
           console.warn("[Boot] Active story auto-resume failed:", syncErr);

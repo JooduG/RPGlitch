@@ -1,17 +1,19 @@
 import * as data_module from "@data";
+import { visual_engine } from "@media";
 import { execution, session } from "@state";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   capture_story_image,
   create_entity_with_profile,
   generate_closing,
-  generate_image_candidates,
   generate_opening,
   generate_user_draft,
   import_entities,
   parse_entity_profile,
   refine_image_prompt,
+  reset_generation_in_flight,
   run_mock,
+  sweep_stale_ghosts,
 } from "./lifecycle.js";
 import * as transport_module from "./transport.js";
 import * as turns_module from "./turns.js";
@@ -19,6 +21,7 @@ import * as turns_module from "./turns.js";
 describe("src/engine/lifecycle.js", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    reset_generation_in_flight();
     session.active_ai = { id: "ai-1", name: "Orion", type: "character" };
     session.active_user = { id: "u-1", name: "Glitch", type: "character" };
     session.active_fractal = { id: "f-1", name: "Nova", type: "fractal" };
@@ -162,15 +165,59 @@ describe("src/engine/lifecycle.js", () => {
   });
 
   describe("additional lifecycle helpers", () => {
-    it("generate_image_candidates and run_mock execute cleanly", async () => {
-      const candidates = await generate_image_candidates("Prompt text");
-      expect(Array.isArray(candidates)).toBe(true);
+    it("run_mock executes cleanly", async () => {
       await run_mock("ai");
       expect(execution.busy).toBe(false);
     });
 
     it("import_entities rejects empty input", async () => {
       await expect(import_entities("")).rejects.toThrow();
+    });
+  });
+
+  describe("sweep_stale_ghosts", () => {
+    it("deletes empty stale placeholders, marks text/prologue stale placeholders failed, and spares in-flight beats", async () => {
+      const stale_ts = Date.now() - 200_000;
+      const entries = [
+        { id: "empty-stale", text: "", created_at: stale_ts, attachments: [{ src: null, metadata: { requested_at: stale_ts } }] },
+        { id: "text-stale", text: "Narrative", created_at: stale_ts, attachments: [{ src: null, metadata: { requested_at: stale_ts } }] },
+        {
+          id: "prologue-stale",
+          text: "",
+          meta: { is_prologue_image: true },
+          created_at: stale_ts,
+          attachments: [{ src: null, metadata: { requested_at: stale_ts } }],
+        },
+        { id: "in-flight", text: "", created_at: stale_ts, attachments: [{ src: null, metadata: { requested_at: stale_ts } }] },
+      ];
+
+      vi.spyOn(session, "load_log").mockResolvedValue(entries);
+      const delete_spy = vi.spyOn(session, "delete_entry").mockResolvedValue(true);
+      const update_spy = vi.spyOn(session, "update_attachment").mockResolvedValue(true);
+
+      let release_generate = () => {};
+      const pending_generate = new Promise((resolve) => {
+        release_generate = resolve;
+      });
+      vi.spyOn(transport_module, "get_transport").mockReturnValue({
+        stream: vi.fn().mockResolvedValue(JSON.stringify({ prompt: "A portrait", negative_prompt: "" })),
+      });
+      vi.spyOn(session, "log_message").mockResolvedValue({ id: "in-flight", created_at: stale_ts });
+      vi.spyOn(visual_engine, "generate").mockReturnValue(pending_generate);
+
+      const capture_promise = capture_story_image({ subject: "ai", prompt: "A portrait", kind: "story_character" });
+      await vi.waitFor(() => expect(visual_engine.generate).toHaveBeenCalled());
+
+      expect(await sweep_stale_ghosts()).toBe(1);
+      expect(delete_spy).toHaveBeenCalledWith("empty-stale");
+      expect(delete_spy).not.toHaveBeenCalledWith("in-flight");
+      expect(update_spy).toHaveBeenCalledWith("text-stale", 0, expect.objectContaining({ src: null, metadata: expect.objectContaining({ failed: true }) }));
+      expect(update_spy).toHaveBeenCalledWith("prologue-stale", 0, expect.objectContaining({ src: null, metadata: expect.objectContaining({ failed: true }) }));
+
+      release_generate({ image_url: "data:image/png;base64,OK", seed: 1, metadata: {} });
+      await capture_promise;
+
+      expect(await sweep_stale_ghosts()).toBe(0);
     });
   });
 });

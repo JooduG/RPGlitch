@@ -2,7 +2,8 @@
  * @file src/ui/organisms/ImagePreview.svelte.js
  * Reactive lightbox preview and 3-candidate image regeneration picker controller.
  */
-import { generate_image_candidates, refine_image_prompt } from "@engine";
+import { refine_image_prompt } from "@engine";
+import { visual_engine } from "@media";
 import { session } from "@state";
 
 /** @typedef {{ url: string, metadata: any, signature_color: string | null }} Candidate */
@@ -252,7 +253,7 @@ export async function run_image_regeneration(options = {}) {
       }
     }
 
-    const candidates = await generate_image_candidates(final_prompt, { mode, negative_prompt: final_negative, count: 3 });
+    const candidates = await visual_engine.generate_candidates(final_prompt, { mode, negative_prompt: final_negative, count: 3 });
     if (current_req !== _request_id) return;
 
     if (candidates.length < 2) {

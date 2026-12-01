@@ -57,3 +57,7 @@ description: Operational runbook for RPGlitch's 3-turn simulation engine (`src/e
 - [ ] `npm run agent:test:simulation` passes (`sim-check.test.js`).
 - [ ] `npm run audit:layers` reports 0 layer boundary violations.
 - [ ] `npm run test:unit` passes with 0 regressions.
+
+## Visualizer Image Prompt Guard
+
+- Never fall back to raw narrative prose for `"story_scene"` image generation when `VISUALIZER` fails—return `prompt: ""` and mark the attachment `failed: true` so quoted dialogue is never sent verbatim to diffusion.

@@ -8,11 +8,11 @@ export {
   capture_story_image,
   create_entity_with_profile,
   generate_closing,
-  generate_image_candidates,
   generate_user_draft,
   import_entities,
   parse_entity_profile,
   refine_image_prompt,
   run_mock,
+  sweep_stale_ghosts,
 } from "./lifecycle.js";
 export { install_freeze_watchdog } from "./watchdog.js";

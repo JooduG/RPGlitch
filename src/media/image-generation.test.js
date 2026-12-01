@@ -1,13 +1,13 @@
 /**
  * @file src/media/image-generation.test.js
- * Unit tests verifying Perchance image dispatcher, visual_engine, in-flight bookkeeping, and ghost sweeps.
+ * Unit tests verifying Perchance image dispatcher and visual_engine facade.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { clear_generation_in_flight, mark_generation_in_flight, reset_generation_in_flight, sweep_stale_ghosts, visual_engine } from "./image-generation.js";
+import { visual_engine } from "./image-generation.js";
 
 describe("image-generation", () => {
   beforeEach(() => {
-    reset_generation_in_flight();
+    visual_engine.reset();
   });
 
   afterEach(() => {
@@ -49,34 +49,19 @@ describe("image-generation", () => {
     expect(engine).not.toHaveBeenCalled();
   });
 
-  it("sweeps stale placeholders in one pass while sparing in-flight beats and returning remaining pending count", async () => {
-    const stale_ts = Date.now() - 200_000;
-    const entries = [
-      { id: "empty-stale", text: "", created_at: stale_ts, attachments: [{ src: null, metadata: { requested_at: stale_ts } }] },
-      { id: "text-stale", text: "Narrative", created_at: stale_ts, attachments: [{ src: null, metadata: { requested_at: stale_ts } }] },
-      { id: "in-flight", text: "", created_at: stale_ts, attachments: [{ src: null, metadata: { requested_at: stale_ts } }] },
-    ];
-    mark_generation_in_flight("in-flight", 0);
+  it("generates candidates while tolerating partial failures and resets cleanly", async () => {
+    let call_count = 0;
+    window.generate_image = vi.fn().mockImplementation(async () => {
+      call_count += 1;
+      if (call_count === 2) throw new Error("Transient failure");
+      return { dataUrl: `data:image/png;base64,IMG${call_count}` };
+    });
 
-    const ctx = {
-      session: {
-        active_id: "s1",
-        load_log: vi.fn().mockResolvedValue(entries),
-        delete_entry: vi.fn().mockResolvedValue(true),
-        update_attachment: vi.fn().mockResolvedValue(true),
-      },
-    };
+    const candidates = await visual_engine.generate_candidates("A misty alley", { count: 3 });
+    expect(candidates).toHaveLength(2);
+    expect(candidates.map((c) => c.index)).toEqual([0, 2]);
+    expect(candidates[0].url).toBe("data:image/png;base64,IMG1");
 
-    expect(await sweep_stale_ghosts(ctx)).toBe(1);
-    expect(ctx.session.delete_entry).toHaveBeenCalledWith("empty-stale");
-    expect(ctx.session.delete_entry).not.toHaveBeenCalledWith("in-flight");
-    expect(ctx.session.update_attachment).toHaveBeenCalledWith(
-      "text-stale",
-      0,
-      expect.objectContaining({ src: null, metadata: expect.objectContaining({ failed: true, image_ghost_swept: true }) }),
-    );
-
-    clear_generation_in_flight("in-flight", 0);
-    expect(await sweep_stale_ghosts(ctx)).toBe(0);
+    expect(() => visual_engine.reset()).not.toThrow();
   });
 });
