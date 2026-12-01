@@ -47,14 +47,14 @@
   use:tooltip={description || null}
   data-editable={editable}>
   {#if label}
-    <Label class="meter-label z-10 mb-tight w-auto flex-none justify-center font-mono text-cyan transition-[filter,opacity] duration-150 ease-in-out">
+    <Label class="meter-label z-10 mb-tight w-auto flex-none justify-center font-mono text-dev transition-[filter,opacity] duration-150 ease-in-out">
       {label}
     </Label>
   {/if}
 
   <div class="meter-controls relative z-10 flex w-full items-center justify-center gap-tight">
     {#if editable}
-      <Button flank={true} size="small" square class="hover:text-cyan" onclick={() => commit_value(clamped_value - step)} aria-label="Decrease">
+      <Button flank={true} size="small" square class="hover:text-dev" onclick={() => commit_value(clamped_value - step)} aria-label="Decrease">
         <Icon name="minus" class="size-icon-small" />
       </Button>
 
@@ -69,7 +69,7 @@
         {max}
         {step} />
 
-      <Button flank={true} size="small" square class="hover:text-cyan" onclick={() => commit_value(clamped_value + step)} aria-label="Increase">
+      <Button flank={true} size="small" square class="hover:text-dev" onclick={() => commit_value(clamped_value + step)} aria-label="Increase">
         <Icon name="plus" class="size-icon-small" />
       </Button>
     {:else}
@@ -77,9 +77,9 @@
     {/if}
   </div>
 
-  <Meter.Root value={clamped_value} {min} {max} class="meter-progress absolute bottom-0 left-0 z-0 h-1 w-full overflow-hidden bg-cyan/20">
+  <Meter.Root value={clamped_value} {min} {max} class="meter-progress absolute bottom-0 left-0 z-0 h-1 w-full overflow-hidden bg-dev/20">
     <div
-      class="h-full w-full origin-left bg-cyan shadow-[0_0_8px_var(--color-cyan)] transition-transform duration-fast ease-in-out"
+      class="h-full w-full origin-left bg-dev shadow-[0_0_8px_var(--color-dev)] transition-transform duration-fast ease-in-out"
       style:transform="scaleX({percentage / 100})">
     </div>
   </Meter.Root>

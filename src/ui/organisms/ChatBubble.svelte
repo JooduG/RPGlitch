@@ -307,7 +307,7 @@
               <div
                 class="terminal-box max-h-75 overflow-y-auto p-standard type-data text-pretty text-[#f2f7fa] [&_.think-block-container]:font-mono! [&_.think-block-container_*]:font-mono! [&_em]:italic [&_em]:opacity-75 [&_p]:mb-standard">
                 {#if director_split}
-                  <div class="mb-tight border-l-2 border-cyan bg-cyan/10 px-tight py-1 text-cyan">
+                  <div class="mb-tight border-l-2 border-dev bg-dev/10 px-tight py-1 text-dev">
                     <div class="think-block-container contents" use:safe_html={director_split.seed_html}></div>
                   </div>
                   {#if director_split.remainder_html}

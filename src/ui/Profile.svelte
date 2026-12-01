@@ -354,7 +354,7 @@
             ]}
             style:border-color="color-mix(in oklch, var(--color-signature) 30%, transparent)">
             {#if profile_state.busy_fields.has("generating-image")}
-              <Shimmer color={signature_color || "var(--color-cyan)"} class="rounded-[inherit]" />
+              <Shimmer color={signature_color || "var(--color-dev)"} class="rounded-[inherit]" />
             {/if}
             <Avatar {...entity_avatar_props(profile_state.char)} contain={true} landscape={is_fractal} />
           </div>
@@ -546,10 +546,10 @@
 
                     {#if should_show_bracket_tip(field.key, raw)}
                       <p
-                        class="m-0 flex items-center gap-tight rounded-md border border-cyan/20 bg-cyan/20 px-tight py-1 text-xs text-cyan/80"
+                        class="m-0 flex items-center gap-tight rounded-md border border-dev/20 bg-dev/20 px-tight py-1 text-xs text-dev/80"
                         transition:fade={{ duration: 150 }}>
-                        <span class="shrink-0 type-uppercase-label text-cyan">Tip</span>
-                        <span>The engine reasons best with multiple bracketed directives <code class="text-cyan">[KEY: value]</code> or distinct lines.</span>
+                        <span class="shrink-0 type-uppercase-label text-dev">Tip</span>
+                        <span>The engine reasons best with multiple bracketed directives <code class="text-dev">[KEY: value]</code> or distinct lines.</span>
                       </p>
                     {/if}
                   </div>

@@ -186,7 +186,7 @@
     <div
       class="relative top-0 z-10 flex h-auto min-h-6 cursor-default flex-nowrap items-center justify-between overflow-hidden rounded-t-xl bg-signature px-3 py-1 whitespace-nowrap">
       {#if busy}
-        <Shimmer color={signature_color || "var(--color-cyan)"} class="rounded-t-xl" />
+        <Shimmer color={signature_color || "var(--color-dev)"} class="rounded-t-xl" />
       {/if}
       {#if is_expanded}
         {#if status}

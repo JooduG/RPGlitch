@@ -1,43 +1,33 @@
 ---
 name: RPGlitch
 colors:
-  color-amber: "oklch(0.7 0.2 85)"
   color-bg-gradient-1: "oklch(0.173 0.022 263.72)"
   color-bg-gradient-2: "oklch(0.215 0.038 273.77)"
   color-bg-gradient-3: "oklch(0.242 0.054 286.33)"
   color-bg-gradient-4: "oklch(0.26 0.048 259.93)"
   color-black: "oklch(0 0 none)"
-  color-blue: "oklch(0.7 0.2 260)"
-  color-chalk: "oklch(0.205 0 none)"
-  color-cyan: "oklch(0.7 0.2 215)"
-  color-dev: "{colors.color-cyan}"
-  color-emerald: "oklch(0.7 0.2 160)"
-  color-forest: "oklch(0.7 0.2 150)"
-  color-frisk: "oklch(0.984 0 none)"
-  color-frozen: "oklch(0.446 0 none)"
-  color-gunmetal: "oklch(0.372 0 none)"
-  color-indigo: "oklch(0.7 0.2 275)"
-  color-lime: "oklch(0.7 0.2 130)"
-  color-orange: "oklch(0.7 0.2 50)"
-  color-pink: "oklch(0.7 0.2 355)"
-  color-purple: "oklch(0.7 0.2 300)"
-  color-red: "oklch(0.7 0.2 25)"
-  color-rose: "oklch(0.7 0.2 15)"
-  color-teal: "oklch(0.7 0.2 185)"
-  color-violet: "oklch(0.7 0.2 310)"
+  color-dev: "{colors.color-teal}"
   color-white: "oklch(1 0 none)"
-  color-yellow: "oklch(0.7 0.2 100)"
   color-signature: "{colors.color-frozen}"
+  color-chalk: "oklch(0.205 0 none)"
+  color-gunmetal: "oklch(0.3 0.015 240)"
+  color-frozen: "oklch(0.6 0.03 235)"
+  color-frisk: "oklch(0.85 0.02 245)"
+  color-red: "oklch(0.64 0.21 25)"
+  color-orange: "oklch(0.72 0.18 52)"
+  color-yellow: "oklch(0.84 0.16 88)"
+  color-lime: "oklch(0.83 0.19 128)"
+  color-green: "oklch(0.73 0.17 156)"
+  color-teal: "oklch(0.75 0.13 196)"
+  color-blue: "oklch(0.67 0.16 258)"
+  color-violet: "oklch(0.68 0.18 295)"
+  color-pink: "oklch(0.69 0.22 335)"
+  color-rose: "oklch(0.80 0.11 5)"
 signatures:
   - color-pink
   - color-red
-  - color-indigo
-  - color-cyan
-  - color-emerald
-  - color-forest
+  - color-green
   - color-yellow
-  - color-purple
-  - color-amber
   - color-orange
   - color-teal
   - color-rose
@@ -132,8 +122,8 @@ The interface is modeled as a subterranean Nordic research terminal - cool, deep
 ## Colors
 
 - **Core Neutrals & Surfaces**: `--color-chalk` (`#171717`, near-black charcoal surface), `--color-gunmetal` (`#334155`), `--color-frozen` (`#475569`), `--color-frisk` (`#f8fafc`, primary foreground text), `--color-white` (`#fff`), `--color-black` (`#000`).
-- **Developer Telemetry**: `--color-dev` aliases `--color-cyan` (`#11aecc`) for prompt brackets, vector diagnostics, and active engine telemetry.
-- **Entity Signatures**: The `signatures` list designates 15 vibrant accent tokens compiled into `SIGNATURE_COLORS`. Components resolve `--color-signature` dynamically per entity, falling back to `--color-frozen`. Because high-luminance signatures (`--color-yellow`, `--color-amber`, `--color-lime`) fail `4.5:1` contrast under white text, text-bearing signature containers must use translucent `color-mix(in oklch, var(--color-signature) 10%, oklch(from var(--color-chalk) l c h / var(--opacity-muted)))` wells (or dark gradient scrims) over obsidian surfaces, or pair solid high-luminance fills with dark `--color-chalk` ink.
+- **Developer Telemetry**: `--color-dev` aliases `--color-teal` for prompt brackets, vector diagnostics, and active engine telemetry.
+- **Entity Signatures**: The `signatures` list designates 10 vibrant accent tokens compiled into `SIGNATURE_COLORS`. Components resolve `--color-signature` dynamically per entity, falling back to `--color-frozen`. Because high-luminance signatures (`--color-rose`, `--color-yellow`, `--color-lime`) fail `4.5:1` contrast under white text, text-bearing signature containers must use translucent `color-mix(in oklch, var(--color-signature) 10%, oklch(from var(--color-chalk) l c h / var(--opacity-muted)))` wells (or dark gradient scrims) over obsidian surfaces, or pair solid high-luminance fills with dark `--color-chalk` ink.
 
 ## Typography
 
@@ -425,7 +415,7 @@ Active T4 utilities compiled from this specification:
 
 - `@utility mask-border-solid`: XOR gradient mask utility for 1px illuminated borders on `::before` pseudo-elements.
 - `@utility glass-input`: Full-width glassmorphic field wrapper with signature-tinted hover/focus border glow and translucent well.
-- `@utility terminal-box`: Monospaced console container styled with `--color-chalk` (at `--opacity-muted`), `--blur-mist`, `--radius-sharp`, and `--color-cyan` borders.
+- `@utility terminal-box`: Monospaced console container styled with `--color-chalk` (at `--opacity-muted`), `--blur-mist`, `--radius-sharp`, and `--color-dev` borders.
 - `@utility message--prologue` / `@utility prologue-awaiting-flight`: Opacity staging utilities for storyboard-to-storymode prologue card flight landing.
 
 Two-tier motion discipline governs animations:
@@ -535,7 +525,7 @@ Two-tier motion discipline governs animations:
   flex-direction: column;
   overflow: hidden;
   border-radius: var(--radius-sharp);
-  border: var(--spacing-pixel) solid color-mix(in oklch, var(--color-cyan) 20%, transparent);
+  border: var(--spacing-pixel) solid color-mix(in oklch, var(--color-dev) 20%, transparent);
   background-color: oklch(from var(--color-chalk) l c h / var(--opacity-muted));
   text-align: left;
   font-family: var(--font-mono);

@@ -128,7 +128,7 @@ describe("guarded_transition & downloads", () => {
 
   it("hydrates missing design tokens on documentElement", () => {
     ensure_theme_tokens();
-    expect(document.documentElement.style.getPropertyValue("--color-frozen")).toBe("oklch(0.446 0 none)");
+    expect(document.documentElement.style.getPropertyValue("--color-frozen")).toBe("oklch(0.6 0.03 235)");
   });
 });
 

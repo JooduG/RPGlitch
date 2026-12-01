@@ -126,7 +126,7 @@
         <div
           class="relative flex flex-col items-center justify-center gap-standard overflow-hidden rounded-xl border border-(--color-signature,slate-600)/30 bg-chalk/50"
           style={container_style}>
-          <Shimmer color="var(--color-signature,var(--color-cyan))" />
+          <Shimmer color="var(--color-signature,var(--color-dev))" />
         </div>
       {/if}
     {/each}

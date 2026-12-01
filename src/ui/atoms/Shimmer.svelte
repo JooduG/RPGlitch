@@ -1,6 +1,6 @@
 <!-- src/ui/atoms/Shimmer.svelte -->
 <script>
-  let { color = "var(--color-cyan)", class: className = "" } = $props();
+  let { color = "var(--color-dev)", class: className = "" } = $props();
 </script>
 
 <div

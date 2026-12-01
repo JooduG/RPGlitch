@@ -295,7 +295,7 @@
       class={[
         "whitespace-nowrap transition duration-standard",
         ready_to_begin ?
-          "text-emerald [text-shadow:0_0_0.5rem_color-mix(in_oklch,var(--color-emerald)_25%,transparent)] group-hover:scale-105 group-hover:brightness-125"
+          "text-green [text-shadow:0_0_0.5rem_color-mix(in_oklch,var(--color-emerald)_25%,transparent)] group-hover:scale-105 group-hover:brightness-125"
         : "text-frisk/80",
       ]}>
       {label_text}
@@ -336,11 +336,11 @@
 
   {#if pending.length > 0}
     <span
-      class="flex shrink-0 items-center gap-tight type-uppercase-label text-amber"
+      class="flex shrink-0 items-center gap-tight type-uppercase-label text-yellow"
       use:tooltip={pending.length > 1 ?
         `${pending.length} messages queued; they send when the current turn finishes.`
       : "Message queued; it sends when the current turn finishes."}>
-      <span class="inline-block size-1.5 shrink-0 animate-pulse rounded-full bg-amber" role="status" aria-label="Status indicator"></span>
+      <span class="inline-block size-1.5 shrink-0 animate-pulse rounded-full bg-yellow" role="status" aria-label="Status indicator"></span>
       {pending.length > 1 ? `${pending.length} queued` : "Queued"}
     </span>
   {/if}
@@ -397,7 +397,7 @@
                 class="pointer-events-auto flex h-6 w-10 shrink-0 items-center justify-center rounded-md bg-transparent text-frisk/60 transition-colors hover:bg-gunmetal/50 hover:text-white focus-visible:outline focus-visible:outline-offset-1 focus-visible:outline-frozen active:scale-95">
                 <Icon name={is_muted ? "volume_mute" : "volume"} class="size-5" />
               </Button>
-              <div class="h-4 w-28" style:--color-signature="var(--color-cyan)">
+              <div class="h-4 w-28" style:--color-signature="var(--color-dev)">
                 <Slider
                   min={0}
                   max={1}
@@ -482,7 +482,7 @@
         {@render storyboard_bar()}
       {:else if story_locked}
         <div class="flex w-full flex-col items-center gap-tight">
-          <span class={["type-uppercase-label", session.active_story?.conclusion_status === "COLLAPSED" ? "text-rose/90" : "text-amber/90"]}>
+          <span class={["type-uppercase-label", session.active_story?.conclusion_status === "COLLAPSED" ? "text-rose/90" : "text-yellow/90"]}>
             {session.active_story?.conclusion_status === "COLLAPSED" ? "💀 Story Collapsed" : "✨ Story Concluded"}
           </span>
           <div class="flex w-full items-center justify-center gap-tight">
