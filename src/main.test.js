@@ -59,6 +59,20 @@ describe("app_bootstrap", () => {
     _mock_session.active_fractal = null;
   });
 
+  test("strips host normalize.css link and unlayered style tags at boot while preserving @layer styles", async () => {
+    document.head.innerHTML = `
+      <link rel="stylesheet" href="https://example.com/normalize.min.css" />
+      <style>h1{font-size:2em;margin:.67em 0}</style>
+      <style id="tailwind-layered">@layer base { h1 { font-size: 2em; } }</style>
+    `;
+
+    await app_bootstrap.init();
+
+    expect(document.head.querySelector('link[href*="normalize"]')).toBeNull();
+    expect(document.head.querySelectorAll("style").length).toBe(1);
+    expect(document.head.querySelector("#tailwind-layered")).not.toBeNull();
+  });
+
   test("escapes error stack using textContent when initialization fails", async () => {
     const malicious_payload = "<img src=x onerror=alert(1)>";
     const error = new Error("Critical Failure");

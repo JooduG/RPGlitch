@@ -15,6 +15,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Strip Host `normalize.css` at Boot (`src/main.js`, `src/main.test.js`)**:
+  - Added `strip_host_normalize_css()` to `app_bootstrap.init()` to remove Perchance-injected `normalize.css` `<link>` and unlayered `<style>` tags at boot so they cannot override layered Tailwind rules.
+
 - **Enforce 100% Custom `DESIGN.md` Palette (`--color-*: initial;`)**:
   - Added `--color-*: initial;` to `@theme` in `.agents/skills/design/scripts/sync-css.js`, replaced all 85 Tailwind default color-shade classes (`slate-*`, `neutral-*`, `zinc-*`, `red-*`, `amber-*`, `rose-*`, `emerald-*`, `cyan-*`) across `src/` with custom `DESIGN.md` tokens, and regenerated `design.css`.
 

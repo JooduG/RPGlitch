@@ -28,6 +28,19 @@ export const reset_bootstrap_guard =
     }
   : () => {};
 
+function strip_host_normalize_css() {
+  if (typeof document === "undefined") return;
+  for (const link of document.querySelectorAll('link[rel="stylesheet"]')) {
+    if (/normalize/i.test(link.getAttribute("href") || "")) link.remove();
+  }
+  for (const style of document.querySelectorAll("style")) {
+    const css = style.textContent || "";
+    if (/normalize\.css/i.test(css) || (/h1\s*\{[^}]*font-size:\s*2em/i.test(css) && !css.includes("@layer"))) {
+      style.remove();
+    }
+  }
+}
+
 export const app_bootstrap = {
   async init() {
     if (has_initialized) {
@@ -37,6 +50,7 @@ export const app_bootstrap = {
     has_initialized = true;
 
     try {
+      strip_host_normalize_css();
       install_environment_hardening();
       ensure_theme_tokens();
 
