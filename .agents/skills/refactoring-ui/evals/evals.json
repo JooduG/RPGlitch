@@ -1,0 +1,83 @@
+{
+  "skill_name": "refactoring-ui",
+  "evals": [
+    {
+      "id": 1,
+      "name": "refactor-noisy-product-card",
+      "prompt": "Refactor this product card HTML/CSS so it actually looks well designed. Right now everything screams at the same volume: title is 30px light (300), description is 16px #000000, stock says 'In stock: 12', padding is 13px 21px, and there's a big solid red 'Delete Listing' button right next to green 'Publish' and blue 'Edit'.",
+      "expected_output": "Refactored HTML/CSS applying clear 3-tier text hierarchy without <400 weights or pure #000000, combined label+value ('12 left in stock'), 16px-scale spacing, hierarchy-first button styling (solid primary Publish, secondary Edit, tertiary Delete with confirmation modal), and zero strict linter findings.",
+      "assertions": [
+        "Removes font-weight < 400 and pure #000000 from UI text",
+        "Combines 'In stock: 12' into a natural single unit such as '12 left in stock' rather than 'Label: Value'",
+        "Replaces arbitrary 13px and 21px padding with values from the canonical 16px spacing scale",
+        "Styles Publish as the single solid primary button, Edit as secondary, and demotes Delete Listing to tertiary/link style on the card (reserving solid red for a confirmation dialog)",
+        "Output stylesheet exits 0 under `scripts/audit_ui_tokens.py lint-css --strict`"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "fix-dark-panel-and-warning-alert-contrast",
+      "prompt": "Our dashboard has a dark blue promo banner (`hsl(222, 86%, 22%)`) using `rgba(255, 255, 255, 0.5)` for secondary metadata and a bright solid yellow warning banner (`hsl(48, 95%, 52%)`) with white text. Both look washed out or unreadable. Fix the color system using HSL and prove WCAG 2.1 AA compliance.",
+      "expected_output": "Replaced semi-transparent white with a solid same-hue/hue-rotated light tint on the dark blue banner, flipped the warning alert to dark warm-orange/brown text (900) on a pale yellow tint (100) with a left accent border and icon, and verified both pairs >=4.5:1 via `scripts/audit_ui_tokens.py contrast`.",
+      "assertions": [
+        "Eliminates rgba/hsla low-opacity white text on the dark blue banner in favor of a solid HSL color",
+        "Applies contrast flipping (dark 900 text on light 100 tinted surface) for the warning alert rather than white text on dark yellow",
+        "Dark warning text rotates hue smoothly toward warm orange/red (<=30 deg) instead of muddy desaturated brown",
+        "Includes a non-color semantic cue (icon or explicit prefix) alongside the warning color",
+        "Invokes `scripts/audit_ui_tokens.py contrast` and achieves >=4.5:1 (exit 0) for every final text/background pair"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "refactor-wide-settings-form-and-proximity",
+      "prompt": "Clean up our Account Settings page on 1440px desktop. Inputs currently stretch 1200px wide, every label has 20px margin-bottom and every input also has 20px margin-bottom, the sidebar is set to width: 25%, and the page heading 'Manage Account' is a massive 36px h1.",
+      "expected_output": "Two-column balanced form layout (explanatory text column + constrained form column), fixed-width sidebar with flex main canvas, unambiguous inner-vs-outer form spacing, semantic h1 styled at restrained visual scale, and no em font sizes.",
+      "assertions": [
+        "Replaces fluid 25% sidebar width with a fixed pixel width and flexible main content area",
+        "Constrains form input width (e.g., max-width <=640px or two-column section split) instead of stretching full viewport width",
+        "Sets label-to-input gap strictly smaller than field-group-to-field-group gap",
+        "Retains semantic heading markup (h1/h2) while reducing oversized visual font-size so form content leads hierarchy",
+        "Uses rem or px (never em) for all font-size declarations"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "design-hero-photo-and-user-avatar-grid",
+      "prompt": "Build a team directory hero and member card grid where users upload their own square or rectangular profile photos (some have white backgrounds) and white headline text sits over a high-contrast sunlit office hero photograph. Also show what the page should look like before any team members are added.",
+      "expected_output": "Hero image contrast stabilized via overlay/scrim, multiply tint, or contrast reduction + subtle glow; user avatars locked to uniform aspect ratio with object-fit: cover and subtle inset inner shadow to prevent white-on-white bleed; prioritized empty state hiding unused search/filter chrome.",
+      "assertions": [
+        "Applies an explicit background-image dynamic-range reduction technique (overlay, colorize multiply, or contrast reduction + zero-offset glow) behind the hero headline",
+        "Locks user-uploaded avatars to fixed dimensions with object-fit: cover (or background-size: cover)",
+        "Uses a subtle inset box shadow or semi-transparent inner border on user avatars instead of an opaque clashing border",
+        "Designs a dedicated empty state with a clear primary CTA and explicitly hides irrelevant filter/sort/tab chrome while empty",
+        "Constrains hero/body paragraph width to 20–35em (45–75ch) and avoids centering >3 lines of copy"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "build-financial-table-and-elevation-modal",
+      "prompt": "Design a holdings summary table with ticker, fund name, quantity, price, market value, and gain/loss %, plus a modal dialog triggered on row click. Keep typography and shadows disciplined.",
+      "expected_output": "Combined hierarchical Ticker + Fund Name cell, right-aligned tabular numeric columns, non-color directional indicators on gain/loss, two-part elevation shadow with faded ambient layer on the modal, and baseline alignment where mixed font sizes share a row.",
+      "assertions": [
+        "Combines non-sortable related identity columns (Ticker bold primary + Fund Name muted secondary) to improve scannability",
+        "Right-aligns all numeric table columns and uses tabular-nums",
+        "Pairs gain/loss colors with explicit +/- signs or directional icons so color is not the sole indicator",
+        "Uses a high-elevation modal shadow where the tight contact/ambient shadow is faded out or absent compared to low-elevation cards",
+        "Avoids generic AI template chrome (no redundant ALL-CAPS eyebrows above every heading, no mixed square + large rounded corners)"
+      ]
+    },
+    {
+      "id": 6,
+      "name": "audit-and-repair-legacy-css-tokens",
+      "prompt": "Audit this legacy stylesheet (`legacy.css` containing font-size: 1.25em, font-size: 15px, text-align: justify without hyphens, uppercase without letter-spacing, linear spacing 10px/14px/18px/22px, and mixed border-radius: 0 with border-radius: 12px) and fix every violation.",
+      "expected_output": "Agent runs `scripts/audit_ui_tokens.py lint-css --strict`, reports all triggered RUI-* rules, refactors the CSS onto canonical tokens, and re-runs the linter to confirm exit code 0 with 0 errors and 0 warnings.",
+      "assertions": [
+        "Executes `scripts/audit_ui_tokens.py lint-css` before and after editing",
+        "Replaces font-size: 1.25em and 15px with canonical rem/px scale steps",
+        "Adds hyphens: auto to justified text and positive letter-spacing to uppercase selectors",
+        "Resolves mixed corner-radius personality to a single consistent radius family",
+        "Final verification run returns JSON with passed: true and 0 errors/warnings"
+      ]
+    }
+  ]
+}

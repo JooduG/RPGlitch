@@ -56,7 +56,7 @@ flowchart TD
 
 ## Subsystem Contracts (Rank 5 -> Rank 0)
 
-### Rank 5 — Presentation (`src/ui/`)
+### Rank 5 - Presentation (`src/ui/`)
 
 Strict 4-tier downward UI hierarchy: `@ui` views -> `@organisms` -> `@molecules` -> `@atoms`. Raw `bits-ui` primitives remain encapsulated inside `@atoms` and `@molecules`.
 
@@ -65,12 +65,12 @@ Strict 4-tier downward UI hierarchy: `@ui` views -> `@organisms` -> `@molecules`
 - **Molecules (`@molecules`, [src/ui/molecules/index.js](./src/ui/molecules/index.js))**: Domain-agnostic widgets (`BracketList`, `CardSkeleton`, `Dialog`, `Dropdown`, `MacroText`, `Meter`, `Modal`, `SourceField`, `StoryboardTitle`, `StoryCard`, `TextField`, `UndoToast`).
 - **Atoms (`@atoms`, [src/ui/atoms/index.js](./src/ui/atoms/index.js))**: Primitive controls (`Accordion`, `Avatar`, `Backdrop`, `Button`, `Icon`, `Label`, `LayoutGrid`, `ProgressBar`, `ScrollArea`, `Shimmer`, `Slider`, `Toggle`, `Tooltip`, `Typewriter`) plus `tooltip` / `pin_tooltip_menu` / `hide_tooltip` controls.
 
-### Rank 4 — Simulation Engine (`src/engine/`)
+### Rank 4 - Simulation Engine (`src/engine/`)
 
 - **Public Barrel ([src/engine/index.js](./src/engine/index.js))**: Exports `chrono_engine` (`chrono.svelte.js`: `start`, `send`, `retry`, `continue`, `advance_turn`, `stop`, single-attempt orphan recovery), `install_freeze_watchdog` (`watchdog.js`), and lifecycle jobs (`lifecycle.js`: `refine_image_prompt`, `parse_entity_profile`, `generate_closing`, `create_entity_with_profile`, `generate_user_draft`, `capture_story_image`, `import_entities`, `run_mock`, `sweep_stale_ghosts`).
 - **Internal Chain**: `transport.js` (single-flight `LLM_PRIORITY` gate + Perchance `window.generate_text` / mock streaming), `steps.js` (stateless LLM steps with zero `@state` imports), and `turns.js` (stateful turn execution, transient quadrant copies, dynamics write-back, background Caretaker consolidation).
 
-### Rank 3 — Reactive State (`src/state/`)
+### Rank 3 - Reactive State (`src/state/`)
 
 Acyclic 3-store Svelte 5 rune DAG (`session` -> `execution` / `interface`), re-exported via [src/state/index.js](./src/state/index.js):
 
@@ -78,7 +78,7 @@ Acyclic 3-store Svelte 5 rune DAG (`session` -> `execution` / `interface`), re-e
 - [src/state/execution.svelte.js](./src/state/execution.svelte.js) (`ExecutionStore`, `execution`): Turn execution state (`phase`, `busy`, `loading`, `stream`, `recover`).
 - [src/state/session.svelte.js](./src/state/session.svelte.js) (`SessionStore`, `session`): Active cast & live dynamics (`active_*`, `*_dynamics`), deduplicated `feed`, story/log CRUD, and auto-save `$effect.root`.
 
-### Rank 2 — Data & Persistence (`src/data/`)
+### Rank 2 - Data & Persistence (`src/data/`)
 
 Pure persistence layer (zero Svelte runes, zero `@media` or upward imports) exposed via [src/data/index.js](./src/data/index.js):
 
@@ -88,7 +88,7 @@ Pure persistence layer (zero Svelte runes, zero `@media` or upward imports) expo
 - [src/data/records.js](./src/data/records.js): `normalize_entity`, `create_entity`, `filter_entity_epistemics`, `apply_profile_to_entity`.
 - [src/data/card-codec.js](./src/data/card-codec.js), [src/data/checkpoint.js](./src/data/checkpoint.js), & [src/data/exporters.js](./src/data/exporters.js): TavernAI V2/V3 & PNG `tEXt` codecs, 3-tier session reload checkpoints (`RAM` / `sessionStorage` / `window.name`), and Markdown transcript exports.
 
-### Rank 2 — Sensory Cortex (`src/media/`)
+### Rank 2 - Sensory Cortex (`src/media/`)
 
 Peer to `@data` (zero `@data` or upward imports), exposed via [src/media/index.js](./src/media/index.js):
 
@@ -97,7 +97,7 @@ Peer to `@data` (zero `@data` or upward imports), exposed via [src/media/index.j
 - [src/media/image-generation.js](./src/media/image-generation.js): Pure `visual_engine` Perchance image pipe behind `CircuitBreaker` with SVG fallback.
 - [src/media/design.css](./src/media/design.css): Generated from [DESIGN.md](./DESIGN.md) via `npm run design:sync`.
 
-### Rank 1 — Simulation Core (`src/simulation/`)
+### Rank 1 - Simulation Core (`src/simulation/`)
 
 Pure deterministic domain logic (zero Svelte runes, zero I/O) exposed via [src/simulation/index.js](./src/simulation/index.js):
 
@@ -106,9 +106,9 @@ Pure deterministic domain logic (zero Svelte runes, zero I/O) exposed via [src/s
 - [src/simulation/detox.js](./src/simulation/detox.js) & [src/simulation/llm-output.js](./src/simulation/llm-output.js): `DETOX_RULES`, `parse_message`, `sanitize_llm`, `clean_generated_prose`, `sanitize_visual_text`.
 - [src/simulation/history.js](./src/simulation/history.js), [src/simulation/retrieval.js](./src/simulation/retrieval.js) (`1.5x` `is_origin` weighting), & [src/simulation/prompts.js](./src/simulation/prompts.js) (`PURPOSE_CORES`, `compile_prompt`).
 
-### Rank 0 — Definitions (`src/definitions/`) & Shared Utilities (`src/utils/`)
+### Rank 0 - Definitions (`src/definitions/`) & Shared Utilities (`src/utils/`)
 
-- **Definitions ([src/definitions/index.js](./src/definitions/index.js))**: Strictly data-only (`@config` imports only) — `dynamics-registry.js` (`DYNAMICS_RULES`), `narrative-styles.js` (24 `NARRATIVE_STYLES`), `entity-taxonomy.js` (flat 6-key `ENTITY_TAXONOMY`, `TEMPORAL_KEYS`, `TEMPORAL_FIELD_SYNTAX`), `visual-styles.js` (26 `VISUAL_STYLES`), and `premades.js` (10 `PREMADES`).
+- **Definitions ([src/definitions/index.js](./src/definitions/index.js))**: Strictly data-only (`@config` imports only) - `dynamics-registry.js` (`DYNAMICS_RULES`), `narrative-styles.js` (24 `NARRATIVE_STYLES`), `entity-taxonomy.js` (flat 6-key `ENTITY_TAXONOMY`, `TEMPORAL_KEYS`, `TEMPORAL_FIELD_SYNTAX`), `visual-styles.js` (26 `VISUAL_STYLES`), and `premades.js` (10 `PREMADES`).
 - **Utilities ([src/utils/index.js](./src/utils/index.js))**: `tokens.js` (generated), `palette.js`, `math.js` (CSPRNG + FNV-1a), `text.js` (Markdown AST + XML escaping), `macros.js` (`@ENTITY` handles), `html.js` (`DOMPurify` with `SANITIZE_NAMED_PROPS: true`), `ingestion.js` (`validate_url`, magic-byte `validate_image`, `fetch_web`), `dom.js` (`guarded_transition`, `install_environment_hardening`), and `async.js` (`create_job_queue`, `enqueue_llm_job`, `CircuitBreaker`).
 
 ## Global Invariants & Side Effects

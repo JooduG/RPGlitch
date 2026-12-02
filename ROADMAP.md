@@ -6,7 +6,7 @@
 
 ## Next Up
 
-_No committed active items — pull the next slice from Parking Lot._
+_No committed active items - pull the next slice from Parking Lot._
 
 ---
 

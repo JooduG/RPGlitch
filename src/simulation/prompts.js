@@ -9,8 +9,8 @@
  *    - `core` is normalized to uppercase before lookup.
  *    - `evaluate_dynamics_directives` is wired into the SCENARIO section.
  *    - `memories == null` triggers `extract_memory_candidates` +
- *      `select_context_memories` off the passed entities (an explicit array —
- *      even empty — is used as-is).
+ *      `select_context_memories` off the passed entities (an explicit array -
+ *      even empty - is used as-is).
  * 2. Image & Diffusion Prompting (`resolve_image_resolution`,
  *    `get_resolution_string`, `fetch_image_prompt_parts`).
  *
@@ -21,7 +21,7 @@
 
 import { DYNAMICS, IMAGE_POLICY, IMAGE_RESOLUTIONS, TEMPO_ROUNDS } from "@config";
 import { ENTITY_TAXONOMY, TEMPORAL_FIELD_SYNTAX, VISUAL_STYLES } from "@definitions";
-import { resolve_entity_type, PALETTE, get_signature_label } from "@utils";
+import { get_signature_label, PALETTE, resolve_entity_type } from "@utils";
 import { format_tagged_fields } from "./brackets.js";
 import { evaluate_dynamics_directives } from "./dynamics.js";
 import { extract_memory_candidates, select_context_memories } from "./retrieval.js";
@@ -199,7 +199,7 @@ ${thinking_block}
     resolve_identity_text: (context) =>
       context.is_character ?
         `You are ${context.speaker_name}, the main character of ${context.fractal_name}. ${context.listener_name} is also here.`
-      : `You are the narrator of ${context.fractal_name}, setting the opening scene. Describe the environment and atmosphere—never speak as a character.`,
+      : `You are the narrator of ${context.fractal_name}, setting the opening scene. Describe the environment and atmosphere-never speak as a character.`,
     task_block: (context) => {
       const tempo = context?.turn_tempo || 2;
       const is_first_person = context?.is_character && context?.pov === "first";
@@ -247,7 +247,7 @@ ${thinking_block}
 
       const focal_directive =
         is_place ?
-          "**Place Staging Mandate**: The location itself is the primary focal subject—emphasize architectural geometry, atmospheric depth, textures, and lighting. Keep the scene devoid of people unless the camera note explicitly names one."
+          "**Place Staging Mandate**: The location itself is the primary focal subject-emphasize architectural geometry, atmospheric depth, textures, and lighting. Keep the scene devoid of people unless the camera note explicitly names one."
         : "**Focal Subject & Pose**: Immediately establish the primary subject, active physical posture, concrete expression, and primary setting.";
 
       const thinking_block = render_thinking_mode({
@@ -633,5 +633,5 @@ export function fetch_image_prompt_parts(entity = {}) {
  * 2026-11-25: Pruned Part 2 XML verifier (moved to test/sim-check), re-homed
  *   visual scrubbers to llm-output.js and resolve_image_trigger to dynamics.js,
  *   deleted render_optics_fallback / flatten_aesthetic_map / dead options.
- * 2026-11-17: Phase 2 Rank 1 — consolidated prompt/verifier/optics module.
+ * 2026-11-17: Phase 2 Rank 1 - consolidated prompt/verifier/optics module.
  */

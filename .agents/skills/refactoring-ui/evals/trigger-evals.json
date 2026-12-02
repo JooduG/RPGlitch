@@ -1,0 +1,126 @@
+{
+  "skill_name": "refactoring-ui",
+  "split_policy": "60% train (12 queries: 6 positive, 6 negative) / 40% validation (8 queries: 4 positive, 4 negative); evaluate >=3 runs per query with trigger_rate threshold 0.5.",
+  "queries": [
+    {
+      "id": 1,
+      "split": "train",
+      "should_trigger": true,
+      "prompt": "My SaaS dashboard looks super cramped and noisy, nothing stands out. Can you clean up the layout and visual hierarchy in src/components/PortfolioTable.tsx?"
+    },
+    {
+      "id": 2,
+      "split": "train",
+      "should_trigger": true,
+      "prompt": "Build a 9-shade HSL color palette from our brand teal #0e8a8f and make sure our buttons and alert banners pass WCAG AA contrast."
+    },
+    {
+      "id": 3,
+      "split": "train",
+      "should_trigger": true,
+      "prompt": "hey this settings form feels weird on desktop, the inputs are way too wide and i cant tell which label goes with which box"
+    },
+    {
+      "id": 4,
+      "split": "train",
+      "should_trigger": true,
+      "prompt": "Refactor styles/pricing.css — our PM says it looks cheap and templated, like every card has heavy borders and competing buttons."
+    },
+    {
+      "id": 5,
+      "split": "train",
+      "should_trigger": true,
+      "prompt": "Establish a consistent spacing scale, type scale, and 5-level elevation shadow system in tokens.css for our new React web app."
+    },
+    {
+      "id": 6,
+      "split": "train",
+      "should_trigger": true,
+      "prompt": "White text over our hero banner photo is hard to read in the bright spots, and user-uploaded avatars with white backgrounds blend into the card. Fix both in Hero.tsx and Avatar.tsx."
+    },
+    {
+      "id": 7,
+      "split": "train",
+      "should_trigger": false,
+      "prompt": "Write a PostgreSQL migration to normalize our user_profiles and billing_invoices tables with foreign key indexes."
+    },
+    {
+      "id": 8,
+      "split": "train",
+      "should_trigger": false,
+      "prompt": "Our Webpack bundle is 4.2 MB — analyze tree-shaking and split vendor chunks in webpack.config.js to cut initial JS load time."
+    },
+    {
+      "id": 9,
+      "split": "train",
+      "should_trigger": false,
+      "prompt": "Draft three cold-outreach email sequences and a LinkedIn launch announcement for our Q3 analytics release."
+    },
+    {
+      "id": 10,
+      "split": "train",
+      "should_trigger": false,
+      "prompt": "Draw a bespoke isometric SVG illustration of a cloud server rack with animated data packets for our engineering blog."
+    },
+    {
+      "id": 11,
+      "split": "train",
+      "should_trigger": false,
+      "prompt": "Fix the race condition in useFetchInvoices.ts where rapid filter toggles resolve stale Promises out of order."
+    },
+    {
+      "id": 12,
+      "split": "train",
+      "should_trigger": false,
+      "prompt": "Set up a GitHub Actions CI workflow that runs Playwright E2E tests in parallel across 4 shards and uploads trace artifacts."
+    },
+    {
+      "id": 13,
+      "split": "validation",
+      "should_trigger": true,
+      "prompt": "Can you make this modal dialog and its Delete / Archive / Save Draft buttons feel much more polished? Right now Delete is bright red right next to Save."
+    },
+    {
+      "id": 14,
+      "split": "validation",
+      "should_trigger": true,
+      "prompt": "We have zero contacts in a fresh account and the empty screen just shows a blank table with broken filters. Design and build a proper empty state."
+    },
+    {
+      "id": 15,
+      "split": "validation",
+      "should_trigger": true,
+      "prompt": "Why does our nested card typography keep coming out at weird fractional pixel sizes like 17.5px? Audit src/styles/typography.scss and fix the type scale."
+    },
+    {
+      "id": 16,
+      "split": "validation",
+      "should_trigger": true,
+      "prompt": "Apply Refactoring UI principles to turn these boring radio buttons and single-column dropdown menus into something cleaner in CheckoutFlow.jsx."
+    },
+    {
+      "id": 17,
+      "split": "validation",
+      "should_trigger": false,
+      "prompt": "Convert this Figma export JSON into SwiftUI CoreData persistence models and unit-test the local cache sync layer."
+    },
+    {
+      "id": 18,
+      "split": "validation",
+      "should_trigger": false,
+      "prompt": "Write an OpenAPI 3.1 specification for our /v2/orders REST endpoints including OAuth2 scopes and rate-limit headers."
+    },
+    {
+      "id": 19,
+      "split": "validation",
+      "should_trigger": false,
+      "prompt": "Review our ARIA live-region screen-reader announcement timing in VoiceOver when WebSocket chat messages stream in rapidly."
+    },
+    {
+      "id": 20,
+      "split": "validation",
+      "should_trigger": false,
+      "prompt": "Create a Python script using matplotlib to plot our Q1–Q4 churn regression residuals from data/churn.csv and export a PNG."
+    }
+  ]
+}

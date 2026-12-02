@@ -106,13 +106,13 @@ export const DYNAMICS_RULES = Object.freeze([
     id: "DEVOTION",
     when: { openness: { gt: DYNAMICS.SCALE.HIGH }, chaos: { lt: DYNAMICS.SCALE.LOW } },
     directive:
-      "Unshielded vulnerability held under strict self-control. Deep, unmistakable investment with zero recklessness—every guarded gesture or held-back impulse carries heavy weight.",
+      "Unshielded vulnerability held under strict self-control. Deep, unmistakable investment with zero recklessness-every guarded gesture or held-back impulse carries heavy weight.",
   },
   {
     id: "TENSION",
     when: { intensity: { gt: DYNAMICS.SCALE.HIGH }, velocity: { lt: DYNAMICS.SCALE.LOW } },
     directive:
-      "High-charge pressure frozen inside stretched time. Pulse running hot while the moment holds on a razor's edge—every micro-shift feels loaded before anything breaks.",
+      "High-charge pressure frozen inside stretched time. Pulse running hot while the moment holds on a razor's edge-every micro-shift feels loaded before anything breaks.",
   },
   {
     id: "SOLACE",
