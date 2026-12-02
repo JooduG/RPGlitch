@@ -12,7 +12,7 @@ Extends global `GEMINI.md` with RPGlitch's invariant laws, live 6-Rank architect
 - **P4 - Zero Backwards Compatibility (Pre-Beta Purity)**: **Never write backwards-compatible fallbacks, legacy aliases, deprecated wrappers, or schema shims.** Update all downstream consumers cleanly and delete dead code immediately.
 - **P5 - Honest Literals & Scoped Scales**: Keep non-prose quotas and hardware limits as honest literals; restrict semantic scales to their domain and ensure every exported `src/config.js` constant has an active consumer.
 - **P6 - Audit Scope Disambiguation**: Distinguish commitments agreed in the active session from parked backlog/proposals in [ROADMAP.md](./ROADMAP.md) or [.agents/skills/architect-blueprint/](./.agents/skills/architect-blueprint/SKILL.md).
-- **P7 - Root-Fix First**: Inspect and repair shared primitives (`ProfilePicture.svelte`, `TextField.svelte`, `@data`, `@media`, `@utils`, or `{@render ...}` snippets) rather than patching symptom workarounds in parent callers.
+- **P7 - Root-Fix First**: Inspect and repair shared primitives (`Avatar.svelte`, `TextField.svelte`, `@data`, `@media`, `@utils`, or `{@render ...}` snippets) rather than patching symptom workarounds in parent callers.
 
 ---
 
@@ -24,7 +24,7 @@ Extends global `GEMINI.md` with RPGlitch's invariant laws, live 6-Rank architect
 - **Persistence**: Dexie.js (`"rpglitch"`, local IndexedDB schema `version(2)`) exclusively; `localStorage` is forbidden.
   - `seed_premades()` must execute inside a single `db.transaction("rw", ...)` in [src/data/entity-repository.js](./src/data/entity-repository.js). Avoid unnecessary schema version bumps during parallel tab coexistence unless explicitly requested.
 - **Audio Protocol**: Initialize `AudioContext` strictly on direct user gesture and call `Audio.destroy()` on unmount / `pagehide`. Master audio state boots silent in memory (`is_muted = true`).
-- **Documentation Topology (Anti-Docs-Folder Law)**: Never create a top-level `docs/` directory or loose design drafts in the root. System specs belong in [README.md](./README.md) (plus package `README.md` contracts), visual tokens in [DESIGN.md](./DESIGN.md), security in [SECURITY.md](./SECURITY.md), active sprint deltas in [ROADMAP.md](./ROADMAP.md), release pulses in [CHANGELOG.md](./CHANGELOG.md), and parked feature proposals in [.agents/skills/architect-blueprint/references/](./.agents/skills/architect-blueprint/SKILL.md).
+- **Documentation Topology (Anti-Docs-Folder Law)**: Never create a top-level `docs/` directory or loose design drafts in the root. System specs belong in [README.md](./README.md), visual tokens in [DESIGN.md](./DESIGN.md), security in [SECURITY.md](./SECURITY.md), active sprint deltas in [ROADMAP.md](./ROADMAP.md), release pulses in [CHANGELOG.md](./CHANGELOG.md), and parked feature proposals in [.agents/skills/architect-blueprint/references/](./.agents/skills/architect-blueprint/SKILL.md).
 
 ---
 
@@ -35,7 +35,7 @@ Enforced by [graphit.architecture.json](./graphit.architecture.json) (`npm run a
 - **Rank Topology (Strictly Downward)**:
   1. `src/main.js`, `src/App.svelte` (Shell)
   2. `src/ui/*` (`@ui` views) -> `src/ui/organisms/` (`@organisms`) -> `src/ui/molecules/` (`@molecules`, stateless presentation/input widgets; domain-aware but decoupled from `@state`/`@engine`/`@data`) -> `src/ui/atoms/` (`@atoms`, domain-agnostic leaves restricted to `@config`, `@utils`, `@media`) (Rank 5)
-  3. `src/engine/` (`@engine`: `chrono.svelte.js`, `lifecycle.js`, `steps.js`, `transport.js`, `turns.js`) (Rank 4)
+  3. `src/engine/` (`@engine`: `chrono.svelte.js`, `lifecycle.js`, `steps.js`, `transport.js`, `turns.js`, `watchdog.js`) (Rank 4)
   4. `src/state/` (`@state`: `session.svelte.js`, `execution.svelte.js`, `interface.svelte.js`) (Rank 3)
   5. `src/data/` (`@data`) & `src/media/` (`@media`) - mutually isolated peer leaves (Rank 2)
   6. `src/simulation/` (`@simulation`: `brackets.js`, `detox.js`, `dynamics.js`, `history.js`, `llm-output.js`, `prompts.js`, `retrieval.js`) (Rank 1)
@@ -57,11 +57,11 @@ Enforced by [graphit.architecture.json](./graphit.architecture.json) (`npm run a
 - **Turn Execution & Streaming**: `execution` in [src/state/execution.svelte.js](./src/state/execution.svelte.js) (`phase`, `role`, `busy`, `loading`, `stream`, `recover`).
 - **UI Navigation, Settings & Staging**: `app` in [src/state/interface.svelte.js](./src/state/interface.svelte.js) (`view`, `profile_open`, `settings`, `selected_*`); image lightbox state lives in [src/ui/organisms/ImagePreview.svelte.js](./src/ui/organisms/ImagePreview.svelte.js) (`image_preview`).
 - **Audio Engine**: [src/media/audio.svelte.js](./src/media/audio.svelte.js) (`Audio`).
-- **Simulation & Entity Taxonomy**: Canonical entity metadata (`id`, `name`, `summary`, `pov`), flat 6-key temporal schema (`eternal_physical`, `eternal_non_physical`, `present_physical`, `present_non_physical`, `future`, `past` with `temporal_quadrant`, `substance`, `floor`, `merge`), `TEMPORAL_KEYS`, and `TEMPORAL_FIELD_SYNTAX` live in [src/definitions/entity-taxonomy.js](./src/definitions/entity-taxonomy.js). Detailed 3-turn heartbeat and Speaking Styles live in [README.md](./README.md) and [.agents/skills/simulation/SKILL.md](./.agents/skills/simulation/SKILL.md); `usr_` memories carry `is_origin` (`1.5x` relevance multiplier).
+- **Simulation & Entity Taxonomy**: Canonical entity metadata (`id`, `name`, `summary`, `pov`), flat 6-key temporal schema (`eternal_physical`, `eternal_non_physical`, `present_physical`, `present_non_physical`, `future`, `past` with `temporal_quadrant`, `substance`, `floor`, `merge`), `TEMPORAL_KEYS`, and `TEMPORAL_FIELD_SYNTAX` live in [src/definitions/entity-taxonomy.js](./src/definitions/entity-taxonomy.js). Detailed 3-turn heartbeat and prose detox rules ([src/simulation/detox.js](./src/simulation/detox.js)) live in [README.md](./README.md) and [.agents/skills/simulation/SKILL.md](./.agents/skills/simulation/SKILL.md); `usr_` memories carry `is_origin` (`1.5x` relevance multiplier).
 
 ---
 
 ## Aesthetics & Local Skill Routing
 
 - **Visual Spec**: [DESIGN.md](./DESIGN.md) governs tokens and animations; run `npm run sync:css` after edits. Never mix `view-transition-name` with Svelte `transition:` / `in:` / `out:` directives; left-align modal headers and right-align footer buttons.
-- **Local Skills**: [.agents/skills/simulation/SKILL.md](./.agents/skills/simulation/SKILL.md), [.agents/skills/design/SKILL.md](./.agents/skills/design/SKILL.md), [.agents/skills/motion/SKILL.md](./.agents/skills/motion/SKILL.md), [.agents/skills/audio/SKILL.md](./.agents/skills/audio/SKILL.md), [.agents/skills/graph-it/SKILL.md](./.agents/skills/graph-it/SKILL.md), [.agents/skills/housekeeping/SKILL.md](./.agents/skills/housekeeping/SKILL.md), [.agents/skills/architect-blueprint/SKILL.md](./.agents/skills/architect-blueprint/SKILL.md).
+- **Local Skills**: [.agents/skills/simulation/SKILL.md](./.agents/skills/simulation/SKILL.md), [.agents/skills/design/SKILL.md](./.agents/skills/design/SKILL.md), [.agents/skills/motion/SKILL.md](./.agents/skills/motion/SKILL.md), [.agents/skills/audio/SKILL.md](./.agents/skills/audio/SKILL.md), [.agents/skills/graph-it/SKILL.md](./.agents/skills/graph-it/SKILL.md), [.agents/skills/housekeeping/SKILL.md](./.agents/skills/housekeeping/SKILL.md), [.agents/skills/architect-blueprint/SKILL.md](./.agents/skills/architect-blueprint/SKILL.md), [.agents/skills/prune-expose/SKILL.md](./.agents/skills/prune-expose/SKILL.md), [.agents/skills/prune-execute/SKILL.md](./.agents/skills/prune-execute/SKILL.md).

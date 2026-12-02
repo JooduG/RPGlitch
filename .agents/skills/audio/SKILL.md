@@ -16,7 +16,7 @@ description: >-
 ### Reference Map
 
 - [PITFALLS.md](./PITFALLS.md) — Empirical scar tissue covering mute boundaries, Web Speech native voice conversion, node cleanup, and codebase quirks.
-- [src/media/README.md](../../../src/media/README.md) — Authoritative media-layer interface, zero-upward-import invariant, and excised-Kokoro architectural record.
+- [README.md](../../../README.md) — Authoritative media-layer interface, zero-upward-import invariant, and excised-Kokoro architectural record.
 - [audio.svelte.js](../../../src/media/audio.svelte.js) — Implementation of Web Audio lifecycle functions, `play_sfx`, cadence/role helpers, `VoiceEngine`, and `AudioEngine` / `Audio`.
 - [src/media/index.js](../../../src/media/index.js) — `@media` barrel exports (`Audio`, `AudioEngine`, `VoiceEngine`, `VOICE_CADENCES`, `voice_role_key`, `get_cadence_rate`, `resolve_voice_uri`, `resolve_voice_name`, `play_sfx`, lifecycle helpers).
 - [audio.test.js](../../../src/media/audio.test.js) — Unit test suite covering `voice_role_key`, `get_cadence_rate`, `play_sfx`, `is_paused`, notifications gate, and `Audio` facade behavior.

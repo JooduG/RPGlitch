@@ -121,7 +121,7 @@ The interface is modeled as a subterranean Nordic research terminal - cool, deep
 
 ## Colors
 
-- **Core Neutrals & Surfaces**: `--color-chalk` (`#171717`, near-black charcoal surface), `--color-gunmetal` (`#334155`), `--color-frozen` (`#475569`), `--color-frisk` (`#f8fafc`, primary foreground text), `--color-white` (`#fff`), `--color-black` (`#000`).
+- **Core Neutrals & Surfaces**: `--color-chalk` (`oklch(0.205 0 none)`), `--color-gunmetal` (`oklch(0.3 0.015 240)`), `--color-frozen` (`oklch(0.6 0.03 235)`), `--color-frisk` (`oklch(0.85 0.02 245)`), `--color-white` (`oklch(1 0 none)`), `--color-black` (`oklch(0 0 none)`).
 - **Developer Telemetry**: `--color-dev` aliases `--color-teal` for prompt brackets, vector diagnostics, and active engine telemetry.
 - **Entity Signatures**: The `signatures` list designates 10 vibrant accent tokens compiled into `SIGNATURE_COLORS`. Components resolve `--color-signature` dynamically per entity, falling back to `--color-frozen`. Because high-luminance signatures (`--color-rose`, `--color-yellow`, `--color-lime`) fail `4.5:1` contrast under white text, text-bearing signature containers must use translucent `color-mix(in oklch, var(--color-signature) 10%, oklch(from var(--color-chalk) l c h / var(--opacity-muted)))` wells (or dark gradient scrims) over obsidian surfaces, or pair solid high-luminance fills with dark `--color-chalk` ink.
 
@@ -409,7 +409,7 @@ Follow this decision order whenever styling text in a Svelte component:
 
 ## Components
 
-Interactive UI primitives (headless `bits-ui` wrappers, buttons, dialogs, dropdowns, sliders, fields, and meters) are split across domain-agnostic [src/ui/atoms/README.md](src/ui/atoms/README.md) (`@atoms`) and [src/ui/molecules/README.md](src/ui/molecules/README.md) (`@molecules`).
+Interactive UI primitives (headless `bits-ui` wrappers, buttons, dialogs, dropdowns, sliders, fields, and meters) are split across domain-agnostic [src/ui/atoms/](src/ui/atoms/index.js) (`@atoms`) and [src/ui/molecules/](src/ui/molecules/index.js) (`@molecules`).
 
 Active T4 utilities compiled from this specification:
 

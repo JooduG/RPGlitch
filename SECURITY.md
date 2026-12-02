@@ -9,7 +9,7 @@
 RPGlitch has no backend server; all state lives locally in the browser (IndexedDB via Dexie.js). Untrusted inputs enter through four client-side vectors:
 
 - **User text & chat inputs** (`Console.svelte`, `Profile.svelte`)
-- **Imported character cards & JSON/PNG files** (`src/data/card-conversion.js`, `src/ui/molecules/SourceField.svelte`)
+- **Imported character cards & JSON/PNG files** (`src/data/card-codec.js`, `src/ui/molecules/SourceField.svelte`)
 - **External web fetches** (`validate_url` / `fetch_web` in `src/utils/ingestion.js`)
 - **Streaming LLM responses** (`src/engine/transport.js`, `src/engine/steps.js`)
 
@@ -31,7 +31,7 @@ RPGlitch has no backend server; all state lives locally in the browser (IndexedD
 ### 2.3 LLM Response & Domain Bounds
 
 - **Whitelisted Extraction (`src/engine/steps.js`)**: Director Turn 1 parses JSON via `safe_parse_json` and extracts only whitelisted fields (`dynamics_deltas`, `next_action`, `directors_note`, `camera_note`).
-- **Resource & Numeric Caps**: `clamp` (`@utils`) and `DYNAMICS.DELTA.CLIP` (`src/config.js`) bound dynamics values (`[0, 100]` in `reduce_dynamics`, `[5, 95]` in `apply_dynamics_step`).
+- **Resource & Numeric Caps**: `clamp` (`@utils`) and `DYNAMICS.DELTA.CLIP` (`src/config.js`) bound dynamics values (`[0, 100]` and `[5, 95]` in `step_dynamics` in `src/simulation/dynamics.js`).
 
 ---
 
@@ -39,5 +39,5 @@ RPGlitch has no backend server; all state lives locally in the browser (IndexedD
 
 - **Sandbox Hardening (`src/utils/dom.js`)**: `install_environment_hardening()` (wired in `src/main.js`) catches and silences sandbox-boundary rejections on initialization.
 - **Zero-Secret Client Bundle**: The single-file `dist/index.html` bundle has no runtime `.env` access and must contain zero secrets.
-- **Local-Only Persistence**: All story, entity, and ledger state is confined to browser IndexedDB (`Dexie.js`) with zero `localStorage` usage and zero outbound telemetry.
+- **Local-Only Persistence**: All story and entity state is confined to browser IndexedDB (`Dexie.js`) with zero `localStorage` usage and zero outbound telemetry.
 - **Hygiene Gate**: `npm run audit:hygiene` (part of `npm run verify`) scans for accidental secret leaks (`SECURITY_SECRET_LEAK`) and `DOMPurify` configuration regressions.

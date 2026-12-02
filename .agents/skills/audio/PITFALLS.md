@@ -14,7 +14,7 @@
 
 - **Trigger**: Implementing TTS playback, voice selection defaults, or UI sound effects in the engine or components.
 - **Wrong Behavior**: Importing nonexistent `src/media/speech.js`, `KOKORO_VOICES`, `split_speech_sentences`, `AudioEffectsEngine`, or `getRpgList("sounds")`, adding ONNX/WebGPU models, or copying legacy Kokoro remnants still present in app files ([main.js](../../../src/main.js#L97) `Audio?.voice?.load_model?.()`, [AudioWing.svelte](../../../src/ui/organisms/AudioWing.svelte#L25) / [Profile.svelte.js](../../../src/ui/Profile.svelte.js#L147) `"Cinematic Narrator"` / `"am_adam"`, or unused `"kokoro-js"` in [package.json](../../../package.json#L84)).
-- **Correct Behavior**: All TTS uses native browser `window.speechSynthesis` via `VoiceEngine` in [audio.svelte.js](../../../src/media/audio.svelte.js#L317-L556) (`src/media/README.md` documents the excised Kokoro stack to stay within the 4.00 MB bundle and 50 MiB iframe caps), and all UI sound effects are procedurally synthesized in `play_sfx(type, options)`.
+- **Correct Behavior**: All TTS uses native browser `window.speechSynthesis` via `VoiceEngine` in [audio.svelte.js](../../../src/media/audio.svelte.js#L317-L556) ([README.md](../../../README.md) documents the excised Kokoro stack to stay within the 4.00 MB bundle and 50 MiB iframe caps), and all UI sound effects are procedurally synthesized in `play_sfx(type, options)`.
 
 ## Pitfall 3: Assuming `db.audio_prefs` Sync, Universal `$state` Reactivity, or Unmuted Boot (Occurrences: 1)
 

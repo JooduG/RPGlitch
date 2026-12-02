@@ -32,7 +32,7 @@
 
 - **Trigger**: Building buttons, dialogs, modals, dropdowns, sliders, toggles, meters, progress bars, scroll areas, or tooltips in organisms or views.
 - **Wrong Behavior**: Importing raw primitives directly from `bits-ui` in organisms/views or referencing nonexistent wrappers (`Popover`, `DropdownMenu`, `NumberField`).
-- **Correct Behavior**: Import wrappers from [src/ui/atoms/](../../../src/ui/atoms/README.md) (`@atoms`) and [src/ui/molecules/](../../../src/ui/molecules/README.md) (`@molecules`). Keep direct `bits-ui` (`^2.20.6`) imports (`AlertDialog`, `Avatar`, `Button`, `Collapsible`, `Dialog`, `Label`, `Meter`, `Progress`, `ScrollArea`, `Select`, `Slider`, `Switch`, `Tooltip`) encapsulated inside atoms and molecules.
+- **Correct Behavior**: Import wrappers from [src/ui/atoms/](../../../src/ui/atoms/index.js) (`@atoms`) and [src/ui/molecules/](../../../src/ui/molecules/index.js) (`@molecules`). Keep direct `bits-ui` (`^2.20.6`) imports (`AlertDialog`, `Avatar`, `Button`, `Collapsible`, `Dialog`, `Label`, `Meter`, `Progress`, `ScrollArea`, `Select`, `Slider`, `Switch`, `Tooltip`) encapsulated inside atoms and molecules.
 
 ## Pitfall 6: Box-in-a-Box Bracket Shells & Redundant `(i)` Tooltip Icons (Occurrences: 1)
 

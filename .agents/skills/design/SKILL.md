@@ -24,7 +24,7 @@ description: >-
 - [scripts/audit-design.js](./scripts/audit-design.js) — Static CSS/Svelte rule scanner, hallucinated `var(--*)` detector, and unused-token auditor.
 - [scripts/audit-google-design.js](./scripts/audit-google-design.js) — `@google/design.md` frontmatter schema validator.
 - [scripts/token-utils.js](./scripts/token-utils.js) — Shared token parser, `{category.token}` resolver, and source walker.
-- Core workspace contracts: [DESIGN.md](../../../DESIGN.md), [README.md](../../../README.md), [src/ui/atoms/README.md](../../../src/ui/atoms/README.md), and [src/ui/molecules/README.md](../../../src/ui/molecules/README.md).
+- Core workspace contracts: [DESIGN.md](../../../DESIGN.md), [README.md](../../../README.md), [src/ui/atoms/index.js](../../../src/ui/atoms/index.js), and [src/ui/molecules/index.js](../../../src/ui/molecules/index.js).
 
 ## 2. Scope, When to Skip & Exclusivity Boundary
 
@@ -73,9 +73,9 @@ Always read [DESIGN.md](../../../DESIGN.md) before UI work. `DESIGN.md` is the s
 ## 5. UI Atoms, Molecules, Organisms & State Sovereignty
 
 - **Directory Structure**:
-  - [src/ui/atoms/](../../../src/ui/atoms/README.md) (`14` atoms + `tooltip` action): `Accordion`, `Avatar`, `Backdrop`, `Button`, `Icon`, `Label`, `LayoutGrid`, `ProgressBar`, `ScrollArea`, `Shimmer`, `Slider`, `Toggle`, `Tooltip`, `Typewriter`.
-  - [src/ui/molecules/](../../../src/ui/molecules/README.md) (`11` molecules): `BracketList`, `CardSkeleton`, `Dialog`, `Dropdown`, `MacroText`, `Meter`, `Modal`, `SourceField`, `StoryboardTitle`, `StoryCard`, `TextField`, `UndoToast`.
-  - [src/ui/organisms/](../../../src/ui/organisms/README.md): `AudioWing`, `CardHand`, `ChatBubble`, `Console`, `ContextMenu`, `DevBubble`, `DevWing`, `EntityCard`, `ImageBubble`, `ImagePreview`, `ImagePreview.svelte.js`, `RelationalGraph`, `StoryLibrary`, `VisualWing`.
+  - [src/ui/atoms/](../../../src/ui/atoms/index.js) (`14` atoms + `tooltip` action): `Accordion`, `Avatar`, `Backdrop`, `Button`, `Icon`, `Label`, `LayoutGrid`, `ProgressBar`, `ScrollArea`, `Shimmer`, `Slider`, `Toggle`, `Tooltip`, `Typewriter`.
+  - [src/ui/molecules/](../../../src/ui/molecules/index.js) (`12` molecules): `BracketList`, `CardSkeleton`, `Dialog`, `Dropdown`, `MacroText`, `Meter`, `Modal`, `SourceField`, `StoryboardTitle`, `StoryCard`, `TextField`, `UndoToast`.
+  - [src/ui/organisms/](../../../src/ui/organisms/index.js): `AudioWing`, `CardHand`, `ChatBubble`, `Console`, `ContextMenu`, `DevBubble`, `DevWing`, `EntityCard`, `ImageBubble`, `ImagePreview`, `ImagePreview.svelte.js`, `RelationalGraph`, `StoryLibrary`, `VisualWing`.
   - `src/ui/` root stage views: `Storyboard.svelte`, `Storyboard.svelte.js`, `Storymode.svelte`, `Profile.svelte`, `Profile.svelte.js`.
 - **Bits UI (`^2.20.6`) Boundary**: Organisms and stage views consume `@atoms` and `@molecules` first. Direct `bits-ui` imports (`AlertDialog`, `Avatar`, `Button`, `Collapsible`, `Dialog`, `Label`, `Meter`, `Progress`, `ScrollArea`, `Select`, `Slider`, `Switch`, `Tooltip`) stay encapsulated inside `src/ui/atoms/` and `src/ui/molecules/`. `Dropdown.svelte` wraps `Select` (no `DropdownMenu` or `Popover` exists). Use `{#snippet child({ props })}` for render delegation and keep `bind:ref` and `origin-(--transform-origin)` internal to wrappers. Rely on `bits-ui` for ARIA roles and modal focus management.
 - **Reactive State Ownership Matrix**:

@@ -24,7 +24,7 @@ Execute all four checks (using PowerShell `; if ($?) { ... }` chaining—never `
 
 1. **Self-review `git diff`:** Inspect every hunk for duplicate spreads, redundant branches, or awkward inlined expressions.
 2. **Exhaustive symbol sweep:** Search `src/`, `.agents/`, and `*.md` for every deleted/renamed symbol (narrowing subdirectories if capped at 50 matches) plus `npm run audit:dead-code`.
-3. **Contract & Pulse sync:** Update affected `src/*/README.md` (and root `README.md`) contracts when files/exports change; update `CHANGELOG.md` / `ROADMAP.md` when `src/` changes `>= 25` lines (`planning-handoff-gate`).
+3. **Contract & Pulse sync:** Update root `README.md` contracts when files/exports change; update `CHANGELOG.md` / `ROADMAP.md` when `src/` changes `>= 25` lines (`planning-handoff-gate`).
 4. **Full CI & bundle gate:** Run `npm run verify; if ($?) { npm run build }` (and `npm run svelte:check` if `.svelte` files changed) and report exact outputs.
 
 End your response with `[skill: prune-execute]`.

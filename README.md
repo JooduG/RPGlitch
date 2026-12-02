@@ -1,130 +1,126 @@
-# RPGlitch System Blueprint (Hay)
+# RPGlitch System Blueprint
 
 > **A Simulation-Driven AI Roleplay Engine** _State is Truth. The User is the Protagonist; the Engine is the Physics._
 
-RPGlitch is an offline-capable, local-first web application designed for deep, stateful AI roleplay simulation. Compiled as a single-file portable bundle via Vite 8 (`vite-plugin-singlefile` and `perchanceBase64Vault` in [vite.config.js](./vite.config.js)), it decouples physical/psychological state truth from narrative prose.
+RPGlitch is an offline-capable, local-first web application for deep, stateful AI roleplay simulation. Compiled as a single-file portable bundle via Vite 8 (`vite-plugin-singlefile` and `perchanceBase64Vault` in [vite.config.js](./vite.config.js)), it decouples physical and psychological state truth from narrative prose.
 
-- **Visual & Sensory Tokens**: Consult [DESIGN.md](./DESIGN.md).
-- **Security & Threat Defense**: Consult [SECURITY.md](./SECURITY.md).
-- **Future Engineering & Sprints**: Consult [ROADMAP.md](./ROADMAP.md).
-- **Release History**: Consult [CHANGELOG.md](./CHANGELOG.md).
+- **Visual & Sensory Tokens**: [DESIGN.md](./DESIGN.md)
+- **Security & Threat Defense**: [SECURITY.md](./SECURITY.md)
+- **Future Engineering & Sprints**: [ROADMAP.md](./ROADMAP.md)
+- **Release History**: [CHANGELOG.md](./CHANGELOG.md)
 
 ## System Overview
 
-The codebase enforces strict unidirectional dependency flow verified by `npm run audit:layers`. High-level presentation layers depend on core engine and data controllers; lower-level sensory, definition, and utility services never import upward consumers.
+Imports flow strictly downward across a 6-Rank DAG verified by `npm run audit:layers` ([graphit.architecture.json](./graphit.architecture.json)).
 
 ```mermaid
 flowchart TD
     Root["src/ (Bootstrap, Shell & Config)"]
     UI["src/ui/ (Rank 5: Views, Organisms, Molecules & Atoms)"]
-    Engine["src/engine/ (Rank 2: Kernel, Turns & Priority Gate)"]
-    Data["src/data/ (Rank 2: Dexie DB, Ledger & Parser)"]
+    Engine["src/engine/ (Rank 4: ChronoEngine, Turns, Steps & Transport)"]
+    State["src/state/ (Rank 3: Session, Execution & Interface Stores)"]
+    Data["src/data/ (Rank 2: Dexie DB, Records & Codecs)"]
     Media["src/media/ (Rank 2: Audio, Motion & Visuals)"]
+    Sim["src/simulation/ (Rank 1: Brackets, Dynamics, Detox, Prompts & RAG)"]
+    Defs["src/definitions/ (Rank 0: Schemas, Rules & Style Registries)"]
     Utils["src/utils/ (Rank 0: Tokens, Math, Ingestion, DOM & Async)"]
-    Defs["src/definitions/ (Rank 0: Schemas, Protocols & Style Registries)"]
+    Config["src/config.js (Frozen Constants Leaf)"]
 
     Root --> UI
-    Root --> Engine
-    Root --> Data
-    Root --> Media
-    Root --> Utils
-    UI --> Root
     UI --> Engine
-    UI --> Data
-    UI --> Media
-    UI --> Utils
-    UI --> Defs
-    Engine --> Root
-    Engine --> Data
-    Engine --> Media
-    Engine --> Utils
-    Engine --> Defs
-    Data --> Root
-    Data --> Engine
-    Data --> Media
-    Data --> Utils
-    Data --> Defs
-    Defs --> Root
-    Defs --> Media
-    Defs --> Utils
-    Media --> Root
-    Media --> Defs
-    Media --> Utils
-    Utils --> Root
+    Engine --> State
+    State --> Data
+    State --> Media
+    Data --> Sim
+    Media --> Sim
+    Sim --> Defs
+    Sim --> Utils
+    Defs --> Config
+    Utils --> Config
 ```
 
 ### Core Technologies
 
-- **UI & Reactivity**: **Svelte 5 Runes**. State synchronization across `src/App.svelte`, `src/engine/`, `src/data/`, `src/media/`, `src/utils/`, and `src/ui/` is governed exclusively by `$state()`, `$derived()`, and `$effect()`. Legacy store contracts (`writable`, `readable`) and Svelte 4 `$:` reactivity are disallowed.
-- **Persistence Engine**: **Dexie.js 4 (IndexedDB)**. Manages structured client-side storage (`"rpglitch"`, schema `version(2)`) for entities, stories, `simulation_log`, `kv_settings`, `sessions`, `audio_prefs`, and the event-sourced `mutation_ledger` in [src/data/db.js](./src/data/db.js). `localStorage` is forbidden.
-- **Audio & Sensory Output**: Procedural Web Audio SFX and Web Speech API (`window.speechSynthesis`) voice synthesis in [src/media/audio.svelte.js](./src/media/audio.svelte.js), paired with Svelte 5 reduced-motion-aware kinetic physics in [src/media/motion.svelte.js](./src/media/motion.svelte.js).
-- **Single-File Bundle Ceiling**: Production builds via [vite.config.js](./vite.config.js) package into a single `dist/index.html` targeting Perchance's 4.00 MB bundle limit.
+- **UI & Reactivity**: **Svelte 5 Runes** (`$state()`, `$derived()`, `$effect()`, `{@render ...}` snippets, `SvelteSet`). Legacy stores (`writable`, `readable`) and `$:` are forbidden.
+- **Persistence Engine**: **Dexie.js 4 (IndexedDB)** (`"rpglitch"`, schema `version(2)`, which dropped `mutation_ledger`) for `entities`, `stories`, `simulation_log`, `kv_settings`, `sessions`, and `audio_prefs` in [src/data/db.js](./src/data/db.js). `localStorage` is forbidden.
+- **Audio & Sensory Output**: Procedural Web Audio SFX and swappable Web Speech API (`window.speechSynthesis`, Kokoro-82M excised) in [src/media/audio.svelte.js](./src/media/audio.svelte.js), paired with reduced-motion-aware physics in [src/media/motion.svelte.js](./src/media/motion.svelte.js).
+- **Single-File Bundle Ceiling**: Production builds via [vite.config.js](./vite.config.js) package into `dist/index.html` (`<= 4.00 MB`).
 
-## Local Interface & Invariants
+## Entry Points, Shell & Configuration (`src/`)
 
-Root-level manifests configure build tooling, verification gates, and module aliases (`@`, `@ui`, `@atoms`, `@molecules`, `@organisms`, `@engine`, `@data`, `@definitions`, `@media`, `@utils`, `@config`), while direct application entry points live in [src/](./src/README.md):
+- [src/main.js](./src/main.js): Composition root exposing `app_bootstrap` (`{ async init() }`) and test-only `reset_bootstrap_guard()`. Hardens environment (`install_environment_hardening`), ensures theme tokens (`ensure_theme_tokens`), awaits `seed_premades()`, hydrates stores/audio/entities, and mounts `<App />`.
+- [src/App.svelte](./src/App.svelte): Root Svelte 5 shell hosting the backdrop, `<ImagePreview />`, 12-column stage (`<Storyboard />` or `<Storymode />`), persistent `<footer>` `<Console />`, `<Profile />`, `<Tooltip />`, and `<LayoutGrid />`.
+- [src/config.js](./src/config.js): Zero-dependency frozen constants leaf exporting `TIMING_MS`, `PATIENCE_POLICY`, `LLM_PRIORITY`, `DYNAMICS`, `LENGTH_THRESHOLDS`, `TEMPO_ROUNDS`, `EMOTIONAL_WEIGHT`, `CHARS_PER_TOKEN`, `IMAGE_RESOLUTIONS`, `IMAGE_POLICY`, `VOICE`, and `ROLES`.
+- [src/main.pjs](./src/main.pjs) & [src/index.html](./src/index.html): Perchance generator metadata and `data-no-vault` `capturePlugins()` polling (`generate_text`, `generate_image`, `fetch_web`).
+- **Tooling**: [package.json](./package.json), [vite.config.js](./vite.config.js), [vitest.config.js](./vitest.config.js), [eslint.config.js](./eslint.config.js), [.markdownlint-cli2.mjs](./.markdownlint-cli2.mjs), and [tsconfig.json](./tsconfig.json).
 
-- **Application Boot & Root Shell**:
-  - [src/main.js](./src/main.js): Exposes `app_bootstrap` (`{ async init() }`) and test-only `reset_bootstrap_guard()`. Hydrates theme tokens and environment hardening (`ensure_theme_tokens`, `install_environment_hardening`) before seeding premades, reconciling entity fields, and mounting `<App />`.
-  - [src/App.svelte](./src/App.svelte): Root Svelte 5 shell mounting the atmospheric backdrop, `<ImagePreview />`, persistent 12-column stage (`<Storyboard />` or `<Storymode />` with persistent `<footer>` `<Console />`), `<Profile />`, `<Tooltip />`, and `[data-dev="grid"]`.
-  - [src/config.js](./src/config.js): Exports frozen subsystem agreements `TIMING_MS`, `PATIENCE_POLICY`, `DYNAMICS`, `LENGTH_THRESHOLDS`, `IMAGE_RESOLUTIONS`, `TEMPO_ROUNDS`, `CHARS_PER_TOKEN`, `IMAGE_POLICY`, `VOICE_CADENCE`, `CANONICAL_ROLES`, `NARRATOR_ROLES`, `SPEAKING_STYLES`, `TELEMETRY_CAPS`, and `FIELD_FLOORS`.
-  - [src/main.pjs](./src/main.pjs) & [src/index.html](./src/index.html): Perchance generator metadata and plugin bindings (`ai-text-plugin`, `text-to-image-plugin`, `super-fetch-plugin`) plus `data-no-vault` `capturePlugins()` polling.
-- **Repository Tooling & Gates**:
-  - [package.json](./package.json): Defines `dev`, `build`, `verify`, `lint` (`lint:js`, `lint:css`, `lint:md`, `lint:prettier`, `lint:svelte`), `audit` (`audit:backlog`, `audit:design`, `audit:hygiene`, `audit:layers`, `audit:simulation`, `audit:svelte`), `test`, `test:unit`, `test:sync`, `test:hooks`, and `sync` scripts.
-  - [vite.config.js](./vite.config.js) & [vitest.config.js](./vitest.config.js): Define `@*` resolve aliases, Vite build plugins (`designTokenSync`, `tailwindcss`, `svelte`, `viteSingleFile`, `perchanceBase64Vault`), and `jsdom` Vitest test discovery.
-  - [eslint.config.js](./eslint.config.js), [.markdownlint-cli2.mjs](./.markdownlint-cli2.mjs), & [tsconfig.json](./tsconfig.json): Enforce JS/Svelte/Tailwind/Markdown lint rules and IDE path mappings.
+## Subsystem Contracts (Rank 5 -> Rank 0)
 
-## Subdirectories & System Boundaries
+### Rank 5 — Presentation (`src/ui/`)
 
-RPGlitch organizes its source code into clean, isolated subsystems:
+Strict 4-tier downward UI hierarchy: `@ui` views -> `@organisms` -> `@molecules` -> `@atoms`. Raw `bits-ui` primitives remain encapsulated inside `@atoms` and `@molecules`.
 
-- [src/](./src/README.md): Application boot entrypoint (`main.js`), root Svelte shell (`App.svelte`), canonical `config.js` constants, and Perchance host integration (`main.pjs`, `index.html`).
-- [src/engine/](./src/engine/README.md): Simulation engine & turn orchestration (`ChronoEngine`, `transport.js`, `steps.js`, `turns.js`, `lifecycle.js`).
-- [src/state/](./src/state/README.md): Acyclic 3-store Svelte 5 reactive state layer (`interface.svelte.js` / `app`, `execution.svelte.js` / `execution`, `session.svelte.js` / `session`).
-- [src/ui/](./src/ui/README.md): Presentation layer organized into [atoms/](./src/ui/atoms/README.md) (`@atoms`), [molecules/](./src/ui/molecules/README.md) (`@molecules`), [organisms/](./src/ui/organisms/README.md) (`@organisms`), and top-level stage views (`Storyboard`, `Storymode`, `Console`, `Profile`, `ImagePreview`).
-- [src/data/](./src/data/README.md): Unified Dexie persistence & `mutation_ledger` replay (`db.js`), 4-quadrant entity normalization & genesis (`entities.js`), bracket parser & epistemic filters (`parser.js`), TavernAI/PNG card conversion (`card-conversion.js`), and pure session/log persistence (`session.js`).
-- [src/definitions/](./src/definitions/README.md): Declarative registries (without an `index.js` barrel) for dynamics rules & protocols (`dynamics-registry.js`), 24 literary narrative styles (`narrative-styles.js`), premade character & fractal blueprints (`premades.js`), 4-layer entity taxonomy (`profile-taxonomy.js`), 95 speaking-style & 30 anti-AI detox rules (`speaking-styles.js`), and 26 visual styles (`visual-styles.js`).
-- [src/media/](./src/media/README.md): Procedural Web Audio SFX & Web Speech synthesis (`audio.svelte.js`), Svelte 5 kinetic motion & card-flight physics (`motion.svelte.js`), Perchance image dispatch & queue bookkeeping (`visual.svelte.js`), pure optics taxonomy (`optics.js`), and generated design tokens (`palette.js`, `tokens.js`).
-- [src/utils/](./src/utils/README.md): Rank 0 shared utilities - generated tokens (`tokens.js`), deterministic palette resolution (`palette.js`), numeric/cosine math (`math.js`), text/XML/style/markdown helpers (`text.js`), dot-path accessors (`field-path.js`), `@ENTITY` macros (`macros.js`), HTML sanitization/extraction (`html.js`), web/image ingestion (`ingestion.js`), browser DOM/actions (`dom.js`), and async queues/circuit breaking (`async.js`).
+- **Views (`@ui`, [src/ui/index.js](./src/ui/index.js))**: Exports `Profile`, `Storyboard`, `storyboard` (`StoryboardController`, `deck_geometry`, `claimed_entity_lock`), `Storymode`, and re-exports `Console`.
+- **Organisms (`@organisms`, [src/ui/organisms/index.js](./src/ui/organisms/index.js))**: Exports `AudioWing`, `CardHand`, `ChatBubble`, `Console`, `ContextMenu`, `DevBubble`, `DevWing`, `EntityCard`, `ImageBubble`, `ImagePreview` (`ImagePreview.svelte.js`), `RelationalGraph`, and `VisualWing` (plus `StoryLibrary.svelte`).
+- **Molecules (`@molecules`, [src/ui/molecules/index.js](./src/ui/molecules/index.js))**: Domain-agnostic widgets (`BracketList`, `CardSkeleton`, `Dialog`, `Dropdown`, `MacroText`, `Meter`, `Modal`, `SourceField`, `StoryboardTitle`, `StoryCard`, `TextField`, `UndoToast`).
+- **Atoms (`@atoms`, [src/ui/atoms/index.js](./src/ui/atoms/index.js))**: Primitive controls (`Accordion`, `Avatar`, `Backdrop`, `Button`, `Icon`, `Label`, `LayoutGrid`, `ProgressBar`, `ScrollArea`, `Shimmer`, `Slider`, `Toggle`, `Tooltip`, `Typewriter`) plus `tooltip` / `pin_tooltip_menu` / `hide_tooltip` controls.
 
-## Global Invariants
+### Rank 4 — Simulation Engine (`src/engine/`)
 
-1. **Downward Layer Hierarchy**: Imports flow downward across `src/ui` (Rank 5) -> `src/engine` (Rank 4) -> `src/state` (Rank 3) -> `src/data` & `src/media` (Rank 2) -> `src/simulation` (Rank 1) -> `src/definitions` & `src/utils` (Rank 0), audited by [audit.js](./.agents/skills/housekeeping/scripts/audit.js) and [graphit.architecture.json](./graphit.architecture.json).
-2. **P1 User Agency**: Never speak, act, or think on behalf of the biological User; non-user entities remain third-person limited.
-3. **P4 Zero Backwards Compatibility (Pre-Beta Purity)**: Avoid backwards-compatible fallbacks, legacy aliases, or schema shims; update all downstream consumers directly.
-4. **Epistemic Wall & Anti-Telepathy**: Hidden brackets (`| hide`) belonging to non-owner entities are stripped across the Epistemic Wall (`format_clean_brackets`, `filter_epistemic_brackets`, and `see_hidden: "own"` / `"none"` in `PURPOSE_CORES`).
-5. **Prompt Catalog & Envelope Gate**: Prompts compiled via `compile_prompt` ([src/simulation/prompts.js](./src/simulation/prompts.js)) open with `<SYSTEM identity="...">`, close with `</SYSTEM>`, assemble frozen atoms via `render_atom_xml`, and pass `verify_compiled_prompt`, `verify_tag_balance`, `verify_system_envelope`, and `verify_prompt_hygiene` checks.
-6. **Single-Flight LLM Execution**: All LLM jobs flow through [src/engine/transport.js](./src/engine/transport.js) (`max_concurrency: 1`), where `FOREGROUND` (`10`) preempts `BACKGROUND` (`1`) via `AbortController`.
-7. **Dexie Schema Freeze & Reload Safety**: IndexedDB `"rpglitch"` remains at schema `version(2)` with single-fire `versionchange` quiesce checkpoints (`save_session_checkpoint`).
+- **Public Barrel ([src/engine/index.js](./src/engine/index.js))**: Exports `chrono_engine` (`chrono.svelte.js`: `start`, `send`, `retry`, `continue`, `advance_turn`, `stop`, single-attempt orphan recovery), `install_freeze_watchdog` (`watchdog.js`), and lifecycle jobs (`lifecycle.js`: `refine_image_prompt`, `parse_entity_profile`, `generate_closing`, `create_entity_with_profile`, `generate_user_draft`, `capture_story_image`, `import_entities`, `run_mock`, `sweep_stale_ghosts`).
+- **Internal Chain**: `transport.js` (single-flight `LLM_PRIORITY` gate + Perchance `window.generate_text` / mock streaming), `steps.js` (stateless LLM steps with zero `@state` imports), and `turns.js` (stateful turn execution, transient quadrant copies, dynamics write-back, background Caretaker consolidation).
 
-## Global Side Effects
+### Rank 3 — Reactive State (`src/state/`)
 
-- **Client Storage & Globals**: Reads and mutates IndexedDB `"rpglitch"`, `window.sessionStorage`, `window.name`, and `window` bindings (`Dexie`, `DOMPurify`, `app`, `runtime`, `visual`, and Perchance plugin globals).
-- **External Network & Host Iframe Integration**: Dispatches LLM generation, image diffusion, and web fetch calls across Perchance host plugin globals; dynamically fetches `@huggingface/transformers@3.5.2` from `esm.sh` (`Xenova/all-MiniLM-L6-v2`) and loads Google Fonts stylesheets in `src/index.html`.
-- **Browser Hardware, DOM & Timers**: Instantiates and manages `AudioContext` and `window.speechSynthesis`, attaches `matchMedia`/`pagehide`/`visibilitychange`/`ResizeObserver`/`MutationObserver` listeners, mutates `document.documentElement.style` theme variables and DOM portals, runs Web Animations / `requestAnimationFrame` card flights, and schedules background timers (`TIMING_MS.HEARTBEAT` watchdog, 500ms telemetry flushes, 5000ms undo-delete countdowns).
+Acyclic 3-store Svelte 5 rune DAG (`session` -> `execution` / `interface`), re-exported via [src/state/index.js](./src/state/index.js):
 
-## System Verification
+- [src/state/interface.svelte.js](./src/state/interface.svelte.js) (`InterfaceStore`, `app`): Navigation (`view`, `profile_open`), viewport listeners, `settings` (`db.kv_settings`), and storyboard draft staging (`selected_*`).
+- [src/state/execution.svelte.js](./src/state/execution.svelte.js) (`ExecutionStore`, `execution`): Turn execution state (`phase`, `busy`, `loading`, `stream`, `recover`).
+- [src/state/session.svelte.js](./src/state/session.svelte.js) (`SessionStore`, `session`): Active cast & live dynamics (`active_*`, `*_dynamics`), deduplicated `feed`, story/log CRUD, and auto-save `$effect.root`.
 
-- **Full Local CI Gate**:
+### Rank 2 — Data & Persistence (`src/data/`)
 
-  ```bash
-  npm run verify
-  ```
+Pure persistence layer (zero Svelte runes, zero `@media` or upward imports) exposed via [src/data/index.js](./src/data/index.js):
 
-  Runs sequentially: `lint` (`lint:js`, `lint:css`, `lint:md`, `lint:prettier`, `lint:svelte`), `audit` (`audit:backlog`, `audit:design`, `audit:hygiene`, `audit:layers`, `audit:simulation`, `audit:svelte`), and `test` (`vitest run`).
+- [src/data/db.js](./src/data/db.js): Dexie `"rpglitch"` (`version(2)`), `set_versionchange_quiesce`, and active session pointer.
+- [src/data/entity-repository.js](./src/data/entity-repository.js): `entities` facade and single-transaction `seed_premades()`.
+- [src/data/story-library.js](./src/data/story-library.js): `stories` facade, `simulation_log` CRUD, and empty-attachment row cleanup.
+- [src/data/records.js](./src/data/records.js): `normalize_entity`, `create_entity`, `filter_entity_epistemics`, `apply_profile_to_entity`.
+- [src/data/card-codec.js](./src/data/card-codec.js), [src/data/checkpoint.js](./src/data/checkpoint.js), & [src/data/exporters.js](./src/data/exporters.js): TavernAI V2/V3 & PNG `tEXt` codecs, 3-tier session reload checkpoints (`RAM` / `sessionStorage` / `window.name`), and Markdown transcript exports.
 
-- **Test Suite**:
+### Rank 2 — Sensory Cortex (`src/media/`)
 
-  ```bash
-  npm test
-  ```
+Peer to `@data` (zero `@data` or upward imports), exposed via [src/media/index.js](./src/media/index.js):
 
-  Runs the full `vitest run` suite across `src/` and `.agents/skills/*/scripts/` (`vitest.config.js` also includes `tests/**/*.test.{js,ts}` if present).
+- [src/media/audio.svelte.js](./src/media/audio.svelte.js): `play_sfx`, `VoiceEngine`, and `Audio` singleton (silent boot, user-gesture `AudioContext`, `destroy()` on `pagehide`).
+- [src/media/motion.svelte.js](./src/media/motion.svelte.js): `motion` store (`is_reduced`), kinetic actions (`pulse`, `roll`, `shimmy`, `stab`), transitions, and card flights.
+- [src/media/image-generation.js](./src/media/image-generation.js): Pure `visual_engine` Perchance image pipe behind `CircuitBreaker` with SVG fallback.
+- [src/media/design.css](./src/media/design.css): Generated from [DESIGN.md](./DESIGN.md) via `npm run design:sync`.
 
-- **Production Single-File Bundle Verification**:
+### Rank 1 — Simulation Core (`src/simulation/`)
 
-  ```bash
-  npm run build
-  ```
+Pure deterministic domain logic (zero Svelte runes, zero I/O) exposed via [src/simulation/index.js](./src/simulation/index.js):
 
-  Builds `dist/index.html` with `perchanceBase64Vault` asset encapsulation (the 4.00 MB deployment ceiling is verified in `.agents/skills/housekeeping/scripts/deploy.js`).
+- [src/simulation/brackets.js](./src/simulation/brackets.js): `parse_tagged_fields`, `format_tagged_fields`, `apply_tagged_field_deltas`, `extract_entity_relationships`, `safe_parse_pseudo_json`.
+- [src/simulation/dynamics.js](./src/simulation/dynamics.js): `step_dynamics` (clamped `[5, 95]`), `evaluate_dynamics_directives`, `resolve_caretaker_target`, `resolve_image_trigger`.
+- [src/simulation/detox.js](./src/simulation/detox.js) & [src/simulation/llm-output.js](./src/simulation/llm-output.js): `DETOX_RULES`, `parse_message`, `sanitize_llm`, `clean_generated_prose`, `sanitize_visual_text`.
+- [src/simulation/history.js](./src/simulation/history.js), [src/simulation/retrieval.js](./src/simulation/retrieval.js) (`1.5x` `is_origin` weighting), & [src/simulation/prompts.js](./src/simulation/prompts.js) (`PURPOSE_CORES`, `compile_prompt`).
+
+### Rank 0 — Definitions (`src/definitions/`) & Shared Utilities (`src/utils/`)
+
+- **Definitions ([src/definitions/index.js](./src/definitions/index.js))**: Strictly data-only (`@config` imports only) — `dynamics-registry.js` (`DYNAMICS_RULES`), `narrative-styles.js` (24 `NARRATIVE_STYLES`), `entity-taxonomy.js` (flat 6-key `ENTITY_TAXONOMY`, `TEMPORAL_KEYS`, `TEMPORAL_FIELD_SYNTAX`), `visual-styles.js` (26 `VISUAL_STYLES`), and `premades.js` (10 `PREMADES`).
+- **Utilities ([src/utils/index.js](./src/utils/index.js))**: `tokens.js` (generated), `palette.js`, `math.js` (CSPRNG + FNV-1a), `text.js` (Markdown AST + XML escaping), `macros.js` (`@ENTITY` handles), `html.js` (`DOMPurify` with `SANITIZE_NAMED_PROPS: true`), `ingestion.js` (`validate_url`, magic-byte `validate_image`, `fetch_web`), `dom.js` (`guarded_transition`, `install_environment_hardening`), and `async.js` (`create_job_queue`, `enqueue_llm_job`, `CircuitBreaker`).
+
+## Global Invariants & Side Effects
+
+1. **P1 User Agency**: Never speak, act, or think on behalf of the biological User; non-user entities remain third-person limited.
+2. **P4 Zero Backwards Compatibility**: Update all downstream consumers directly; never retain legacy shims or aliases.
+3. **Epistemic Wall**: Filter `| hide` entries via `format_tagged_fields` and `filter_entity_epistemics` (`see_hidden: "own"` / `"none"`).
+4. **Single-Flight LLM Execution**: All LLM jobs flow through [src/engine/transport.js](./src/engine/transport.js) (`max_concurrency: 1`), where `FOREGROUND` (`10`) preempts `BACKGROUND` (`1`).
+5. **Client Side Effects**: Mutates IndexedDB `"rpglitch"`, `window.sessionStorage`, `window.name`, DOM portals, `AudioContext`, `window.speechSynthesis`, and Perchance host globals.
+
+## Verification
+
+- **Full Local CI Gate**: `npm run verify` (runs `lint`, `audit`, and `test`)
+- **Test Suite**: `npm test` (Vitest across `src/` and `.agents/skills/*/scripts/`)
+- **Production Bundle**: `npm run build` (outputs single-file `dist/index.html` `<= 4.00 MB`)
