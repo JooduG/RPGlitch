@@ -23,7 +23,7 @@
     <script data-no-vault>
       // Copy canonical Perchance plugin functions onto window for ES-module
       // code, which cannot see pjs scope bindings directly. `root` is a real
-      // global carrying every {import:...} binding; indirect eval can NOT
+      // global carrying every Perchance plugin import binding; indirect eval can NOT
       // reach pjs scope (it evaluates in global scope only), so read root.
       (function () {
         const PLUGIN_NAMES = ["generate_text", "generate_image", "fetch_web"];

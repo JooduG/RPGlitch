@@ -154,7 +154,7 @@ async function execute_fetch(url) {
       (window.location?.hostname === "localhost" || window.location?.hostname === "127.0.0.1" || import.meta.env.DEV);
 
     if (!is_local_dev) {
-      throw new Error("fetch_web plugin unavailable. Add fetch_web = {import:super-fetch-plugin} to the Perchance left panel, then reload.");
+      throw new Error("fetch_web plugin unavailable. Bind fetch_web to super-fetch-plugin in the Perchance left panel, then reload.");
     }
 
     const res = await fetch(url);
