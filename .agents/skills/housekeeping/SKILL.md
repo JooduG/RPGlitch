@@ -1,7 +1,7 @@
 ---
 name: housekeeping
 description: >-
-  RPGlitch operational verification, ignore sync, lifecycle hooks, and repository hygiene sweep workflow. Use when running `npm run verify`, syncing ignore layers, auditing secrets/dead code, maintaining Antigravity hooks (`gates.js`), or synchronizing `dev-database` memory (`search`, `status`, `search_archive`). Do NOT use for general architectural design (`architect-blueprint`), AST dependency queries (`graph-it`), or non-RPGlitch global refactoring (`refactor`).
+  RPGlitch operational verification, ignore sync, lifecycle hooks, and repository hygiene sweep workflow. Use when running `npm run verify`, syncing ignore layers, auditing secrets/dead code, maintaining Antigravity hooks (`gates.js`), or synchronizing the `dev-database` knowledge base (`search`, `status`, `search_archive`). Do NOT use for general architectural design (`architect-blueprint`), AST dependency queries (`graph-it`), or non-RPGlitch global refactoring (`refactor`).
 ---
 
 # Repository Housekeeping & Operational Spine
@@ -36,13 +36,13 @@ Located in `.agents/skills/housekeeping/scripts/` and invoked via `npm run`:
 
 ---
 
-## 2. Repository & Memory Hygiene Sweep
+## 2. Repository & Knowledge Base Hygiene Sweep
 
 Run periodically, after large refactors, or before releases:
 
 ```mermaid
 flowchart LR
-    S1["1. Secrets & Ignores"] --> S2["2. Memory Sync"] --> S3["3. Hygiene & P4"] --> S4["4. Verification Gate"] --> S5["5. Changelog & Roadmap"]
+    S1["1. Secrets & Ignores"] --> S2["2. Database Sync"] --> S3["3. Hygiene & P4"] --> S4["4. Verification Gate"] --> S5["5. Changelog & Roadmap"]
 ```
 
 1. **Secrets & Ignore Reconciliation**: Compare `.env` against `.env.example` (zero secrets in tracked templates) and run `npm run agent:sync:ignores`.
