@@ -4,7 +4,7 @@ import { create_relational_context, parse_macros, resolve_display_macro_segments
 describe("Universal @ENTITY Macro Engine", () => {
   const user = { id: "usr_protagonist", name: "Alice", type: "user" };
   const ai = { id: "char_julien", name: "Julien", type: "character", signature_color: "Rose" };
-  const fractal = { id: "fractal_spire", name: "The Spire", type: "fractal", signature_color: "Emerald" };
+  const fractal = { id: "fractal_spire", name: "The Spire", type: "fractal", signature_color: "Green" };
   const entities = { USER: user, AI: ai, FRACTAL: fractal };
 
   describe("parse_macros", () => {

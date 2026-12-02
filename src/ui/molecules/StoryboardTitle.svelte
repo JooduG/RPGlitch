@@ -96,7 +96,7 @@
         class={[
           "inline whitespace-nowrap text-signature",
           is_display ?
-            "px-tight font-display [text-shadow:0_var(--spacing-pixel)_var(--spacing-pixel)_var(--color-black),0_0_var(--spacing-unit)_var(--color-signature),0_0_calc(var(--spacing-unit)*4)_oklch(from_var(--color-signature)_l_c_h/var(--opacity-whisper))]"
+            "px-tight font-display [text-shadow:0_var(--spacing-pixel)_calc(var(--spacing-unit)*0.75)_var(--color-black),0_0_calc(var(--spacing-unit)*3)_oklch(from_var(--color-signature)_l_c_h/var(--opacity-whisper))]"
           : "px-1 text-shadow-[0_0_var(--spacing-unit)_var(--color-signature),0_0_calc(var(--spacing-unit)*4)_oklch(from_var(--color-signature)_l_c_h/var(--opacity-whisper))]",
         ]}
         style:--color-signature={part.color}>{part.text}</span>

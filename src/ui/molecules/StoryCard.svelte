@@ -110,7 +110,7 @@
     <span
       class={[
         "truncate type-data",
-        story.state === "concluded" ? "text-amber"
+        story.state === "concluded" ? "text-yellow"
         : active ? "text-signature"
         : "text-frisk/75",
       ]}>

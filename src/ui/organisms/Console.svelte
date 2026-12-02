@@ -8,10 +8,10 @@
   import { chrono_engine, generate_closing, generate_user_draft } from "@engine";
   import { Audio, pulse, roll, shimmy, stab } from "@media";
   import { Dialog, TextField } from "@molecules";
-  import StoryLibrary from "./StoryLibrary.svelte";
   import { app, execution, session } from "@state";
   import { download_text_file, get_signature_color } from "@utils";
   import { tick } from "svelte";
+  import StoryLibrary from "./StoryLibrary.svelte";
 
   const PROLOGUE_PHRASES = ["INITIALIZING SIMULATION...", "SETTING THE STAGE...", "ONCE UPON A TIMING...", "WRITING PROLOGUE..."];
 
@@ -295,7 +295,7 @@
       class={[
         "whitespace-nowrap transition duration-standard",
         ready_to_begin ?
-          "text-green [text-shadow:0_0_0.5rem_color-mix(in_oklch,var(--color-emerald)_25%,transparent)] group-hover:scale-105 group-hover:brightness-125"
+          "text-green [text-shadow:0_0_0.5rem_color-mix(in_oklch,var(--color-green)_25%,transparent)] group-hover:scale-105 group-hover:brightness-125"
         : "text-frisk/80",
       ]}>
       {label_text}

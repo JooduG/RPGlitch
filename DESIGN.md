@@ -20,7 +20,7 @@ colors:
   color-green: "oklch(0.73 0.17 156)"
   color-teal: "oklch(0.75 0.13 196)"
   color-blue: "oklch(0.67 0.16 258)"
-  color-violet: "oklch(0.68 0.18 295)"
+  color-purple: "oklch(0.68 0.18 295)"
   color-pink: "oklch(0.69 0.22 335)"
   color-rose: "oklch(0.80 0.11 5)"
 signatures:
@@ -33,7 +33,7 @@ signatures:
   - color-rose
   - color-blue
   - color-lime
-  - color-violet
+  - color-purple
 typography:
   font-display:
     fontFamily: '"Satisfy", cursive'

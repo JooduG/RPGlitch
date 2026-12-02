@@ -245,7 +245,7 @@
           class={[
             "group relative shrink-0 origin-bottom rounded-(--radius-sharp) bg-[#f5f0e6] pt-tight pb-10 shadow-[0_8px_24px_rgba(0,0,0,0.6)] transition duration-300 ease-out",
             card_width_class,
-            image_picker.selected_index === i ? "scale-105 cursor-default ring-2 ring-emerald/60"
+            image_picker.selected_index === i ? "scale-105 cursor-default ring-2 ring-green/60"
             : image_picker.selected_index !== null ? "scale-95 cursor-default opacity-40"
             : "cursor-pointer hover:scale-[1.02] hover:shadow-[0_12px_32px_rgba(0,0,0,0.7)]",
           ]}
@@ -255,8 +255,8 @@
           <div class="relative overflow-hidden bg-frisk" style:aspect-ratio={`${cW} / ${cH}`}>
             <img src={candidate.url} alt={`Candidate ${letter}`} class="h-full w-full object-cover" />
             {#if image_picker.selected_index === i}
-              <div class="absolute inset-0 flex items-center justify-center bg-emerald/20">
-                <div class="rounded-full bg-emerald p-standard text-white shadow-lg">
+              <div class="absolute inset-0 flex items-center justify-center bg-green/20">
+                <div class="rounded-full bg-green p-standard text-white shadow-lg">
                   <Icon name="check" class="size-6 stroke-3" />
                 </div>
               </div>

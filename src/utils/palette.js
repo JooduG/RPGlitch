@@ -48,6 +48,18 @@ function build_entity_seed(entity) {
 }
 
 /**
+ * Resolves a case-insensitive key in `PALETTE`.
+ * @param {string | null | undefined} color
+ * @returns {string | null}
+ */
+function lookup_palette_key(color) {
+  if (!color || typeof color !== "string") return null;
+  if (PALETTE[color]) return color;
+  const lower = color.trim().toLowerCase();
+  return Object.keys(PALETTE).find((k) => k.toLowerCase() === lower) || null;
+}
+
+/**
  * Returns the human-readable palette label for an entity's signature color.
  * @param {{ signature_color?: string, name?: string, tags?: string[], id?: string } | string | null | undefined} entity
  * @returns {string}
@@ -56,7 +68,8 @@ export function get_signature_label(entity) {
   if (!entity) return "Frozen";
   const color = typeof entity === "object" ? entity.signature_color : String(entity);
 
-  if (color && PALETTE[color]) return color;
+  const palette_key = lookup_palette_key(color);
+  if (palette_key) return palette_key;
 
   if (color) {
     const name = get_color_name(color);
@@ -68,7 +81,7 @@ export function get_signature_label(entity) {
 }
 
 /**
- * Resolves the CSS color variable or hex string for an entity or raw color string.
+ * Resolves the CSS color variable or literal color string for an entity.
  * @param {{ signature_color?: string, name?: string, tags?: string[], id?: string } | string | null | undefined} entity
  * @param {string} [fallback="var(--color-frozen)"]
  * @returns {string}
@@ -85,11 +98,15 @@ export function get_signature_color(entity, fallback = "var(--color-frozen)") {
     const token = resolve_token(color);
     if (token) return token;
 
-    if (PALETTE[color]) {
-      const hex = PALETTE[color];
-      return resolve_token(hex) || hex;
+    const palette_key = lookup_palette_key(color);
+    if (palette_key) {
+      const val = PALETTE[palette_key];
+      return resolve_token(val) || val;
     }
-    return color;
+
+    if (/^(#|oklch\(|oklab\(|rgb\(|rgba\(|hsl\(|hsla\()/i.test(color.trim())) {
+      return color.trim();
+    }
   }
 
   if (typeof entity === "object" && !entity.id && !entity.name) {

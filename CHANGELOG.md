@@ -15,11 +15,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
-- **Spatial Cast-Signature Ambient Aura (`src/App.svelte`)**:
-  - Added a `[data-bg="aura"]` ambient glow layer above the blurred fractal backdrop and below the film grain using `mix-blend-mode: color` and grid-locked `--spacing-column-unit` / `--spacing-row-unit` radial origins for desktop and mobile, smoothly transitioning cast signature colors via `@property`.
-
-- **OKLCH 10-Signature Wheel, Arctic Steel-Blue Neutrals & `color-dev` Migration (`DESIGN.md`, `src/media/design.css`, `src/utils/tokens.js`, `premades.js`, UI components)**:
-  - Streamlined `signatures` to 10 distinct OKLCH accent colors (`rose`, `red`, `orange`, `amber`, `lime`, `emerald`, `teal`, `blue`, `violet`, `pink`), pointed `color-dev` to `color-teal`, migrated all UI `cyan` utilities/fallbacks to `dev`, updated premade `Cyan`/`Purple`/`Forest` references to `Teal`/`Violet`/`Emerald`, set `black`/`chalk`/`white` to `oklch(L 0 none)` and `gunmetal`/`frozen`/`frisk` to the cool steel-blue ramp, and replaced stale `--color-slate-700`/`--color-slate-50` fallbacks.
+- **OKLCH 10-Signature Wheel, Canon Color Names, Signature Lookup Fix & `StoryboardTitle` Shadow Cleanup (`DESIGN.md`, `src/media/design.css`, `src/utils/tokens.js`, `src/utils/palette.js`, `premades.js`, UI components)**:
+  - Streamlined `signatures` to 10 canon OKLCH accent colors (`red`, `orange`, `yellow`, `lime`, `green`, `teal`, `blue`, `purple`, `pink`, `rose`), pointed `color-dev` to `color-teal`, migrated UI `cyan` utilities/fallbacks to `dev` and `emerald`/`amber` references to `green`/`yellow`, set `black`/`chalk`/`white` to `oklch(L 0 none)` and `gunmetal`/`frozen`/`frisk` to the cool steel-blue ramp, and replaced stale `--color-slate-700`/`--color-slate-50` fallbacks.
+  - Made `get_signature_color()` / `get_signature_label()` in `palette.js` case-insensitive and prevented unmapped names from leaking raw browser CSS keywords (falling back to deterministic hashing), and softened `StoryboardTitle.svelte`'s text-shadow stack.
 
 - **Prune `src/media/image-generation.js` & Re-Home Ghost Sweep (`src/media/image-generation.js`, `src/engine/lifecycle.js`, `src/engine/chrono.svelte.js`, `src/main.js`, `src/ui/organisms/ImagePreview.svelte.js`)**:
   - Flattened `visual_engine` into a pure Rank 2 Perchance image dispatcher (`generate`, `generate_candidates`, `reset`), replaced hardcoded SVG fallback dimensions with `IMAGE_RESOLUTIONS.portrait`, moved in-flight tracking and `sweep_stale_ghosts()` into `src/engine/lifecycle.js` (dropping the `{ session }` DI shim and zero-read `image_ghost_swept` flag), and removed the redundant `generate_image_candidates` wrapper.
