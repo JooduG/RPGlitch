@@ -8,7 +8,7 @@
 
 - **Trigger**: Adding or modifying a CSS token, utility class, or signature color.
 - **Wrong Behavior**: Editing `src/media/design.css` or `src/utils/tokens.js` directly, or referencing nonexistent `src/data/definitions/signature-colors.js`.
-- **Correct Behavior**: Edit YAML frontmatter or fenced `css` blocks in [DESIGN.md](../../../DESIGN.md), then run `npm run sync:css` (or `npm run test:sync`) to regenerate both mirrors.
+- **Correct Behavior**: Edit YAML frontmatter or fenced `css` blocks in [DESIGN.md](../../../DESIGN.md), then run `npm run design:sync` (or `npm run design:sync:test`) to regenerate both mirrors.
 
 ## Pitfall 2: Unregistered `.no-scrollbar` or Custom Semantic Classes (Occurrences: 1)
 
@@ -129,3 +129,9 @@
 - **Trigger**: Positioning `<Slider.Thumb>` inside `Slider.svelte`, centering text inside a `@utility glass-input` `<button>`, or placing `<Label>` (`w-full`) inside an inline-flex control (`Toggle.svelte`).
 - **Wrong Behavior**: Applying `top-1/2 -translate-y-1/2` on `<Slider.Thumb>` (collides with `bits-ui`'s inline `transform: translateX(-50%)` and shifts the thumb 8px below the track); relying on `text-center` alone on a `glass-input` button (its `display: flex` pins content top-left); or passing `w-auto flex-none` to `<Label>` inside `Toggle` (loses to `Label`'s `w-full` in Tailwind v4 and overflows adjacent grid columns, while `w-fit` on the wrapper shrinks the click target).
 - **Correct Behavior**: Anchor `<Slider.Thumb>` with `top-0` inside its `h-4` (`size-4`) flex track wrapper; add `items-center justify-center` on `glass-input` buttons; and use `min-w-0` on `Toggle`'s outer wrapper with `w-auto! min-w-0 flex-1` on its `<Label>` so hover and click targets fill the cell cleanly without overflowing.
+
+## Pitfall 22: OKLCH Neutral `h = 0` Hue Drift, Stale `--color-slate-*` Fallbacks, & CSS Keyword Leaks (Occurrences: 1)
+
+- **Trigger**: Defining achromatic `oklch()` neutrals (`black`, `chalk`, `white`), migrating `color-mix()` glass surfaces, or resolving `entity.signature_color` in `src/utils/palette.js`.
+- **Wrong Behavior**: Writing `oklch(0.205 0 0)` for neutrals (pulls `color-mix(in oklch, ...)` toward `0°` mauve/red), leaving `--color-slate-*` fallbacks under `--color-*: initial;` (makes `color-mix()` invalid at computed-value time and drops glass to `transparent`), or passing unmapped/lowercase `signature_color` names straight to CSS (renders dark browser keywords like `green` `#008000`).
+- **Correct Behavior**: Use `none` hue for achromatic neutrals (`oklch(0.205 0 none)`) or mix in Cartesian `oklab`, replace all `--color-slate-*` fallbacks with `--color-gunmetal`/`--color-frisk`, and keep `get_signature_color()` case-insensitive with deterministic hash fallback for unmapped names (never pass raw non-literal strings to CSS). Note: `npx designmd lint` (`audit:design:docs`) currently rejects `oklch(... none)`.

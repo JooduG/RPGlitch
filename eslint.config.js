@@ -36,7 +36,6 @@ export default defineConfig([
       "**/build/**",
       "**/bun.lockb",
       "**/coverage/**",
-      "**/dist/**",
       "**/mcp.json",
       "**/node_modules/**",
       "**/out/**",

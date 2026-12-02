@@ -1,7 +1,7 @@
 ---
 name: design
 description: >-
-  Visual design system, CSS token pipeline, and static layout governance for RPGlitch. Use when authoring or reviewing DESIGN.md tokens, color palettes, typography, glassmorphic surfaces, static component layouts, adversarial UI stress-testing, or running npm run sync:css and npm run audit:design. Do NOT use for interactive animations, easing curves, or View Transitions API choreography (use motion), sound synthesis (use audio), or Svelte 5 rune state architecture (use svelte).
+  Visual design system, CSS token pipeline, and static layout governance for RPGlitch. Use when authoring or reviewing DESIGN.md tokens, color palettes, typography, glassmorphic surfaces, static component layouts, adversarial UI stress-testing, or running npm run design:sync and npm run audit:design. Do NOT use for interactive animations, easing curves, or View Transitions API choreography (use motion), sound synthesis (use audio), or Svelte 5 rune state architecture (use svelte).
 ---
 
 # Design System & Static Layout Governance
@@ -57,10 +57,10 @@ Always read [DESIGN.md](../../../DESIGN.md) before UI work. `DESIGN.md` is the s
 ### Token Purity, Signatures & ESLint Boundary
 
 - **Mandate Tokens First**: Use `DESIGN.md` tokens wherever a domain token exists (surfaces, entity signatures, typography, radii, spacing, shadows, z-index, durations/easing). Prefer native Tailwind v4 `@theme` utility classes (`z-sticky`, `z-overlay`, `z-popover`, `z-modal`, `z-tooltip`, `z-toast`, `z-max`, `duration-fast`, `duration-standard`, `shadow-standard`, `rounded-standard`) over verbose `var(--...)` arbitrary syntax or hardcoded `z_index` props, and keep local `z-0`–`z-30` values scoped inside `isolate` containers.
-- **Permitted Tailwind & CSS Primitives**: Standard Tailwind v4 layout/structural utilities, neutral palette/opacity utilities (`bg-white/5`, `border-white/10`, `text-slate-50`), `color-mix(in srgb, var(--signature-color) 10%, var(--color-glass-sunken))`, and `1px`/`2px` hairline borders are permitted where no semantic token fits.
+- **Permitted Tailwind & CSS Primitives**: Standard Tailwind v4 layout/structural utilities, neutral palette/opacity utilities (`bg-white/5`, `border-white/10`, `text-frisk`), `color-mix(in oklch, var(--color-signature) 10%, oklch(from var(--color-chalk) l c h / var(--opacity-muted)))`, and `1px`/`2px` hairline borders are permitted where no semantic token fits.
 - **ESLint Unknown-Class Gate**: [eslint.config.js](../../../eslint.config.js) enforces `better-tailwindcss/no-unknown-classes`. Register new semantic utilities as `@utility` in `DESIGN.md` (or add non-utility component classes to the ESLint ignore whitelist).
-- **Entity Signature Contrast (`>= 4.5:1`)**: Because `signatures` in `DESIGN.md` span dark greens (`#15803d`) to high-luminance yellows (`#fde047`, `#fbbf24`, `#84cc16`), text-bearing containers tinted by `--signature-color` must use translucent `color-mix()` wells or dark scrims over obsidian surfaces (as in `ChatBubble.svelte` and `Profile.svelte`), or pair solid high-luminance fills with dark `--color-chalk` ink.
-- **No Pure-Black Drops**: Use tinted `--shadow-ghost`, `--shadow-standard`, and `--shadow-ambient` over `#0b101a` (`--color-background-gradient-1`).
+- **Entity Signature Contrast (`>= 4.5:1`)**: Because `signatures` in `DESIGN.md` span dark greens (`#15803d`) to high-luminance yellows (`#fde047`, `#fbbf24`, `#84cc16`), text-bearing containers tinted by `--color-signature` must use translucent `color-mix()` wells or dark scrims over obsidian surfaces (as in `ChatBubble.svelte` and `Profile.svelte`), or pair solid high-luminance fills with dark `--color-chalk` ink.
+- **No Pure-Black Drops**: Use tinted `--shadow-ghost`, `--shadow-standard`, and `--shadow-ambient` over `#0b101a` (`--color-bg-gradient-1`).
 
 ## 4. Layout Geometry, Scroll Containers & Perchance Normalization
 
@@ -92,7 +92,7 @@ Always read [DESIGN.md](../../../DESIGN.md) before UI work. `DESIGN.md` is the s
 
 ## 7. Token Compilation, Audits & Visual Inspection
 
-1. **Compile Tokens**: Run `npm run sync:css` (`node .agents/skills/design/scripts/sync-css.js`) after editing `DESIGN.md` to regenerate `src/media/design.css` and `src/utils/tokens.js` (also invoked automatically by `designTokenSync()` in `vite.config.js`). Every entry in `signatures` and `PALETTE` must reference a `#hex` color token. Use `npm run test:sync` to run `sync-css.test.js`, or `npm run sync` for full repo sync (`sync:ignores` + `sync:css` + `sync:gates`). All CLI scripts support `--help`.
+1. **Compile Tokens**: Run `npm run design:sync` (`node .agents/skills/design/scripts/sync-css.js`) after editing `DESIGN.md` to regenerate `src/media/design.css` and `src/utils/tokens.js` (also invoked automatically by `designTokenSync()` in `vite.config.js`). Every entry in `signatures` and `PALETTE` must reference an `oklch(...)` or `#hex` color token. Use `npm run design:sync:test` to run `sync-css.test.js`, or `npm run sync` for full repo sync (`sync:ignores` + `design:sync` + `sync:gates`). All CLI scripts support `--help`.
 2. **Audit Design Compliance**:
    - `npm run audit:design`: Runs `audit-design.js` (exits `1` on rules such as hover `translateY`, legacy `--spacing-<num>`, or hallucinated `var(--*)` variables; prints unused-token diagnostics) and `audit-google-design.js` (`npx designmd lint`, exits `1` on broken reference `errors > 0`, warnings non-blocking).
    - `npm run lint`: Runs ESLint (`better-tailwindcss/no-unknown-classes`) and Stylelint.
@@ -103,7 +103,7 @@ Always read [DESIGN.md](../../../DESIGN.md) before UI work. `DESIGN.md` is the s
 
 ## 8. Bright-Line Constraints & Verification Checklist
 
-- **NEVER** edit `src/media/design.css` or `src/utils/tokens.js` by hand — edit `DESIGN.md` and run `npm run sync:css`.
+- **NEVER** edit `src/media/design.css` or `src/utils/tokens.js` by hand — edit `DESIGN.md` and run `npm run design:sync`.
 - **NEVER** invent `.no-scrollbar` or unregistered CSS classes without defining `@utility` in `DESIGN.md` or whitelisting in `eslint.config.js`.
 - **NEVER** call raw `document.startViewTransition()` or mix `view-transition-name` with Svelte transition directives.
 - **NEVER** import raw `bits-ui` directly inside organisms or stage views when a wrapper exists in `src/ui/atoms/` or `src/ui/molecules/`.
@@ -113,7 +113,7 @@ Always read [DESIGN.md](../../../DESIGN.md) before UI work. `DESIGN.md` is the s
 
 - [ ] New or modified components follow [references/anti-slop.md](./references/anti-slop.md) dark-surface, contrast, and token rules.
 - [ ] All dynamic slots survive Phase 2 adversarial inputs from [break-ui.md](./references/adversarial/break-ui.md) and [worst-case-catalog.md](./references/adversarial/worst-case-catalog.md) (no horizontal overflow at `320px`, `< 48rem`, or `200%` zoom).
-- [ ] `npm run sync:css` and `npm run test:sync` pass if `DESIGN.md` changed.
+- [ ] `npm run design:sync` and `npm run design:sync:test` pass if `DESIGN.md` changed.
 - [ ] `npm run audit:design` and `npm run verify` exit `0`.
 - [ ] Browser layout & CLS (`< 0.1`) inspected via `chrome-devtools` on modified views/modals (`:4001` or `:8080`).
 
