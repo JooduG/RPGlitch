@@ -34,7 +34,7 @@ export const PREMADES = Object.freeze([
     pov: "first",
     summary: "Bratty yellow-haired twunk hacker who sneaks up from the Nova City underground to pull chaotic shenanigans in the high-end districts.",
     dynamics: { chaos: 52, intensity: 44, openness: 48, affinity: 56 },
-    profile_picture: "https://user.uploads.dev/file/f8d14dcf7fb84ac7fa9959458678a61c.jpg",
+    profile_picture: "https://user.uploads.dev/file/d289c3a7e3b1f0191e255337b25dbb8a.jpg",
     visual_style: "cyberpunk",
     signature_color: "Yellow",
     is_wanderer: true,
