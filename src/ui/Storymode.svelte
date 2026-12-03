@@ -187,6 +187,7 @@
   onDestroy(() => {
     if (scrub_raf) cancelAnimationFrame(scrub_raf);
     if (follow_raf) cancelAnimationFrame(follow_raf);
+    for (const pending of Object.values(pending_deletes)) clearTimeout(pending.timer);
     clear_card_location();
   });
 
@@ -246,6 +247,7 @@
 <div
   role="region"
   aria-label="Story feed"
+  aria-busy={!app.entities_loaded || is_active_turn}
   class={[
     "relative z-10 flex h-full min-h-0 flex-col justify-center overflow-hidden",
     app.viewport.mobile ? "inset-auto col-span-full row-3 items-center" : "col-start-2 col-end-12 row-start-1 row-end-13 items-center",
@@ -279,8 +281,11 @@
         {:else}
           <div
             data-entry-id={entry.id}
-            class={["w-full shrink-0", entry.meta?.is_prologue && "message--prologue"]}
-            class:prologue-awaiting-flight={entry.meta?.is_prologue && app.begin_story_pending && !motion.is_reduced}
+            class={[
+              "w-full shrink-0",
+              entry.meta?.is_prologue && "message--prologue",
+              entry.meta?.is_prologue && app.begin_story_pending && !motion.is_reduced && "prologue-awaiting-flight",
+            ]}
             in:item_in={{ duration: entry.meta?.is_prologue ? 0 : 300 }}>
             <ChatBubble
               id={entry.id}
@@ -315,7 +320,7 @@
       {/if}
 
       <!-- Spacer for Console overlap -->
-      <div class="h-[calc(var(--spacing-row-unit)*2)] w-full shrink-0"></div>
+      <div class="h-[calc(var(--spacing-row-unit)*2)] w-full shrink-0" aria-hidden="true"></div>
     </ScrollArea>
   {/if}
 </div>

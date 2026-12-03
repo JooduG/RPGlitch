@@ -38,6 +38,8 @@ Located in `.agents/skills/housekeeping/scripts/` and invoked via `npm run`:
 
 ## 2. Repository & Knowledge Base Hygiene Sweep
 
+- **Fix-First Mandate**: Actively fix every violation surfaced by `npm run housekeeping` and `npm run verify` (formatting, lexical casing, hygiene/lint failures, stale ignores/hooks) and loop until `npm run verify` exits `0` — never stop at a report-only summary unless a fix requires a destructive or architectural decision.
+
 Run periodically, after large refactors, or before releases:
 
 ```mermaid

@@ -169,7 +169,7 @@ const audit_skill_directory = (skill_name) => {
       record_issue("🛑 HERESY", "Mandatory YAML frontmatter block is missing.", 30);
     }
 
-    const allowed_subfolders = ["scripts", "assets", "templates", "data", "references", "rules"];
+    const allowed_subfolders = ["scripts", "assets", "templates", "data", "references", "rules", "evals", "examples"];
     const current_subfolders = fs.readdirSync(skill_directory_path).filter((entry) => {
       const stats = safe_stat_sync(path.join(skill_directory_path, entry));
       return stats && stats.isDirectory();
@@ -177,7 +177,11 @@ const audit_skill_directory = (skill_name) => {
 
     current_subfolders.forEach((directory_name) => {
       if (!allowed_subfolders.includes(directory_name) && !directory_name.startsWith(".")) {
-        record_issue("🛑 HERESY", `Disallowed subfolder: ${directory_name}/. Use ONLY scripts, assets, references, rules, data, or templates.`, 50);
+        record_issue(
+          "🛑 HERESY",
+          `Disallowed subfolder: ${directory_name}/. Use ONLY scripts, assets, references, rules, data, templates, evals, or examples.`,
+          50,
+        );
       }
     });
 

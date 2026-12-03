@@ -19,9 +19,9 @@ export const GLOBAL_TOOL_PATHS = Object.freeze({
   "ingest-web": ".gemini/config/plugins/developer-database-plugin/scripts/ingest-web.js",
   "sync-backlog": ".gemini/config/skills/planning/scripts/sync-backlog.js",
   "forge-skill": ".gemini/config/skills/skill-writing/scripts/forge-skill.js",
-  "svelte-autofix": ".gemini/config/skills/svelte/scripts/svelte-autofix.js",
-  "audit-svelte": ".gemini/config/skills/svelte/scripts/audit-svelte.js",
-  "forge-svelte": ".gemini/config/skills/svelte/scripts/forge-svelte.js",
+  "svelte-autofix": ".gemini/config/plugins/svelte/skills/svelte/scripts/svelte-autofix.js",
+  "audit-svelte": ".gemini/config/plugins/svelte/skills/svelte/scripts/audit-svelte.js",
+  "forge-svelte": ".gemini/config/plugins/svelte/skills/svelte/scripts/forge-svelte.js",
   "audit-customizations": ".gemini/config/skills/customize-antigravity/scripts/audit-customizations.js",
 });
 

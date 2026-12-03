@@ -22,7 +22,7 @@ Select the workflow matching the user's request before editing code.
 
 ### Refactor / Audit Mode (Cluttered, Flat, Inconsistent, or Inaccessible UI)
 
-1. Run `scripts/audit_ui_tokens.py lint-css <file>` to surface mechanical anti-patterns immediately.
+1. Run `scripts/audit-ui-tokens.py lint-css <file>` to surface mechanical anti-patterns immediately.
 2. Audit visual hierarchy first: identify the single primary element or action, then de-emphasize competing secondary and tertiary elements via softer color, lower weight, or removed background fills.
 3. Replace arbitrary pixel values with constrained spacing and type scales, eliminate redundant labels and excess borders, and verify WCAG 2.1 contrast ratios programmatically.
 4. Present concrete code diffs paired with concise rationale referencing the specific failure mode fixed.
@@ -56,23 +56,23 @@ Enforce these rules unless the user's existing design system explicitly mandates
 
 ## Deterministic Verification Loop
 
-Before finalizing any stylesheet, token palette, or UI refactor, run `scripts/audit_ui_tokens.py` (Python 3.10+, zero external dependencies; JSON on `stdout`, diagnostics on `stderr`, exit `0` pass / `1` failure / `2` usage error):
+Before finalizing any stylesheet, token palette, or UI refactor, run `scripts/audit-ui-tokens.py` (Python 3.10+, zero external dependencies; JSON on `stdout`, diagnostics on `stderr`, exit `0` pass / `1` failure / `2` usage error):
 
 ```bash
 # 1. Audit CSS/SCSS anti-patterns (strict fails on warnings and errors)
-python3 scripts/audit_ui_tokens.py lint-css path/to/styles.css --strict
+python3 scripts/audit-ui-tokens.py lint-css path/to/styles.css --strict
 
 # 2. Verify WCAG 2.1 contrast (supports alpha compositing + auto-remediations)
-python3 scripts/audit_ui_tokens.py contrast --fg "hsl(183, 70%, 84%)" --bg "hsl(183, 76%, 24%)" --level normal
+python3 scripts/audit-ui-tokens.py contrast --fg "hsl(183, 70%, 84%)" --bg "hsl(183, 76%, 24%)" --level normal
 
 # 3. Inspect HSP perceived brightness and <=30° hue-rotation targets
-python3 scripts/audit_ui_tokens.py hsp --color "hsl(50, 96%, 55%)"
+python3 scripts/audit-ui-tokens.py hsp --color "hsl(50, 96%, 55%)"
 
 # 4. Validate custom spacing scales (>=25% ideal, >=20% hard floor)
-python3 scripts/audit_ui_tokens.py check-scale --values "4,8,12,16,24,32,48,64,96"
+python3 scripts/audit-ui-tokens.py check-scale --values "4,8,12,16,24,32,48,64,96"
 
 # 5. Synthesize a 9-shade (100-900) HSL palette with saturation boost & <=30° hue shift
-python3 scripts/audit_ui_tokens.py generate-palette --base "hsl(211, 80%, 48%)" --name primary
+python3 scripts/audit-ui-tokens.py generate-palette --base "hsl(211, 80%, 48%)" --name primary
 ```
 
 If any check returns exit code `1`, apply the returned remediation, re-run until exit `0`, and inspect visually if a browser/preview tool is available.
