@@ -12,7 +12,7 @@
  *   - mcp-argument-normalizer:  PreToolUse MCP argument normalizer (sequential thinking camelCase & tool lists).
  *   - file-architecture-gate:   PreToolUse validation for file structure headers & changelogs.
  *   - grep-truncation:          PostToolUse hard-stop circuit breaker on capped grep results.
- *   - circuit-breaker:          PostToolUse 3-strike self-audit circuit breaker on tool failures.
+ *   - circuit-breaker:          PostToolUse 3-strike L1-miss & self-audit circuit breaker on tool failures.
  *   - planning-handoff:         Stop gate verifying changes are recorded in CHANGELOG/ROADMAP.
  *   - stop-hygiene:             Stop gate preventing transient debris in repository root.
  */
@@ -415,7 +415,7 @@ export function handle_grep_truncation(payload) {
 }
 
 /**
- * PostToolUse: 3-Strike Circuit Breaker.
+ * PostToolUse: 3-Strike L1-Miss & Self-Audit Circuit Breaker.
  *
  * @param {any} payload Hook payload from stdin.
  */
@@ -472,10 +472,10 @@ export function handle_circuit_breaker(payload) {
         decision: "allow",
         feedback: [
           "🛑 [CIRCUIT BREAKER TRIGGERED: 3 Consecutive Tool Failures]",
-          "In accordance with GEMINI.md Phase 5.2:",
-          "You have encountered 3 consecutive tool/verification failures without progress.",
-          "MANDATORY ACTION: You must invoke call_mcp_tool with ServerName: 'mcp-sequentialthinking-tools'",
-          "to perform a self-audit of assumptions, hypotheses, and approaches before attempting more edits.",
+          "Stop guessing from memory and treat this stall as an L1 cache miss (ground-context):",
+          "1. Invoke call_mcp_tool with ServerName: 'mcp-sequentialthinking-tools' to isolate what is missing or wrong.",
+          "2. Escalate to ONE targeted L2 source (context7-mcp for library APIs, modern-web-guidance for web platform specs, or bounded local code reads).",
+          "3. Provisionally write the verified fix/gotcha into the target L1 SKILL.md or PITFALLS.md (Triadic format) before editing source code—revert the skill patch if verification fails.",
         ].join("\n"),
       });
       return;
@@ -683,6 +683,7 @@ if (is_main_execution) {
 /**
  * CHANGELOG
  * -------------------------------------------------------------------------------------------------
+ * 2026-12-05: Updated handle_circuit_breaker feedback to enforce L1-miss escalation via ground-context and provisional SKILL.md / PITFALLS.md write-back before retrying code edits.
  * 2026-11-24: Pruned retired svelte handlers and legacy aliases per P4 zero backwards compatibility mandate.
  * 2026-11-14: Standardized workspace_root resolution in handle_sequential_thinking_gate via resolve_repo_root(payload) and updated CLI header path to .agents/skills/local-scripts/scripts/hooks.js.
  * 2026-11-10: Dispatch table + high-risk policy now driven by gates.js GATE_TABLE (single source;
