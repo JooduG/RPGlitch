@@ -318,7 +318,7 @@
             pin_tooltip_menu(e.currentTarget, { preview: node.preview_payload, text: node.name, x: e.clientX, y: e.clientY });
           }}
           class={[
-            "group absolute z-10 flex -translate-x-1/2 -translate-y-1/2 cursor-pointer flex-col items-center justify-center transition-opacity duration-fast focus:outline-hidden",
+            "group absolute z-10 flex -translate-x-1/2 -translate-y-1/2 cursor-pointer flex-col items-center justify-center transition-opacity duration-fast focus-visible:outline focus-visible:outline-offset-1 focus-visible:outline-white",
             node.is_incoming_only && "opacity-muted grayscale hover:opacity-100",
           ]}
           style:left="{node.x}px"

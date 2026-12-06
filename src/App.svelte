@@ -14,7 +14,6 @@
   import { tick } from "svelte";
   import { fade } from "svelte/transition";
 
-  const is_mobile = $derived(app.viewport.mobile);
   const is_storymode = $derived(app.view === "storymode");
   const active_fractal = $derived(session.active_fractal || app.selected_fractal);
   const fractal_url = $derived(active_fractal?.profile_picture || "");
@@ -114,7 +113,9 @@
   <div
     class={[
       "fixed inset-0 z-sticky m-auto grid w-grid-width overflow-hidden text-white transition-opacity duration-300",
-      is_mobile && is_storymode ? "h-dvh grid-cols-2 grid-rows-[min-content_16rem_1fr_min-content]" : "h-grid-height grid-cols-12 grid-rows-12",
+      is_storymode ?
+        "h-dvh grid-cols-2 grid-rows-[min-content_16rem_1fr_min-content] md:h-grid-height md:grid-cols-12 md:grid-rows-12"
+      : "h-grid-height grid-cols-12 grid-rows-12",
     ]}>
     {#if app.view === "storyboard"}
       <Storyboard />
@@ -126,11 +127,9 @@
       role="contentinfo"
       class={[
         "pointer-events-none relative z-sticky flex justify-center",
-        is_mobile ?
-          is_storymode ? "inset-auto col-span-full row-4 h-auto items-center"
-          : "inset-auto col-start-1 col-end-13 row-start-12 h-full items-end"
-        : is_storymode ? "col-start-1 col-end-13 row-start-12 h-grid-row-unit items-start self-stretch"
-        : "col-start-2 col-end-12 row-start-11 h-grid-row-unit items-center self-stretch",
+        is_storymode ?
+          "inset-auto col-span-full row-4 h-auto items-center md:col-start-1 md:col-end-13 md:row-start-12 md:h-grid-row-unit md:items-start md:self-stretch"
+        : "inset-auto col-start-1 col-end-13 row-start-12 h-full items-end md:col-start-2 md:col-end-12 md:row-start-11 md:h-grid-row-unit md:items-center md:self-stretch",
       ]}>
       {#if app.entities_loaded}
         <Console on_shuffle={() => storyboard.shuffle()} on_begin={() => storyboard.begin()} is_shuffling={storyboard.is_shuffling} />

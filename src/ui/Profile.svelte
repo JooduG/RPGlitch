@@ -71,7 +71,7 @@
     });
   });
   const has_wings = $derived(!app.transitioning_profile && !profile_state.is_packing_up && (profile_state.is_editing || app.settings.dev_mode));
-  const wing_card_class = $derived(is_mobile ? "w-[85vw] max-w-sm shrink-0" : "w-full");
+  const WING_CARD_CLASS = "w-[85vw] max-w-sm shrink-0 md:w-full md:max-w-none";
 
   const target_morph_name = $derived.by(() => {
     const id = profile_state.char?.id;
@@ -317,10 +317,9 @@
     <div
       class={[
         "pointer-events-none m-auto grid w-grid-width grid-cols-12 transition-[grid-template-rows,transform,opacity] duration-300",
-        is_mobile ?
-          has_wings ? "h-auto grid-rows-[auto_auto] gap-y-standard pb-standard"
-          : "h-dvh grid-rows-1"
-        : "my-auto h-dvh grid-rows-1",
+        has_wings ?
+          "h-auto grid-rows-[auto_auto] gap-y-standard pb-standard md:my-auto md:h-dvh md:grid-rows-1 md:gap-y-0 md:pb-0"
+        : "h-dvh grid-rows-1 md:my-auto",
       ]}
       data-mobile={is_mobile}
       role="presentation">
@@ -328,9 +327,9 @@
         bind:this={card_ref}
         class={[
           "pointer-events-auto relative z-10 flex overflow-hidden border border-solid border-signature/30 bg-[color-mix(in_oklch,var(--color-signature)_1%,oklch(from_var(--color-chalk)_l_c_h/var(--opacity-muted)))] backdrop-blur-mist transition-[grid-template-columns,grid-template-rows,transform,opacity] duration-300",
-          is_mobile ?
-            "col-span-full h-full flex-col rounded-none"
-          : [has_wings ? "md:col-[2/8]" : "md:col-[4/10]", "row-start-1 my-auto h-[90dvh] rounded-standard", is_fractal ? "flex-col" : "flex-row"],
+          "col-span-full h-full flex-col rounded-none md:row-start-1 md:my-auto md:h-[90dvh] md:rounded-standard",
+          has_wings ? "md:col-[2/8]" : "md:col-[4/10]",
+          !is_fractal && "md:flex-row",
         ]}
         style:--color-signature={signature_color}
         style:view-transition-name={target_morph_name}>
@@ -338,16 +337,14 @@
         <div
           class={[
             "relative top-0 z-20 flex shrink-0 items-stretch transition-[transform,opacity] duration-300",
-            is_mobile ? "h-48 w-full items-center justify-center"
-            : is_fractal ? "h-12 min-h-64 w-full"
-            : "h-full w-character-card-width",
+            "h-48 w-full items-center justify-center md:items-stretch",
+            is_fractal ? "md:h-12 md:min-h-64 md:w-full" : "md:h-full md:w-character-card-width",
           ]}>
           <div
             class={[
               "relative flex h-full w-full items-center justify-center overflow-hidden border-solid border-signature/30 transition-[border-radius] duration-300",
-              is_mobile ? "rounded-tight border-(--spacing-pixel)"
-              : is_fractal ? "rounded-t-standard border-0 border-b"
-              : "rounded-l-standard border-0",
+              "rounded-tight border-(--spacing-pixel) md:border-0",
+              is_fractal ? "md:rounded-none md:rounded-t-standard md:border-b" : "md:rounded-none md:rounded-l-standard",
             ]}>
             {#if profile_state.busy_fields.has("generating-image")}
               <Shimmer color={signature_color || "var(--color-dev)"} class="rounded-[inherit]" />
@@ -397,7 +394,7 @@
           ]}>
           <header
             data-testid="profile-header"
-            class={["flex min-h-10 w-full min-w-0 shrink-0 flex-col gap-tight px-standard", is_fractal && !is_mobile && "pr-44 pl-10"]}>
+            class={["flex min-h-10 w-full min-w-0 shrink-0 flex-col gap-tight px-standard", is_fractal && "md:pr-44 md:pl-10"]}>
             <h1
               class={["w-full min-w-0 text-balance", is_fractal ? "text-left" : "text-right"]}
               style="/* stylelint-disable-next-line property-disallowed-list */
@@ -468,10 +465,7 @@
 
           <section
             data-testid="profile-fragments"
-            class={[
-              "min-w-0 grow px-standard",
-              is_mobile ? "flex flex-col gap-standard" : "grid grid-cols-[2rem_1fr] items-center gap-x-tight gap-y-standard",
-            ]}>
+            class={["min-w-0 grow px-standard", "flex flex-col gap-standard md:grid md:grid-cols-[2rem_1fr] md:items-center md:gap-x-tight md:gap-y-standard"]}>
             {#each active_sections as section (section.id)}
               {@render SectionLabel(section.id, section.label, section.fields[0]?.key)}
 
@@ -563,7 +557,7 @@
           <footer
             class={[
               "sticky bottom-0 z-30 mt-auto flex shrink-0 items-center justify-between gap-tight overflow-hidden px-standard py-standard",
-              is_mobile && "flex-wrap",
+              "max-md:flex-wrap",
             ]}>
             <!-- Mirrored photographic frost backdrop -->
             <div aria-hidden="true" class="pointer-events-none absolute inset-0 z-0 flex overflow-hidden select-none">
@@ -588,7 +582,7 @@
             </div>
 
             <!-- Left: Single Unified @ID · POV Pill -->
-            <div class={["relative z-10 flex min-w-0 flex-col gap-1", !is_mobile && "ml-[calc(2rem+var(--spacing-tight))]"]}>
+            <div class="relative z-10 flex min-w-0 flex-col gap-1 md:ml-[calc(2rem+var(--spacing-tight))]">
               {#if profile_state.is_editing || profile_state.char.id}
                 <div
                   class={[
@@ -731,16 +725,14 @@
         class={[
           "relative isolate z-0 flex scrollbar-none gap-standard [&::-webkit-scrollbar]:hidden",
           has_wings ? "pointer-events-auto" : "pointer-events-none",
-          is_mobile ?
-            "col-span-full w-full flex-row items-start overflow-x-auto px-standard"
-          : "col-[9/12] row-start-1 min-h-0 flex-col items-center justify-center-safe overflow-y-auto",
+          "col-span-full w-full flex-row items-start overflow-x-auto px-standard md:col-[9/12] md:row-start-1 md:min-h-0 md:flex-col md:items-center md:justify-center-safe md:overflow-x-visible md:overflow-y-auto md:px-0",
         ]}>
         {#if profile_state.is_editing}
-          <div class={wing_card_class} transition:fade={{ duration: 250 }}>
+          <div class={WING_CARD_CLASS} transition:fade={{ duration: 250 }}>
             <VisualWing {profile_state} />
           </div>
           <div
-            class={[wing_card_class, "flex flex-col gap-standard", is_mobile && "max-h-[65dvh] scrollbar-none overflow-y-auto pb-standard"]}
+            class={[WING_CARD_CLASS, "flex flex-col gap-standard max-md:max-h-[65dvh] max-md:scrollbar-none max-md:overflow-y-auto max-md:pb-standard"]}
             transition:fade={{ duration: 250 }}>
             <AudioWing {profile_state} />
             {#if app.settings.dev_mode}
@@ -748,7 +740,7 @@
             {/if}
           </div>
         {:else if app.settings.dev_mode}
-          <div class={wing_card_class}>
+          <div class={WING_CARD_CLASS}>
             <DevWing {profile_state} />
           </div>
         {/if}
@@ -761,8 +753,7 @@
   <h6
     data-section={id}
     class={[
-      "my-auto flex w-full min-w-0 items-center justify-center text-center text-signature transition-colors duration-standard text-shadow-none",
-      !is_mobile && "rotate-180 [text-orientation:mixed] [writing-mode:vertical-rl]",
+      "my-auto flex w-full min-w-0 items-center justify-center text-center text-signature transition-colors duration-standard text-shadow-none md:rotate-180 md:[text-orientation:mixed] md:[writing-mode:vertical-rl]",
     ]}>
     {#if profile_state.is_editing && first_field_key}
       <button

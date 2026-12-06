@@ -94,7 +94,6 @@ theme:
   scale-sink: "0.97"
   shadow-ambient: 0 0 calc(var(--spacing-unit) * 5) var(--color-chalk)
   shadow-ghost: 0 var(--spacing-pixel) var(--spacing-pixel) oklch(from var(--color-chalk) l c h / var(--opacity-ghost))
-  shadow-signature-glow: 0 0 var(--spacing-standard) var(--color-signature)
   shadow-standard: 0 var(--spacing-unit) 0 oklch(from var(--color-chalk) l c h / var(--opacity-whisper))
   spring-damping-default: "0.8"
   spring-stiffness-default: "0.15"
@@ -213,26 +212,16 @@ Follow this decision order whenever styling text in a Svelte component:
   }
 }
 
+@theme inline {
+  --shadow-signature-glow: 0 0 var(--spacing-standard) var(--color-signature);
+}
+
 @layer base {
   *,
   *::before,
   *::after {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-  }
-
-  html,
-  body {
-    color-scheme: dark;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    font-family: var(--font-sans);
-    font-size: 1rem;
-    line-height: calc(1.5 / 1);
-    color: var(--color-frisk);
-    background-color: var(--color-chalk);
-    text-align: left;
   }
 
   .skip-link {
@@ -251,6 +240,20 @@ Follow this decision order whenever styling text in a Svelte component:
   .skip-link:focus-visible {
     top: var(--spacing-standard);
     outline: var(--spacing-pixel) solid var(--color-white);
+  }
+
+  html,
+  body {
+    color-scheme: dark;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: calc(1.5 / 1);
+    color: var(--color-frisk);
+    background-color: var(--color-chalk);
+    text-align: left;
   }
 
   /* Structural Headings (locked to 0.25rem vertical rhythm; h4 = body size) */

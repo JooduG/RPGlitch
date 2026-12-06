@@ -139,7 +139,6 @@ export const TOKENS = Object.freeze({
   "scale-sink": "0.97",
   "shadow-ambient": "0 0 calc(var(--spacing-unit) * 5) var(--color-chalk)",
   "shadow-ghost": "0 var(--spacing-pixel) var(--spacing-pixel) oklch(from var(--color-chalk) l c h / var(--opacity-ghost))",
-  "shadow-signature-glow": "0 0 var(--spacing-standard) var(--color-signature)",
   "shadow-standard": "0 var(--spacing-unit) 0 oklch(from var(--color-chalk) l c h / var(--opacity-whisper))",
   "spring-damping-default": "0.8",
   "spring-stiffness-default": "0.15",

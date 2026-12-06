@@ -31,7 +31,7 @@
             on_select(seg.entity);
           }}
           oncontextmenu={(e) => open_handle_menu(e, seg.entity, seg.text)}
-          class="inline cursor-pointer type-data font-semibold hover:underline focus:outline-hidden"
+          class="inline cursor-pointer type-data font-semibold hover:underline focus-visible:outline focus-visible:outline-offset-1 focus-visible:outline-white"
           style:color={color_of(seg)}>{seg.text}</button>
       {:else}
         <span

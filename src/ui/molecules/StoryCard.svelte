@@ -77,7 +77,7 @@
   class={[
     "group @container relative flex w-full transform-[translateZ(0)] cursor-pointer items-center justify-between gap-tight overflow-hidden rounded-tight border bg-black/15 p-tight text-left backdrop-blur-haze transition duration-standard ease-in-out @sm:p-standard",
     active ?
-      "border-signature bg-white/10 shadow-[var(--shadow-signature-glow),var(--shadow-standard)]"
+      "border-signature bg-white/10 shadow-[0_0_var(--spacing-standard)_var(--color-signature),var(--shadow-standard)]"
     : "border-white/5 shadow-ghost hover:border-signature hover:bg-white/10 hover:shadow-standard",
   ]}
   style:--color-signature={signature_color}>

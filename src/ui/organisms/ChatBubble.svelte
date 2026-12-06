@@ -325,7 +325,7 @@
           <TextField bind:value={local_text} is_edit={true} {signature_color} variant="bare" placeholder="Edit message..." />
         {:else if has_display_text || busy}
           <div
-            class="type-body text-pretty text-white [&_.dialogue]:text-[1.12em] [&_.dialogue]:font-medium [&_em]:italic [&_em]:opacity-75 [&_p]:mb-standard [&_p:last-child]:mb-0 [&_strong]:font-bold [&_strong]:text-(--color-signature,var(--color-frozen)) [&_strong]:[text-shadow:0_0_8px_color-mix(in_oklch,var(--color-signature,var(--color-frozen)),transparent_85%)]"
+            class="type-body text-pretty text-white [&_.dialogue]:text-[1.12em] [&_.dialogue]:font-medium [&_em]:italic [&_em]:opacity-75 [&_p]:mb-standard [&_p:last-child]:mb-0 [&_strong]:font-bold [&_strong]:text-signature [&_strong]:[text-shadow:0_0_8px_color-mix(in_oklch,var(--color-signature,var(--color-frozen)),transparent_85%)]"
             style:content-visibility={!should_use_typewriter ? "auto" : undefined}>
             {#if !has_display_text}
               <span role="status" aria-label="Generating response" class="inline-block animate-blink text-signature motion-reduce:animate-none">▌</span>

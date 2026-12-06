@@ -141,3 +141,9 @@
 - **Trigger**: Styling an `<input>`, `<select>`, or other void/replaced element with `glass-input` or any `@utility` that draws borders via `::before` (`@apply mask-border-solid`).
 - **Wrong Behavior**: Applying `class="glass-input"` directly on `<input>` — CSS `::before` pseudo-elements do not render on replaced elements, so the illuminated border and focus glow silently disappear.
 - **Correct Behavior**: Wrap the `<input>` in a non-void container (`<div class="glass-input">` or `<span class="glass-input">`) and keep the inner `<input>` transparent/borderless (`bg-transparent outline-none`).
+
+## Pitfall 24: Missing `color-scheme: dark` Causing Browser Auto Dark Mode to Invert Small Icons (Occurrences: 1)
+
+- **Trigger**: Authoring or auditing `src/index.html` / `DESIGN.md` base styles, or diagnosing small (`24×24px` / `size-6`) dark-background thumbnails turning white/inverted in dropdowns while larger previews of the same URL look normal (even in Incognito).
+- **Wrong Behavior**: Omitting `<meta name="color-scheme" content="dark" />` and `color-scheme: dark;` on `html, body` (allowing Chromium's Auto Dark Mode `DarkModeImageClassifier` to classify small low-color-count images as UI icons and invert them), or assuming Incognito rules out browser-level Force Dark flags.
+- **Correct Behavior**: Keep `<meta name="color-scheme" content="dark" />` in [src/index.html](../../../src/index.html) and `color-scheme: dark;` on `html, body` in [DESIGN.md](../../../DESIGN.md) `@layer base` so browsers recognize RPGlitch as natively dark and skip auto-inversion heuristics.

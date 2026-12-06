@@ -15,6 +15,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Dark Mode Opt-Out, Signature Color Tuning & Responsive/State Variant Cleanup (`src/index.html`, `DESIGN.md`, `src/media/design.css`, `src/App.svelte`, `src/ui/**`)**:
+  - Declared `color-scheme: dark` in `src/index.html` and `DESIGN.md` (`html, body`) to prevent browser Auto Dark Mode from inverting small dark-background thumbnails.
+  - Tuned `color-green` (`oklch(0.62 0.17 148)`), `color-pink` (`oklch(0.70 0.20 350)`), and `color-yellow` (`oklch(0.87 0.16 90)`) in `DESIGN.md` and synced `src/media/design.css`.
+  - Replaced `focus:outline-hidden` with `focus-visible:outline` in `MacroText.svelte` and `RelationalGraph.svelte`, removed dead `cursor-not-allowed` alongside `pointer-events-none` in `Dropdown.svelte`, and removed a redundant `group-hover/toggle` variant in `Toggle.svelte`.
+  - Converted pure-CSS `is_mobile` class toggles in `App.svelte`, `Storyboard.svelte`, and `Profile.svelte` to mobile-first Tailwind `md:` / `max-md:` classes and aligned `Dialog.svelte` to `md:`.
+  - Moved `--shadow-signature-glow` to `@theme inline` in `DESIGN.md` (and updated `StoryCard.svelte`) so `shadow-signature-glow` resolves each component's local `--color-signature` instead of `:root`'s `--color-frozen`.
+  - Replaced invalid `slate-*` CSS fallbacks in `ImageBubble.svelte` and redundant `var(--color-frozen)` fallbacks in `Console.svelte` and `ChatBubble.svelte` with native `signature` color utilities.
+
 - **Shadow Token, Color Literal & Design Token Cleanup (`ignores.master.json`, `DESIGN.md`, `src/ui/**`)**:
   - Removed dead `shadow-black/*` modifiers paired with hardcoded `DESIGN.md` shadow tokens, removed redundant `text-[clamp(...)]` on `StoryboardTitle.svelte`, replaced remaining arbitrary `rgba(0,0,0,...)` shadows with `shadow-ghost` / `shadow-ambient`, and excluded `dist/index.html` from Prettier in `ignores.master.json`.
   - Replaced all remaining `#hex` / `rgb()` / `rgba()` color literals in `src/ui/**/*.svelte` with `DESIGN.md` tokens and `oklch()` expressions, moved `@keyframes blink` and `@keyframes progress-indeterminate` into `DESIGN.md`, and replaced static/boolean `style:*` bindings and duplicate arbitrary `scale-*` / `w-*` / `h-*` classes with canonical `DESIGN.md` tokens.

@@ -9,33 +9,29 @@
     FRACTAL: ["Adventures in", "Tales from", "The Fractal of", "Journey to"],
   };
 
-  /** @type {Array<{ type: "ai" | "fractal" | "user"; role_label: string; mobile_grid: string; desktop_grid: string; extra_class?: string; panel_card?: string }>} */
+  /** @type {Array<{ type: "ai" | "fractal" | "user"; role_label: string; grid_class: string; extra_class?: string; panel_card?: string }>} */
   const SLOTS = [
     {
       type: "ai",
       role_label: "AI Character",
-      mobile_grid: "col-start-1 col-end-7 row-start-6 row-end-12",
-      desktop_grid: "col-start-2 col-end-4 row-start-3 row-end-11",
+      grid_class: "col-start-1 col-end-7 row-start-6 row-end-12 md:col-start-2 md:col-end-4 md:row-start-3 md:row-end-11",
     },
     {
       type: "fractal",
       role_label: "Fractal",
-      mobile_grid: "col-start-1 col-end-13 row-start-3 row-end-6",
-      desktop_grid: "col-start-4 col-end-10 row-start-3 row-end-11",
+      grid_class: "col-start-1 col-end-13 row-start-3 row-end-6 md:col-start-4 md:col-end-10 md:row-start-3 md:row-end-11",
       extra_class: "pointer-events-none",
     },
     {
       type: "user",
       role_label: "User Persona",
-      mobile_grid: "col-start-7 col-end-13 row-start-6 row-end-12",
-      desktop_grid: "col-start-10 col-end-12 row-start-3 row-end-11",
+      grid_class: "col-start-7 col-end-13 row-start-6 row-end-12 md:col-start-10 md:col-end-12 md:row-start-3 md:row-end-11",
       panel_card: "user",
     },
   ];
 
   let custom_title = $state("");
   let is_custom = $state(false);
-  const is_mobile = $derived(app.viewport.mobile);
 
   const rolled_prefixes = $derived.by(() => {
     void app.card_hand.regenerate_count;
@@ -84,12 +80,7 @@
 {#if app.entities_loaded}
   <div
     role="banner"
-    class={[
-      "pointer-events-none z-sticky flex justify-center self-end",
-      is_mobile ?
-        "col-start-1 col-end-13 row-start-1 row-end-3 items-center"
-      : "col-start-2 col-end-12 row-start-1 row-end-4 pb-[calc(var(--spacing-grid-row-unit)*0.5)]",
-    ]}>
+    class="pointer-events-none z-sticky col-start-1 col-end-13 row-start-1 row-end-3 flex items-center justify-center self-end md:col-start-2 md:col-end-12 md:row-start-1 md:row-end-4 md:items-stretch md:pb-[calc(var(--spacing-grid-row-unit)*0.5)]">
     <StoryboardTitle
       editable={true}
       {is_custom}
@@ -112,7 +103,7 @@
   <div
     data-slot-type={app.entities_loaded ? slot.type : undefined}
     data-panel-card={app.entities_loaded ? slot.panel_card : undefined}
-    class={["relative z-10 flex h-full min-h-0 items-center justify-center", slot.extra_class, is_mobile ? slot.mobile_grid : slot.desktop_grid]}>
+    class={["relative z-10 flex h-full min-h-0 items-center justify-center", slot.extra_class, slot.grid_class]}>
     {#if !app.entities_loaded}
       <CardSkeleton />
     {:else}
