@@ -8,6 +8,8 @@
   import { format_tagged_fields, parse_tagged_fields as parse_bracket_entries, parse_message } from "@simulation";
   import { safe_html } from "@utils";
 
+  const QUADRANT_ICONS = { past: "teardrop-left", present: "teardrop-down", future: "teardrop-right", eternal: "teardrop-infinity" };
+
   const get_percentage = (value) => {
     if (value === null || value === undefined) return 50;
     const num = Number(value);
@@ -121,7 +123,7 @@
         isMuted ? "border-l-frozen bg-black/20" : "border-l-signature bg-black/40",
       ]}>
       <span class={["inline-flex w-28 shrink-0 items-center gap-1.5 uppercase", isMuted ? "text-frisk/60" : "text-signature"]}>
-        <Icon name={label.toLowerCase().startsWith("past") ? "past" : label.toLowerCase()} class="size-3.5 shrink-0" />
+        <Icon name={QUADRANT_ICONS[label.toLowerCase().startsWith("past") ? "past" : label.toLowerCase()]} class="size-3.5 shrink-0" />
         {label}
       </span>
       <div class={["flex flex-1 flex-wrap gap-tight", isMuted ? "text-frisk/80" : "text-frisk"]}>

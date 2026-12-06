@@ -55,6 +55,8 @@
   const is_fractal = $derived(entity_type === "fractal");
   const is_mobile = $derived(app.viewport.mobile);
   const signature_color = $derived(get_signature_color(profile_state.char, "var(--color-gunmetal)"));
+  const SECTION_ICONS = { eternal: "teardrop-infinity", present: "teardrop-down", future: "teardrop-right", past: "teardrop-left" };
+
   const active_sections = $derived.by(() => {
     const type = resolve_entity_type(entity_type);
     return ["Eternal", "Present", "Future", "Past"].map((label) => {
@@ -62,11 +64,13 @@
       return {
         id,
         label,
-        fields: TEMPORAL_KEYS.filter((key) => ENTITY_TAXONOMY[key].temporal_quadrant === id).map((key) => {
-          const entry = ENTITY_TAXONOMY[key];
-          const leaf = entry[type];
-          return { key, label: leaf.label, column_label: entry.substance || null, description: `${leaf.description}\n${TEMPORAL_FIELD_SYNTAX}` };
-        }),
+        fields: TEMPORAL_KEYS.filter((key) => ENTITY_TAXONOMY[key].temporal_quadrant === id)
+          .sort((a, b) => (ENTITY_TAXONOMY[a].substance === "Non-Physical" ? 0 : 1) - (ENTITY_TAXONOMY[b].substance === "Non-Physical" ? 0 : 1))
+          .map((key) => {
+            const entry = ENTITY_TAXONOMY[key];
+            const leaf = entry[type];
+            return { key, label: leaf.label, column_label: entry.substance || null, description: `${leaf.description}\n${TEMPORAL_FIELD_SYNTAX}` };
+          }),
       };
     });
   });
@@ -469,12 +473,15 @@
             {#each active_sections as section (section.id)}
               {@render SectionLabel(section.id, section.label, section.fields[0]?.key)}
 
-              <div class={["my-auto grid min-w-0 items-stretch gap-standard", section.fields.length === 2 ? "grid-cols-2" : "grid-cols-1"]}>
+              <div class={["relative my-auto grid min-w-0 items-stretch gap-standard", section.fields.length === 2 ? "grid-cols-2" : "grid-cols-1"]}>
+                <Icon
+                  name={SECTION_ICONS[section.id]}
+                  class="pointer-events-none absolute inset-0 z-0 m-auto size-56 stroke-[0.9] text-signature/6 select-none" />
                 {#each section.fields as field (field.key)}
                   {@const field_id = `field-${field.key}`}
                   {@const raw = normalize_field_value(profile_state.get_safe_value(field.key))}
                   {@const parsed = parse_bracket_field(raw)}
-                  <div class="relative flex h-full w-full min-w-0 flex-col gap-tight">
+                  <div class="relative z-10 flex h-full w-full min-w-0 flex-col gap-tight">
                     {#if field.column_label}
                       <Label
                         class="justify-center text-signature drop-shadow-standard"
@@ -527,7 +534,7 @@
                               "text-white/70 transition duration-200 hover:text-white",
                               profile_state.active_field?.key === field.key ? "opacity-100" : "opacity-0 group-data-[expanded=true]/textfield:opacity-100",
                             ]}>
-                            <Icon name="ai_enhance" class="size-icon-small" />
+                            <Icon name="teardrop-fill-up" class="size-icon-small" />
                           </Button>
                         {/if}
                       {/snippet}
@@ -669,7 +676,9 @@
                   disabled={profile_state.is_saving || profile_state.busy_fields.size > 0}
                   onclick={() => profile_state.enhance_profile(entity_type)}
                   class="touch-target-coarse">
-                  <Icon name="ai_enhance" class={["size-5", Array.from(profile_state.busy_fields).some((f) => f !== "visual-prompt") && "animate-pulse"]} />
+                  <Icon
+                    name="teardrop-fill-up"
+                    class={["size-5", Array.from(profile_state.busy_fields).some((f) => f !== "visual-prompt") && "animate-pulse"]} />
                 </Button>
                 <Button
                   variant="secondary"

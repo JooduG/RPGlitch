@@ -223,7 +223,7 @@
             onclick={handle_creative_action}
             onmousedown={(e) => e.preventDefault()}
             disabled={is_creative_disabled}>
-            <Icon name={has_prompt_text ? "ai_enhance" : "download"} class="size-icon-small" />
+            <Icon name={has_prompt_text ? "teardrop-fill-up" : "download"} class="size-icon-small" />
           </Button>
 
           {#if has_prompt_text}

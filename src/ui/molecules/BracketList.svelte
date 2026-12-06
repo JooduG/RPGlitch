@@ -1,4 +1,6 @@
 <script module>
+  const QUADRANT_ICONS = { past: "teardrop-left", present: "teardrop-down", future: "teardrop-right", eternal: "teardrop-infinity" };
+
   /** Parses inline `{a|b|{c|d}}` Perchance variation spans. */
   function parse_variants(str) {
     if (!str) return [];
@@ -107,7 +109,7 @@
               title={compact ? item.quadrant : undefined}
               aria-label={compact ? item.quadrant : undefined}
               class="inline-flex shrink-0 items-center gap-1 type-data text-frisk/60">
-              <Icon name={item.quadrant.toLowerCase()} class="size-3.5" />
+              <Icon name={QUADRANT_ICONS[item.quadrant.toLowerCase()]} class="size-3.5" />
               {#if !compact}{item.quadrant}{/if}
             </span>
           {/if}

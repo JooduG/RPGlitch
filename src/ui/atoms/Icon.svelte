@@ -1,10 +1,17 @@
 <script module>
   const ICONS = {
     // --- Temporal (Pure Teardrop) ---
-    past: "M4 12C7.8 10.5 10.2 6.5 14.5 6.5A5.5 5.5 0 1 1 14.5 17.5C10.2 17.5 7.8 13.5 4 12Z",
-    present: "M12 20C10.5 16.2 6.5 13.8 6.5 9.5A5.5 5.5 0 1 1 17.5 9.5C17.5 13.8 13.5 16.2 12 20Z",
-    future: "M20 12C16.2 10.5 13.8 6.5 9.5 6.5A5.5 5.5 0 1 0 9.5 17.5C13.8 17.5 16.2 13.5 20 12Z",
-    eternal:
+    "teardrop-left": "M4 12C7.8 10.5 10.2 6.5 14.5 6.5A5.5 5.5 0 1 1 14.5 17.5C10.2 17.5 7.8 13.5 4 12Z",
+    "teardrop-down": "M12 20C10.5 16.2 6.5 13.8 6.5 9.5A5.5 5.5 0 1 1 17.5 9.5C17.5 13.8 13.5 16.2 12 20Z",
+    "teardrop-up": "M12 4C10.5 7.8 6.5 10.2 6.5 14.5A5.5 5.5 0 1 0 17.5 14.5C17.5 10.2 13.5 7.8 12 4Z",
+    "teardrop-right": "M20 12C16.2 10.5 13.8 6.5 9.5 6.5A5.5 5.5 0 1 0 9.5 17.5C13.8 17.5 16.2 13.5 20 12Z",
+    "teardrop-infinity":
+      "M12 12C9.8 9.2 8.2 7.5 6 7.5A4.5 4.5 0 1 0 6 16.5C8.2 16.5 9.8 14.8 12 12ZM12 12C14.2 9.2 15.8 7.5 18 7.5A4.5 4.5 0 1 1 18 16.5C15.8 16.5 14.2 14.8 12 12Z",
+    "teardrop-fill-left": "M4 12C7.8 10.5 10.2 6.5 14.5 6.5A5.5 5.5 0 1 1 14.5 17.5C10.2 17.5 7.8 13.5 4 12Z",
+    "teardrop-fill-down": "M12 20C10.5 16.2 6.5 13.8 6.5 9.5A5.5 5.5 0 1 1 17.5 9.5C17.5 13.8 13.5 16.2 12 20Z",
+    "teardrop-fill-up": "M12 4C10.5 7.8 6.5 10.2 6.5 14.5A5.5 5.5 0 1 0 17.5 14.5C17.5 10.2 13.5 7.8 12 4Z",
+    "teardrop-fill-right": "M20 12C16.2 10.5 13.8 6.5 9.5 6.5A5.5 5.5 0 1 0 9.5 17.5C13.8 17.5 16.2 13.5 20 12Z",
+    "teardrop-fill-infinity":
       "M12 12C9.8 9.2 8.2 7.5 6 7.5A4.5 4.5 0 1 0 6 16.5C8.2 16.5 9.8 14.8 12 12ZM12 12C14.2 9.2 15.8 7.5 18 7.5A4.5 4.5 0 1 1 18 16.5C15.8 16.5 14.2 14.8 12 12Z",
 
     // --- Navigation & Chevrons ---
@@ -27,7 +34,6 @@
     refresh: "M23 4v6h-6M20.49 15a9 9 0 1 1-2.12-9.36L23 10",
     reset: "M1 4v6h6M3.51 15a9 9 0 1 0 2.13-9.36L1 10",
     send: "M2.01 21L23 12 2.01 3 2 10l15 2-15 2z",
-    ai_enhance: "M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z",
     shuffle:
       "M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z",
 
@@ -47,13 +53,26 @@
     relations: "M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0M2 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0M18 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0M6 12h3m6 0h3",
     settings:
       "M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z",
-    warning: "M12 3 L21 21 H3 ZM12 9v5M12 17.5h.01",
-    warning_fill: "M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z",
     octagon: "M8 3h8l5 5v8l-5 5H8l-5-5V8Z",
     spinner: "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0",
   };
 
-  const FILLED_ONLY = new Set(["chevron_down", "send", "shuffle", "play", "pause", "stop", "volume", "volume_mute", "settings", "warning_fill"]);
+  const FILLED_ONLY = new Set([
+    "teardrop-fill-left",
+    "teardrop-fill-down",
+    "teardrop-fill-up",
+    "teardrop-fill-right",
+    "teardrop-fill-infinity",
+    "chevron_down",
+    "send",
+    "shuffle",
+    "play",
+    "pause",
+    "stop",
+    "volume",
+    "volume_mute",
+    "settings",
+  ]);
 </script>
 
 <script>
@@ -61,14 +80,14 @@
    * @file src/ui/atoms/Icon.svelte
    * Minimalist 24x24 stroke icon atom and central icon registry.
    */
-  let { name = "past", class: class_name = "size-icon-small", ...rest } = $props();
+  let { name = "teardrop-left", class: class_name = "size-icon-small", ...rest } = $props();
 </script>
 
 <svg viewBox="0 0 24 24" class={["fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]", class_name]} aria-hidden="true" {...rest}>
   {#if ICONS[name]}
     <path
       d={ICONS[name]}
-      fill={FILLED_ONLY.has(name) || name === "ai_enhance" ? "currentColor" : undefined}
+      fill={FILLED_ONLY.has(name) ? "currentColor" : undefined}
       stroke={FILLED_ONLY.has(name) ? "none" : undefined}
       stroke-dasharray={name === "spinner" ? "14 10" : undefined} />
   {/if}
