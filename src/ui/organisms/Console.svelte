@@ -123,7 +123,7 @@
 
   // --- COMPOSER ACTIONS ---
   function adjust_height() {
-    if (!textarea) return;
+    if (!textarea || CSS.supports("field-sizing", "content")) return;
     textarea.style.height = "auto";
     const next_height = Math.min(textarea.scrollHeight, 240);
     textarea.style.height = `${next_height}px`;
@@ -318,7 +318,7 @@
   <textarea
     bind:this={textarea}
     name="message-composer"
-    class="m-0 box-border max-h-60 flex-1 resize-none border-none bg-transparent p-standard type-body text-frisk outline-none placeholder:text-frozen disabled:cursor-wait disabled:opacity-30"
+    class="m-0 box-border field-sizing-content max-h-60 flex-1 resize-none border-none bg-transparent p-standard type-body text-frisk outline-none placeholder:text-frozen disabled:cursor-wait disabled:opacity-30"
     bind:value
     onkeydown={(e) => {
       if (e.key === "Enter" && !e.shiftKey) {

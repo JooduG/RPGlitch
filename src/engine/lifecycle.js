@@ -163,10 +163,7 @@ export async function generate_opening(story_id, { signal = null } = {}) {
       attachments: [{ src: null, metadata: { mode: "story_scene", requested_at: prologue_image_requested_at } }],
     });
 
-    let release_prologue_image = () => {};
-    const prologue_image_gate = new Promise((resolve) => {
-      release_prologue_image = resolve;
-    });
+    const { promise: prologue_image_gate, resolve: release_prologue_image } = Promise.withResolvers();
 
     (async () => {
       mark_generation_in_flight(prologue_image_id, 0);
