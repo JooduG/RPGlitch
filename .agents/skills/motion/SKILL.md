@@ -31,7 +31,7 @@ Every UI motion in RPGlitch belongs to **exactly one lane**. Cross-lane contamin
 
 ## 3. Tokens & `@media` Runtime Contract
 
-- **Tokens**: Edit motion primitives strictly in [DESIGN.md](../../../DESIGN.md) and run `npm run sync:css` to compile `src/media/design.css` and `src/utils/tokens.js`. Use `DESIGN.md` motion tokens (`--transition-duration-*`, `--ease-*`, `--spring-*`) via `resolve_ms`, `resolve_string`, and `resolve_number` from `@utils` — see [references/audit-and-standards.md](./references/audit-and-standards.md) for the full token and Two-Tier Motion Budget tables.
+- **Tokens**: Edit motion primitives strictly in [DESIGN.md](../../../DESIGN.md) and run `npm run design:sync` to compile `src/media/design.css` and `src/utils/tokens.js`. Use `DESIGN.md` motion tokens (`--transition-duration-*`, `--ease-*`, `--spring-*`) via `resolve_ms`, `resolve_string`, and `resolve_number` from `@utils` — see [references/audit-and-standards.md](./references/audit-and-standards.md) for the full token and Two-Tier Motion Budget tables.
 - **View Transitions**: Wrap every root view switch, card swap, or profile morph in `guarded_transition(callback, { className })` from `@utils`, flushing Svelte 5 DOM state via `flushSync()`. `DESIGN.md` `::view-transition-*` enforces `prefers-reduced-motion: reduce`.
 - **`@media` Exports** (`src/media/motion.svelte.js`, Rank 1 leaf — zero upward imports):
   - `motion` (`{ is_reduced, intensity }` synced live to `(prefers-reduced-motion: reduce)`).

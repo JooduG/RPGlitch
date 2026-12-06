@@ -87,3 +87,9 @@
 - **Trigger**: Styling `bits-ui` primitives that inject inline `style` attributes (`ScrollArea.Scrollbar` sets `position: absolute`) or using `bits-ui` `Avatar` for cached/local portraits (`Avatar.svelte`).
 - **Wrong Behavior**: Applying Tailwind `fixed` without `!` is silently overridden by `bits-ui`'s inline `position: absolute`; using `bits-ui` `Avatar` forces `display: none` until an async `new Image().onload` + `setTimeout(delayMs)` completes, causing sequential pop-in delays on cached avatars.
 - **Correct Behavior**: Use Tailwind v4 `!important` modifiers (`fixed!`) when overriding `bits-ui` inline positioning, and use a direct native `<img>` + `onerror` initials fallback in `Avatar.svelte` for frame-0 rendering.
+
+## Pitfall 15: Stray Space in `:root` View Transition Selectors (Occurrences: 1)
+
+- **Trigger**: Scoping `::view-transition-group(...)`, `::view-transition-old(...)`, or `::view-transition-new(...)` to a root state class (e.g. `:root.is-swapping-card`, `:root.is-profile-opening-*`).
+- **Wrong Behavior**: Leaving a space between `:root.<class>` and `::view-transition-*` (`:root.is-swapping-card ::view-transition-old(...)`), which parses as a descendant combinator and never matches.
+- **Correct Behavior**: Attach `::view-transition-*` directly to `:root.<class>` with zero space (`:root.is-swapping-card::view-transition-old(...)`).

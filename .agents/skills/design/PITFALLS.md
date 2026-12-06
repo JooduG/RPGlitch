@@ -135,3 +135,9 @@
 - **Trigger**: Defining achromatic `oklch()` neutrals (`black`, `chalk`, `white`), migrating `color-mix()` glass surfaces, or resolving `entity.signature_color` in `src/utils/palette.js`.
 - **Wrong Behavior**: Writing `oklch(0.205 0 0)` for neutrals (pulls `color-mix(in oklch, ...)` toward `0°` mauve/red), leaving `--color-slate-*` fallbacks under `--color-*: initial;` (makes `color-mix()` invalid at computed-value time and drops glass to `transparent`), or passing unmapped/lowercase `signature_color` names straight to CSS (renders dark browser keywords like `green` `#008000`).
 - **Correct Behavior**: Use `none` hue for achromatic neutrals (`oklch(0.205 0 none)`) or mix in Cartesian `oklab`, replace all `--color-slate-*` fallbacks with `--color-gunmetal`/`--color-frisk`, and keep `get_signature_color()` case-insensitive with deterministic hash fallback for unmapped names (never pass raw non-literal strings to CSS). Note: `npx designmd lint` (`audit:design:docs`) currently rejects `oklch(... none)`.
+
+## Pitfall 23: `glass-input` / `::before` Border Utilities on Void `<input>` Elements (Occurrences: 1)
+
+- **Trigger**: Styling an `<input>`, `<select>`, or other void/replaced element with `glass-input` or any `@utility` that draws borders via `::before` (`@apply mask-border-solid`).
+- **Wrong Behavior**: Applying `class="glass-input"` directly on `<input>` — CSS `::before` pseudo-elements do not render on replaced elements, so the illuminated border and focus glow silently disappear.
+- **Correct Behavior**: Wrap the `<input>` in a non-void container (`<div class="glass-input">` or `<span class="glass-input">`) and keep the inner `<input>` transparent/borderless (`bg-transparent outline-none`).
