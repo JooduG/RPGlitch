@@ -124,7 +124,7 @@
   {#each nodes as part, i (i)}
     {#if part.is_var}
       <span
-        class="mx-0.5 inline-flex flex-wrap items-center gap-tight rounded border border-dashed border-signature/25 bg-signature/5 px-1.5 py-0.5 type-data text-frisk/80">
+        class="mx-0.5 inline-flex flex-wrap items-center gap-tight rounded-sharp border border-dashed border-signature/25 bg-signature/5 px-1.5 py-0.5 type-data text-frisk/80">
         <span class="mr-0.5 type-data text-signature opacity-70">⌥</span>
         {#each part.choices as choiceNodes, idx (idx)}
           <span class="inline-flex items-center">{@render RenderChoiceNodes(choiceNodes)}</span>

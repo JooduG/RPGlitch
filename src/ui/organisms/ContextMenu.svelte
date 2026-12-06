@@ -231,7 +231,7 @@
         src={resolved_portrait_src}
         alt=""
         aria-hidden="true"
-        class="pointer-events-none absolute inset-0 h-full w-full scale-x-[-1.1] scale-y-110 object-cover opacity-whisper blur-md brightness-muted" />
+        class="pointer-events-none absolute inset-0 h-full w-full scale-x-[-1.1] scale-y-110 object-cover opacity-whisper blur-haze brightness-muted" />
       <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-[color-mix(in_oklch,var(--color-signature)_10%,var(--color-bg-gradient-1))]/80">
       </div>
     {/if}

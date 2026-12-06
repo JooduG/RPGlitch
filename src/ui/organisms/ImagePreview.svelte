@@ -122,18 +122,19 @@
       <div
         role="img"
         aria-label="Generated canvas render preview"
-        class="pointer-events-auto max-h-[85dvh] max-w-full rounded object-contain shadow-[0_4px_16px_rgba(0,0,0,0.3)]"
+        class="pointer-events-auto max-h-[85dvh] max-w-full rounded-sharp object-contain shadow-[0_4px_16px_rgba(0,0,0,0.3)]"
         use:copy_canvas={preview_state.canvas}>
       </div>
     {:else if preview_state.src}
       <img
-        class="pointer-events-auto max-h-[85dvh] max-w-full rounded object-contain shadow-[0_4px_16px_rgba(0,0,0,0.3)]"
+        class="pointer-events-auto max-h-[85dvh] max-w-full rounded-sharp object-contain shadow-[0_4px_16px_rgba(0,0,0,0.3)]"
         src={preview_state.src}
         alt={preview_state.caption || "Preview"} />
     {/if}
 
     {#if preview_state.caption && !preview_state.metadata}
-      <p class="z-10 mt-standard max-w-[80%] rounded bg-black/30 px-standard py-tight text-center type-body text-frisk shadow-[0_4px_16px_rgba(0,0,0,0.3)]">
+      <p
+        class="z-10 mt-standard max-w-[80%] rounded-sharp bg-black/30 px-standard py-tight text-center type-body text-frisk shadow-[0_4px_16px_rgba(0,0,0,0.3)]">
         {preview_state.caption}
       </p>
     {/if}
@@ -218,12 +219,15 @@
   {#if image_picker.error}
     <div class="flex flex-col items-center gap-standard" in:fade={{ duration: motion.is_reduced ? 0 : 200 }}>
       <p class="text-lg text-red">{image_picker.error}</p>
-      <Button variant="bare" class="rounded-lg bg-white/10 px-6 py-tight font-bold text-white transition-colors hover:bg-white/20" onclick={close_regenerate}>
+      <Button
+        variant="bare"
+        class="rounded-tight bg-white/10 px-6 py-tight font-bold text-white transition-colors hover:bg-white/20"
+        onclick={close_regenerate}>
         Close
       </Button>
     </div>
   {:else if image_picker.candidates.length < 2}
-    <div class="relative h-64 w-48 overflow-hidden rounded-xl border border-white/10 bg-chalk/50" in:fade={{ duration: motion.is_reduced ? 0 : 200 }}>
+    <div class="relative h-64 w-48 overflow-hidden rounded-tight border border-white/10 bg-chalk/50" in:fade={{ duration: motion.is_reduced ? 0 : 200 }}>
       <Shimmer />
     </div>
   {:else}
@@ -256,7 +260,7 @@
             <img src={candidate.url} alt={`Candidate ${letter}`} class="h-full w-full object-cover" />
             {#if image_picker.selected_index === i}
               <div class="absolute inset-0 flex items-center justify-center bg-green/20">
-                <div class="rounded-full bg-green p-standard text-white shadow-lg">
+                <div class="rounded-full bg-green p-standard text-white shadow-standard">
                   <Icon name="check" class="size-6 stroke-3" />
                 </div>
               </div>
@@ -272,7 +276,7 @@
         <span class="type-uppercase-label text-frisk/60">Choose One or</span>
         <Button
           variant="bare"
-          class="flex items-center gap-tight rounded-lg bg-white/10 px-standard py-tight font-bold text-white transition-colors duration-200 hover:bg-white/20"
+          class="flex items-center gap-tight rounded-tight bg-white/10 px-standard py-tight font-bold text-white transition-colors duration-200 hover:bg-white/20"
           onclick={handle_picker_regenerate}>
           <Icon name="refresh" class="size-4 stroke-[1.5]" />
           <span class="type-uppercase-label">Discard & Regenerate</span>

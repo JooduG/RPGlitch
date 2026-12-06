@@ -33,7 +33,7 @@
 <div
   {...rest}
   class={[
-    "pointer-events-auto fixed inset-0 cursor-default overflow-y-auto bg-[radial-gradient(circle_at_center,rgba(22,36,59,0.3),rgba(0,0,0,0.3))] backdrop-blur-lg backdrop-brightness-90 backdrop-saturate-40 select-none [-webkit-tap-highlight-color:transparent]",
+    "pointer-events-auto fixed inset-0 cursor-default overflow-y-auto bg-[radial-gradient(circle_at_center,rgba(22,36,59,0.3),rgba(0,0,0,0.3))] backdrop-blur-mist backdrop-brightness-90 backdrop-saturate-40 select-none [-webkit-tap-highlight-color:transparent]",
     busy && "pointer-events-none cursor-wait",
     className,
   ]}

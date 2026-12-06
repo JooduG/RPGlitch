@@ -95,7 +95,7 @@
 </script>
 
 {#snippet InfoRow(label, text, { muted = false, html = false } = {})}
-  <div class={["flex gap-standard rounded border-l-2 px-3 py-tight type-data", muted ? "border-l-frozen bg-black/20" : "border-l-signature bg-black/40"]}>
+  <div class={["flex gap-standard rounded-sharp border-l-2 px-3 py-tight type-data", muted ? "border-l-frozen bg-black/20" : "border-l-signature bg-black/40"]}>
     <span class={["w-28 shrink-0 uppercase", muted ? "text-frisk/60" : "text-signature"]}>{label}</span>
     {#if html}
       <span class={["flex-1", muted ? "text-frisk/80" : "text-frisk"]} use:safe_html={text}></span>
@@ -115,7 +115,11 @@
     )
     .filter((it) => clean_text_debris(it.value))}
   {#if chip_items.length > 0}
-    <div class={["flex gap-standard rounded border-l-2 px-3 py-tight type-data", isMuted ? "border-l-frozen bg-black/20" : "border-l-signature bg-black/40"]}>
+    <div
+      class={[
+        "flex gap-standard rounded-sharp border-l-2 px-3 py-tight type-data",
+        isMuted ? "border-l-frozen bg-black/20" : "border-l-signature bg-black/40",
+      ]}>
       <span class={["inline-flex w-28 shrink-0 items-center gap-1.5 uppercase", isMuted ? "text-frisk/60" : "text-signature"]}>
         <Icon name={label.toLowerCase().startsWith("past") ? "past" : label.toLowerCase()} class="size-3.5 shrink-0" />
         {label}
@@ -123,7 +127,7 @@
       <div class={["flex flex-1 flex-wrap gap-tight", isMuted ? "text-frisk/80" : "text-frisk"]}>
         {#each chip_items as item, i (i)}
           {#if item.key}
-            <span class="inline-flex max-w-full items-baseline gap-tight rounded border border-white/10 bg-white/5 px-2.5 py-1">
+            <span class="inline-flex max-w-full items-baseline gap-tight rounded-sharp border border-white/10 bg-white/5 px-2.5 py-1">
               <span class="shrink-0 type-uppercase-label text-signature">{item.key}</span>
               <span class="min-w-0 text-frisk">
                 <MacroText text={item.value} entities={session.display_entities} on_select={(ent) => app.open_profile(ent)} />
@@ -143,7 +147,7 @@
 {#if app.settings.dev_mode}
   <div class="relative flex w-full justify-center p-standard transition duration-200" data-testid="dev-bubble">
     <div
-      class="group glass-panel relative flex w-[calc(var(--spacing-column-unit)*6)] min-w-0 flex-col overflow-hidden rounded"
+      class="group glass-panel relative flex w-[calc(var(--spacing-column-unit)*6)] min-w-0 flex-col overflow-hidden rounded-sharp"
       style:--color-signature="var(--color-dev)">
       {#if telemetry_card_label}
         <div class="flex min-h-10 items-center gap-tight border-b border-white/10 px-standard py-tight type-uppercase-label text-signature">
@@ -160,11 +164,11 @@
           {#if meta.trigger_image === true}
             {@const disp = meta.image_signals?.displacement || 0}
             {@const disp_thresh = meta.image_signals?.displacement_threshold || 50}
-            <div class="flex flex-wrap items-center gap-tight rounded border border-signature/20 bg-black/40 px-3 py-tight text-xs">
+            <div class="flex flex-wrap items-center gap-tight rounded-sharp border border-signature/20 bg-black/40 px-3 py-tight text-xs">
               <span class="size-1.5 animate-pulse rounded-full bg-signature shadow-[0_0_6px_var(--color-signature)]"></span>
               <span class="type-uppercase-label text-signature">Trigger Image</span>
               {#if meta.image_tier}
-                <span class="rounded bg-signature/15 px-1.5 py-0.5 type-uppercase-label text-signature">{meta.image_tier}</span>
+                <span class="rounded-sharp bg-signature/15 px-1.5 py-0.5 type-uppercase-label text-signature">{meta.image_tier}</span>
               {/if}
               {#if meta.image_source}
                 <span class="type-uppercase-label text-frisk/60">({meta.image_source})</span>

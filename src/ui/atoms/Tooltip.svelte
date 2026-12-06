@@ -320,7 +320,7 @@
                   {...props}
                   class={[
                     props.class,
-                    "group relative flex origin-(--transform-origin) flex-col items-center opacity-100 drop-shadow-lg transition-opacity duration-fast ease-out",
+                    "group relative flex origin-(--transform-origin) flex-col items-center opacity-100 drop-shadow-standard transition-opacity duration-fast ease-out",
                     display_snapshot.pinned ? "pointer-events-auto" : "pointer-events-none",
                   ]}
                   transition:scale={{

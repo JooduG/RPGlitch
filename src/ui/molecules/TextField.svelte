@@ -156,7 +156,7 @@
     actions={[tooltip]}
     disabled={!enabled || is_disabled}
     onclick={() => step_history(delta)}
-    class="h-5! w-5! rounded p-0.5! text-white/70 transition duration-150 hover:bg-white/20 hover:text-white active:scale-95 disabled:pointer-events-none disabled:opacity-40">
+    class="h-5! w-5! rounded-sharp p-0.5! text-white/70 transition duration-150 hover:bg-white/20 hover:text-white active:scale-95 disabled:pointer-events-none disabled:opacity-40">
     <Icon name={icon} class="size-4" />
   </Button>
 {/snippet}
@@ -164,7 +164,7 @@
 <div
   bind:this={root_el}
   class={[
-    "group/textfield relative flex h-full w-full flex-col overflow-hidden rounded-xl border border-solid border-transparent transition-[border-color,background] duration-300 ease-in-out before:pointer-events-none before:absolute before:inset-0 before:rounded-[inherit] before:mask-border-solid before:p-px before:transition-opacity before:duration-300 before:content-['']!",
+    "group/textfield relative flex h-full w-full flex-col overflow-hidden rounded-tight border border-solid border-transparent transition-[border-color,background] duration-300 ease-in-out before:pointer-events-none before:absolute before:inset-0 before:rounded-[inherit] before:mask-border-solid before:p-px before:transition-opacity before:duration-300 before:content-['']!",
     variant === "bare" && "border-none! bg-transparent! shadow-none! before:hidden!",
     is_expanded ?
       "overflow-visible! bg-[color-mix(in_oklch,var(--color-signature)_10%,rgb(23_23_23/0.65))] before:bg-[linear-gradient(to_bottom,var(--color-signature),color-mix(in_oklch,var(--color-signature),transparent_60%)_30%,transparent_80%)] before:opacity-100"
@@ -184,9 +184,9 @@
   aria-disabled={is_disabled}>
   {#if variant !== "bare"}
     <div
-      class="relative top-0 z-10 flex h-auto min-h-6 cursor-default flex-nowrap items-center justify-between overflow-hidden rounded-t-xl bg-signature px-3 py-1 whitespace-nowrap">
+      class="relative top-0 z-10 flex h-auto min-h-6 cursor-default flex-nowrap items-center justify-between overflow-hidden rounded-t-tight bg-signature px-3 py-1 whitespace-nowrap">
       {#if busy}
-        <Shimmer color={signature_color || "var(--color-dev)"} class="rounded-t-xl" />
+        <Shimmer color={signature_color || "var(--color-dev)"} class="rounded-t-tight" />
       {/if}
       {#if is_expanded}
         {#if status}
@@ -214,7 +214,7 @@
       <textarea
         {...rest}
         class={[
-          "relative z-10 m-0 box-border block min-h-10 w-full resize-none scrollbar-thin scrollbar-thumb-gunmetal scrollbar-track-transparent overflow-x-hidden overflow-y-auto border-none bg-transparent p-standard text-left type-body text-wrap text-frisk outline-none placeholder:text-frisk/60 placeholder:italic [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-xl [&::-webkit-scrollbar-thumb]:bg-gunmetal [&::-webkit-scrollbar-thumb:hover]:bg-frisk [&::-webkit-scrollbar-track]:bg-transparent",
+          "relative z-10 m-0 box-border block min-h-10 w-full resize-none scrollbar-thin scrollbar-thumb-gunmetal scrollbar-track-transparent overflow-x-hidden overflow-y-auto border-none bg-transparent p-standard text-left type-body text-wrap text-frisk outline-none placeholder:text-frisk/60 placeholder:italic [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-tight [&::-webkit-scrollbar-thumb]:bg-gunmetal [&::-webkit-scrollbar-thumb:hover]:bg-frisk [&::-webkit-scrollbar-track]:bg-transparent",
           font_size_class,
           busy && "cursor-wait",
         ]}

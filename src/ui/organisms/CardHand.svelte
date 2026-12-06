@@ -270,7 +270,7 @@
     <div
       use:tooltip={reason}
       class={[
-        "relative z-10 h-full w-full rounded-md transition-[transform,filter,opacity] duration-300 ease-in-out will-change-transform",
+        "relative z-10 h-full w-full rounded-tight transition-[transform,filter,opacity] duration-300 ease-in-out will-change-transform",
         disabled && "opacity-85 grayscale-[0.6]",
         dim_unhovered && hovered_index !== null && !is_hovered && !disabled && "blur-[1px] brightness-[0.35] grayscale-[0.4]",
       ]}

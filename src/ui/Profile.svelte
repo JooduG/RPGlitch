@@ -330,7 +330,7 @@
           "pointer-events-auto relative z-10 flex overflow-hidden border border-solid transition-[grid-template-columns,grid-template-rows,transform,opacity] duration-300",
           is_mobile ?
             "col-span-full h-full flex-col rounded-none"
-          : [has_wings ? "md:col-[2/8]" : "md:col-[4/10]", "row-start-1 my-auto h-[90dvh] rounded-2xl", is_fractal ? "flex-col" : "flex-row"],
+          : [has_wings ? "md:col-[2/8]" : "md:col-[4/10]", "row-start-1 my-auto h-[90dvh] rounded-standard", is_fractal ? "flex-col" : "flex-row"],
         ]}
         style:background-color="color-mix(in oklch, var(--color-signature) 1%, oklch(from var(--color-chalk) l c h / var(--opacity-muted)))"
         style:border-color="color-mix(in oklch, var(--color-signature) 30%, transparent)"
@@ -348,9 +348,9 @@
           <div
             class={[
               "relative flex h-full w-full items-center justify-center overflow-hidden border-solid transition-[border-radius] duration-300",
-              is_mobile ? "rounded-md border-(--spacing-pixel)"
-              : is_fractal ? "rounded-t-2xl border-0 border-b"
-              : "rounded-l-2xl border-0",
+              is_mobile ? "rounded-tight border-(--spacing-pixel)"
+              : is_fractal ? "rounded-t-standard border-0 border-b"
+              : "rounded-l-standard border-0",
             ]}
             style:border-color="color-mix(in oklch, var(--color-signature) 30%, transparent)">
             {#if profile_state.busy_fields.has("generating-image")}
@@ -380,7 +380,7 @@
                         <div
                           use:tooltip={selected_item?.tooltip}
                           style:--color-signature={signature_color}
-                          class="pointer-events-auto relative flex size-full transform-gpu items-center justify-center overflow-hidden rounded-xl border border-solid border-signature bg-black/40 shadow-md transition duration-300 ease-in-out">
+                          class="pointer-events-auto relative flex size-full transform-gpu items-center justify-center overflow-hidden rounded-tight border border-solid border-signature bg-black/40 shadow-standard transition duration-300 ease-in-out">
                           <Avatar src={style_cfg.active.portrait || ""} alt={style_cfg.active.name || "Style"} {signature_color} class="rounded-[inherit]" />
                         </div>
                       {/if}
@@ -487,7 +487,7 @@
                   <div class="relative flex h-full w-full min-w-0 flex-col gap-tight">
                     {#if field.column_label}
                       <Label
-                        class="justify-center drop-shadow-md"
+                        class="justify-center drop-shadow-standard"
                         style="color: var(--color-signature);"
                         disabled={!profile_state.is_editing}
                         for={profile_state.is_editing ? field_id : undefined}>
@@ -546,7 +546,7 @@
 
                     {#if should_show_bracket_tip(field.key, raw)}
                       <p
-                        class="m-0 flex items-center gap-tight rounded-md border border-dev/20 bg-dev/20 px-tight py-1 text-xs text-dev/80"
+                        class="m-0 flex items-center gap-tight rounded-tight border border-dev/20 bg-dev/20 px-tight py-1 text-xs text-dev/80"
                         transition:fade={{ duration: 150 }}>
                         <span class="shrink-0 type-uppercase-label text-dev">Tip</span>
                         <span>The engine reasons best with multiple bracketed directives <code class="text-dev">[KEY: value]</code> or distinct lines.</span>
@@ -579,13 +579,13 @@
                     alt=""
                     draggable={false}
                     class={[
-                      "h-full min-w-0 flex-1 object-cover object-bottom opacity-70 blur-2xl saturate-200",
+                      "h-full min-w-0 flex-1 object-cover object-bottom opacity-70 blur-frost saturate-200",
                       tile % 2 === 0 ? "scale-125" : "scale-[-1.25_1.25]",
                     ]} />
                 {/each}
               {/if}
               <div
-                class="absolute inset-0 backdrop-blur-lg"
+                class="absolute inset-0 backdrop-blur-mist"
                 style:background={!is_fractal && !is_mobile ?
                   "linear-gradient(to right, transparent 0%, color-mix(in oklch, oklch(from var(--color-chalk) l c h / var(--opacity-muted)) 65%, transparent) 35%, color-mix(in oklch, oklch(from var(--color-chalk) l c h / var(--opacity-muted)) 65%, transparent) 100%)"
                 : "color-mix(in oklch, oklch(from var(--color-chalk) l c h / var(--opacity-muted)) 65%, transparent)"}>
@@ -597,7 +597,7 @@
               {#if profile_state.is_editing || profile_state.char.id}
                 <div
                   class={[
-                    "inline-flex max-w-full items-center gap-tight rounded-md border bg-black/25 px-2.5 py-1 type-uppercase-label whitespace-nowrap transition-colors",
+                    "inline-flex max-w-full items-center gap-tight rounded-tight border bg-black/25 px-2.5 py-1 type-uppercase-label whitespace-nowrap transition-colors",
                     profile_state.identity_error ? "border-red/60" : "border-white/10",
                     profile_state.is_editing && "focus-within:border-white/35",
                   ]}>

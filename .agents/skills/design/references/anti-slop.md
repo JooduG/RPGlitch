@@ -1,35 +1,49 @@
 # Anti-Slop Frontend Craft & Taste Guide
 
-Taste laws and bias corrections preventing generic, templated, or low-contrast interfaces across RPGlitch views. Visual target dials (`4–5 / 10` layout variance, `5–6 / 10` motion intensity, `8–9 / 10` visual density) are anchored in [SKILL.md](../SKILL.md).
+Taste laws, hierarchy mechanics, and bias corrections preventing generic, noisy, or low-contrast interfaces across RPGlitch views. Visual target dials (`4–5 / 10` layout variance, `5–6 / 10` motion intensity, `8–9 / 10` visual density) are anchored in [SKILL.md](../SKILL.md).
 
 ---
 
-## 1. Anti-Default Color & Surface Discipline
+## 1. Color, Surface Depth & Contrast Discipline
 
-- **Obsidian Base & Exempted Stage Gradients**: Ban gratuitous purple/neon button glows and arbitrary rainbow meshes. Ground views in [DESIGN.md](../../../../DESIGN.md) charcoal and obsidian bases (`--color-chalk`, `--color-gunmetal`, `--color-frozen`, `--color-glass-sunken`, `--color-glass-elevated`) paired with `--color-frisk` foreground text. _(Exception: the four-stop abyssal backdrop `--color-background-gradient-1` through `--color-background-gradient-4` and `--signature-glow` defined in `DESIGN.md` are canonical.)_
-- **Single-Entity Accent Scope**: Within a single character or fractal container, anchor accents to `--signature-color` (mixed via `color-mix(in srgb, var(--signature-color) 10%, var(--color-glass-sunken))` for readable wells) rather than introducing unrelated tertiary accents. Reserve `--color-dev-accent` (`--color-electric-cyan`) strictly for developer telemetry (`DevWing.svelte`, prompt brackets, and ledger diagnostics).
-- **Accessible Signature Contrast (`>= 4.5:1`)**: High-luminance `signatures` (`#fde047`, `#fbbf24`, `#84cc16`) fail contrast under white text. Keep text-bearing signature panels translucent over dark obsidian surfaces (or framed behind dark gradient scrims), or pair solid bright signature fills with `--color-chalk` ink.
-- **Tinted Shadows**: Never paint pure `#000` drop shadows onto dark slate surfaces; use `--shadow-ghost`, `--shadow-standard`, and `--shadow-ambient` (tinted with `--color-background-gradient-1`).
+- **Obsidian Base & Exempted Stage Gradients**: Ban gratuitous purple/neon glows and arbitrary rainbow meshes. Ground views in [DESIGN.md](../../../../DESIGN.md) OKLCH bases (`--color-chalk`, `--color-gunmetal`, `--color-frozen`) paired with `--color-frisk` / `--color-white` foreground text. _(Exception: the four-stop abyssal backdrop `--color-bg-gradient-1` through `--color-bg-gradient-4` and `--shadow-signature-glow` defined in `DESIGN.md` are canonical.)_
+- **Single-Entity Accent Scope**: Within a single character or fractal container, anchor accents to `--color-signature` (mixed via `color-mix(in oklch, var(--color-signature) 10%, oklch(from var(--color-chalk) l c h / var(--opacity-muted)))` for readable wells) rather than introducing unrelated tertiary accents. Reserve `--color-dev` (`--color-teal`) strictly for developer telemetry (`DevWing.svelte`, prompt brackets, and ledger diagnostics).
+- **Accessible Contrast (`>= 4.5:1` / `>= 3.0:1`)**: Normal text must clear `4.5:1` and large text / UI borders / icons must clear `3.0:1`. High-luminance `signatures` (`--color-yellow`, `--color-lime`, `--color-rose`) fail contrast under white text—keep text-bearing signature containers translucent over dark obsidian wells (or behind dark scrims), or pair solid bright fills with dark `--color-chalk` ink. Watch muted opacity utilities (`text-frisk/50`, `placeholder:opacity-60`) over dark glass so secondary copy stays legible.
+- **Never Rely on Color Alone**: Pair semantic states (active toggles, errors, dynamics deltas) with a non-color cue such as an icon, status dot, or explicit `+`/`-` prefix.
+- **Dark-Mode Tonal Stepping & Tinted Shadows**: Dark drop shadows barely register against obsidian surfaces. Communicate elevation primarily through subtle OKLCH lightness stepping (closer panels slightly lighter, inset wells slightly darker) paired with top-down `mask-border-solid` rim light and `--color-chalk`-tinted shadows (`--shadow-ghost`, `--shadow-standard`, `--shadow-ambient`, `--drop-shadow-standard`). Never paint pure `#000` drop shadows.
 
 ---
 
-## 2. Typography & Information Hierarchy
+## 2. Visual Hierarchy & Information Restraint
+
+- **Emphasize by De-Emphasizing Siblings**: When a primary element fails to stand out, soften competing siblings (muted color, lower contrast, removed background fill) before making the target brighter or louder.
+- **Labels Are a Last Resort (Data Display)**: Omit `Label: Value` stacks whenever format or placement speaks for itself, combine ambiguous numbers with their unit (`12 turns`, `3 entities`), and subordinate required dashboard labels so the value dominates. Only invert label > value contrast on dense key-lookup spec sheets.
+- **Balance Surface Area**: Lower contrast slightly on heavy solid icons sitting beside text so they do not visually overpower the label; when a `1px` divider feels too faint, thicken it to `2px` in the same soft color rather than making it harshly brighter.
+- **Action Hierarchy & Quiet Destructive Controls**: Allow at most one bold primary action per view. Style non-primary destructive actions (`Delete`, `Discard`) as quiet secondary/ghost controls at rest (turning red on hover) and reserve solid danger red strictly for the confirmation dialog where deletion is the primary action.
+- **Single Canonical Verb & Concise Actions**: Never show synonymous action buttons in the same view (pick one canonical verb such as `Delete` or `Confirm`). Keep button labels concise (`<= 2–3` words) so primary controls stay single-line across desktop and `< 48rem` views.
+- **First-Run Empty States**: When a collection is empty (`StoryLibrary`, `CardHand`, logs), hide inert tabs, search inputs, and filter bars, and present one focused invitation with a single clear primary CTA.
+
+---
+
+## 3. Typography & Alignment Craft
 
 - **Explicit Font Role Assignment**: Do not swap fonts arbitrarily for `"narrative flavor"`:
-  - `--font-sans` (`"Inter"`): Default UI copy and narrative dialogue (`ChatBubble.svelte` applies `.dialogue` weight `1.12em` emphasis directly in `--font-sans`, with `[&_em]` italics — not serifs).
-  - `--font-heading` (`"Ubuntu"`): Structural headings `h1`–`h6` and watermark initials.
-  - `--font-display` (`"Satisfy"`, cursive): Atmospheric titles and storybook accents only.
-  - `--font-mono` (`"JetBrains Mono"`): Prompt brackets (`[KEY: VALUE]`), telemetry counters, and terminal labels.
-- **Descender Clearance (`pb-tight`)**: When styling tight headings or single-line labels with compact `line-height`, preserve vertical clearance (e.g., `pb-tight` / `--spacing-tight`) so descenders (`y, g, j, p, q`) do not clip against `overflow-hidden` bounds.
-- **Tabular Figures (`tabular-nums`)**: Apply `font-variant-numeric: tabular-nums` (`tabular-nums`) to live numeric readouts — progress percentages (`ProgressBar.svelte`), meter inputs (`Meter.svelte` alignment target), round counters, and dynamics deltas (`[0..100]`) — so changing digits never jitter horizontally.
-- **Eyebrow Restraint**: Limit decorative marketing/section eyebrows (uppercase tracked labels above headings) to at most `1` per `3` panels so layouts avoid a templated cadence; compact monospace field labels inside dense `VISUAL_DENSITY: 8–9` telemetry inspectors (`DevWing.svelte`, `ChatBubble.svelte`) are structural labels, not decorative eyebrows.
+  - `--font-sans` (`"Inter"`): Default UI copy, interactive chrome, and narrative dialogue.
+  - `--font-heading` (`"Ubuntu"`): Structural headings `h1`–`h5` and watermark initials.
+  - `--font-display` (`"Satisfy"`, cursive): Atmospheric story titles (`StoryboardTitle.svelte`) only.
+  - `--font-mono` (`"JetBrains Mono"`): Structural eyebrows (`h6`, `type-uppercase-label`), prompt brackets (`[KEY: VALUE]`), telemetry counters, and `type-data`.
+- **Measure & Text Alignment**: Keep sustained prose columns constrained to `45–75ch` (`max-w-prose`) on wide screens, never center-align paragraphs longer than `2–3` lines, and right-align stacked numeric columns (`text-right tabular-nums`) so digits align by place value without jitter.
+- **Baseline Alignment (`items-baseline`)**: When mixing distinct font sizes on one horizontal row (e.g., heading + smaller `type-data` metadata), align with `items-baseline` rather than `items-center`. Keep `items-center` for icon + single-line label and `items-start` for avatar + multi-line wrapped copy.
+- **Descender Clearance (`pb-tight`)**: Preserve vertical clearance on tight headings or single-line labels inside `overflow-hidden` bounds so descenders (`y, g, j, p, q`) do not clip.
+- **Eyebrow Restraint**: Limit decorative uppercase eyebrows above headings to at most `1` per `3` panels; compact monospace field labels inside dense `VISUAL_DENSITY: 8–9` telemetry inspectors (`DevWing.svelte`, `ChatBubble.svelte`) are structural labels, not decorative eyebrows.
 
 ---
 
-## 3. Layout Integrity & Component Restraint
+## 4. Spacing, Media & Layout Integrity
 
-- **Content-Matched Bento Cells**: Render only as many grid tiles or cards as real entities/data require; reshape grid spans (e.g., `1+2` or `2+1`) instead of inserting placeholder filler tiles.
-- **Structural Variety**: Vary consecutive panels between asymmetric splits, stacked rows, and compact tabular readouts instead of cloning identical card shells across every drawer.
-- **Viewport Stability**: Use `min-h-dvh` rather than `h-screen` (`100vh`) so embedded Perchance iframes and mobile browser toolbars do not cause vertical jumps.
-- **Single Canonical Verb & Concise Actions**: Never show synonymous action buttons in the same view (pick one canonical verb such as `Delete` or `Confirm`). Keep button labels concise (`<= 2–3` words) so primary controls fit cleanly on one line within button containers across desktop and `< 48rem` views.
-- **Motion Jurisdiction**: All `:active` press reflexes (`active:scale-sink`), entrance/exit durations (`duration-fast`, `duration-standard`), easing tokens (`ease-(--ease-out)`), and View Transition choreography live exclusively in [motion/SKILL.md](../../motion/SKILL.md). Static styling applies only `DESIGN.md` token classes.
+- **Unambiguous Proximity**: Outer spacing between unrelated groups must strictly exceed inner spacing inside each group (e.g., `gap-tight` inside a field group, `gap-standard` between groups—never equal gaps at both levels).
+- **Non-Proportional Mobile Scaling**: Shrink large headlines faster than body copy on mobile (`1.5x–1.7x` ratio instead of desktop `2.5x`) and scale button padding disproportionately across size variants rather than multiplying linearly.
+- **Locked 3-Stop Radii (`sharp` / `tight` / `standard`)**: Use `rounded-sharp` (`4px`) for micro controls/code/terminal boxes, `rounded-tight` (`8px`) for medium nested controls/thumbnails/tips, and `rounded-standard` (`16px`) for top-level cards/modals/menus (`rounded-full` for pills/dots, `rounded-none` for full-bleed mobile).
+- **Media Bleed Guard & Native Icon Scale**: Frame user-uploaded and AI-generated portraits (`Avatar.svelte`) with fixed dimensions, `object-cover`, and a subtle inset inner hairline overlay (`pointer-events-none absolute inset-0 rounded-[inherit] ring-1 ring-inset ring-white/10`) so dark artwork separates cleanly from `--color-chalk` cards. Keep `16–24px` icons near native size inside a tinted container rather than scaling them `3–4x`.
+- **Content-Matched Layouts & Viewport Stability**: Render only as many grid tiles as real data requires, constrain standalone forms/dialogs with `max-w-*` inside the 12x12 stage grid, and prefer `min-h-dvh` over `h-screen`.
+- **Motion Jurisdiction**: All `:active` press reflexes (`active:scale-sink`), durations (`duration-fast`, `duration-standard`), easing curves (`ease-out`, `ease-in-out`, `ease-drawer`), and View Transition choreography live exclusively in [motion/SKILL.md](../../motion/SKILL.md).

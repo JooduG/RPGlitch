@@ -64,7 +64,7 @@
       handler(e);
     }}
     class={[
-      "size-7 rounded-md border border-signature/30 bg-signature/20 p-1 text-frisk backdrop-blur-md transition-colors duration-200",
+      "size-7 rounded-tight border border-signature/30 bg-signature/20 p-1 text-frisk backdrop-blur-haze transition-colors duration-200",
       danger ? "hover:border-red/50 hover:bg-red/25 hover:text-red" : "hover:border-signature/60 hover:bg-signature/40 hover:text-frisk",
     ]}>
     <Icon name={icon} class="size-4" />
@@ -75,10 +75,10 @@
   role="group"
   aria-label={story.title || "Story card"}
   class={[
-    "group @container relative flex w-full transform-[translateZ(0)] cursor-pointer items-center justify-between gap-tight overflow-hidden rounded-md border bg-black/15 p-tight text-left backdrop-blur-sm transition duration-standard ease-in-out @sm:p-standard",
+    "group @container relative flex w-full transform-[translateZ(0)] cursor-pointer items-center justify-between gap-tight overflow-hidden rounded-tight border bg-black/15 p-tight text-left backdrop-blur-haze transition duration-standard ease-in-out @sm:p-standard",
     active ?
       "border-signature bg-white/10 shadow-[var(--shadow-signature-glow),var(--shadow-standard)]"
-    : "border-white/5 shadow-sm hover:border-signature hover:bg-white/10 hover:shadow-md",
+    : "border-white/5 shadow-ghost hover:border-signature hover:bg-white/10 hover:shadow-standard",
   ]}
   style:--color-signature={signature_color}>
   <Button variant="invisible" cover={true} aria-label={`Open ${story.title || "story"}`} {onclick} />
@@ -90,7 +90,7 @@
           bind:this={title_input}
           bind:value={title_draft}
           aria-label="Story title"
-          class="pointer-events-auto w-full rounded-sm border border-signature bg-black/40 px-1 py-0 text-inherit outline-none"
+          class="pointer-events-auto w-full rounded-sharp border border-signature bg-black/40 px-1 py-0 text-inherit outline-none"
           onkeydown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();

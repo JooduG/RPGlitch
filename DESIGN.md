@@ -6,34 +6,34 @@ colors:
   color-bg-gradient-3: "oklch(0.242 0.054 286.33)"
   color-bg-gradient-4: "oklch(0.26 0.048 259.93)"
   color-black: "oklch(0 0 none)"
-  color-dev: "{colors.color-teal}"
-  color-white: "oklch(1 0 none)"
-  color-signature: "{colors.color-frozen}"
-  color-chalk: "oklch(0.205 0 none)"
-  color-gunmetal: "oklch(0.3 0.015 240)"
-  color-frozen: "oklch(0.6 0.03 235)"
-  color-frisk: "oklch(0.85 0.02 245)"
-  color-red: "oklch(0.64 0.21 25)"
-  color-orange: "oklch(0.72 0.18 52)"
-  color-yellow: "oklch(0.84 0.16 88)"
-  color-lime: "oklch(0.83 0.19 128)"
-  color-green: "oklch(0.73 0.17 156)"
-  color-teal: "oklch(0.75 0.13 196)"
   color-blue: "oklch(0.67 0.16 258)"
-  color-purple: "oklch(0.68 0.18 295)"
+  color-chalk: "oklch(0.205 0 none)"
+  color-dev: "{colors.color-teal}"
+  color-frisk: "oklch(0.85 0.02 245)"
+  color-frozen: "oklch(0.6 0.03 235)"
+  color-green: "oklch(0.73 0.17 156)"
+  color-gunmetal: "oklch(0.3 0.015 240)"
+  color-lime: "oklch(0.83 0.19 128)"
+  color-orange: "oklch(0.72 0.18 52)"
   color-pink: "oklch(0.69 0.22 335)"
+  color-purple: "oklch(0.68 0.18 295)"
+  color-red: "oklch(0.64 0.21 25)"
   color-rose: "oklch(0.80 0.11 5)"
+  color-signature: "{colors.color-frozen}"
+  color-teal: "oklch(0.75 0.13 196)"
+  color-white: "oklch(1 0 none)"
+  color-yellow: "oklch(0.84 0.16 88)"
 signatures:
-  - color-pink
-  - color-red
-  - color-green
-  - color-yellow
-  - color-orange
-  - color-teal
-  - color-rose
   - color-blue
+  - color-green
   - color-lime
+  - color-orange
+  - color-pink
   - color-purple
+  - color-red
+  - color-rose
+  - color-teal
+  - color-yellow
 typography:
   font-display:
     fontFamily: '"Satisfy", cursive'
@@ -45,6 +45,7 @@ typography:
     fontFamily: '"Inter", sans-serif'
 rounded:
   radius-sharp: "{spacing.spacing-unit}"
+  radius-tight: "{spacing.spacing-tight}"
   radius-standard: "{spacing.spacing-standard}"
 spacing:
   spacing-character-card-height: calc(var(--spacing-row-unit) * 5)
@@ -52,10 +53,10 @@ spacing:
   spacing-column-unit: calc(var(--spacing-grid-width) / 12)
   spacing-fractal-card-height: calc(var(--spacing-row-unit) * 4)
   spacing-fractal-card-width: calc(var(--spacing-column-unit) * 4)
-  spacing-grid-height: clamp(20rem, 100dvh, var(--spacing-grid-height-max))
   spacing-grid-height-max: min(clamp(25rem, calc(1.618 * 100vw), 100dvh), 100dvh)
-  spacing-grid-width: clamp(20rem, 100vw, var(--spacing-grid-width-max))
+  spacing-grid-height: clamp(20rem, 100dvh, var(--spacing-grid-height-max))
   spacing-grid-width-max: min(clamp(50rem, calc(1.618 * 100dvh), 100vw), 100vw)
+  spacing-grid-width: clamp(20rem, 100vw, var(--spacing-grid-width-max))
   spacing-icon-medium: calc(var(--spacing-unit) * 8)
   spacing-icon-small: calc(var(--spacing-unit) * 4)
   spacing-kinetic-shimmy-offset: "{spacing.spacing-pixel}"
@@ -67,14 +68,15 @@ spacing:
   spacing-tight: calc(var(--spacing-unit) * 2)
   spacing-unit: 0.25rem
 theme:
+  animate-pulse: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite
+  animate-shimmer-sweep: shimmer-sweep 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite
+  blur-frost: 2.5rem
+  blur-haze: "{spacing.spacing-tight}"
   blur-mist: "{spacing.spacing-standard}"
   brightness-dim: "0.9"
   brightness-glow: "1.1"
   brightness-muted: "0.3"
-  transition-duration-ambient: 2000ms
-  transition-duration-fast: 150ms
-  transition-duration-slow: 500ms
-  transition-duration-standard: 300ms
+  drop-shadow-standard: 0 3px 4px oklch(from var(--color-chalk) l c h / var(--opacity-muted))
   ease-drawer: cubic-bezier(0.32, 0.72, 0, 1)
   ease-in-out: cubic-bezier(0.77, 0, 0.175, 1)
   ease-out: cubic-bezier(0.23, 1, 0.32, 1)
@@ -90,19 +92,23 @@ theme:
   scale-sink: "0.97"
   shadow-ambient: 0 0 calc(var(--spacing-unit) * 5) var(--color-chalk)
   shadow-ghost: 0 var(--spacing-pixel) var(--spacing-pixel) oklch(from var(--color-chalk) l c h / var(--opacity-ghost))
-  shadow-standard: 0 var(--spacing-unit) 0 oklch(from var(--color-chalk) l c h / var(--opacity-whisper))
   shadow-signature-glow: 0 0 var(--spacing-standard) var(--color-signature)
+  shadow-standard: 0 var(--spacing-unit) 0 oklch(from var(--color-chalk) l c h / var(--opacity-whisper))
   spring-damping-default: "0.8"
   spring-stiffness-default: "0.15"
   state-fill-end: 100%
   state-fill-start: 0%
-  z-index-sticky: "100"
+  transition-duration-ambient: 2000ms
+  transition-duration-fast: 150ms
+  transition-duration-slow: 500ms
+  transition-duration-standard: 300ms
+  z-index-max: "999"
+  z-index-modal: "400"
   z-index-overlay: "200"
   z-index-popover: "300"
-  z-index-modal: "400"
-  z-index-tooltip: "500"
+  z-index-sticky: "100"
   z-index-toast: "600"
-  z-index-max: "999"
+  z-index-tooltip: "500"
 ---
 
 # RPGlitch Design System
@@ -150,8 +156,21 @@ Follow this decision order whenever styling text in a Svelte component:
 
 ```css
 @theme {
-  --tracking-*: initial;
-  --leading-*: initial;
+  @keyframes pulse {
+    50% {
+      opacity: 0.5;
+    }
+  }
+
+  @keyframes shimmer-sweep {
+    0% {
+      background-position: 100% 0;
+    }
+
+    100% {
+      background-position: -150% 0;
+    }
+  }
 }
 
 @layer base {

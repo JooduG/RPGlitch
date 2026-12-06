@@ -296,7 +296,7 @@
           style:box-shadow={`0 0 20px color-mix(in oklch, ${center_color} 25%, transparent)`}>
           <Avatar {...entity_avatar_props(entity)} class="rounded-full" />
         </div>
-        <span class="mt-tight max-w-22.5 truncate text-center type-data drop-shadow-md" style:color={center_color}>
+        <span class="mt-tight max-w-22.5 truncate text-center type-data drop-shadow-standard" style:color={center_color}>
           {format_entity_handle(entity, "ACTIVE")}
         </span>
       </div>
@@ -329,7 +329,7 @@
             style:box-shadow={`0 0 12px color-mix(in oklch, ${node.color} 20%, transparent)`}>
             <Avatar {...entity_avatar_props(node.entity || node)} class="rounded-full" />
           </div>
-          <span class="mt-tight max-w-20 truncate text-center type-data drop-shadow-md" style:color={node.color}>
+          <span class="mt-tight max-w-20 truncate text-center type-data drop-shadow-standard" style:color={node.color}>
             {node.handle}
           </span>
         </button>

@@ -394,7 +394,7 @@
                 onclick={toggle_mute}
                 aria-label={is_muted ? "Unmute" : "Mute"}
                 actions={[[tooltip, is_muted ? "Unmute" : "Mute"]]}
-                class="pointer-events-auto flex h-6 w-10 shrink-0 items-center justify-center rounded-md bg-transparent text-frisk/60 transition-colors hover:bg-gunmetal/50 hover:text-white focus-visible:outline focus-visible:outline-offset-1 focus-visible:outline-frozen active:scale-95">
+                class="pointer-events-auto flex h-6 w-10 shrink-0 items-center justify-center rounded-tight bg-transparent text-frisk/60 transition-colors hover:bg-gunmetal/50 hover:text-white focus-visible:outline focus-visible:outline-offset-1 focus-visible:outline-frozen active:scale-95">
                 <Icon name={is_muted ? "volume_mute" : "volume"} class="size-5" />
               </Button>
               <div class="h-4 w-28" style:--color-signature="var(--color-dev)">
@@ -455,7 +455,7 @@
 <div class="pointer-events-none relative z-sticky flex w-full items-center justify-center">
   <div
     class={[
-      "pointer-events-auto z-sticky flex flex-col bg-frozen/30 shadow-2xl shadow-black/50 backdrop-blur-mist transition-[height,min-height,max-height,width,max-width] duration-500 ease-in-out md:max-h-[calc(var(--spacing-row-unit)*9)]",
+      "pointer-events-auto z-sticky flex flex-col bg-frozen/30 shadow-ambient shadow-black/50 backdrop-blur-mist transition-[height,min-height,max-height,width,max-width] duration-500 ease-in-out md:max-h-[calc(var(--spacing-row-unit)*9)]",
       panel_open ?
         "absolute bottom-0 w-full justify-end rounded-none p-standard md:w-[calc(var(--spacing-column-unit)*5)] md:rounded-[calc(var(--spacing-row-unit)*0.5)]"
       : [

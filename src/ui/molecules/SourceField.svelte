@@ -165,7 +165,7 @@
   <div
     role="group"
     aria-label={is_image_mode ? "Drop an image to set the portrait" : "Drop a file here"}
-    class={["rounded-xl transition duration-200", is_dragging && "ring-2 ring-signature/70", dropzone_disabled && "pointer-events-none opacity-60"]}
+    class={["rounded-tight transition duration-200", is_dragging && "ring-2 ring-signature/70", dropzone_disabled && "pointer-events-none opacity-60"]}
     ondragover={(e) => {
       if (dropzone_disabled) return;
       e.preventDefault();
@@ -206,7 +206,7 @@
           <img
             src={image_data}
             alt={is_image_mode ? "Portrait" : "Import Avatar"}
-            class="size-7 shrink-0 rounded-md border border-white/10 object-cover shadow-md" />
+            class="size-7 shrink-0 rounded-tight border border-white/10 object-cover shadow-standard" />
           <span class="shrink-0 type-uppercase-label text-frisk/80">{is_image_mode ? "Portrait" : "Avatar"}</span>
         {/if}
         {#if !is_image_mode && fetched_from}

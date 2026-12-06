@@ -58,25 +58,25 @@
       {@const is_failed = typeof attachment === "object" && Boolean(attachment?.metadata?.failed)}
 
       {#if image_picker.hasError(regenerate_key)}
-        <div class="flex flex-col items-center justify-center gap-tight rounded-xl bg-red/20 p-standard" style={container_style}>
+        <div class="flex flex-col items-center justify-center gap-tight rounded-tight bg-red/20 p-standard" style={container_style}>
           <p class="text-center text-sm text-red">{image_picker.error}</p>
         </div>
       {:else if image_picker.isReady(regenerate_key)}
         <Button
           variant="bare"
-          class="group relative flex cursor-pointer flex-col items-center justify-center gap-standard overflow-hidden rounded-xl border border-(--color-signature,slate-600)/30 bg-chalk/50 shadow-md transition-colors duration-standard hover:border-(--color-signature,slate-300)/80 hover:bg-chalk/80 hover:shadow-[0_0_24px_color-mix(in_oklch,var(--color-signature,white)_25%,transparent)]"
+          class="group relative flex cursor-pointer flex-col items-center justify-center gap-standard overflow-hidden rounded-tight border border-(--color-signature,slate-600)/30 bg-chalk/50 shadow-standard transition-colors duration-standard hover:border-(--color-signature,slate-300)/80 hover:bg-chalk/80 hover:shadow-[0_0_24px_color-mix(in_oklch,var(--color-signature,white)_25%,transparent)]"
           style={container_style}
           onclick={() => open_picker()}
           aria-label="Select image from candidates">
           <div class="relative h-16 w-24 transition-transform duration-standard group-hover:scale-pulse">
             <div
-              class="absolute bottom-0 left-1/2 h-12 w-8 origin-bottom -translate-x-1/2 -rotate-18 rounded-sm border-2 border-(--color-signature,slate-400)/35 bg-(--color-signature,slate-600)/10 shadow-sm transition duration-standard group-hover:-translate-x-7 group-hover:-rotate-25 group-hover:border-(--color-signature,slate-300)/60 group-hover:bg-(--color-signature,slate-400)/25">
+              class="absolute bottom-0 left-1/2 h-12 w-8 origin-bottom -translate-x-1/2 -rotate-18 rounded-sharp border-2 border-(--color-signature,slate-400)/35 bg-(--color-signature,slate-600)/10 shadow-ghost transition duration-standard group-hover:-translate-x-7 group-hover:-rotate-25 group-hover:border-(--color-signature,slate-300)/60 group-hover:bg-(--color-signature,slate-400)/25">
             </div>
             <div
-              class="absolute bottom-0 left-1/2 z-1 h-12 w-8 origin-bottom -translate-x-1/2 rotate-0 rounded-sm border-2 border-(--color-signature,slate-400)/60 bg-(--color-signature,slate-600)/20 shadow-md transition duration-standard group-hover:-translate-y-1 group-hover:scale-pulse group-hover:border-(--color-signature,slate-200)/80 group-hover:bg-(--color-signature,slate-400)/35">
+              class="absolute bottom-0 left-1/2 z-1 h-12 w-8 origin-bottom -translate-x-1/2 rotate-0 rounded-sharp border-2 border-(--color-signature,slate-400)/60 bg-(--color-signature,slate-600)/20 shadow-standard transition duration-standard group-hover:-translate-y-1 group-hover:scale-pulse group-hover:border-(--color-signature,slate-200)/80 group-hover:bg-(--color-signature,slate-400)/35">
             </div>
             <div
-              class="absolute bottom-0 left-1/2 h-12 w-8 origin-bottom -translate-x-1/2 rotate-18 rounded-sm border-2 border-(--color-signature,slate-400)/35 bg-(--color-signature,slate-600)/10 shadow-sm transition duration-standard group-hover:translate-x-3 group-hover:rotate-25 group-hover:border-(--color-signature,slate-300)/60 group-hover:bg-(--color-signature,slate-400)/25">
+              class="absolute bottom-0 left-1/2 h-12 w-8 origin-bottom -translate-x-1/2 rotate-18 rounded-sharp border-2 border-(--color-signature,slate-400)/35 bg-(--color-signature,slate-600)/10 shadow-ghost transition duration-standard group-hover:translate-x-3 group-hover:rotate-25 group-hover:border-(--color-signature,slate-300)/60 group-hover:bg-(--color-signature,slate-400)/25">
             </div>
           </div>
           <div class="flex items-center gap-tight transition-transform duration-fast group-hover:scale-lift">
@@ -90,7 +90,7 @@
         </Button>
       {:else if is_failed}
         <div
-          class="relative flex flex-col items-center justify-center gap-tight overflow-hidden rounded-xl border border-red/50 bg-red/25 p-standard"
+          class="relative flex flex-col items-center justify-center gap-tight overflow-hidden rounded-tight border border-red/50 bg-red/25 p-standard"
           style={container_style}>
           <Icon name="octagon" class="size-8 text-red/80" />
           <p class="text-center text-xs font-medium text-red">Image generation failed</p>
@@ -100,7 +100,7 @@
               <Button
                 variant="bare"
                 onclick={preview_options.on_regenerate}
-                class="rounded-md border border-red/40 bg-red/40 px-3 py-1 type-interact text-red transition-colors hover:border-red/70 hover:text-white">
+                class="rounded-tight border border-red/40 bg-red/40 px-3 py-1 type-interact text-red transition-colors hover:border-red/70 hover:text-white">
                 Retry
               </Button>
             {/if}
@@ -108,7 +108,7 @@
               <Button
                 variant="bare"
                 onclick={preview_options.on_delete}
-                class="rounded-md border border-red/30 px-3 py-1 type-interact text-red/70 transition-colors hover:border-red/60 hover:text-white">
+                class="rounded-tight border border-red/30 px-3 py-1 type-interact text-red/70 transition-colors hover:border-red/60 hover:text-white">
                 Remove
               </Button>
             {/if}
@@ -117,14 +117,14 @@
       {:else if src && !image_picker.isRegenerating(regenerate_key)}
         <Button
           variant="bare"
-          class="mx-auto block w-fit overflow-hidden rounded-xl border border-(--color-signature,slate-600)/30 bg-chalk/50 transition-[filter] duration-200 hover:brightness-110"
+          class="mx-auto block w-fit overflow-hidden rounded-tight border border-(--color-signature,slate-600)/30 bg-chalk/50 transition-[filter] duration-200 hover:brightness-110"
           onclick={() => open_image_preview(preview_options)}
           aria-label="View Attachment">
-          <img {src} alt="Attachment {attach_idx + 1}" class="mx-auto max-h-120 w-auto max-w-full cursor-zoom-in rounded-xl object-contain" />
+          <img {src} alt="Attachment {attach_idx + 1}" class="mx-auto max-h-120 w-auto max-w-full cursor-zoom-in rounded-tight object-contain" />
         </Button>
       {:else}
         <div
-          class="relative flex flex-col items-center justify-center gap-standard overflow-hidden rounded-xl border border-(--color-signature,slate-600)/30 bg-chalk/50"
+          class="relative flex flex-col items-center justify-center gap-standard overflow-hidden rounded-tight border border-(--color-signature,slate-600)/30 bg-chalk/50"
           style={container_style}>
           <Shimmer color="var(--color-signature,var(--color-dev))" />
         </div>

@@ -47,7 +47,7 @@
     {id}
     class={[
       variant === "default" &&
-        "group/trigger inline-flex min-h-12 w-full cursor-pointer items-center justify-between gap-tight rounded-xl border border-solid border-transparent bg-(--color-signature,#555d66) px-standard py-tight text-left type-interact text-white transition-[background-color,color,box-shadow,transform,filter,border-color] duration-fast ease-out hover:brightness-125 focus-visible:outline focus-visible:outline-offset-1 focus-visible:outline-white active:scale-[0.99] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-30 disabled:grayscale data-[state=open]:brightness-110",
+        "group/trigger inline-flex min-h-12 w-full cursor-pointer items-center justify-between gap-tight rounded-tight border border-solid border-transparent bg-(--color-signature,#555d66) px-standard py-tight text-left type-interact text-white transition-[background-color,color,box-shadow,transform,filter,border-color] duration-fast ease-out hover:brightness-125 focus-visible:outline focus-visible:outline-offset-1 focus-visible:outline-white active:scale-[0.99] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-30 disabled:grayscale data-[state=open]:brightness-110",
       className,
     ]}
     style={trigger_style}
@@ -56,7 +56,7 @@
       {@render trigger_content({ selected_item, label })}
     {:else}
       {#if selected_item?.portrait}
-        <img src={selected_item.portrait} alt="" class="size-6 shrink-0 rounded object-cover shadow-[0_1px_3px_rgba(0,0,0,0.5)]" />
+        <img src={selected_item.portrait} alt="" class="size-6 shrink-0 rounded-sharp object-cover shadow-[0_1px_3px_rgba(0,0,0,0.5)]" />
       {/if}
       <span class="flex-1 truncate">
         {selected_item ? selected_item.label : label}
@@ -78,7 +78,7 @@
             {...props}
             data-dropdown-menu
             class={[
-              "flex flex-col overflow-hidden rounded-xl border border-solid border-transparent bg-(--color-signature,#555d66) shadow-[0_4px_16px_rgba(0,0,0,0.3)]",
+              "flex flex-col overflow-hidden rounded-tight border border-solid border-transparent bg-(--color-signature,#555d66) shadow-[0_4px_16px_rgba(0,0,0,0.3)]",
               dropdownWidth ? dropdownWidth
               : matchWidth ? "w-(--bits-select-anchor-width)"
               : "w-[calc(var(--bits-select-anchor-width)+3.5rem)]",
@@ -92,7 +92,7 @@
                   label={item.label}
                   disabled={item.disabled}>
                   {#if item.portrait}
-                    <img src={item.portrait} alt="" class="size-6 shrink-0 rounded object-cover shadow-[0_2px_4px_rgba(0,0,0,0.3)]" />
+                    <img src={item.portrait} alt="" class="size-6 shrink-0 rounded-sharp object-cover shadow-[0_2px_4px_rgba(0,0,0,0.3)]" />
                   {/if}
                   <span use:tooltip={item.tooltip ? { text: item.tooltip, placement: "left" } : undefined} class="flex-1 truncate">
                     {item.label}

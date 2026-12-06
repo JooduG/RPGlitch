@@ -45,7 +45,7 @@
         {src}
         alt=""
         aria-hidden="true"
-        class="pointer-events-none absolute inset-0 z-0 block h-full w-full scale-125 object-cover opacity-45 blur-lg saturate-200 select-none" />
+        class="pointer-events-none absolute inset-0 z-0 block h-full w-full scale-125 object-cover opacity-45 blur-mist saturate-200 select-none" />
       <div
         aria-hidden="true"
         class="pointer-events-none absolute inset-0 z-10 opacity-25"

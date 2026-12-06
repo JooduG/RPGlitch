@@ -40,7 +40,7 @@
 
 <div
   class={[
-    "meter-card group relative flex min-h-16 flex-col items-center justify-center overflow-hidden rounded-sm border border-transparent bg-chalk/60 p-standard transition duration-standard ease-in-out select-none",
+    "meter-card group relative flex min-h-16 flex-col items-center justify-center overflow-hidden rounded-sharp border border-transparent bg-chalk/60 p-standard transition duration-standard ease-in-out select-none",
     editable && "cursor-default focus-within:z-10 hover:z-10 hover:brightness-125",
     className,
   ]}
