@@ -11,18 +11,18 @@ colors:
   color-dev: "{colors.color-teal}"
   color-frisk: "oklch(0.85 0.02 245)"
   color-frozen: "oklch(0.6 0.03 235)"
-  color-green: "oklch(0.73 0.17 156)"
+  color-green: "oklch(0.62 0.17 148)"
   color-gunmetal: "oklch(0.3 0.015 240)"
   color-lime: "oklch(0.83 0.19 128)"
   color-orange: "oklch(0.72 0.18 52)"
-  color-pink: "oklch(0.69 0.22 335)"
+  color-pink: "oklch(0.70 0.20 350)"
   color-purple: "oklch(0.68 0.18 295)"
   color-red: "oklch(0.64 0.21 25)"
   color-rose: "oklch(0.80 0.11 5)"
   color-signature: "{colors.color-frozen}"
   color-teal: "oklch(0.75 0.13 196)"
   color-white: "oklch(1 0 none)"
-  color-yellow: "oklch(0.84 0.16 88)"
+  color-yellow: "oklch(0.87 0.16 90)"
 signatures:
   - color-blue
   - color-green
@@ -223,6 +223,7 @@ Follow this decision order whenever styling text in a Svelte component:
 
   html,
   body {
+    color-scheme: dark;
     width: 100%;
     height: 100%;
     overflow: hidden;
