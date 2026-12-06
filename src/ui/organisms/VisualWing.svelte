@@ -172,14 +172,16 @@
       disabled={!profile_state.is_editing}
       onchange={() => profile_state.mark_mutated()} />
 
-    <input
-      id="seed-input"
-      type="number"
-      bind:value={profile_state.char.modifiers.profile_picture_seed}
-      disabled={!profile_state.is_editing || is_prompt_busy}
-      oninput={() => profile_state.mark_mutated()}
-      placeholder="Seed"
-      class="glass-input min-h-12 w-full [appearance:textfield] text-center font-mono [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" />
+    <div class="glass-input min-h-12">
+      <input
+        id="seed-input"
+        type="number"
+        bind:value={profile_state.char.modifiers.profile_picture_seed}
+        disabled={!profile_state.is_editing || is_prompt_busy}
+        oninput={() => profile_state.mark_mutated()}
+        placeholder="Seed"
+        class="h-full w-full [appearance:textfield] bg-transparent text-center font-mono outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" />
+    </div>
   </div>
 
   <SourceField

@@ -125,7 +125,7 @@ The interface is modeled as a subterranean Nordic research terminal - cool, deep
 
 - **Atmosphere**: Abyssal four-stop backgrounds (`--color-bg-gradient-1` through `--color-bg-gradient-4`), subtle film grain calibrated to 10% opacity (`--opacity-ghost` with `--noise-url`), and diffused glassmorphic surfaces (`--blur-mist`).
 - **Imagery Direction**: Prefer macro/micro natural textures (ice crystals, mineral grain, fabric weave), low-saturation palettes harmonized with the active signature color, and atmospheric stillness over high-action composition.
-- **4-Tier Architecture**: T1 Foundations (units, timings, palette hexes) → T2 Semantics (`colors`, `rounded`, `spacing`) → T3 Organisms (`spacing-character-*`, `spacing-fractal-*`) → T4 Realization (Tailwind utilities and custom `@utility` / `@layer base` rules compiled below).
+- **4-Tier Architecture**: T1 Foundations (units, timings, OKLCH palette tokens) → T2 Semantics (`colors`, `rounded`, `spacing`) → T3 Organisms (`spacing-character-*`, `spacing-fractal-*`) → T4 Realization (Tailwind utilities and custom `@utility` / `@layer base` rules compiled below).
 
 ## Colors
 
@@ -413,8 +413,8 @@ Follow this decision order whenever styling text in a Svelte component:
 
 /* Global scrollbars */
 ::-webkit-scrollbar {
-  width: calc(var(--spacing-unit) * 2);
-  height: calc(var(--spacing-unit) * 2);
+  width: var(--spacing-tight);
+  height: var(--spacing-tight);
 }
 
 ::-webkit-scrollbar-track {
@@ -456,13 +456,13 @@ Follow this decision order whenever styling text in a Svelte component:
 
 ## Elevation & Depth
 
-- **Tinted Abyssal Shadows**: `--shadow-ghost`, `--shadow-standard`, and `--shadow-ambient` tint drop-shadows with `--color-bg-gradient-1` (`#0b101a`) rather than pure `#000` so surfaces merge naturally into the slate stage.
+- **Abyssal Shadows**: `--shadow-ghost`, `--shadow-standard`, and `--shadow-ambient` use `--color-chalk` (`oklch(0.205 0 none)`) rather than pure `#000` so surfaces merge naturally into the slate stage.
 - **Z-Index Hierarchy**: Stage panels sit below explicit global tiers: `--z-index-sticky` (`100`), `--z-index-overlay` (`200`), `--z-index-popover` (`300`), `--z-index-modal` (`400`), `--z-index-tooltip` (`500`), `--z-index-toast` (`600`), and `--z-index-max` (`999`). Local stacking inside components uses Tailwind's `z-0`–`z-30` inside `isolate` containers.
 - **Backdrop Filtration**: Glass panels pair `--color-chalk` (at `--opacity-muted`) / `--color-frozen` (at `--opacity-whisper`) with `--blur-mist` (`1rem`).
 
 ## Shapes
 
-- **Border Radii**: `--radius-sharp` (`--spacing-unit`, `0.25rem`) for micro controls, badges, code pills, and terminal boxes; `--radius-standard` (`--spacing-standard`, `1rem`) for modal shells, inputs, and entity cards.
+- **Border Radii**: `--radius-sharp` (`--spacing-unit`, `0.25rem`) for micro controls, badges, code pills, and terminal boxes; `--radius-tight` (`--spacing-tight`, `0.5rem`) for compact cards and nested controls; `--radius-standard` (`--spacing-standard`, `1rem`) for modal shells, inputs, and entity cards.
 - **Masked Gradient Hairlines**: Active panels and inputs use `@utility mask-border-solid` (XOR CSS masking) rather than opaque inner fills so translucency stays unbroken across stacked backgrounds.
 - **Purposeful Borders & Zero Nested Cards**: Group content via surface shifts, spacing, and typography rather than `1px` borders. Decorative borders are reserved for a small number of intentional cases (e.g., active focus rings, top-level modal/card shells, or `terminal-box`). Items _inside_ a field or panel (such as parsed `[KEY: VALUE]` bracket entries) must never be wrapped in individual bordered boxes or pills.
 
@@ -473,6 +473,7 @@ Interactive UI primitives (headless `bits-ui` wrappers, buttons, dialogs, dropdo
 Active T4 utilities compiled from this specification:
 
 - `@utility mask-border-solid`: XOR gradient mask utility for 1px illuminated borders on `::before` pseudo-elements.
+- `@utility glass-panel`: Glassmorphic surface container with `--blur-mist`, `--shadow-standard`, and signature-tinted `::before` border glow for active/expanded states.
 - `@utility glass-input`: Full-width glassmorphic field wrapper with signature-tinted hover/focus border glow and translucent well.
 - `@utility terminal-box`: Monospaced console container styled with `--color-chalk` (at `--opacity-muted`), `--blur-mist`, `--radius-sharp`, and `--color-dev` borders.
 - `@utility message--prologue` / `@utility prologue-awaiting-flight`: Opacity staging utilities for storyboard-to-storymode prologue card flight landing.
@@ -499,7 +500,7 @@ Two-tier motion discipline governs animations:
 }
 
 @utility message--prologue {
-  transition: opacity 650ms var(--ease-out);
+  transition: opacity var(--transition-duration-slow) var(--ease-out);
 }
 
 @utility prologue-awaiting-flight {
@@ -546,9 +547,8 @@ Two-tier motion discipline governs animations:
   display: flex;
   width: 100%;
   border-radius: var(--radius-standard);
-  border-color: transparent;
   background-color: color-mix(in oklch, var(--color-signature) 4%, oklch(from var(--color-chalk) l c h / var(--opacity-muted)));
-  transition-property: border-color, box-shadow, background;
+  transition-property: background-color;
   transition-duration: var(--transition-duration-fast);
   transition-timing-function: var(--ease-out);
 
@@ -568,7 +568,6 @@ Two-tier motion discipline governs animations:
 
   &:focus-within,
   &[data-expanded="true"] {
-    border-color: transparent;
     background-color: color-mix(in oklch, var(--color-signature) 8%, oklch(from var(--color-chalk) l c h / var(--opacity-muted)));
 
     &::before {
@@ -710,25 +709,25 @@ Two-tier motion discipline governs animations:
 }
 
 /* Card-swap transitions inside storyboard slots */
-:root.is-swapping-card ::view-transition-group(card-slot-ai),
-:root.is-swapping-card ::view-transition-group(card-slot-user),
-:root.is-swapping-card ::view-transition-group(card-slot-fractal) {
+:root.is-swapping-card::view-transition-group(card-slot-ai),
+:root.is-swapping-card::view-transition-group(card-slot-user),
+:root.is-swapping-card::view-transition-group(card-slot-fractal) {
   animation-duration: var(--transition-duration-standard);
   animation-timing-function: var(--ease-out);
 }
 
-:root.is-swapping-card ::view-transition-old(card-slot-ai),
-:root.is-swapping-card ::view-transition-old(card-slot-user),
-:root.is-swapping-card ::view-transition-old(card-slot-fractal) {
+:root.is-swapping-card::view-transition-old(card-slot-ai),
+:root.is-swapping-card::view-transition-old(card-slot-user),
+:root.is-swapping-card::view-transition-old(card-slot-fractal) {
   animation: card-swap-decay var(--transition-duration-standard) var(--ease-out) forwards;
   mix-blend-mode: normal;
   height: 100%;
   width: 100%;
 }
 
-:root.is-swapping-card ::view-transition-new(card-slot-ai),
-:root.is-swapping-card ::view-transition-new(card-slot-user),
-:root.is-swapping-card ::view-transition-new(card-slot-fractal) {
+:root.is-swapping-card::view-transition-new(card-slot-ai),
+:root.is-swapping-card::view-transition-new(card-slot-user),
+:root.is-swapping-card::view-transition-new(card-slot-fractal) {
   animation: card-swap-ascent var(--transition-duration-standard) var(--ease-out) forwards;
   mix-blend-mode: normal;
   height: 100%;
@@ -889,15 +888,16 @@ html:active-view-transition *::after {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms;
-    animation-iteration-count: 1;
-    scroll-behavior: auto;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*) {
-    animation-duration: 0.01ms;
+    animation-duration: 0.01ms !important;
   }
 }
 ```
