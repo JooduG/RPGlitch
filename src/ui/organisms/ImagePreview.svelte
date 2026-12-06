@@ -133,7 +133,7 @@
     {/if}
 
     {#if preview_state.caption && !preview_state.metadata}
-      <p class="z-10 mt-standard max-w-[80%] rounded-sharp bg-black/30 px-standard py-tight text-center type-body text-frisk shadow-ambient">
+      <p class="z-10 mt-standard max-w-4/5 rounded-sharp bg-black/30 px-standard py-tight text-center type-body text-frisk shadow-ambient">
         {preview_state.caption}
       </p>
     {/if}
@@ -240,7 +240,7 @@
           : i === 2 ? 4
           : 0}
         {@const card_width_class =
-          ratio > 1.15 ? "w-72 sm:w-80 md:w-[26rem] lg:w-[28rem]"
+          ratio > 1.15 ? "w-72 sm:w-80 md:w-104 lg:w-112"
           : ratio >= 0.85 ? "w-64 sm:w-72 md:w-80 lg:w-84"
           : "w-60 sm:w-64 md:w-72 lg:w-76"}
         <Button
@@ -250,7 +250,7 @@
             card_width_class,
             image_picker.selected_index === i ? "scale-105 cursor-default ring-2 ring-green/60"
             : image_picker.selected_index !== null ? "scale-95 cursor-default opacity-40"
-            : "cursor-pointer hover:scale-[1.02]",
+            : "cursor-pointer hover:scale-lift",
           ]}
           style={`rotate: ${rot}deg;`}
           onclick={() => select_candidate(i)}

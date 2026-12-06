@@ -456,9 +456,9 @@
     class={[
       "pointer-events-auto z-sticky flex flex-col bg-frozen/30 shadow-ambient backdrop-blur-mist transition-[height,min-height,max-height,width,max-width] duration-500 ease-in-out md:max-h-[calc(var(--spacing-row-unit)*9)]",
       panel_open ?
-        "absolute bottom-0 w-full justify-end rounded-none p-standard md:w-[calc(var(--spacing-column-unit)*5)] md:rounded-[calc(var(--spacing-row-unit)*0.5)]"
+        "absolute bottom-0 w-full justify-end rounded-none p-standard md:w-[calc(var(--spacing-column-unit)*5)] md:rounded-standard"
       : [
-          "relative h-auto w-full justify-center rounded-none px-standard py-tight md:absolute md:bottom-0 md:min-h-[calc(var(--spacing-row-unit)*0.5)] md:rounded-[calc(var(--spacing-row-unit)*0.5)]",
+          "relative h-auto w-full justify-center rounded-none px-standard py-tight md:absolute md:bottom-0 md:min-h-[calc(var(--spacing-row-unit)*0.5)] md:rounded-standard",
           has_text && is_storymode ?
             "border-(--color-signature,var(--color-frozen)) shadow-[0_0_calc(var(--spacing-unit)*4)_color-mix(in_oklch,var(--color-signature,var(--color-frozen))_30%,transparent)] md:w-[calc(var(--spacing-column-unit)*5)]"
           : "md:w-[max(24rem,calc(var(--spacing-column-unit)*4))]",

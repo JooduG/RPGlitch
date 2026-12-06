@@ -255,7 +255,7 @@
           <div
             use:tooltip={tile.description}
             style:--color-signature={signature_color}
-            class="pointer-events-auto relative flex h-[clamp(2rem,18cqi,3rem)] w-[clamp(2rem,18cqi,3rem)] transform-gpu items-center justify-center overflow-hidden rounded-[clamp(0.5rem,9cqi,1rem)] border border-solid border-signature bg-black/40 shadow-standard transition duration-300 ease-in-out">
+            class="pointer-events-auto relative flex h-[clamp(2rem,18cqi,3rem)] w-[clamp(2rem,18cqi,3rem)] transform-gpu items-center justify-center overflow-hidden rounded-tight border border-solid border-signature bg-black/40 shadow-standard transition duration-300 ease-in-out">
             <Avatar src={tile.portrait || ""} alt={tile.name || "Style"} {signature_color} class="rounded-[inherit]" />
           </div>
         {/each}

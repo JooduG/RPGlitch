@@ -185,7 +185,7 @@
             {#each active_tiles as tile (tile.name)}
               <div
                 style:--color-signature={f_color}
-                class="group/badge pointer-events-auto relative flex aspect-square min-w-0 flex-1 transform-gpu items-center justify-center overflow-hidden rounded-[clamp(0.5rem,9cqi,1rem)] border border-solid border-signature bg-black/40 shadow-standard transition duration-300 ease-in-out hover:scale-lift hover:brightness-glow">
+                class="group/badge pointer-events-auto relative flex aspect-square min-w-0 flex-1 transform-gpu items-center justify-center overflow-hidden rounded-tight border border-solid border-signature bg-black/40 shadow-standard transition duration-300 ease-in-out hover:scale-lift hover:brightness-glow">
                 <Avatar src={tile.portrait || ""} alt={tile.name || "Style"} signature_color={f_color} class="rounded-[inherit]" />
                 {#if tile.name}
                   <div
@@ -221,7 +221,7 @@
     oncontextmenu={handle_badge_contextmenu}
     style:--color-signature={signature_color}
     class={[
-      "pointer-events-auto absolute top-1/2 isolate z-10 m-0 aspect-3/4 w-column-unit -translate-y-1/2 transform-[translateZ(0)] cursor-pointer overflow-hidden rounded-tight border border-solid border-signature bg-black/60 p-0 shadow-ambient transition duration-300 ease-out select-none hover:scale-[1.02] hover:border-signature hover:shadow-[0_0_calc(var(--spacing-unit)*4)_color-mix(in_oklch,var(--color-signature)_20%,transparent)] focus-visible:outline-none",
+      "pointer-events-auto absolute top-1/2 isolate z-10 m-0 aspect-3/4 w-column-unit -translate-y-1/2 transform-[translateZ(0)] cursor-pointer overflow-hidden rounded-tight border border-solid border-signature bg-black/60 p-0 shadow-ambient transition duration-300 ease-out select-none hover:scale-lift hover:border-signature hover:shadow-[0_0_calc(var(--spacing-unit)*4)_color-mix(in_oklch,var(--color-signature)_20%,transparent)] focus-visible:outline-none",
       side === "right" ? "right-[calc(var(--spacing-column-unit)*0.5)]" : "left-[calc(var(--spacing-column-unit)*0.5)]",
     ]}
     aria-label={aria_label}>

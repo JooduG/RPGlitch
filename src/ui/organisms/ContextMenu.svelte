@@ -231,8 +231,7 @@
         alt=""
         aria-hidden="true"
         class="pointer-events-none absolute inset-0 h-full w-full scale-x-[-1.1] scale-y-110 object-cover opacity-whisper blur-haze brightness-muted" />
-      <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-[color-mix(in_oklch,var(--color-signature)_10%,var(--color-bg-gradient-1))]/80">
-      </div>
+      <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-[color-mix(in_oklch,var(--color-signature)_10%,var(--color-chalk))]/80"></div>
     {/if}
     <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-(image:--noise-url) opacity-ghost mix-blend-overlay"></div>
 
@@ -263,9 +262,7 @@
               onclick={() => handle_select(item)}
               class={[
                 "flex min-h-9 w-full! shrink-0 cursor-pointer items-center justify-start gap-tight rounded-none px-standard py-2 text-left type-interact transition-[background-color,color,transform] duration-fast ease-out outline-none select-none active:scale-sink disabled:cursor-not-allowed disabled:opacity-30",
-                item.active ?
-                  "text-signature hover:bg-[color-mix(in_oklch,var(--color-signature)_16%,transparent)] hover:text-white"
-                : "text-frisk/90 hover:bg-[color-mix(in_oklch,var(--color-signature)_16%,transparent)] hover:text-white",
+                item.active ? "text-signature hover:bg-signature/16 hover:text-white" : "text-frisk/90 hover:bg-signature/16 hover:text-white",
               ]}>
               {#if item.active}
                 <span class="size-1.5 shrink-0 rounded-full bg-signature shadow-signature-glow"></span>

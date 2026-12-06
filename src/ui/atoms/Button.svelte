@@ -100,7 +100,7 @@
     busy && "pointer-events-none cursor-wait brightness-90 grayscale-30",
     is_flank &&
       variant !== "bare" &&
-      "border-none bg-transparent text-frisk opacity-60 shadow-none! transition-[transform,color,opacity] duration-fast ease-out hover:scale-[1.02] hover:opacity-100 active:scale-sink disabled:pointer-events-none disabled:transform-none disabled:opacity-30 disabled:grayscale data-[kinetic=true]:hover:scale-100 data-[kinetic=true]:active:scale-100 [&_svg]:fill-frisk [&_svg]:transition-colors [&_svg]:duration-fast [&_svg]:disabled:fill-gunmetal",
+      "border-none bg-transparent text-frisk opacity-60 shadow-none! transition-[transform,color,opacity] duration-fast ease-out hover:scale-lift hover:opacity-100 active:scale-sink disabled:pointer-events-none disabled:transform-none disabled:opacity-30 disabled:grayscale data-[kinetic=true]:hover:scale-100 data-[kinetic=true]:active:scale-100 [&_svg]:fill-frisk [&_svg]:transition-colors [&_svg]:duration-fast [&_svg]:disabled:fill-gunmetal",
     className,
   ]}
   aria-busy={busy}

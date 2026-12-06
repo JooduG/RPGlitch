@@ -312,7 +312,10 @@
           forceMount>
           {#snippet child({ wrapperProps, props, open })}
             {#if open}
-              <div {...wrapperProps} class={[wrapperProps?.class || "", "z-tooltip", display_snapshot.pinned ? "pointer-events-auto" : "pointer-events-none"]}>
+              <div
+                {...wrapperProps}
+                class={[wrapperProps?.class || "", display_snapshot.pinned ? "pointer-events-auto" : "pointer-events-none"]}
+                style:z-index="var(--z-index-tooltip)">
                 <div
                   {...props}
                   class={[

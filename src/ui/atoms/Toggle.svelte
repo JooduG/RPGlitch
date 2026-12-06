@@ -31,7 +31,7 @@
             <span
               {...thumbProps}
               class={[
-                "absolute rounded-full bg-frisk transition-[transform,background-color,filter] duration-standard ease-out group-data-[state=checked]:bg-white group-data-[state=checked]:shadow-[0_0_4px_oklch(from_var(--color-white)_l_c_h/0.3)] hover:brightness-125 active:scale-[1.1]",
+                "absolute rounded-full bg-frisk transition-[transform,background-color,filter] duration-standard ease-out group-data-[state=checked]:bg-white group-data-[state=checked]:shadow-[0_0_4px_oklch(from_var(--color-white)_l_c_h/0.3)] hover:brightness-125 active:scale-pulse",
                 size === "small" ?
                   "top-0.5 left-0.5 size-3 group-data-[state=checked]:translate-x-3"
                 : "top-1 left-1 size-4 group-data-[state=checked]:translate-x-4",
