@@ -429,7 +429,7 @@
             {#if profile_state.is_editing}
               <div class="glass-input" data-expanded={profile_state.active_field?.key === "summary"} style:--color-signature={signature_color}>
                 <textarea
-                  class="z-20 m-0 max-h-[calc(var(--spacing-row-unit)*4)] min-h-row-unit w-full resize-none [scrollbar-color:color-mix(in_oklch,var(--color-signature)_40%,var(--color-gunmetal))_transparent] border-none bg-transparent p-standard text-left type-body [text-wrap:auto] text-frisk outline-none placeholder:text-frisk/60 placeholder:italic placeholder:opacity-60 [&::-webkit-scrollbar]:h-tight [&::-webkit-scrollbar]:w-tight [&::-webkit-scrollbar-thumb]:rounded-standard [&::-webkit-scrollbar-thumb]:bg-[color-mix(in_oklch,var(--color-signature)_40%,var(--color-gunmetal))] hover:[&::-webkit-scrollbar-thumb]:bg-[color-mix(in_oklch,var(--color-signature)_60%,var(--color-frisk))] [&::-webkit-scrollbar-track]:bg-transparent"
+                  class="z-20 m-0 max-h-[calc(var(--spacing-row-unit)*4)] min-h-row-unit w-full resize-none border-none bg-transparent p-standard text-left type-body [text-wrap:auto] text-frisk outline-none placeholder:text-frisk/60 placeholder:italic placeholder:opacity-60"
                   placeholder={ENTITY_TAXONOMY.summary?.description || ENTITY_TAXONOMY.summary?.label}
                   bind:value={profile_state.char.summary}
                   use:auto_resize
