@@ -56,7 +56,7 @@
       {@render trigger_content({ selected_item, label })}
     {:else}
       {#if selected_item?.portrait}
-        <img src={selected_item.portrait} alt="" class="size-6 shrink-0 rounded-sharp object-cover shadow-[0_1px_3px_rgba(0,0,0,0.5)]" />
+        <img src={selected_item.portrait} alt="" class="size-6 shrink-0 rounded-sharp object-cover shadow-ghost" />
       {/if}
       <span class="flex-1 truncate">
         {selected_item ? selected_item.label : label}
@@ -78,7 +78,7 @@
             {...props}
             data-dropdown-menu
             class={[
-              "flex flex-col overflow-hidden rounded-tight border border-solid border-transparent bg-(--color-signature,#555d66) shadow-[0_4px_16px_rgba(0,0,0,0.3)]",
+              "flex flex-col overflow-hidden rounded-tight border border-solid border-transparent bg-(--color-signature,#555d66) shadow-ambient",
               dropdownWidth ? dropdownWidth
               : matchWidth ? "w-(--bits-select-anchor-width)"
               : "w-[calc(var(--bits-select-anchor-width)+3.5rem)]",
@@ -92,7 +92,7 @@
                   label={item.label}
                   disabled={item.disabled}>
                   {#if item.portrait}
-                    <img src={item.portrait} alt="" class="size-6 shrink-0 rounded-sharp object-cover shadow-[0_2px_4px_rgba(0,0,0,0.3)]" />
+                    <img src={item.portrait} alt="" class="size-6 shrink-0 rounded-sharp object-cover shadow-ghost" />
                   {/if}
                   <span use:tooltip={item.tooltip ? { text: item.tooltip, placement: "left" } : undefined} class="flex-1 truncate">
                     {item.label}

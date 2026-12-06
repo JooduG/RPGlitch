@@ -475,7 +475,7 @@ export function handle_circuit_breaker(payload) {
           "Stop guessing from memory and treat this stall as an L1 cache miss (ground-context):",
           "1. Invoke call_mcp_tool with ServerName: 'mcp-sequentialthinking-tools' to isolate what is missing or wrong.",
           "2. Escalate to ONE targeted L2 source (context7-mcp for library APIs, modern-web-guidance for web platform specs, or bounded local code reads).",
-          "3. Provisionally write the verified fix/gotcha into the target L1 SKILL.md or PITFALLS.md (Triadic format) before editing source code—revert the skill patch if verification fails.",
+          "3. Only if the root cause is a reusable API/platform/spec gap (never for a local logic bug or typo), provisionally write the fix/gotcha into the target PITFALLS.md (Triadic format) before editing source code—revert if verification fails.",
         ].join("\n"),
       });
       return;

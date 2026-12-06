@@ -58,7 +58,16 @@
   "linters": {
     "eslint": [],
     "markdownlint": ["**/modern-web-guidance/guides/**", "**/suggestion*"],
-    "prettier": ["**/suggestion*", "package-lock.json", "package.json", "eslint.config.js", ".vscode/settings.json", "tsconfig.json", "vitest.config.js"],
+    "prettier": [
+      "dist/index.html",
+      "**/suggestion*",
+      "package-lock.json",
+      "package.json",
+      "eslint.config.js",
+      ".vscode/settings.json",
+      "tsconfig.json",
+      "vitest.config.js"
+    ],
     "stylelint": []
   },
   "vitest": { "exclude": ["**/node_modules/**", "**/dist/**", "**/.git/**", "**/tmp/**", "**/archive/**"] },

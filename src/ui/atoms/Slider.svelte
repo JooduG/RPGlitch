@@ -82,9 +82,7 @@
               {...thumbProps}
               class={[
                 "absolute top-0 size-4 scale-100 cursor-pointer rounded-full border-none transition-[scale,filter,background-color,box-shadow] duration-standard ease-in-out",
-                disabled ? "bg-frozen opacity-30 shadow-none" : (
-                  [value > min ? "bg-white" : "bg-frisk", "shadow-[0_2px_8px_rgba(0,0,0,0.4)] active:scale-[1.1]"]
-                ),
+                disabled ? "bg-frozen opacity-30 shadow-none" : [value > min ? "bg-white" : "bg-frisk", "shadow-ghost active:scale-[1.1]"],
               ]}>
             </span>
           {/snippet}

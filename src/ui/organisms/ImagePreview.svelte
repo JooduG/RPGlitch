@@ -122,19 +122,18 @@
       <div
         role="img"
         aria-label="Generated canvas render preview"
-        class="pointer-events-auto max-h-[85dvh] max-w-full rounded-sharp object-contain shadow-[0_4px_16px_rgba(0,0,0,0.3)]"
+        class="pointer-events-auto max-h-[85dvh] max-w-full rounded-sharp object-contain shadow-ambient"
         use:copy_canvas={preview_state.canvas}>
       </div>
     {:else if preview_state.src}
       <img
-        class="pointer-events-auto max-h-[85dvh] max-w-full rounded-sharp object-contain shadow-[0_4px_16px_rgba(0,0,0,0.3)]"
+        class="pointer-events-auto max-h-[85dvh] max-w-full rounded-sharp object-contain shadow-ambient"
         src={preview_state.src}
         alt={preview_state.caption || "Preview"} />
     {/if}
 
     {#if preview_state.caption && !preview_state.metadata}
-      <p
-        class="z-10 mt-standard max-w-[80%] rounded-sharp bg-black/30 px-standard py-tight text-center type-body text-frisk shadow-[0_4px_16px_rgba(0,0,0,0.3)]">
+      <p class="z-10 mt-standard max-w-[80%] rounded-sharp bg-black/30 px-standard py-tight text-center type-body text-frisk shadow-ambient">
         {preview_state.caption}
       </p>
     {/if}
@@ -247,11 +246,11 @@
         <Button
           variant="bare"
           class={[
-            "group relative shrink-0 origin-bottom rounded-sharp bg-[#f5f0e6] pt-tight pb-10 shadow-[0_8px_24px_rgba(0,0,0,0.6)] transition duration-300 ease-out",
+            "group relative shrink-0 origin-bottom rounded-sharp bg-[#f5f0e6] pt-tight pb-10 shadow-ambient transition duration-300 ease-out",
             card_width_class,
             image_picker.selected_index === i ? "scale-105 cursor-default ring-2 ring-green/60"
             : image_picker.selected_index !== null ? "scale-95 cursor-default opacity-40"
-            : "cursor-pointer hover:scale-[1.02] hover:shadow-[0_12px_32px_rgba(0,0,0,0.7)]",
+            : "cursor-pointer hover:scale-[1.02]",
           ]}
           style={`rotate: ${rot}deg;`}
           onclick={() => select_candidate(i)}

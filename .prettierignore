@@ -36,6 +36,7 @@
 **/graphit.architecture.json
 **/.prettiercache
 **/.stylelintcache
+dist/index.html
 **/suggestion*
 package-lock.json
 package.json
