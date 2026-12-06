@@ -84,6 +84,7 @@ theme:
   ease-out: cubic-bezier(0.23, 1, 0.32, 1)
   font-weight-bold: 700
   font-weight-standard: 400
+  inset-shadow-standard: inset 0 var(--spacing-pixel) var(--spacing-pixel) oklch(from var(--color-white) l c h / var(--opacity-ghost))
   motion-dissolve: opacity var(--transition-duration-fast) var(--ease-out)
   motion-elastic: var(--transition-duration-standard) var(--ease-drawer)
   noise-url: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")
@@ -95,14 +96,15 @@ theme:
   scale-pulse: "1.05"
   scale-sink: "0.97"
   shadow-ambient: 0 0 calc(var(--spacing-unit) * 5) var(--color-chalk)
-  shadow-ghost: 0 var(--spacing-pixel) var(--spacing-pixel) oklch(from var(--color-chalk) l c h / var(--opacity-ghost))
   shadow-standard: 0 var(--spacing-unit) 0 oklch(from var(--color-chalk) l c h / var(--opacity-whisper))
+  shadow-whisper: 0 var(--spacing-pixel) var(--spacing-pixel) oklch(from var(--color-chalk) l c h / var(--opacity-ghost))
   spring-damping-standard: "0.8"
   spring-stiffness-standard: "0.15"
   state-fill-end: 100%
   state-fill-start: 0%
   text-small: 0.875rem
   text-small--line-height: 1.25rem
+  text-shadow-standard: 0 var(--spacing-pixel) var(--spacing-tight) oklch(from var(--color-chalk) l c h / var(--opacity-muted))
   text-standard: 1rem
   text-standard--line-height: 1.5rem
   text-whisper: 0.75rem
@@ -209,7 +211,8 @@ Follow this decision order whenever styling text in a Svelte component:
 }
 
 @theme inline {
-  --shadow-signature-glow: 0 0 var(--spacing-standard) var(--color-signature);
+  --shadow-glow: 0 0 var(--spacing-standard) var(--color-signature);
+  --text-shadow-glow: 0 0 var(--spacing-tight) var(--color-signature);
 }
 
 @layer base {
@@ -456,7 +459,7 @@ Follow this decision order whenever styling text in a Svelte component:
 
 ## Elevation & Depth
 
-- **Abyssal Shadows**: `--shadow-ghost`, `--shadow-standard`, and `--shadow-ambient` use `--color-chalk` (`oklch(0.205 0 none)`) rather than pure `#000` so surfaces merge naturally into the slate stage.
+- **Abyssal Shadows**: `--shadow-whisper`, `--shadow-standard`, and `--shadow-ambient` use `--color-chalk` (`oklch(0.205 0 none)`) rather than pure `#000` so surfaces merge naturally into the slate stage.
 - **Z-Index Hierarchy**: Stage panels sit below explicit global tiers: `--z-index-sticky` (`100`), `--z-index-overlay` (`200`), `--z-index-popover` (`300`), `--z-index-modal` (`400`), `--z-index-tooltip` (`500`), `--z-index-toast` (`600`), and `--z-index-max` (`999`). Local stacking inside components uses Tailwind's `z-0`–`z-30` inside `isolate` containers.
 - **Backdrop Filtration**: Glass panels pair `--color-chalk` (at `--opacity-muted`) / `--color-frozen` (at `--opacity-whisper`) with `--blur-mist` (`1rem`).
 

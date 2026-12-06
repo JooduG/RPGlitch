@@ -151,7 +151,7 @@
       style:--color-signature="var(--color-dev)">
       {#if telemetry_card_label}
         <div class="flex min-h-10 items-center gap-tight border-b border-white/10 px-standard py-tight type-uppercase-label text-signature">
-          <span class="size-1.5 shrink-0 animate-pulse rounded-full bg-signature shadow-signature-glow"></span>
+          <span class="size-1.5 shrink-0 animate-pulse rounded-full bg-signature shadow-glow"></span>
           <span class="min-w-0 translate-y-px truncate">{telemetry_card_label}</span>
           <span class="ml-auto shrink-0 translate-y-px type-data text-white/40">{time_label}</span>
         </div>
@@ -165,7 +165,7 @@
             {@const disp = meta.image_signals?.displacement || 0}
             {@const disp_thresh = meta.image_signals?.displacement_threshold || 50}
             <div class="flex flex-wrap items-center gap-tight rounded-sharp border border-signature/20 bg-black/40 px-3 py-tight type-data">
-              <span class="size-1.5 animate-pulse rounded-full bg-signature shadow-signature-glow"></span>
+              <span class="size-1.5 animate-pulse rounded-full bg-signature shadow-glow"></span>
               <span class="type-uppercase-label text-signature">Trigger Image</span>
               {#if meta.image_tier}
                 <span class="rounded-sharp bg-signature/15 px-1.5 py-0.5 type-uppercase-label text-signature">{meta.image_tier}</span>

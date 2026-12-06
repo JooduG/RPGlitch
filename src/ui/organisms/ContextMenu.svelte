@@ -265,7 +265,7 @@
                 item.active ? "text-signature hover:bg-signature/16 hover:text-white" : "text-frisk/90 hover:bg-signature/16 hover:text-white",
               ]}>
               {#if item.active}
-                <span class="size-1.5 shrink-0 rounded-full bg-signature shadow-signature-glow"></span>
+                <span class="size-1.5 shrink-0 rounded-full bg-signature shadow-glow"></span>
               {/if}
               <span class="truncate">{item.label}</span>
             </Button>

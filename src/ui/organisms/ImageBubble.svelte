@@ -64,19 +64,19 @@
       {:else if image_picker.isReady(regenerate_key)}
         <Button
           variant="bare"
-          class="group relative flex cursor-pointer flex-col items-center justify-center gap-standard overflow-hidden rounded-tight border border-signature/30 bg-chalk/50 shadow-standard transition-colors duration-standard hover:border-signature/80 hover:bg-chalk/80 hover:shadow-[0_0_24px_color-mix(in_oklch,var(--color-signature)_25%,transparent)]"
+          class="group relative flex cursor-pointer flex-col items-center justify-center gap-standard overflow-hidden rounded-tight border border-signature/30 bg-chalk/50 shadow-standard transition-colors duration-standard hover:border-signature/80 hover:bg-chalk/80 hover:shadow-glow hover:shadow-signature/25"
           style={container_style}
           onclick={() => open_picker()}
           aria-label="Select image from candidates">
           <div class="relative h-16 w-24 transition-transform duration-standard group-hover:scale-pulse">
             <div
-              class="absolute bottom-0 left-1/2 h-12 w-8 origin-bottom -translate-x-1/2 -rotate-18 rounded-sharp border-2 border-signature/35 bg-signature/10 shadow-ghost transition duration-standard group-hover:-translate-x-7 group-hover:-rotate-25 group-hover:border-signature/60 group-hover:bg-signature/25">
+              class="absolute bottom-0 left-1/2 h-12 w-8 origin-bottom -translate-x-1/2 -rotate-18 rounded-sharp border-2 border-signature/35 bg-signature/10 shadow-whisper transition duration-standard group-hover:-translate-x-7 group-hover:-rotate-25 group-hover:border-signature/60 group-hover:bg-signature/25">
             </div>
             <div
               class="absolute bottom-0 left-1/2 z-1 h-12 w-8 origin-bottom -translate-x-1/2 rotate-0 rounded-sharp border-2 border-signature/60 bg-signature/20 shadow-standard transition duration-standard group-hover:-translate-y-1 group-hover:scale-pulse group-hover:border-signature/80 group-hover:bg-signature/35">
             </div>
             <div
-              class="absolute bottom-0 left-1/2 h-12 w-8 origin-bottom -translate-x-1/2 rotate-18 rounded-sharp border-2 border-signature/35 bg-signature/10 shadow-ghost transition duration-standard group-hover:translate-x-3 group-hover:rotate-25 group-hover:border-signature/60 group-hover:bg-signature/25">
+              class="absolute bottom-0 left-1/2 h-12 w-8 origin-bottom -translate-x-1/2 rotate-18 rounded-sharp border-2 border-signature/35 bg-signature/10 shadow-whisper transition duration-standard group-hover:translate-x-3 group-hover:rotate-25 group-hover:border-signature/60 group-hover:bg-signature/25">
             </div>
           </div>
           <div class="flex items-center gap-tight transition-transform duration-fast group-hover:scale-lift">

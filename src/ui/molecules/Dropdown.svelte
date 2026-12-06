@@ -56,7 +56,7 @@
       {@render trigger_content({ selected_item, label })}
     {:else}
       {#if selected_item?.portrait}
-        <img src={selected_item.portrait} alt="" class="size-6 shrink-0 rounded-sharp object-cover shadow-ghost" />
+        <img src={selected_item.portrait} alt="" class="size-6 shrink-0 rounded-sharp object-cover shadow-whisper" />
       {/if}
       <span class="flex-1 truncate">
         {selected_item ? selected_item.label : label}
@@ -92,7 +92,7 @@
                   label={item.label}
                   disabled={item.disabled}>
                   {#if item.portrait}
-                    <img src={item.portrait} alt="" class="size-6 shrink-0 rounded-sharp object-cover shadow-ghost" />
+                    <img src={item.portrait} alt="" class="size-6 shrink-0 rounded-sharp object-cover shadow-whisper" />
                   {/if}
                   <span use:tooltip={item.tooltip ? { text: item.tooltip, placement: "left" } : undefined} class="flex-1 truncate">
                     {item.label}

@@ -15,6 +15,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Symmetric Shadow Token System (`.agents/skills/design/scripts/sync-css.js`, `DESIGN.md`, `src/media/design.css`, `src/utils/tokens.js`, `src/ui/**`)**:
+  - Reset all 4 Tailwind v4 shadow namespaces (`--shadow-*`, `--inset-shadow-*`, `--drop-shadow-*`, `--text-shadow-*`) in `@theme`.
+  - Renamed `--shadow-ghost` to `--shadow-whisper` and `--shadow-signature-glow` to `--shadow-glow`, and added `--inset-shadow-standard`, `--text-shadow-standard`, and `--text-shadow-glow`.
+  - Updated all downstream `src/ui/**` consumers (`Button`, `ProgressBar`, `Slider`, `Toggle`, `Dropdown`, `StoryCard`, `UndoToast`, `ContextMenu`, `DevBubble`, `ImageBubble`, `VisualWing`).
+
 - **Dark Mode Opt-Out, Signature Color Tuning & Responsive/State Variant Cleanup (`src/index.html`, `DESIGN.md`, `src/media/design.css`, `src/App.svelte`, `src/ui/**`)**:
   - Declared `color-scheme: dark` in `src/index.html` and `DESIGN.md` (`html, body`) to prevent browser Auto Dark Mode from inverting small dark-background thumbnails.
   - Tuned `color-green` (`oklch(0.62 0.17 148)`), `color-pink` (`oklch(0.70 0.20 350)`), and `color-yellow` (`oklch(0.87 0.16 90)`) in `DESIGN.md` and synced `src/media/design.css`.

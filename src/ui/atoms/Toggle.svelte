@@ -43,10 +43,7 @@
   </Switch.Root>
 
   {#if label}
-    <Label
-      for={control_id}
-      {disabled}
-      class="w-auto! min-w-0 flex-1 [text-shadow:0_0_10px_oklch(from_var(--color-chalk)_l_c_h/0.5)] group-hover/toggle:brightness-125">
+    <Label for={control_id} {disabled} class="w-auto! min-w-0 flex-1 text-shadow-standard group-hover/toggle:brightness-125">
       {label}
     </Label>
   {/if}
