@@ -192,7 +192,7 @@ export function syncToCss() {
   const css_blocks = [...body.matchAll(/```css([\s\S]*?)```/g)].map((m) => m[1].trim()).join("\n\n");
 
   // Single destination: src/media/design.css (imported by src/main.js via @media).
-  const css_header = `${generatedHeader("src/media/design.css")}\n\n@import "tailwindcss";\n@source "../";\n\n@theme {\n  --color-*: initial;\n  --radius-*: initial;\n  --shadow-*: initial;\n  --drop-shadow-*: initial;\n  --blur-*: initial;\n  --ease-*: initial;\n  --animate-*: initial;\n  --tracking-*: initial;\n  --leading-*: initial;`;
+  const css_header = `${generatedHeader("src/media/design.css")}\n\n@import "tailwindcss";\n@source "../";\n\n@theme {\n  --color-*: initial;\n  --font-*: initial;\n  --text-*: initial;\n  --font-weight-*: initial;\n  --tracking-*: initial;\n  --leading-*: initial;\n  --radius-*: initial;\n  --shadow-*: initial;\n  --drop-shadow-*: initial;\n  --blur-*: initial;\n  --ease-*: initial;\n  --animate-*: initial;`;
   const css_output = `${css_header}\n${css_properties}\n}\n\n${css_blocks}${css_blocks ? "\n" : ""}`;
   fs.writeFileSync(PATHS.designCss, css_output);
   fs.rmSync(path.join(PATHS.root, ".eslintcache"), { force: true });

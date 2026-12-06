@@ -72,8 +72,9 @@ for (const file of walk(ROOT_DIR)) {
   while ((sm = inline_style_re.exec(content)) !== null) {
     const line_num = get_line_num(content, sm.index);
     if (has_ignore_comment(lines, line_num)) continue;
-    if (sm[2] || /\b(font(?:-[a-z-]+)?|line-height|letter-spacing|text-transform)\s*:/i.test(sm[1] || "")) {
-      const decls = (sm[1] || "")
+    const clean_style = (sm[1] || "").replace(/\/\*[\s\S]*?\*\//g, "");
+    if (sm[2] || /\b(font(?:-[a-z-]+)?|line-height|letter-spacing|text-transform)\s*:/i.test(clean_style)) {
+      const decls = clean_style
         .split(";")
         .map((d) => d.split(":")[0].trim().toLowerCase())
         .filter(Boolean);

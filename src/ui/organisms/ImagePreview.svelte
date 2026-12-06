@@ -159,7 +159,7 @@
             use:tooltip={"Click to copy seed"}
             aria-label="Click to copy seed"
             onclick={() => copy_text(preview_state.metadata.seed)}
-            class="glass-input h-12 w-full cursor-pointer items-center justify-center text-center font-mono text-lg text-inherit outline-none">
+            class="glass-input h-12 w-full cursor-pointer items-center justify-center text-center type-data text-inherit outline-none">
             {preview_state.metadata.seed}
           </button>
         {/if}
@@ -218,7 +218,7 @@
   class="relative flex min-h-[60dvh] w-[clamp(20rem,95vw,96rem)] flex-col items-center justify-center gap-8 px-tight py-6">
   {#if image_picker.error}
     <div class="flex flex-col items-center gap-standard" in:fade={{ duration: motion.is_reduced ? 0 : 200 }}>
-      <p class="text-lg text-red">{image_picker.error}</p>
+      <p class="type-body text-red">{image_picker.error}</p>
       <Button
         variant="bare"
         class="rounded-tight bg-white/10 px-6 py-tight font-bold text-white transition-colors hover:bg-white/20"
@@ -247,7 +247,7 @@
         <Button
           variant="bare"
           class={[
-            "group relative shrink-0 origin-bottom rounded-(--radius-sharp) bg-[#f5f0e6] pt-tight pb-10 shadow-[0_8px_24px_rgba(0,0,0,0.6)] transition duration-300 ease-out",
+            "group relative shrink-0 origin-bottom rounded-sharp bg-[#f5f0e6] pt-tight pb-10 shadow-[0_8px_24px_rgba(0,0,0,0.6)] transition duration-300 ease-out",
             card_width_class,
             image_picker.selected_index === i ? "scale-105 cursor-default ring-2 ring-green/60"
             : image_picker.selected_index !== null ? "scale-95 cursor-default opacity-40"

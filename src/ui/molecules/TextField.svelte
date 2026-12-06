@@ -251,7 +251,7 @@
                 {:else if token.type === "em"}
                   <em class="italic opacity-30">{@render token_content(token.content)}</em>
                 {:else if token.type === "strong-em"}
-                  <strong class="font-extrabold text-signature"><em class="italic opacity-30">{@render token_content(token.content)}</em></strong>
+                  <strong class="font-bold text-signature"><em class="italic opacity-30">{@render token_content(token.content)}</em></strong>
                 {:else if token.type === "quote"}
                   <span class="type-body">"{@render token_content(token.content)}"</span>
                 {/if}

@@ -3,15 +3,15 @@
    * @file src/ui/organisms/ChatBubble.svelte
    * Unified message chassis for headers, narrative prose, thoughts, dormant TTS wires, edits, and prologue/epilogue cards.
    */
+  import { Accordion, Avatar, Button, Icon, Typewriter, tooltip } from "@atoms";
   import { NARRATIVE_STYLES, VISUAL_STYLES } from "@definitions";
-  import { app, execution, session } from "@state";
   import { Audio, get_cadence_rate, motion, resolve_voice_uri } from "@media";
   import { StoryboardTitle, TextField } from "@molecules";
+  import { parse_message, render_think_html } from "@simulation";
+  import { app, execution, session } from "@state";
+  import { entity_avatar_props, get_signature_color, safe_html } from "@utils";
   import { open_context_menu } from "./ContextMenu.svelte";
   import EntityCard from "./EntityCard.svelte";
-  import { Avatar, Button, Icon, Typewriter, tooltip, Accordion } from "@atoms";
-  import { parse_message, render_think_html } from "@simulation";
-  import { entity_avatar_props, get_signature_color, safe_html } from "@utils";
 
   let {
     id = "",
@@ -305,7 +305,7 @@
           <div class="mb-standard">
             <Accordion label="Thoughts">
               <div
-                class="terminal-box max-h-75 overflow-y-auto p-standard type-data text-pretty text-[#f2f7fa] [&_.think-block-container]:font-mono! [&_.think-block-container_*]:font-mono! [&_em]:italic [&_em]:opacity-75 [&_p]:mb-standard">
+                class="terminal-box max-h-75 overflow-y-auto p-standard type-data text-pretty text-frisk [&_.think-block-container]:font-mono! [&_.think-block-container_*]:font-mono! [&_em]:italic [&_em]:opacity-75 [&_p]:mb-standard">
                 {#if director_split}
                   <div class="mb-tight border-l-2 border-dev bg-dev/10 px-tight py-1 text-dev">
                     <div class="think-block-container contents" use:safe_html={director_split.seed_html}></div>

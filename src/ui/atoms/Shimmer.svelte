@@ -6,7 +6,7 @@
 <div
   data-shimmer-sweep
   aria-hidden="true"
-  class={["pointer-events-none absolute inset-0 z-30 rounded-[inherit] opacity-20", className]}
+  class={["pointer-events-none absolute inset-0 z-30 animate-shimmer-sweep rounded-[inherit] opacity-20 motion-reduce:animate-none", className]}
   style="
     --shimmer-color: {color};
 
@@ -21,25 +21,3 @@
     background-size: 250% 100%;
   ">
 </div>
-
-<style>
-  [data-shimmer-sweep] {
-    animation: shimmer-sweep-anim 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    [data-shimmer-sweep] {
-      animation: none;
-    }
-  }
-
-  @keyframes shimmer-sweep-anim {
-    0% {
-      background-position: 100% 0;
-    }
-
-    100% {
-      background-position: -150% 0;
-    }
-  }
-</style>

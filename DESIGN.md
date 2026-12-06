@@ -133,13 +133,18 @@ The interface is modeled as a subterranean Nordic research terminal - cool, deep
 
 ## Typography
 
-Each font family owns a single exclusive territory so typefaces never compete for the same UI job:
-
-- **Structural Hierarchy (`--font-heading`)**: `"Ubuntu", sans-serif` - styled natively on bare `h1`–`h5` tags.
-- **Human Voice & Controls (`--font-sans`)**: `"Inter", sans-serif` - baseline body/prose (`body`, `<p>`, `type-body`) and interactive UI chrome (`type-interact`).
-- **Machine & Terminal Voice (`--font-mono`)**: `"JetBrains Mono", monospace` - section eyebrows (`<h6>`, `type-uppercase-label`), telemetry readouts, brackets, code, and numeric counters (`<code>`, `type-data`).
-- **One-Off Exception (`--font-display`)**: `"Satisfy", cursive` - reserved exclusively for story titles (`StoryboardTitle.svelte`). Do not introduce `font-display` into general UI chrome.
-- **Offline & Iframe Resilience**: Every `--font-*` stack terminates in a native system fallback (`sans-serif`, `cursive`, `monospace`) so typography remains legible without layout breakage if external font CDNs are blocked inside sandboxed iframes.
+| Primitive | Font | Size | Weight | Leading | Tracking | Job |
+| :-- | :-- | :-- | :-- | :-- | :-- | :-- |
+| `<h1>` | `Ubuntu` | `clamp(2.25rem, 4vw + 1rem, 4rem)` | `800` | `1.1` | `-0.02em` | View hero |
+| `<h2>` | `Ubuntu` | `1.5rem` (`24px`) | `700` | `2rem` | `-0.02em` | Panel / modal title |
+| `<h3>` | `Ubuntu` | `1.25rem` (`20px`) | `700` | `1.75rem` | `-0.01em` | Card / section title |
+| `<h4>` | `Ubuntu` | `1rem` (`16px`) | `700` | `1.5rem` | `0` | Body-sized subhead / speaker |
+| `<h5>` | `Ubuntu` | `0.875rem` (`14px`) | `700` | `1.25rem` | `0` | Compact header |
+| `<h6>` | `JetBrains Mono` | `0.75rem` (`12px`) | `700` | `1rem` | `0.1em` (CAPS) | Structural eyebrow |
+| `type-body` | `Inter` | `1rem` (`16px`) | `400` | `1.5rem` | `0` | Prose, dialogue, bios, empty states |
+| `type-interact` | `Inter` | `0.875rem` (`14px`) | `500` | `1.25rem` | `0` | Buttons, dropdowns, toggles, tooltips |
+| `type-uppercase-label` | `JetBrains Mono` | `0.75rem` (`12px`) | `700` | `1rem` | `0.1em` (CAPS) | Non-heading labels, badges, tabs |
+| `type-data` | `JetBrains Mono` | `0.75rem` (`12px`) | `400` | `1.25rem` | `0` (`tabular-nums`) | Telemetry, brackets, timestamps, meters |
 
 ### Usage Contract
 
@@ -152,10 +157,22 @@ Follow this decision order whenever styling text in a Svelte component:
    - `type-interact` - buttons, dropdown triggers/items, context menu actions, toggles, sliders, and tooltips.
    - `type-uppercase-label` - non-heading uppercase labels, accordion triggers, badges, and telemetry tags (visually identical to `<h6>`).
    - `type-data` - uncapped monospace telemetry, prompt brackets, dev logs, timestamps, and tabular numeric meters.
-4. **Allowed orthogonal modifiers**: Layer only semantic state or formatting on top of a base tag or `type-*` primitive: color/opacity, `italic`, `font-bold`, `truncate`/`line-clamp-*`, alignment, or a single size nudge (`text-sm` for dense secondary copy). Never hand-assemble raw `font-*` + `tracking-*` + `leading-*` + `uppercase` recipes in templates.
+4. **Closed primitives & plain-text modifiers**: Never layer font family, size, weight, tracking, or leading utilities onto `<h1>`–`<h6>` or `type-*` primitives (enforced by `check-typography.mjs`). Only color/opacity, `italic`, `truncate`/`line-clamp-*`, and alignment compose onto them. The locked utility allowlist (`text-xs`, `text-sm`, `text-base` and `font-normal`–`font-bold`) is strictly for plain `Inter` inline fragments (`<span>`, `<strong>`, `<p>`) that do not carry a heading tag or `type-*` utility.
 
 ```css
 @theme {
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
   @keyframes pulse {
     50% {
       opacity: 0.5;
