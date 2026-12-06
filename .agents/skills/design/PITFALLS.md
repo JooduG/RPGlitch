@@ -147,3 +147,15 @@
 - **Trigger**: Authoring or auditing `src/index.html` / `DESIGN.md` base styles, or diagnosing small (`24×24px` / `size-6`) dark-background thumbnails turning white/inverted in dropdowns while larger previews of the same URL look normal (even in Incognito).
 - **Wrong Behavior**: Omitting `<meta name="color-scheme" content="dark" />` and `color-scheme: dark;` on `html, body` (allowing Chromium's Auto Dark Mode `DarkModeImageClassifier` to classify small low-color-count images as UI icons and invert them), or assuming Incognito rules out browser-level Force Dark flags.
 - **Correct Behavior**: Keep `<meta name="color-scheme" content="dark" />` in [src/index.html](../../../src/index.html) and `color-scheme: dark;` on `html, body` in [DESIGN.md](../../../DESIGN.md) `@layer base` so browsers recognize RPGlitch as natively dark and skip auto-inversion heuristics.
+
+## Pitfall 25: Unlayered Perchance `.flex`/`.grid` Bridge Beating Responsive Display Swaps (`flex ... md:grid`) (Occurrences: 1)
+
+- **Trigger**: Applying responsive display utilities (e.g. `flex ... md:grid`) onto any of the 10 HTML5 landmark/section tags targeted by [DESIGN.md](../../../DESIGN.md)'s unlayered Perchance `normalize.css v3` bridge (`article`, `aside`, `details`, `figcaption`, `figure`, `footer`, `header`, `main`, `nav`, `section`).
+- **Wrong Behavior**: Writing `class="flex flex-col ... md:grid"` on a `<section>` (or any of the 10 bridged tags) — the unlayered `:where(...).flex { display: flex; }` rule beats `@layer utilities`'s `md:grid`, locking the element to `display: flex` on desktop.
+- **Correct Behavior**: Either use a `<div>` (immune to `normalize.css v3`) or keep the same display family across breakpoints (`grid grid-cols-1 md:grid-cols-[...]`) without mixing bare `flex` + `md:grid` on bridged tags.
+
+## Pitfall 26: `@theme` Freezing `--color-signature` in Composite Tokens & Invalid `slate-*` CSS Fallbacks (Occurrences: 1)
+
+- **Trigger**: Defining composite `@theme` tokens that reference `--color-signature` (like `--shadow-signature-glow`), or writing fallback colors inside `var(--color-signature, ...)` in Tailwind v4 utilities.
+- **Wrong Behavior**: Putting `--shadow-signature-glow: 0 0 var(--spacing-standard) var(--color-signature)` in regular `@theme` (resolves `--color-signature` at `:root` to `--color-frozen` instead of each component's local `style:--color-signature`), or writing Tailwind token names like `border-(--color-signature,slate-600)/30` (`slate-600` is not a valid CSS color).
+- **Correct Behavior**: Place composite tokens that depend on local `--color-signature` overrides in `@theme inline` in [DESIGN.md](../../../DESIGN.md), and use native `border-signature/N`, `bg-signature/N`, `text-signature` utilities (since `--color-signature` already defaults to `--color-frozen` on `:root`).

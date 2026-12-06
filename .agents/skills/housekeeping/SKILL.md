@@ -64,3 +64,5 @@ flowchart LR
 - **Stop**: `planning-handoff-gate` (`src/` changes reflected in `CHANGELOG.md` / `ROADMAP.md`) and `workspace-hygiene-gate` (blocks transient root debris).
 
 Hook Invariants: commands run relative to `.agents/` (`node skills/housekeeping/scripts/hooks.js <subcommand>`), read `stdin` synchronously, fail open on parse errors, and must pass `npm run agent:test:hooks` after edits. Antigravity caches `.agents/hooks.json` at session startup; after moving or renaming a hook script, update `gates.js` + `hooks.json` cleanly and reload the session before invoking `run_command` verification gates.
+
+- **`.npmrc` `prefer-offline=true` & `@latest` CLIs**: Repo `.npmrc` sets `prefer-offline=true`, which causes `npx <pkg>@latest` and `npm view` (even with `--prefer-online`) to serve stale cached packages. Pass `--prefer-offline=false` (and clear stale `%LOCALAPPDATA%\npm-cache\_npx` entries if needed) when pulling or checking `@latest` CLIs like `modern-web-guidance@latest`.
