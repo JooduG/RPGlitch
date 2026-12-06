@@ -261,9 +261,8 @@
   <div
     role="presentation"
     data-entity-id={entity?.id}
-    class="pointer-events-auto absolute bottom-0 left-1/2 ml-[calc(-0.425*var(--spacing-column-unit))] h-[calc(var(--spacing-row-unit)*2.8)] w-[calc(var(--spacing-column-unit)*0.85)]"
+    class="pointer-events-auto absolute bottom-0 left-1/2 ml-[calc(-0.425*var(--spacing-column-unit))] h-[calc(var(--spacing-row-unit)*2.8)] w-[calc(var(--spacing-column-unit)*0.85)] origin-[center_calc(100%+calc(var(--spacing-row-unit)*25))]"
     style:transform="rotate({angle + fan_rotation}deg) translateY(0)"
-    style:transform-origin="center calc(100% + calc(var(--spacing-row-unit) * 25))"
     style:z-index={is_hovered ? total_cards + 10 : z_index}
     onmouseenter={() => (hovered_index = index)}
     onmouseleave={() => (hovered_index = null)}>
@@ -341,7 +340,7 @@
       {#snippet status()}
         <div class="flex items-center gap-standard">
           <span class="type-uppercase-label text-frisk">Source Payload</span>
-          <div class="flex items-center gap-tight type-data text-frisk" style="--color-signature: rgb(255 255 255 / 0.28);">
+          <div class="flex items-center gap-tight type-data text-frisk" style="--color-signature: oklch(from var(--color-white) l c h / 0.28);">
             <Toggle size="small" label="Character" bind:value={import_character} disabled={import_loading} />
             <Toggle size="small" label="Fractal" bind:value={import_fractal} disabled={import_loading} />
           </div>

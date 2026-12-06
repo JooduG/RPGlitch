@@ -5,7 +5,7 @@
    */
   import { Accordion, Avatar, Button, Icon, Typewriter, tooltip } from "@atoms";
   import { NARRATIVE_STYLES, VISUAL_STYLES } from "@definitions";
-  import { Audio, get_cadence_rate, motion, resolve_voice_uri } from "@media";
+  import { Audio, get_cadence_rate, resolve_voice_uri } from "@media";
   import { StoryboardTitle, TextField } from "@molecules";
   import { parse_message, render_think_html } from "@simulation";
   import { app, execution, session } from "@state";
@@ -221,7 +221,7 @@
     oncontextmenu={handle_badge_contextmenu}
     style:--color-signature={signature_color}
     class={[
-      "pointer-events-auto absolute top-1/2 isolate z-10 m-0 aspect-3/4 w-column-unit -translate-y-1/2 transform-[translateZ(0)] cursor-pointer overflow-hidden rounded-tight border border-solid border-(--color-signature,rgba(255,255,255,0.25)) bg-black/60 p-0 shadow-ambient transition duration-300 ease-out select-none hover:scale-[1.02] hover:border-signature hover:shadow-[0_0_calc(var(--spacing-unit)*4)_color-mix(in_oklch,var(--color-signature)_20%,transparent)] focus-visible:outline-none",
+      "pointer-events-auto absolute top-1/2 isolate z-10 m-0 aspect-3/4 w-column-unit -translate-y-1/2 transform-[translateZ(0)] cursor-pointer overflow-hidden rounded-tight border border-solid border-signature bg-black/60 p-0 shadow-ambient transition duration-300 ease-out select-none hover:scale-[1.02] hover:border-signature hover:shadow-[0_0_calc(var(--spacing-unit)*4)_color-mix(in_oklch,var(--color-signature)_20%,transparent)] focus-visible:outline-none",
       side === "right" ? "right-[calc(var(--spacing-column-unit)*0.5)]" : "left-[calc(var(--spacing-column-unit)*0.5)]",
     ]}
     aria-label={aria_label}>
@@ -328,8 +328,7 @@
             class="type-body text-pretty text-white [&_.dialogue]:text-[1.12em] [&_.dialogue]:font-medium [&_em]:italic [&_em]:opacity-75 [&_p]:mb-standard [&_p:last-child]:mb-0 [&_strong]:font-bold [&_strong]:text-(--color-signature,var(--color-frozen)) [&_strong]:[text-shadow:0_0_8px_color-mix(in_oklch,var(--color-signature,var(--color-frozen)),transparent_85%)]"
             style:content-visibility={!should_use_typewriter ? "auto" : undefined}>
             {#if !has_display_text}
-              <span role="status" aria-label="Generating response" data-blink={!motion.is_reduced ? "true" : undefined} class="inline-block text-signature"
-                >▌</span>
+              <span role="status" aria-label="Generating response" class="inline-block animate-blink text-signature motion-reduce:animate-none">▌</span>
             {:else if should_use_typewriter}
               <Typewriter target_html={display_text} bind:is_finished={is_typing_finished} show_cursor={true} cursor_style="block" />
             {:else}
@@ -345,20 +344,3 @@
     {/if}
   </div>
 {/if}
-
-<style>
-  [data-blink="true"] {
-    animation: blink var(--transition-duration-slow, 500ms) step-end infinite;
-  }
-
-  @keyframes blink {
-    0%,
-    100% {
-      opacity: 1;
-    }
-
-    50% {
-      opacity: 0;
-    }
-  }
-</style>

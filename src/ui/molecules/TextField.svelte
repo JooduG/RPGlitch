@@ -22,7 +22,7 @@
     disabled = false,
     active = false,
     variant = "default",
-    signature_color = "#475569",
+    signature_color = "var(--color-frozen)",
     size = "sm",
     class: className = "",
     header_actions = null,
@@ -167,8 +167,8 @@
     "group/textfield relative flex h-full w-full flex-col overflow-hidden rounded-tight border border-solid border-transparent transition-[border-color,background] duration-300 ease-in-out before:pointer-events-none before:absolute before:inset-0 before:rounded-[inherit] before:mask-border-solid before:p-px before:transition-opacity before:duration-300 before:content-['']!",
     variant === "bare" && "border-none! bg-transparent! shadow-none! before:hidden!",
     is_expanded ?
-      "overflow-visible! bg-[color-mix(in_oklch,var(--color-signature)_10%,rgb(23_23_23/0.65))] before:bg-[linear-gradient(to_bottom,var(--color-signature),color-mix(in_oklch,var(--color-signature),transparent_60%)_30%,transparent_80%)] before:opacity-100"
-    : "bg-[color-mix(in_oklch,var(--color-signature)_4%,rgb(23_23_23/0.6))] before:bg-[linear-gradient(to_bottom,color-mix(in_oklch,transparent,var(--color-signature)_60%),transparent_50%)] before:opacity-20",
+      "overflow-visible! bg-[color-mix(in_oklch,var(--color-signature)_10%,oklch(from_var(--color-chalk)_l_c_h/var(--opacity-muted)))] before:bg-[linear-gradient(to_bottom,var(--color-signature),color-mix(in_oklch,var(--color-signature),transparent_60%)_30%,transparent_80%)] before:opacity-100"
+    : "bg-[color-mix(in_oklch,var(--color-signature)_4%,oklch(from_var(--color-chalk)_l_c_h/var(--opacity-muted)))] before:bg-[linear-gradient(to_bottom,color-mix(in_oklch,transparent,var(--color-signature)_60%),transparent_50%)] before:opacity-20",
     is_disabled && "cursor-not-allowed opacity-30",
     busy && "cursor-wait *:pointer-events-none",
     className,

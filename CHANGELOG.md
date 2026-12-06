@@ -15,8 +15,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
-- **Shadow Token & Prettier Ignore Cleanup (`ignores.master.json`, `Button.svelte`, `Console.svelte`, `StoryboardTitle.svelte`, `Slider.svelte`, `Dropdown.svelte`, `ChatBubble.svelte`, `ImagePreview.svelte`)**:
+- **Shadow Token, Color Literal & Prettier Ignore Cleanup (`ignores.master.json`, `src/ui/**`)**:
   - Removed dead `shadow-black/*` modifiers paired with hardcoded `DESIGN.md` shadow tokens, removed redundant `text-[clamp(...)]` on `StoryboardTitle.svelte`, replaced remaining arbitrary `rgba(0,0,0,...)` shadows with `shadow-ghost` / `shadow-ambient`, and excluded `dist/index.html` from Prettier in `ignores.master.json`.
+  - Replaced all remaining `#hex` / `rgb()` / `rgba()` color literals in `src/ui/**/*.svelte` (stale `#555d66`/`#475569` fallbacks, hardcoded dark wells, white/black alpha hairlines, and `#f5f0e6` Polaroid frame) with `DESIGN.md` tokens and `oklch()` expressions.
 
 - **OKLCH 10-Signature Wheel, Canon Color Names, Signature Lookup Fix & `StoryboardTitle` Shadow Cleanup (`DESIGN.md`, `src/media/design.css`, `src/utils/tokens.js`, `src/utils/palette.js`, `premades.js`, UI components)**:
   - Streamlined `signatures` to 10 canon OKLCH accent colors (`red`, `orange`, `yellow`, `lime`, `green`, `teal`, `blue`, `purple`, `pink`, `rose`), pointed `color-dev` to `color-teal`, migrated UI `cyan` utilities/fallbacks to `dev` and `emerald`/`amber` references to `green`/`yellow`, set `black`/`chalk`/`white` to `oklch(L 0 none)` and `gunmetal`/`frozen`/`frisk` to the cool steel-blue ramp, and replaced stale `--color-slate-700`/`--color-slate-50` fallbacks.

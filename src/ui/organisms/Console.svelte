@@ -370,8 +370,7 @@
 
 {#snippet control_panel()}
   <div
-    class="grid min-h-0 w-full overflow-hidden transition-[grid-template-rows] duration-500 ease-in-out"
-    style:grid-template-rows={panel_open ? "1fr" : "0fr"}
+    class={["grid min-h-0 w-full overflow-hidden transition-[grid-template-rows] duration-500 ease-in-out", panel_open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"]}
     inert={!panel_open}>
     <div
       class={[

@@ -5,7 +5,7 @@
    */
   import { Shimmer } from "@atoms";
 
-  let { color = "rgba(255, 255, 255, 0.4)", class: className = "" } = $props();
+  let { color = "oklch(from var(--color-white) l c h / 0.4)", class: className = "" } = $props();
 </script>
 
 <div

@@ -152,12 +152,11 @@
     !is_library &&
       !is_message &&
       (is_fractal ? app.view !== "storymode" && "md:h-fractal-card-height md:w-fractal-card-width" : "md:h-character-card-height md:w-character-card-width"),
+    app.profile_open && app.editing_entity?.id === entity?.id && !is_library && "opacity-0",
+    is_storymode_fractal && "h-auto w-character-card-width",
   ]}
   style:--color-signature={signature_color}
   style:view-transition-name={transition_name}
-  style:opacity={app.profile_open && app.editing_entity?.id === entity?.id && !is_library ? 0 : undefined}
-  style:width={is_storymode_fractal ? "var(--spacing-character-card-width)" : undefined}
-  style:height={is_storymode_fractal ? "auto" : undefined}
   style:aspect-ratio={is_storymode_fractal ? fractal_storymode_ratio : undefined}
   role="button"
   tabindex={disabled || preview ? -1 : 0}

@@ -48,7 +48,7 @@
     <Label
       id={`${control_id}-label`}
       {disabled}
-      class={["mt-tight w-auto! flex-none [text-shadow:0_0_10px_rgba(0,0,0,0.5)]", !disabled && "group-hover/slider:brightness-125"]}>
+      class={["mt-tight w-auto! flex-none [text-shadow:0_0_10px_oklch(from_var(--color-chalk)_l_c_h/0.5)]", !disabled && "group-hover/slider:brightness-125"]}>
       {label}: {disabled ? "DISABLED" : format(value ?? 1.0)}
     </Label>
   {/if}
@@ -71,7 +71,7 @@
       <div {...props} class="relative flex h-4 w-full cursor-pointer touch-none items-center select-none">
         <span
           class={[
-            "relative h-1 w-full rounded-full border-none shadow-[inset_0_1px_1px_rgba(255,255,255,0.1)] transition-[filter] duration-standard ease-in-out group-hover/slider:brightness-125",
+            "relative h-1 w-full rounded-full border-none shadow-[inset_0_1px_1px_oklch(from_var(--color-white)_l_c_h/0.1)] transition-[filter] duration-standard ease-in-out group-hover/slider:brightness-125",
             show_fill ?
               "bg-[linear-gradient(to_right,oklch(from_var(--color-chalk)_l_c_h/var(--opacity-muted))_0%,oklch(from_var(--color-chalk)_l_c_h/var(--opacity-muted))_var(--state-fill-start),var(--color-signature)_var(--state-fill-start),var(--color-signature)_var(--state-fill-end),oklch(from_var(--color-chalk)_l_c_h/var(--opacity-muted))_var(--state-fill-end),oklch(from_var(--color-chalk)_l_c_h/var(--opacity-muted))_100%)]"
             : "bg-chalk/60",

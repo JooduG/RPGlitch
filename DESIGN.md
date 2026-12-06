@@ -68,6 +68,8 @@ spacing:
   spacing-tight: calc(var(--spacing-unit) * 2)
   spacing-unit: 0.25rem
 theme:
+  animate-blink: blink var(--transition-duration-slow) step-end infinite
+  animate-progress-indeterminate: progress-indeterminate var(--transition-duration-slow) var(--ease-in-out) infinite
   animate-pulse: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite
   animate-shimmer-sweep: shimmer-sweep 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite
   blur-frost: 2.5rem
@@ -172,6 +174,27 @@ Follow this decision order whenever styling text in a Svelte component:
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
   --font-weight-bold: 700;
+
+  @keyframes blink {
+    0%,
+    100% {
+      opacity: 1;
+    }
+
+    50% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes progress-indeterminate {
+    0% {
+      transform: translateX(-100%);
+    }
+
+    100% {
+      transform: translateX(400%);
+    }
+  }
 
   @keyframes pulse {
     50% {

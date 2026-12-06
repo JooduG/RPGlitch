@@ -246,7 +246,7 @@
         <Button
           variant="bare"
           class={[
-            "group relative shrink-0 origin-bottom rounded-sharp bg-[#f5f0e6] pt-tight pb-10 shadow-ambient transition duration-300 ease-out",
+            "group relative shrink-0 origin-bottom rounded-sharp bg-[oklch(0.955_0.015_85)] pt-tight pb-10 shadow-ambient transition duration-300 ease-out",
             card_width_class,
             image_picker.selected_index === i ? "scale-105 cursor-default ring-2 ring-green/60"
             : image_picker.selected_index !== null ? "scale-95 cursor-default opacity-40"

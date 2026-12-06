@@ -18,7 +18,7 @@
     placeholder = "Paste a URL, drop a .json / .png card or image, or type source text...",
     size = "md",
     field_class = "min-h-52",
-    signature_color = "#475569",
+    signature_color = "var(--color-frozen)",
     header_actions = null,
     status = null,
     decode_png_card = null,

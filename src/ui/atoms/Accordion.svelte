@@ -20,8 +20,10 @@
       <div
         {...props}
         inert={!open}
-        class="grid min-h-0 w-full overflow-hidden transition-[grid-template-rows] duration-standard ease-in-out"
-        style:grid-template-rows={open ? "1fr" : "0fr"}>
+        class={[
+          "grid min-h-0 w-full overflow-hidden transition-[grid-template-rows] duration-standard ease-in-out",
+          open ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
+        ]}>
         <div class="min-h-0 overflow-hidden">
           <div class={["pt-tight pb-standard", content_class]}>
             {@render children?.()}

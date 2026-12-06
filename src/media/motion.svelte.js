@@ -357,7 +357,8 @@ function make_card_clone(el, tag, z) {
   clone.style.transformOrigin = "top left";
   clone.style.transition = "none";
   clone.style.opacity = "";
-  clone.style.filter = "brightness(1.12) drop-shadow(0 calc(var(--spacing-unit, 4px) * 3) calc(var(--spacing-unit, 4px) * 5) rgba(0, 0, 0, 0.55))";
+  clone.style.filter =
+    "brightness(1.12) drop-shadow(0 calc(var(--spacing-unit, 4px) * 3) calc(var(--spacing-unit, 4px) * 5) oklch(from var(--color-chalk) l c h / 0.55))";
   clone.removeAttribute("data-scrub-hidden");
   clone.removeAttribute("data-scrub-prev-tabindex");
   clone.style.cursor = "default";

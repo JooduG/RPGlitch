@@ -23,26 +23,12 @@
     {value}
     {min}
     {max}
-    class="relative h-2.5 w-full overflow-hidden rounded-full border-none bg-gunmetal/50 shadow-[inset_0_1px_1px_rgba(255,255,255,0.05)]">
+    class="relative h-2.5 w-full overflow-hidden rounded-full border-none bg-gunmetal/50 shadow-[inset_0_1px_1px_oklch(from_var(--color-white)_l_c_h/0.05)]">
     {#if is_indeterminate}
-      <div
-        class="absolute inset-y-0 w-1/3 animate-[progress-indeterminate_var(--transition-duration-slow)_var(--ease-in-out)_infinite] rounded-full bg-dev shadow-[0_0_8px_var(--color-dev)]"
-        style:animation-play-state={motion.is_reduced ? "paused" : "running"}>
+      <div class="absolute inset-y-0 w-1/3 animate-progress-indeterminate rounded-full bg-dev shadow-[0_0_8px_var(--color-dev)] motion-reduce:animate-none">
       </div>
     {:else}
       <div class="absolute inset-0 origin-left rounded-full bg-dev shadow-[0_0_8px_var(--color-dev)]" style:transform="scaleX({pct_tween.current / 100})"></div>
     {/if}
   </Progress.Root>
 </div>
-
-<style>
-  @keyframes progress-indeterminate {
-    0% {
-      transform: translateX(-100%);
-    }
-
-    100% {
-      transform: translateX(400%);
-    }
-  }
-</style>

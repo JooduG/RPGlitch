@@ -113,6 +113,8 @@ export const TOKENS = Object.freeze({
   "spacing-standard": "calc(var(--spacing-unit) * 4)",
   "spacing-tight": "calc(var(--spacing-unit) * 2)",
   "spacing-unit": "0.25rem",
+  "animate-blink": "blink var(--transition-duration-slow) step-end infinite",
+  "animate-progress-indeterminate": "progress-indeterminate var(--transition-duration-slow) var(--ease-in-out) infinite",
   "animate-pulse": "pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite",
   "animate-shimmer-sweep": "shimmer-sweep 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite",
   "blur-frost": "2.5rem",

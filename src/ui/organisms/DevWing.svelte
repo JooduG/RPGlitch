@@ -23,8 +23,7 @@
 <div
   role="region"
   aria-label="Developer telemetry"
-  class="flex w-full flex-col gap-standard rounded-standard bg-frozen/30 p-standard backdrop-blur-mist"
-  style:animation="wing-item-slide-down var(--motion-elastic) forwards"
+  class="flex w-full animate-[wing-item-slide-down_var(--motion-elastic)_forwards] flex-col gap-standard rounded-standard bg-frozen/30 p-standard backdrop-blur-mist"
   style:--color-signature="var(--color-dev)">
   {#if active_dynamics.length > 0}
     <div class="grid grid-cols-2 gap-standard">

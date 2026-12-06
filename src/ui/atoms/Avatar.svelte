@@ -36,7 +36,7 @@
     <div
       data-card-text
       aria-hidden="true"
-      class="pointer-events-none absolute inset-0 z-0 flex h-full w-full items-center justify-center bg-(--color-signature,#555d66) p-0 text-center font-heading text-[clamp(0.6rem,60cqi,6rem)] font-bold text-nowrap text-white uppercase opacity-95 filter-[drop-shadow(0_8px_16px_oklch(from_var(--color-signature,#555d66)_l_c_h/0.6))] select-none [text-shadow:var(--spacing-pixel)_var(--spacing-pixel)_0_var(--color-black),calc(-1*var(--spacing-pixel))_var(--spacing-pixel)_0_var(--color-black),var(--spacing-pixel)_calc(-1*var(--spacing-pixel))_0_var(--color-black),calc(-1*var(--spacing-pixel))_calc(-1*var(--spacing-pixel))_0_var(--color-black),0_0_calc(var(--spacing-unit)*2)_var(--color-signature,var(--color-frozen)),0_0_calc(var(--spacing-unit)*6)_oklch(from_var(--color-signature,var(--color-frozen))_l_c_h/0.6)]">
+      class="pointer-events-none absolute inset-0 z-0 flex h-full w-full items-center justify-center bg-signature p-0 text-center font-heading text-[clamp(0.6rem,60cqi,6rem)] font-bold text-nowrap text-white uppercase opacity-95 filter-[drop-shadow(0_8px_16px_oklch(from_var(--color-signature)_l_c_h/0.6))] select-none [text-shadow:var(--spacing-pixel)_var(--spacing-pixel)_0_var(--color-black),calc(-1*var(--spacing-pixel))_var(--spacing-pixel)_0_var(--color-black),var(--spacing-pixel)_calc(-1*var(--spacing-pixel))_0_var(--color-black),calc(-1*var(--spacing-pixel))_calc(-1*var(--spacing-pixel))_0_var(--color-black),0_0_calc(var(--spacing-unit)*2)_var(--color-signature,var(--color-frozen)),0_0_calc(var(--spacing-unit)*6)_oklch(from_var(--color-signature,var(--color-frozen))_l_c_h/0.6)]">
       {resolved_initials}
     </div>
   {:else}
@@ -48,8 +48,7 @@
         class="pointer-events-none absolute inset-0 z-0 block h-full w-full scale-125 object-cover opacity-45 blur-mist saturate-200 select-none" />
       <div
         aria-hidden="true"
-        class="pointer-events-none absolute inset-0 z-10 opacity-25"
-        style="background: radial-gradient(circle at center, var(--color-signature) 0%, transparent 70%);">
+        class="pointer-events-none absolute inset-0 z-10 bg-[radial-gradient(circle_at_center,var(--color-signature)_0%,transparent_70%)] opacity-25">
       </div>
     {/if}
 

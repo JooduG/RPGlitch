@@ -218,9 +218,8 @@
     data-active="true"
     class={[
       "glass-panel pointer-events-auto isolate flex flex-col overflow-hidden rounded-standard outline-none",
-      embedded ? "relative h-full w-full" : "fixed max-w-72 min-w-48",
+      embedded ? "relative h-full w-full" : "fixed z-tooltip max-w-72 min-w-48",
     ]}
-    style:z-index={embedded ? undefined : "var(--z-index-tooltip)"}
     style:--color-signature={signature_color}
     role="menu"
     tabindex="-1"

@@ -129,8 +129,7 @@
 <div
   role="region"
   aria-label="Visual settings"
-  class="flex w-full flex-col gap-tight rounded-standard bg-frozen/30 p-standard backdrop-blur-mist"
-  style:animation="wing-item-slide-down var(--motion-elastic) forwards"
+  class="flex w-full animate-[wing-item-slide-down_var(--motion-elastic)_forwards] flex-col gap-tight rounded-standard bg-frozen/30 p-standard backdrop-blur-mist"
   style:--color-signature="var(--color-frozen)">
   <Label>Signature Color</Label>
 
@@ -139,12 +138,11 @@
       {@const color = PALETTE_CSS_VARIABLES[/** @type {keyof typeof PALETTE_CSS_VARIABLES} */ (hex)] || hex}
       <div
         class={[
-          "relative aspect-square w-full rounded-tight shadow-ghost transition-shadow duration-fast ease-out has-not-disabled:hover:z-20 has-not-disabled:hover:shadow-standard has-not-disabled:hover:brightness-125 has-not-disabled:active:scale-sink",
+          "relative aspect-square w-full rounded-tight bg-(--color-swatch-active) shadow-ghost transition-shadow duration-fast ease-out has-not-disabled:hover:z-20 has-not-disabled:hover:shadow-standard has-not-disabled:hover:brightness-125 has-not-disabled:active:scale-sink",
           current_label === name &&
             "z-20 scale-[1.1] cursor-default [box-shadow:0_0_calc(var(--spacing-unit)*5)_var(--color-swatch-active)] outline-[calc(var(--spacing-pixel)*3)] outline-offset-[calc(var(--spacing-pixel)*2)] outline-white brightness-110 outline-solid",
         ]}
-        style:--color-swatch-active={color}
-        style:background-color="var(--color-swatch-active)">
+        style:--color-swatch-active={color}>
         <Button
           square={true}
           cover={true}

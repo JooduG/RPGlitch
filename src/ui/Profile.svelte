@@ -327,14 +327,11 @@
       <article
         bind:this={card_ref}
         class={[
-          "pointer-events-auto relative z-10 flex overflow-hidden border border-solid transition-[grid-template-columns,grid-template-rows,transform,opacity] duration-300",
+          "pointer-events-auto relative z-10 flex overflow-hidden border border-solid border-signature/30 bg-[color-mix(in_oklch,var(--color-signature)_1%,oklch(from_var(--color-chalk)_l_c_h/var(--opacity-muted)))] backdrop-blur-mist transition-[grid-template-columns,grid-template-rows,transform,opacity] duration-300",
           is_mobile ?
             "col-span-full h-full flex-col rounded-none"
           : [has_wings ? "md:col-[2/8]" : "md:col-[4/10]", "row-start-1 my-auto h-[90dvh] rounded-standard", is_fractal ? "flex-col" : "flex-row"],
         ]}
-        style:background-color="color-mix(in oklch, var(--color-signature) 1%, oklch(from var(--color-chalk) l c h / var(--opacity-muted)))"
-        style:border-color="color-mix(in oklch, var(--color-signature) 30%, transparent)"
-        style:backdrop-filter="blur(var(--blur-mist))"
         style:--color-signature={signature_color}
         style:view-transition-name={target_morph_name}>
         <!-- Portrait / Banner -->
@@ -347,12 +344,11 @@
           ]}>
           <div
             class={[
-              "relative flex h-full w-full items-center justify-center overflow-hidden border-solid transition-[border-radius] duration-300",
+              "relative flex h-full w-full items-center justify-center overflow-hidden border-solid border-signature/30 transition-[border-radius] duration-300",
               is_mobile ? "rounded-tight border-(--spacing-pixel)"
               : is_fractal ? "rounded-t-standard border-0 border-b"
               : "rounded-l-standard border-0",
-            ]}
-            style:border-color="color-mix(in oklch, var(--color-signature) 30%, transparent)">
+            ]}>
             {#if profile_state.busy_fields.has("generating-image")}
               <Shimmer color={signature_color || "var(--color-dev)"} class="rounded-[inherit]" />
             {/if}
@@ -405,7 +401,7 @@
             <h1
               class={["w-full min-w-0 text-balance", is_fractal ? "text-left" : "text-right"]}
               style="/* stylelint-disable-next-line property-disallowed-list */
-              color: {signature_color}; filter: drop-shadow(0 4px 16px rgb(0 0 0 / 0.4)); font-size: clamp(3rem, 7vw, 6rem); margin: 0;">
+              color: {signature_color}; filter: drop-shadow(0 4px 16px oklch(from var(--color-chalk) l c h / 0.4)); font-size: clamp(3rem, 7vw, 6rem); margin: 0;">
               {#if profile_state.is_editing}
                 <span class="glass-input" data-expanded={profile_state.active_field?.key === "name"} style:--color-signature={signature_color}>
                   <input
@@ -472,8 +468,10 @@
 
           <section
             data-testid="profile-fragments"
-            class={["min-w-0 grow px-standard", is_mobile ? "flex flex-col gap-standard" : "grid items-center gap-x-tight gap-y-standard"]}
-            style:grid-template-columns={is_mobile ? undefined : "2rem 1fr"}>
+            class={[
+              "min-w-0 grow px-standard",
+              is_mobile ? "flex flex-col gap-standard" : "grid grid-cols-[2rem_1fr] items-center gap-x-tight gap-y-standard",
+            ]}>
             {#each active_sections as section (section.id)}
               {@render SectionLabel(section.id, section.label, section.fields[0]?.key)}
 
@@ -485,8 +483,7 @@
                   <div class="relative flex h-full w-full min-w-0 flex-col gap-tight">
                     {#if field.column_label}
                       <Label
-                        class="justify-center drop-shadow-standard"
-                        style="color: var(--color-signature);"
+                        class="justify-center text-signature drop-shadow-standard"
                         disabled={!profile_state.is_editing}
                         for={profile_state.is_editing ? field_id : undefined}>
                         {field.column_label}
@@ -731,9 +728,9 @@
       <aside
         data-wings-container
         bind:this={wings_ref}
-        style:pointer-events={has_wings ? "auto" : "none"}
         class={[
           "relative isolate z-0 flex scrollbar-none gap-standard [&::-webkit-scrollbar]:hidden",
+          has_wings ? "pointer-events-auto" : "pointer-events-none",
           is_mobile ?
             "col-span-full w-full flex-row items-start overflow-x-auto px-standard"
           : "col-[9/12] row-start-1 min-h-0 flex-col items-center justify-center-safe overflow-y-auto",
@@ -764,10 +761,9 @@
   <h6
     data-section={id}
     class={[
-      "my-auto flex w-full min-w-0 items-center justify-center text-center transition-colors duration-standard",
+      "my-auto flex w-full min-w-0 items-center justify-center text-center text-signature transition-colors duration-standard text-shadow-none",
       !is_mobile && "rotate-180 [text-orientation:mixed] [writing-mode:vertical-rl]",
-    ]}
-    style="color: var(--color-signature); text-shadow: none;">
+    ]}>
     {#if profile_state.is_editing && first_field_key}
       <button
         type="button"
