@@ -164,7 +164,7 @@
           {#if meta.trigger_image === true}
             {@const disp = meta.image_signals?.displacement || 0}
             {@const disp_thresh = meta.image_signals?.displacement_threshold || 50}
-            <div class="flex flex-wrap items-center gap-tight rounded-sharp border border-signature/20 bg-black/40 px-3 py-tight text-xs">
+            <div class="flex flex-wrap items-center gap-tight rounded-sharp border border-signature/20 bg-black/40 px-3 py-tight type-data">
               <span class="size-1.5 animate-pulse rounded-full bg-signature shadow-signature-glow"></span>
               <span class="type-uppercase-label text-signature">Trigger Image</span>
               {#if meta.image_tier}
@@ -187,7 +187,7 @@
             <div class="grid grid-cols-2 gap-standard">
               {#each director_rows as row (row.axis)}
                 <div class="flex items-center justify-between gap-standard">
-                  <span class="min-w-20 text-xs text-frisk/60 lowercase">{row.axis}</span>
+                  <span class="min-w-20 type-data text-frisk/60 lowercase">{row.axis}</span>
                   <div class="flex flex-1 items-center gap-standard">
                     <div class="relative h-1.5 flex-1 overflow-hidden rounded-full bg-white/5">
                       <div class="absolute left-0 h-full bg-signature" style:width="{row.fill}%"></div>
@@ -231,8 +231,8 @@
           {/if}
 
           <Accordion label="View Raw Data">
-            <div class="terminal-box max-h-60 overflow-y-auto bg-black/10 p-standard text-sm">
-              <pre class="m-0 font-[inherit] text-xs whitespace-pre-wrap">{JSON.stringify(meta, null, 2)}</pre>
+            <div class="terminal-box max-h-60 overflow-y-auto bg-black/10 p-standard">
+              <pre class="m-0 type-data whitespace-pre-wrap">{JSON.stringify(meta, null, 2)}</pre>
             </div>
           </Accordion>
         {/if}

@@ -48,9 +48,9 @@
   const can_undo = $derived(is_edit && history_index > 0);
   const can_redo = $derived(is_edit && history_index < history_stack.length - 1);
   const font_size_class = $derived(
-    size === "xs" ? "text-xs"
-    : size === "md" ? "text-base"
-    : "text-sm",
+    size === "xs" ? "text-whisper"
+    : size === "md" ? "text-standard"
+    : "text-small",
   );
   const paragraphs = $derived(!is_edit && !content && value && String(value).trim() ? parse_markdown(value) : []);
   const is_expanded = $derived(
@@ -156,7 +156,7 @@
     actions={[tooltip]}
     disabled={!enabled || is_disabled}
     onclick={() => step_history(delta)}
-    class="h-5! w-5! rounded-sharp p-0.5! text-white/70 transition duration-150 hover:bg-white/20 hover:text-white active:scale-95 disabled:pointer-events-none disabled:opacity-40">
+    class="size-5! rounded-sharp p-0.5! text-white/70 hover:bg-white/20 hover:text-white">
     <Icon name={icon} class="size-4" />
   </Button>
 {/snippet}
@@ -247,11 +247,11 @@
                 {#if token.type === "text"}
                   {@render token_content(token.content)}
                 {:else if token.type === "strong"}
-                  <strong class="font-bold text-signature">{@render token_content(token.content)}</strong>
+                  <strong class="text-signature">{@render token_content(token.content)}</strong>
                 {:else if token.type === "em"}
                   <em class="italic opacity-30">{@render token_content(token.content)}</em>
                 {:else if token.type === "strong-em"}
-                  <strong class="font-bold text-signature"><em class="italic opacity-30">{@render token_content(token.content)}</em></strong>
+                  <strong class="text-signature"><em class="italic opacity-30">{@render token_content(token.content)}</em></strong>
                 {:else if token.type === "quote"}
                   <span class="type-body">"{@render token_content(token.content)}"</span>
                 {/if}
@@ -259,7 +259,7 @@
             </p>
           {/each}
         {:else}
-          <span class="font-normal text-frisk/60 italic">{placeholder}</span>
+          <span class="text-frisk/60 italic">{placeholder}</span>
         {/if}
       </div>
     {/if}

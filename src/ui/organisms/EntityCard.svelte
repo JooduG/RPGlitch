@@ -220,7 +220,7 @@
         class="mt-tight flex w-full flex-col items-center gap-1.5 rounded-standard border border-white/10 bg-chalk/80 px-tight py-2 text-center backdrop-blur-mist">
         <span class="type-uppercase-label text-(--color-signature,var(--color-dev))">Unidirectional Relation</span>
         <p class="type-body text-balance text-frisk">
-          This connection originates exclusively from <span class="font-semibold text-frisk">{name}</span>'s profile. Open their profile to inspect.
+          This connection originates exclusively from <span class="font-bold text-frisk">{name}</span>'s profile. Open their profile to inspect.
         </p>
       </div>
     {:else if has_brackets}

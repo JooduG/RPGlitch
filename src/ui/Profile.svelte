@@ -463,7 +463,7 @@
             {/each}
           {/if}
 
-          <section
+          <div
             data-testid="profile-fragments"
             class={["min-w-0 grow px-standard", "flex flex-col gap-standard md:grid md:grid-cols-[2rem_1fr] md:items-center md:gap-x-tight md:gap-y-standard"]}>
             {#each active_sections as section (section.id)}
@@ -535,7 +535,7 @@
 
                     {#if should_show_bracket_tip(field.key, raw)}
                       <p
-                        class="m-0 flex items-center gap-tight rounded-tight border border-dev/20 bg-dev/20 px-tight py-1 text-xs text-dev/80"
+                        class="m-0 flex items-center gap-tight rounded-tight border border-dev/20 bg-dev/20 px-tight py-1 text-whisper text-dev/80"
                         transition:fade={{ duration: 150 }}>
                         <span class="shrink-0 type-uppercase-label text-dev">Tip</span>
                         <span>The engine reasons best with multiple bracketed directives <code class="text-dev">[KEY: value]</code> or distinct lines.</span>
@@ -551,7 +551,7 @@
             <div class="min-w-0">
               <RelationalGraph entity={profile_state.char} on_select_entity={(selected) => selected && app.open_profile(selected)} />
             </div>
-          </section>
+          </div>
 
           <!-- Sticky Frosted Footer: Unified Readonly & Edit Geometry -->
           <footer

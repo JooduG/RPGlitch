@@ -118,7 +118,7 @@
     data-storyboard-title
     aria-label="Story Title"
     class={[
-      "pointer-events-none z-sticky inline-block max-w-[90vw] px-standard text-center font-display font-normal text-balance transition-[background-color,box-shadow] duration-standard focus-within:rounded-tight focus-within:bg-black/20 focus-within:shadow-standard hover:rounded-tight hover:bg-white/5",
+      "pointer-events-none z-sticky inline-block max-w-[90vw] px-standard text-center font-display font-standard text-balance transition-[background-color,box-shadow] duration-standard focus-within:rounded-tight focus-within:bg-black/20 focus-within:shadow-standard hover:rounded-tight hover:bg-white/5",
       className,
     ]}>
     {#if is_focused}
@@ -140,7 +140,7 @@
         type="button"
         aria-label="Edit Story Title"
         use:tooltip={{ text: "Double-click to regenerate title" }}
-        class="pointer-events-auto m-0 inline cursor-text border-0 bg-transparent p-0 font-[inherit] text-[length:inherit] leading-[inherit] font-normal text-balance text-inherit outline-none select-none"
+        class="pointer-events-auto m-0 inline cursor-text border-0 bg-transparent p-0 font-[inherit] text-[length:inherit] leading-[inherit] text-balance text-inherit outline-none select-none"
         onclick={enter_edit}
         ondblclick={handle_reset}>
         {#if is_custom}
@@ -156,7 +156,7 @@
   <h1
     style="/* stylelint-disable-line property-disallowed-list */ font-size: clamp(1.75rem, 3.5vw, 2.75rem); margin: 0;"
     data-msg-title
-    class={["w-full text-center font-display leading-[1.15] font-normal text-balance", className]}>
+    class={["w-full text-center font-display leading-[1.15] font-standard text-balance", className]}>
     {#if parts.length > 0}
       {@render PartSpans(false)}
     {:else}

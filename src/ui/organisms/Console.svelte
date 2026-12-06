@@ -352,7 +352,7 @@
       onclick={handle_stop}
       aria-label="Stop Generation"
       actions={[(node) => roll(node, -1), tooltip]}
-      class="touch-target-coarse text-frisk/60 transition-colors hover:bg-transparent! hover:text-red!">
+      class="touch-target-coarse text-frisk/60 hover:text-red!">
       <Icon name="octagon" class="block size-icon-medium" />
     </Button>
   {:else}

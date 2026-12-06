@@ -59,7 +59,7 @@
 
       {#if image_picker.hasError(regenerate_key)}
         <div class="flex flex-col items-center justify-center gap-tight rounded-tight bg-red/20 p-standard" style={container_style}>
-          <p class="text-center text-sm text-red">{image_picker.error}</p>
+          <p class="text-center text-small text-red">{image_picker.error}</p>
         </div>
       {:else if image_picker.isReady(regenerate_key)}
         <Button
@@ -89,7 +89,7 @@
           class="relative flex flex-col items-center justify-center gap-tight overflow-hidden rounded-tight border border-red/50 bg-red/25 p-standard"
           style={container_style}>
           <Icon name="octagon" class="size-8 text-red/80" />
-          <p class="text-center text-xs font-medium text-red">Image generation failed</p>
+          <p class="text-center text-whisper font-bold text-red">Image generation failed</p>
           <p class="text-center type-data text-red/70">The image service timed out. Retry or remove.</p>
           <div class="flex items-center gap-tight">
             {#if preview_options.on_regenerate}

@@ -20,7 +20,7 @@
 <div
   role="status"
   style:--color-signature="var(--color-dev)"
-  class="glass-panel relative flex w-full items-center justify-between gap-standard overflow-hidden rounded-standard px-5 py-3.5 text-xs text-frisk">
+  class="glass-panel relative flex w-full items-center justify-between gap-standard overflow-hidden rounded-standard px-5 py-3.5 text-whisper text-frisk">
   <div class="flex items-center gap-tight">
     <span class="h-2 w-2 animate-pulse rounded-full bg-signature shadow-signature-glow"></span>
     <span class="type-data text-frisk/80">{message}</span>

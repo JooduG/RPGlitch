@@ -325,7 +325,7 @@
   }}>
   <div class="flex flex-col gap-tight font-sans">
     {#if import_error_message}
-      <div class="rounded-standard border border-red/20 bg-red/10 p-standard text-xs text-red">
+      <div class="rounded-standard border border-red/20 bg-red/10 p-standard text-whisper text-red">
         {import_error_message}
       </div>
     {/if}

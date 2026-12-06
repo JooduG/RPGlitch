@@ -15,10 +15,10 @@ function walk(dir) {
   return results;
 }
 
-const FONT_SIZE_RE = /^(?:[a-z0-9_-]+:)*text-(?:xs|sm|base|lg|xl|[2-9]xl|\[(?:[0-9.]+(?:px|rem|em|vw|vh|ch|%)|clamp\([^\]]+\))\])$/;
+const FONT_SIZE_RE = /^(?:[a-z0-9_-]+:)*text-(?:whisper|small|standard|xs|sm|base|lg|xl|[2-9]xl|\[(?:[0-9.]+(?:px|rem|em|vw|vh|ch|%)|clamp\([^\]]+\))\])$/;
 const ARBITRARY_SIZE_RE = /^(?:[a-z0-9_-]+:)*text-\[(?:[0-9.]+(?:px|rem|em|vw|vh|ch|%)|clamp\([^\]]+\))\]$/;
 const TYPE_UTILITY_RE = /^type-(?:body|interact|uppercase-label|data)$/;
-const WEIGHT_RE = /^(?:[a-z0-9_-]+:)*font-(?:thin|extralight|light|normal|medium|semibold|bold|extrabold|black)$/;
+const WEIGHT_RE = /^(?:[a-z0-9_-]+:)*font-(?:thin|extralight|light|standard|normal|medium|semibold|bold|extrabold|black)$/;
 const TRACKING_RE = /^(?:[a-z0-9_-]+:)*tracking-(?:tighter|tight|normal|wide|wider|widest|\[[^\]]+\])$/;
 const LEADING_RE = /^(?:[a-z0-9_-]+:)*leading-(?:none|tight|snug|normal|relaxed|loose|\[[^\]]+\]|\d+)$/;
 

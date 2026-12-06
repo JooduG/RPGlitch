@@ -6,6 +6,7 @@
   import { Button } from "bits-ui";
   import { onDestroy } from "svelte";
 
+  /** @type {{ label?: string, children?: any, variant?: "primary" | "secondary" | "danger" | "invisible" | "bare", size?: "small" | "md" | "lg", busy?: boolean, disabled?: boolean, cover?: boolean, square?: boolean, flank?: boolean, class?: any, actions?: any[], [key: string]: any }} */
   let {
     label = "",
     children = null,
@@ -26,13 +27,6 @@
   /** @type {Map<Function, { result: any, param: any }>} */
   const mounted_actions = new Map();
 
-  const is_flank = $derived(
-    flank ||
-      String(className ?? "")
-        .toLowerCase()
-        .includes("flank"),
-  );
-
   const size_class = $derived(
     variant === "bare" || cover ? ""
     : square ?
@@ -40,6 +34,7 @@
         "size-4 p-0"
       : "size-12 p-0"
     : size === "small" ? "h-8 px-tight"
+    : size === "lg" ? "h-12 px-standard"
     : "h-10 px-standard",
   );
 
@@ -87,24 +82,23 @@
       !cover && "relative",
       size_class,
     ],
-    !is_flank &&
+    !flank &&
       variant !== "bare" &&
       "transition-[background-color,color,box-shadow,transform,filter,border-color] duration-fast ease-out data-[kinetic=true]:transition-[background-color,color,box-shadow,filter,border-color]",
-    variant === "primary" && "bg-frozen hover:bg-signature",
-    variant === "secondary" && "bg-signature hover:brightness-125",
-    variant === "danger" && "bg-frozen hover:bg-red",
-    variant === "invisible" && "bg-transparent text-frozen shadow-none! hover:bg-transparent hover:text-frisk hover:brightness-125",
+    !flank && variant === "primary" && "bg-frozen hover:bg-signature",
+    !flank && variant === "secondary" && "bg-signature hover:brightness-125",
+    !flank && variant === "danger" && "bg-frozen hover:bg-red",
+    !flank && variant === "invisible" && "bg-transparent text-frozen shadow-none! hover:bg-transparent hover:text-frisk hover:brightness-125",
     variant === "bare" && "border-none bg-transparent p-0 outline-none",
     square && variant !== "bare" && "aspect-square shrink-0",
     cover && variant !== "bare" && "absolute inset-0 z-10 h-full min-h-0 w-full rounded-[inherit] border-none bg-transparent p-0 shadow-none!",
-    busy && "pointer-events-none cursor-wait brightness-90 grayscale-30",
-    is_flank &&
+    busy && "brightness-90 grayscale-30",
+    flank &&
       variant !== "bare" &&
-      "border-none bg-transparent text-frisk opacity-60 shadow-none! transition-[transform,color,opacity] duration-fast ease-out hover:scale-lift hover:opacity-100 active:scale-sink disabled:pointer-events-none disabled:transform-none disabled:opacity-30 disabled:grayscale data-[kinetic=true]:hover:scale-100 data-[kinetic=true]:active:scale-100 [&_svg]:fill-frisk [&_svg]:transition-colors [&_svg]:duration-fast [&_svg]:disabled:fill-gunmetal",
+      "border-none bg-transparent text-frisk opacity-60 shadow-none! transition-[transform,color,opacity] duration-fast ease-out hover:scale-lift hover:opacity-100 data-[kinetic=true]:hover:scale-100 [&_svg]:fill-frisk [&_svg]:transition-colors [&_svg]:duration-fast [&_svg]:disabled:fill-gunmetal",
     className,
   ]}
   aria-busy={busy}
-  aria-disabled={disabled || busy}
   {...rest}>
   {#if children}
     {@render children()}

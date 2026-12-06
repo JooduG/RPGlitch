@@ -39,8 +39,8 @@
   {/if}
 
   <Accordion label="View JSON Data">
-    <div class="terminal-box max-h-60 overflow-y-auto bg-black/10 p-standard text-sm">
-      <pre class="m-0 font-[inherit] text-xs whitespace-pre-wrap">{JSON.stringify(profile_state.char, null, 2)}</pre>
+    <div class="terminal-box max-h-60 overflow-y-auto bg-black/10 p-standard">
+      <pre class="m-0 type-data whitespace-pre-wrap">{JSON.stringify(profile_state.char, null, 2)}</pre>
     </div>
   </Accordion>
 

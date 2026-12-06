@@ -82,6 +82,8 @@ theme:
   ease-drawer: cubic-bezier(0.32, 0.72, 0, 1)
   ease-in-out: cubic-bezier(0.77, 0, 0.175, 1)
   ease-out: cubic-bezier(0.23, 1, 0.32, 1)
+  font-weight-bold: 700
+  font-weight-standard: 400
   motion-dissolve: opacity var(--transition-duration-fast) var(--ease-out)
   motion-elastic: var(--transition-duration-standard) var(--ease-drawer)
   noise-url: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")
@@ -95,10 +97,16 @@ theme:
   shadow-ambient: 0 0 calc(var(--spacing-unit) * 5) var(--color-chalk)
   shadow-ghost: 0 var(--spacing-pixel) var(--spacing-pixel) oklch(from var(--color-chalk) l c h / var(--opacity-ghost))
   shadow-standard: 0 var(--spacing-unit) 0 oklch(from var(--color-chalk) l c h / var(--opacity-whisper))
-  spring-damping-default: "0.8"
-  spring-stiffness-default: "0.15"
+  spring-damping-standard: "0.8"
+  spring-stiffness-standard: "0.15"
   state-fill-end: 100%
   state-fill-start: 0%
+  text-small: 0.875rem
+  text-small--line-height: 1.25rem
+  text-standard: 1rem
+  text-standard--line-height: 1.5rem
+  text-whisper: 0.75rem
+  text-whisper--line-height: 1rem
   transition-duration-ambient: 2000ms
   transition-duration-fast: 150ms
   transition-duration-slow: 500ms
@@ -158,22 +166,10 @@ Follow this decision order whenever styling text in a Svelte component:
    - `type-interact` - buttons, dropdown triggers/items, context menu actions, toggles, sliders, and tooltips.
    - `type-uppercase-label` - non-heading uppercase labels, accordion triggers, badges, and telemetry tags (visually identical to `<h6>`).
    - `type-data` - uncapped monospace telemetry, prompt brackets, dev logs, timestamps, and tabular numeric meters.
-4. **Closed primitives & plain-text modifiers**: Never layer font family, size, weight, tracking, or leading utilities onto `<h1>`–`<h6>` or `type-*` primitives (enforced by `check-typography.mjs`). Only color/opacity, `italic`, `truncate`/`line-clamp-*`, and alignment compose onto them. The locked utility allowlist (`text-xs`, `text-sm`, `text-base` and `font-normal`–`font-bold`) is strictly for plain `Inter` inline fragments (`<span>`, `<strong>`, `<p>`) that do not carry a heading tag or `type-*` utility.
+4. **Closed primitives & plain-text modifiers**: Never layer font family, size, weight, tracking, or leading utilities onto `<h1>`–`<h6>` or `type-*` primitives (enforced by `check-typography.mjs`). Only color/opacity, `italic`, `truncate`/`line-clamp-*`, and alignment compose onto them. The locked utility allowlist (`text-whisper`, `text-small`, `text-standard` and `font-standard`, `font-bold`) is strictly for plain `Inter` inline fragments (`<span>`, `<strong>`, `<p>`) that do not carry a heading tag or `type-*` utility.
 
 ```css
 @theme {
-  --text-xs: 0.75rem;
-  --text-xs--line-height: 1rem;
-  --text-sm: 0.875rem;
-  --text-sm--line-height: 1.25rem;
-  --text-base: 1rem;
-  --text-base--line-height: 1.5rem;
-
-  --font-weight-normal: 400;
-  --font-weight-medium: 500;
-  --font-weight-semibold: 600;
-  --font-weight-bold: 700;
-
   @keyframes blink {
     0%,
     100% {
@@ -224,6 +220,20 @@ Follow this decision order whenever styling text in a Svelte component:
     -moz-osx-font-smoothing: grayscale;
   }
 
+  html,
+  body {
+    color-scheme: dark;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: calc(1.5 / 1);
+    color: var(--color-frisk);
+    background-color: var(--color-chalk);
+    text-align: left;
+  }
+
   .skip-link {
     position: fixed;
     top: calc(var(--spacing-unit) * -20);
@@ -240,20 +250,6 @@ Follow this decision order whenever styling text in a Svelte component:
   .skip-link:focus-visible {
     top: var(--spacing-standard);
     outline: var(--spacing-pixel) solid var(--color-white);
-  }
-
-  html,
-  body {
-    color-scheme: dark;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    font-family: var(--font-sans);
-    font-size: 1rem;
-    line-height: calc(1.5 / 1);
-    color: var(--color-frisk);
-    background-color: var(--color-chalk);
-    text-align: left;
   }
 
   /* Structural Headings (locked to 0.25rem vertical rhythm; h4 = body size) */

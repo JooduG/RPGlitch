@@ -234,8 +234,8 @@
       <div class="flex size-10 items-center justify-center rounded-full bg-white/5 text-frisk/60">
         <Icon name="relations" class="size-5" />
       </div>
-      <span class="mt-tight text-xs font-semibold text-frisk/80">No recorded relationships yet</span>
-      <p class="mt-tight max-w-xs text-xs text-frisk/55">This entity has not yet established directed bonds with other entities.</p>
+      <span class="mt-tight text-whisper font-bold text-frisk/80">No recorded relationships yet</span>
+      <p class="mt-tight max-w-xs text-whisper text-frisk/55">This entity has not yet established directed bonds with other entities.</p>
     </div>
   {:else}
     <div class="relative flex items-center justify-center overflow-visible" style:width="{SIZE}px" style:height="{SIZE}px">

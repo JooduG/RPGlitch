@@ -207,8 +207,8 @@ pulse.is_kinetic = true;
  * @returns {import('svelte/action').ActionReturn}
  */
 export function roll(node, direction = 1) {
-  const stiffness = resolve_number("--spring-stiffness-default", 0.15, node);
-  const damping = resolve_number("--spring-damping-default", 0.8, node);
+  const stiffness = resolve_number("--spring-stiffness-standard", 0.15, node);
+  const damping = resolve_number("--spring-damping-standard", 0.8, node);
   const angle_spring = new Spring(0, { stiffness, damping });
 
   const target = get_target(node);

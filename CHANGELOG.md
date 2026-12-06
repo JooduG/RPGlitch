@@ -22,6 +22,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - Converted pure-CSS `is_mobile` class toggles in `App.svelte`, `Storyboard.svelte`, and `Profile.svelte` to mobile-first Tailwind `md:` / `max-md:` classes and aligned `Dialog.svelte` to `md:`.
   - Moved `--shadow-signature-glow` to `@theme inline` in `DESIGN.md` (and updated `StoryCard.svelte`) so `shadow-signature-glow` resolves each component's local `--color-signature` instead of `:root`'s `--color-frozen`.
   - Replaced invalid `slate-*` CSS fallbacks in `ImageBubble.svelte` and redundant `var(--color-frozen)` fallbacks in `Console.svelte` and `ChatBubble.svelte` with native `signature` color utilities.
+  - Cleaned up `Button.svelte` (`variant`/`size` JSDoc union types, `!flank` guard on variant colors, removed dead `cursor-wait` on `busy`, and deduplicated `flank` base classes).
+  - Renamed locked `@theme` typography tokens to RPGlitch vocabulary (`text-whisper`, `text-small`, `text-standard`, `font-standard`, `font-bold`), updated `check-typography.mjs` and `src/ui/**`, and removed redundant `text-xs!` / `font-*` utilities.
 
 - **Shadow Token, Color Literal & Design Token Cleanup (`ignores.master.json`, `DESIGN.md`, `src/ui/**`)**:
   - Removed dead `shadow-black/*` modifiers paired with hardcoded `DESIGN.md` shadow tokens, removed redundant `text-[clamp(...)]` on `StoryboardTitle.svelte`, replaced remaining arbitrary `rgba(0,0,0,...)` shadows with `shadow-ghost` / `shadow-ambient`, and excluded `dist/index.html` from Prettier in `ignores.master.json`.

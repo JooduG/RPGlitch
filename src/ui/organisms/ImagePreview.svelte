@@ -101,7 +101,7 @@
         square={true}
         aria-label={`Copy ${label}`}
         actions={[tooltip]}
-        class="h-full! py-0! opacity-80 hover:opacity-100"
+        class="h-full! opacity-80 hover:opacity-100"
         onclick={() => copy_text(text)}>
         <Icon name="copy" class="size-4" />
       </Button>
@@ -164,13 +164,13 @@
         {/if}
 
         {#if preview_state.on_regenerate}
-          <Button variant="secondary" class="h-12! w-full!" onclick={handle_regenerate}>
+          <Button variant="secondary" size="lg" class="w-full" onclick={handle_regenerate}>
             <Icon name="refresh" class="size-4 stroke-[1.5]" />
             Regenerate
           </Button>
         {/if}
 
-        <Button variant="secondary" class="h-12! w-full!" onclick={handle_download}>
+        <Button variant="secondary" size="lg" class="w-full" onclick={handle_download}>
           <Icon name="download" class="size-4" />
           Download
         </Button>
@@ -178,7 +178,8 @@
         {#if preview_state.on_delete}
           <Button
             variant="danger"
-            class="h-12! w-full!"
+            size="lg"
+            class="w-full"
             onclick={() => {
               const fn = preview_state.on_delete;
               close_image_preview();
@@ -195,7 +196,8 @@
           matchWidth
           disabled={profile_options.every((o) => o.disabled)}
           onchange={handle_use_as_profile}
-          class="col-span-2 h-12! w-full!">
+          size="lg"
+          class="col-span-2 w-full">
           {#snippet trigger_content()}
             <span class="flex w-full items-center justify-center gap-tight truncate type-interact">
               <Icon name="character" class="size-4 shrink-0" />

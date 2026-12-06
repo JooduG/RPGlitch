@@ -31,7 +31,7 @@
             on_select(seg.entity);
           }}
           oncontextmenu={(e) => open_handle_menu(e, seg.entity, seg.text)}
-          class="inline cursor-pointer type-data font-semibold hover:underline focus-visible:outline focus-visible:outline-offset-1 focus-visible:outline-white"
+          class="inline cursor-pointer type-data font-bold hover:underline focus-visible:outline focus-visible:outline-offset-1 focus-visible:outline-white"
           style:color={color_of(seg)}>{seg.text}</button>
       {:else}
         <span
@@ -39,11 +39,11 @@
           tabindex="-1"
           use:tooltip={{ preview: { entity: seg.entity }, text: seg.entity.name || seg.text }}
           oncontextmenu={(e) => open_handle_menu(e, seg.entity, seg.text)}
-          class="inline type-data font-semibold"
+          class="inline type-data font-bold"
           style:color={color_of(seg)}>{seg.text}</span>
       {/if}
     {:else}
-      <span class={seg.text.startsWith("@") ? "type-data font-semibold" : undefined} style:color={color_of(seg)}>{seg.text}</span>
+      <span class={seg.text.startsWith("@") ? "type-data font-bold" : undefined} style:color={color_of(seg)}>{seg.text}</span>
     {/if}
   {:else}
     {seg.text}
