@@ -60,7 +60,7 @@ Always read [DESIGN.md](../../../DESIGN.md) before UI work. `DESIGN.md` is the s
 - **Permitted Tailwind & CSS Primitives**: Standard Tailwind v4 layout/structural utilities, neutral palette/opacity utilities (`bg-white/5`, `border-white/10`, `text-frisk`), `color-mix(in oklch, var(--color-signature) 10%, oklch(from var(--color-chalk) l c h / var(--opacity-muted)))`, and `1px`/`2px` hairline borders are permitted where no semantic token fits.
 - **ESLint Unknown-Class Gate**: [eslint.config.js](../../../eslint.config.js) enforces `better-tailwindcss/no-unknown-classes`. Register new semantic utilities as `@utility` in `DESIGN.md` (or add non-utility component classes to the ESLint ignore whitelist).
 - **Entity Signature Contrast (`>= 4.5:1`)**: Because `signatures` in `DESIGN.md` span dark greens (`#15803d`) to high-luminance yellows (`#fde047`, `#fbbf24`, `#84cc16`), text-bearing containers tinted by `--color-signature` must use translucent `color-mix()` wells or dark scrims over obsidian surfaces (as in `ChatBubble.svelte` and `Profile.svelte`), or pair solid high-luminance fills with dark `--color-chalk` ink.
-- **No Pure-Black Drops**: Use tinted `--shadow-ghost`, `--shadow-standard`, and `--shadow-ambient` over `#0b101a` (`--color-bg-gradient-1`).
+- **No Pure-Black Drops**: Use tinted `--shadow-whisper`, `--shadow-standard`, and `--shadow-ambient` over `#0b101a` (`--color-bg-gradient-1`).
 
 ## 4. Layout Geometry, Scroll Containers & Perchance Normalization
 

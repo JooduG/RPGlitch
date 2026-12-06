@@ -211,8 +211,8 @@ Follow this decision order whenever styling text in a Svelte component:
 }
 
 @theme inline {
-  --shadow-glow: 0 0 var(--spacing-standard) var(--color-signature);
-  --text-shadow-glow: 0 0 var(--spacing-tight) var(--color-signature);
+  --shadow-glow: 0 0 var(--spacing-standard) var(--tw-shadow-color, var(--color-signature));
+  --text-shadow-glow: 0 0 var(--spacing-tight) var(--tw-text-shadow-color, var(--color-signature));
 }
 
 @layer base {
