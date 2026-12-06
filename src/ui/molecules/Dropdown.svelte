@@ -47,7 +47,7 @@
     {id}
     class={[
       variant === "default" &&
-        "group/trigger inline-flex min-h-12 w-full cursor-pointer items-center justify-between gap-tight rounded-tight border border-solid border-transparent bg-signature px-standard py-tight text-left type-interact text-white transition-[background-color,color,box-shadow,transform,filter,border-color] duration-fast ease-out hover:brightness-125 focus-visible:outline focus-visible:outline-offset-1 focus-visible:outline-white active:scale-[0.99] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-30 disabled:grayscale data-[state=open]:brightness-110",
+        "group/trigger inline-flex min-h-12 w-full cursor-pointer items-center justify-between gap-tight rounded-tight border border-solid border-transparent bg-signature px-standard py-tight text-left type-interact text-white transition-[background-color,color,box-shadow,transform,filter,border-color] duration-fast ease-out hover:brightness-125 focus-visible:outline focus-visible:outline-offset-1 focus-visible:outline-white active:scale-sink disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-30 disabled:grayscale data-[state=open]:brightness-110",
       className,
     ]}
     style={trigger_style}

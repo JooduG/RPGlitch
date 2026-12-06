@@ -250,7 +250,7 @@
     {@const visual_style = entity?.visual_style ? (VISUAL_STYLES[entity.visual_style] ?? VISUAL_STYLES.none) : null}
     {@const active_tiles = [narrative_style?.id !== "default" ? narrative_style : null, visual_style?.id !== "none" ? visual_style : null].filter(Boolean)}
     {#if active_tiles.length > 0}
-      <div data-card-badge class="pointer-events-none absolute top-[clamp(0.25rem,4cqi,0.5rem)] left-[clamp(0.25rem,4cqi,0.5rem)] z-20 flex flex-col gap-tight">
+      <div data-card-badge class="pointer-events-none absolute top-tight left-[clamp(0.25rem,4cqi,0.5rem)] z-20 flex flex-col gap-tight">
         {#each active_tiles as tile (tile.name)}
           <div
             use:tooltip={tile.description}
