@@ -263,10 +263,10 @@
           <div
             class={[
               "relative flex w-full p-standard transition duration-200",
-              entry.role === "user" ? "justify-end pr-column-unit" : "justify-start pl-column-unit",
+              entry.role === "user" ? "justify-end pr-grid-column-unit" : "justify-start pl-grid-column-unit",
             ]}
             in:item_in={{ duration: 200 }}>
-            <div class="w-[calc(var(--spacing-column-unit)*5)]">
+            <div class="w-[calc(var(--spacing-grid-column-unit)*5)]">
               <UndoToast undo_window_ms={TIMING_MS.INTERACTION} on_undo={() => undo_delete(entry.id)} />
             </div>
           </div>
@@ -313,14 +313,14 @@
 
       {#if visible_feed.length === 0 && !execution.busy}
         <div
-          class="flex h-full flex-col items-center justify-center gap-standard p-standard text-center text-frozen [&>p]:max-w-[calc(var(--spacing-column-unit)*8)]">
+          class="flex h-full flex-col items-center justify-center gap-standard p-standard text-center text-frozen [&>p]:max-w-[calc(var(--spacing-grid-column-unit)*8)]">
           <p>Establishing context stream... If the screen remains black, please check your network or AI plugin settings.</p>
           <Button variant="primary" onclick={() => chrono_engine.retry()} label="Retry Connection" />
         </div>
       {/if}
 
       <!-- Spacer for Console overlap -->
-      <div class="h-[calc(var(--spacing-row-unit)*2)] w-full shrink-0" aria-hidden="true"></div>
+      <div class="h-[calc(var(--spacing-grid-row-unit)*2)] w-full shrink-0" aria-hidden="true"></div>
     </ScrollArea>
   {/if}
 </div>

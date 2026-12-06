@@ -261,7 +261,7 @@
   <div
     role="presentation"
     data-entity-id={entity?.id}
-    class="pointer-events-auto absolute bottom-0 left-1/2 ml-[calc(-0.425*var(--spacing-column-unit))] h-[calc(var(--spacing-row-unit)*2.8)] w-[calc(var(--spacing-column-unit)*0.85)] origin-[center_calc(100%+calc(var(--spacing-row-unit)*25))]"
+    class="pointer-events-auto absolute bottom-0 left-1/2 ml-[calc(-0.425*var(--spacing-grid-column-unit))] h-[calc(var(--spacing-grid-row-unit)*2.8)] w-[calc(var(--spacing-grid-column-unit)*0.85)] origin-[center_calc(100%+calc(var(--spacing-grid-row-unit)*25))]"
     style:transform="rotate({angle + fan_rotation}deg) translateY(0)"
     style:z-index={is_hovered ? total_cards + 10 : z_index}
     onmouseenter={() => (hovered_index = index)}
@@ -274,7 +274,7 @@
         dim_unhovered && hovered_index !== null && !is_hovered && !disabled && "blur-[1px] brightness-[0.35] grayscale-[0.4]",
       ]}
       style:transform={is_hovered && !disabled ?
-        `rotate(${-(angle + fan_rotation)}deg) translateY(calc(var(--spacing-row-unit) * ${lift})) scale(${scale})`
+        `rotate(${-(angle + fan_rotation)}deg) translateY(calc(var(--spacing-grid-row-unit) * ${lift})) scale(${scale})`
       : "none"}>
       <EntityCard variant="library" {entity} type={card_hand_type ?? undefined} {role_label} {disabled} {onclick} />
     </div>
@@ -286,7 +286,7 @@
     <div
       in:card_hand_in
       out:card_hand_out
-      class="pointer-events-none fixed right-0 bottom-0 left-0 isolate z-overlay flex h-dvh w-screen flex-col items-center justify-end overflow-hidden pb-[calc(var(--spacing-row-unit)*0.1)]"
+      class="pointer-events-none fixed right-0 bottom-0 left-0 isolate z-overlay flex h-dvh w-screen flex-col items-center justify-end overflow-hidden pb-[calc(var(--spacing-grid-row-unit)*0.1)]"
       role="dialog"
       aria-labelledby="hand-title">
       <h2 id="hand-title" class="pointer-events-auto z-0 -mb-standard text-center text-frozen text-shadow-(--shadow-standard)">
@@ -294,7 +294,7 @@
       </h2>
 
       <div
-        class="relative z-10 h-[calc(var(--spacing-row-unit)*3.5)] w-full max-w-(--grid-width-max) origin-bottom pb-[calc(var(--spacing-row-unit)*0.2)] transition-transform duration-standard">
+        class="relative z-10 h-[calc(var(--spacing-grid-row-unit)*3.5)] w-full max-w-(--grid-width-max) origin-bottom pb-[calc(var(--spacing-grid-row-unit)*0.2)] transition-transform duration-standard">
         {@render FanSlot({ index: -2, angle: import_angle, z_index: 0, role_label: "Import", onclick: handle_open_import })}
         {@render FanSlot({ index: -1, angle: create_angle, z_index: 0, role_label: "Create New", onclick: handle_create_new })}
 

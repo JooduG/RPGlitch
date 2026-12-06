@@ -374,7 +374,7 @@
     inert={!panel_open}>
     <div
       class={[
-        "mx-auto flex min-h-0 w-full flex-col overflow-hidden transition-opacity md:w-[calc(var(--spacing-column-unit)*5-2rem)]",
+        "mx-auto flex min-h-0 w-full flex-col overflow-hidden transition-opacity md:w-[calc(var(--spacing-grid-column-unit)*5-2rem)]",
         panel_open ? "opacity-100 delay-300 duration-200" : "opacity-0 delay-0 duration-150",
       ]}>
       <ScrollArea class="min-h-0 w-full">
@@ -454,14 +454,14 @@
 <div class="pointer-events-none relative z-sticky flex w-full items-center justify-center">
   <div
     class={[
-      "pointer-events-auto z-sticky flex flex-col bg-frozen/30 shadow-ambient backdrop-blur-mist transition-[height,min-height,max-height,width,max-width] duration-500 ease-in-out md:max-h-[calc(var(--spacing-row-unit)*9)]",
+      "pointer-events-auto z-sticky flex flex-col bg-frozen/30 shadow-ambient backdrop-blur-mist transition-[height,min-height,max-height,width,max-width] duration-500 ease-in-out md:max-h-[calc(var(--spacing-grid-row-unit)*9)]",
       panel_open ?
-        "absolute bottom-0 w-full justify-end rounded-none p-standard md:w-[calc(var(--spacing-column-unit)*5)] md:rounded-[calc(var(--spacing-row-unit)*0.5)]"
+        "absolute bottom-0 w-full justify-end rounded-none p-standard md:w-[calc(var(--spacing-grid-column-unit)*5)] md:rounded-[calc(var(--spacing-grid-row-unit)*0.5)]"
       : [
-          "relative h-auto w-full justify-center rounded-none px-standard py-tight md:absolute md:bottom-0 md:min-h-[calc(var(--spacing-row-unit)*0.5)] md:rounded-[calc(var(--spacing-row-unit)*0.5)]",
+          "relative h-auto w-full justify-center rounded-none px-standard py-tight md:absolute md:bottom-0 md:min-h-[calc(var(--spacing-grid-row-unit)*0.5)] md:rounded-[calc(var(--spacing-grid-row-unit)*0.5)]",
           has_text && is_storymode ?
-            "border-(--color-signature,var(--color-frozen)) shadow-[0_0_calc(var(--spacing-unit)*4)_color-mix(in_oklch,var(--color-signature,var(--color-frozen))_30%,transparent)] md:w-[calc(var(--spacing-column-unit)*5)]"
-          : "md:w-[max(24rem,calc(var(--spacing-column-unit)*4))]",
+            "border-(--color-signature,var(--color-frozen)) shadow-[0_0_calc(var(--spacing-unit)*4)_color-mix(in_oklch,var(--color-signature,var(--color-frozen))_30%,transparent)] md:w-[calc(var(--spacing-grid-column-unit)*5)]"
+          : "md:w-[max(24rem,calc(var(--spacing-grid-column-unit)*4))]",
         ],
     ]}
     style:--color-signature={is_storymode ? signature_color : undefined}

@@ -114,7 +114,7 @@
   open={preview_state.active}
   layer="image"
   on_close={close_image_preview}
-  class="flex max-h-[95dvh] flex-col items-stretch justify-center gap-standard overflow-hidden border-none bg-transparent shadow-none md:flex-row md:gap-column-unit">
+  class="flex max-h-[95dvh] flex-col items-stretch justify-center gap-standard overflow-hidden border-none bg-transparent shadow-none md:flex-row md:gap-grid-column-unit">
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="flex min-h-0 min-w-0 flex-1 flex-col items-center justify-center overflow-hidden" onclick={(e) => e.stopPropagation()}>
@@ -141,7 +141,7 @@
 
   {#if has_metadata}
     <div
-      class="pointer-events-auto flex h-fit max-h-[95dvh] w-full shrink-0 scrollbar-none flex-col gap-standard self-center overflow-y-auto rounded-standard bg-frozen/30 p-standard backdrop-blur-mist md:max-h-[85dvh] md:w-[calc(var(--spacing-column-unit)*3)] [&::-webkit-scrollbar]:hidden"
+      class="pointer-events-auto flex h-fit max-h-[95dvh] w-full shrink-0 scrollbar-none flex-col gap-standard self-center overflow-y-auto rounded-standard bg-frozen/30 p-standard backdrop-blur-mist md:max-h-[85dvh] md:w-[calc(var(--spacing-grid-column-unit)*3)] [&::-webkit-scrollbar]:hidden"
       onclick={(e) => e.stopPropagation()}>
       {#if preview_state.metadata.prompt}
         {@render PromptField("Positive Prompt", preview_state.metadata.prompt)}

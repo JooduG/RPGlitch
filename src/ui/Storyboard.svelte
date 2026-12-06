@@ -88,7 +88,7 @@
       "pointer-events-none z-sticky flex justify-center self-end",
       is_mobile ?
         "col-start-1 col-end-13 row-start-1 row-end-3 items-center"
-      : "col-start-2 col-end-12 row-start-1 row-end-4 pb-[calc(var(--spacing-row-unit)*0.5)]",
+      : "col-start-2 col-end-12 row-start-1 row-end-4 pb-[calc(var(--spacing-grid-row-unit)*0.5)]",
     ]}>
     <StoryboardTitle
       editable={true}

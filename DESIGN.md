@@ -48,13 +48,14 @@ rounded:
   radius-tight: "{spacing.spacing-tight}"
   radius-standard: "{spacing.spacing-standard}"
 spacing:
-  spacing-character-card-height: calc(var(--spacing-row-unit) * 5)
-  spacing-character-card-width: calc(var(--spacing-column-unit) * 2)
-  spacing-column-unit: calc(var(--spacing-grid-width) / 12)
-  spacing-fractal-card-height: calc(var(--spacing-row-unit) * 4)
-  spacing-fractal-card-width: calc(var(--spacing-column-unit) * 4)
+  spacing-character-card-height: calc(var(--spacing-grid-row-unit) * 5)
+  spacing-character-card-width: calc(var(--spacing-grid-column-unit) * 2)
+  spacing-fractal-card-height: calc(var(--spacing-grid-row-unit) * 4)
+  spacing-fractal-card-width: calc(var(--spacing-grid-column-unit) * 4)
+  spacing-grid-column-unit: calc(var(--spacing-grid-width) / 12)
   spacing-grid-height-max: min(clamp(25rem, calc(1.618 * 100vw), 100dvh), 100dvh)
   spacing-grid-height: clamp(20rem, 100dvh, var(--spacing-grid-height-max))
+  spacing-grid-row-unit: calc(var(--spacing-grid-height) / 12)
   spacing-grid-width-max: min(clamp(50rem, calc(1.618 * 100dvh), 100vw), 100vw)
   spacing-grid-width: clamp(20rem, 100vw, var(--spacing-grid-width-max))
   spacing-icon-medium: calc(var(--spacing-unit) * 8)
@@ -63,7 +64,6 @@ spacing:
   spacing-kinetic-shimmy-y: calc(var(--spacing-pixel) / 2)
   spacing-kinetic-stab-distance: "{spacing.spacing-unit}"
   spacing-pixel: 1px
-  spacing-row-unit: calc(var(--spacing-grid-height) / 12)
   spacing-standard: calc(var(--spacing-unit) * 4)
   spacing-tight: calc(var(--spacing-unit) * 2)
   spacing-unit: 0.25rem
@@ -388,7 +388,7 @@ Follow this decision order whenever styling text in a Svelte component:
 
 ## Layout & Spacing
 
-- **12x12 Golden Ratio Stage Grid**: Stage geometry derives from `spacing-grid-width` / `spacing-grid-height` constrained by a `1.618` golden aspect ratio, subdividing cleanly into `--spacing-column-unit` and `--spacing-row-unit` for entity (`2x5`) and fractal (`4x4`) cards.
+- **12x12 Golden Ratio Stage Grid**: Stage geometry derives from `spacing-grid-width` / `spacing-grid-height` constrained by a `1.618` golden aspect ratio, subdividing cleanly into `--spacing-grid-column-unit` and `--spacing-grid-row-unit` for entity (`2x5`) and fractal (`4x4`) cards.
 - **Rhythm Scale**: Base quantum `--spacing-unit` (`0.25rem`), `--spacing-tight` (`0.5rem`), and `--spacing-standard` (`1rem`), paired with `--spacing-pixel` (`1px`) for hairline separators.
 - **Scroll Contract**: Root `html, body` sets `overflow: hidden` to lock the fixed viewport stage; scrolling regions opt into `ScrollArea` or `overflow-y-auto`.
 - **Host Isolation Bridge**: Perchance host pages inject unlayered `normalize.css v3` rules that force `display: block` on HTML5 landmark tags. The unlayered zero-specificity `:where(...)` rules below restore Tailwind `flex`, `inline-flex`, `grid`, and `hidden` utilities without resorting to `!important` overrides.
@@ -747,7 +747,7 @@ Two-tier motion discipline governs animations:
   }
 
   100% {
-    transform: translateY(calc(var(--spacing-row-unit, 20px) * 8)) scale(0.7) rotate(-5deg);
+    transform: translateY(calc(var(--spacing-grid-row-unit, 20px) * 8)) scale(0.7) rotate(-5deg);
     opacity: 0;
     filter: brightness(0.4) blur(2px);
   }
@@ -755,7 +755,7 @@ Two-tier motion discipline governs animations:
 
 @keyframes card-swap-ascent {
   0% {
-    transform: translateY(calc(var(--spacing-row-unit, 20px) * 6)) scale(0.75) rotate(5deg);
+    transform: translateY(calc(var(--spacing-grid-row-unit, 20px) * 6)) scale(0.75) rotate(5deg);
     opacity: 0;
     filter: brightness(1.5) blur(4px);
   }

@@ -5,7 +5,7 @@
    * CONTINUUM_FORMATION, MEMORY_FORMATION, VECTOR_RESOLUTION).
    */
   import { DYNAMICS } from "@config";
-  import { format_tagged_fields, parse_message, parse_tagged_fields as parse_bracket_entries } from "@simulation";
+  import { format_tagged_fields, parse_tagged_fields as parse_bracket_entries, parse_message } from "@simulation";
   import { safe_html } from "@utils";
 
   const get_percentage = (value) => {
@@ -147,7 +147,7 @@
 {#if app.settings.dev_mode}
   <div class="relative flex w-full justify-center p-standard transition duration-200" data-testid="dev-bubble">
     <div
-      class="group glass-panel relative flex w-[calc(var(--spacing-column-unit)*6)] min-w-0 flex-col overflow-hidden rounded-sharp"
+      class="group glass-panel relative flex w-[calc(var(--spacing-grid-column-unit)*6)] min-w-0 flex-col overflow-hidden rounded-sharp"
       style:--color-signature="var(--color-dev)">
       {#if telemetry_card_label}
         <div class="flex min-h-10 items-center gap-tight border-b border-white/10 px-standard py-tight type-uppercase-label text-signature">

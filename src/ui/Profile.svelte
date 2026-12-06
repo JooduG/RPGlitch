@@ -5,20 +5,20 @@
    */
   import { Avatar, Button, Icon, Label, Shimmer, tooltip } from "@atoms";
   import { serialize_character_card, serialize_entity_for_export } from "@data";
-  import { NARRATIVE_STYLES, ENTITY_TAXONOMY, TEMPORAL_FIELD_SYNTAX, TEMPORAL_KEYS, VISUAL_STYLES } from "@definitions";
+  import { ENTITY_TAXONOMY, NARRATIVE_STYLES, TEMPORAL_FIELD_SYNTAX, TEMPORAL_KEYS, VISUAL_STYLES } from "@definitions";
   import { motion } from "@media";
   import { BracketList, Dialog, Dropdown, MacroText, Modal, TextField } from "@molecules";
   import { AudioWing, DevWing, RelationalGraph, VisualWing } from "@organisms";
   import { safe_parse_pseudo_json } from "@simulation";
   import { app, execution, session } from "@state";
   import {
-    sanitize_entity_id,
-    resolve_entity_type,
     auto_resize,
     download_json_file,
     entity_avatar_props,
     get_signature_color,
     normalize_comma_spacing,
+    resolve_entity_type,
+    sanitize_entity_id,
     to_style_dropdown_items,
   } from "@utils";
   import { fade } from "svelte/transition";
@@ -429,7 +429,7 @@
             {#if profile_state.is_editing}
               <div class="glass-input" data-expanded={profile_state.active_field?.key === "summary"} style:--color-signature={signature_color}>
                 <textarea
-                  class="z-20 m-0 max-h-[calc(var(--spacing-row-unit)*4)] min-h-row-unit w-full resize-none border-none bg-transparent p-standard text-left type-body [text-wrap:auto] text-frisk outline-none placeholder:text-frisk/60 placeholder:italic placeholder:opacity-60"
+                  class="z-20 m-0 max-h-[calc(var(--spacing-grid-row-unit)*4)] min-h-grid-row-unit w-full resize-none border-none bg-transparent p-standard text-left type-body [text-wrap:auto] text-frisk outline-none placeholder:text-frisk/60 placeholder:italic placeholder:opacity-60"
                   placeholder={ENTITY_TAXONOMY.summary?.description || ENTITY_TAXONOMY.summary?.label}
                   bind:value={profile_state.char.summary}
                   use:auto_resize
