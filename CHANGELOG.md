@@ -19,6 +19,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - Reinforced Amendment 3 (`Sovereignty`) in `render_block_1_system` to explicitly forbid speaking, acting, thinking, or attributing internal states/physiological reactions for `COUNTERPART` or other participants.
   - Deduplicated JSON output boilerplate (`JSON_OUTPUT_GUARD`) across `DIRECTOR`, `CARETAKER`, and `VISUALIZER`, and compacted `render_thinking_mode` prose while preserving KV-cache prefix stability.
   - Added `normalize_entity_id()` in `src/data/records.js` to sanitize entity IDs into canonical uppercase slugs (`ENTITY_TAXONOMY.id.pattern`) with UUID fallback.
+  - Standardized and expanded top-of-file JSDoc headers across all 8 modules in `src/simulation/` (`brackets.js`, `detox.js`, `dynamics.js`, `history.js`, `index.js`, `llm-output.js`, `prompts.js`, `retrieval.js`).
 
 ## `[0.3.0]` - 2026-12-07
 

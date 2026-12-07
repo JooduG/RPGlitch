@@ -4,18 +4,24 @@
  * 📜 UNIFIED PROMPT PIPELINE & VISUAL OPTICS (Rank 1, pure simulation)
  * ============================================================================
  *
- * 1. XML Narrative Compilation (`PURPOSE_CORES`, `render_block_1_system`,
- *    `compile_prompt`):
- *    - `core` is normalized to uppercase before lookup.
- *    - `evaluate_dynamics_directives` is wired into the SCENARIO section.
- *    - `memories == null` triggers `extract_memory_candidates` +
- *      `select_context_memories` off the passed entities (an explicit array -
- *      even empty - is used as-is).
- * 2. Image & Diffusion Prompting (`resolve_image_resolution`,
- *    `get_resolution_string`, `fetch_image_prompt_parts`).
+ * Core Responsibilities:
+ * - Purpose-core registry (`PURPOSE_CORES`): defines `DIRECTOR`, `CARETAKER`,
+ *   `CHARACTER`, and `VISUALIZER` identities, Epistemic Wall visibility
+ *   (`see_hidden`), `start_with` anchors, and `<TASK>` blocks.
+ * - 11-block Spatial State Spine compiler (`compile_prompt`): assembles
+ *   KV-cache-stable `<SYSTEM>` / `<AXIOMATIC_CONSTITUTION>` / `<PROTOCOLS>`
+ *   prefix, `<REALITY>`, `<CHARACTERS>`, `<SCENARIO>` + `<SCENARIO_DIRECTIVES>`,
+ *   `<TRAJECTORY>`, `<HISTORY>` (Sieve RAG `<MEMORIES>` + `<RECENT>`), and
+ *   `<TASK>`.
+ * - Visual optics & resolution helpers (`resolve_image_resolution`,
+ *   `get_resolution_string`, `fetch_image_prompt_parts`): resolves diffusion
+ *   dimensions and extracts visual style + signature color + physical traits.
  *
- * Pure, stateless, deterministic. No Svelte runes, no IndexedDB, no DOM.
- * Imports only Rank 0 (`@config`, `@definitions`, `@utils`) + siblings.
+ * Layer & Purity:
+ * - Rank 1 pure simulation: stateless, deterministic, no Svelte runes, no
+ *   IndexedDB, no DOM.
+ * - Imports only Rank 0 (`@config`, `@definitions`, `@utils`) and siblings
+ *   (`./brackets.js`, `./dynamics.js`, `./retrieval.js`).
  * ============================================================================
  */
 

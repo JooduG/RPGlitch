@@ -1,27 +1,21 @@
 /**
+ * src/simulation/detox.js
  * ============================================================================
- * src/definitions/detox-rules.js
- * 🎙️ PROSE DETOX RULES & CLICHÉ VOCABULARY DICTIONARIES
+ * 🎙️ PROSE DETOX RULES & MESSAGE PARSING (Rank 1, pure simulation)
  * ============================================================================
  *
- * Purpose:
- * Canonical registry of automated cliché detox rules and anti-AI vocabulary
- * substitution dictionaries for AI-generated dialogue and narrative prose.
+ * Core Responsibilities:
+ * - Canonical cliché & AI-slop detox registry (`DETOX_RULES`): frozen ordered
+ *   array of regex-to-replacement rules (multi-word phrases before single-word
+ *   fallbacks) consumed by `clean_generated_prose` in `./llm-output.js`.
+ * - Cognition block HTML formatting (`render_think_html`): renders `<think>`
+ *   reasoning blocks into safe display markup.
+ * - Structured message parsing (`parse_message`): extracts role, body, and
+ *   cognition segments from raw transcript/LLM message strings.
  *
- * Architecture:
- * - Declarative Rule System: Maps regex triggers to unified replacement
- *   arrays, conjugation maps, or functional transformation callbacks.
- * - Static Consumption: Consumers import the frozen `DETOX_RULES` array
- *   directly from `@definitions` — no registration step, no import-order dependence.
- * - Specific-Before-Generic Ordering: Multi-word phrase rules precede
- *   single-word fallbacks within and across sections.
- *
- * Layer Hierarchy:
- * - Belongs to `src/definitions/` (declarative Rank 0 layer).
- * - Imports exclusively from platform/utility modules (`@utils`).
- *
- * Modification Rules:
- * - Maintain P4 Zero Backwards Compatibility: no legacy aliases or fallback keys.
+ * Layer & Purity:
+ * - Rank 1 pure simulation: stateless, no Svelte runes, no IndexedDB, no DOM.
+ * - Imports only Rank 0 (`@utils`).
  * ============================================================================
  */
 

@@ -75,3 +75,9 @@
 - **Trigger**: Hydrating or updating dynamics in `src/state/session.svelte.js`.
 - **Wrong Behavior**: Writing directly to `this.#ai_dynamics` / `this.#fractal_dynamics` during `hydrate_story()`, leaving `active_ai.dynamics` / `active_fractal.dynamics` stale until the next turn.
 - **Correct Behavior**: Assign via `this.ai_dynamics = ...` / `this.fractal_dynamics = ...` setters so both the private state field and the active entity stay synchronized atomically.
+
+## 13. Stripping `sim-check.test.js` Core Markers During Prompt Compaction (Occurrences: 1)
+
+- **Trigger**: Compacting or deslopping prose inside `PURPOSE_CORES` or `render_thinking_mode()` in `src/simulation/prompts.js`.
+- **Wrong Behavior**: Dropping literal contract phrases (such as `"thinking process"` in `CHARACTER`) without checking `check_core_markers()` in `.agents/skills/simulation/scripts/sim-check.test.js`.
+- **Correct Behavior**: Preserve all core-specific markers checked by `sim-check.test.js` (or update both intentionally) and run `npm run agent:test:simulation` immediately after any `prompts.js` edit.

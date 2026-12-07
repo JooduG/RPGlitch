@@ -4,25 +4,21 @@
  * 🧠 LLM OUTPUT SANITIZATION & PROSE SCRUBBING (Rank 1, pure simulation)
  * ============================================================================
  *
- * Canonical home for everything that cleans raw model output into safe,
- * in-world prose: cognition stripping, transport normalization, JSON
- * recovery, unified think parsing, covert-directive stripping, AI-slop
- * detox, style resolution, and narrative linting.
+ * Core Responsibilities:
+ * - Cognition & XML cleanup (`strip_cognition_blocks`, `parse_think_block`,
+ *   `sanitize_llm`): separates `<think>` reasoning from visible narrative
+ *   and strips leaked XML/bracket artifacts.
+ * - Structured JSON recovery (`safe_parse_json`): extracts and repairs JSON
+ *   payloads from Director, Caretaker, and Visualizer responses.
+ * - Prose detox (`clean_generated_prose`): applies `DETOX_RULES` from
+ *   `./detox.js` to scrub AI-isms and cliché phrasing.
+ * - Visual prompt sanitization (`clean_image_prompts`,
+ *   `sanitize_visual_text`): cleans diffusion prompts and enforces safe
+ *   text at the Perchance image-generation boundary.
  *
- * Phase 2 unification: merged from `src/utils/llm-sanitize.js`
- * (`strip_cognition_blocks`, `safe_parse_json`, `sanitize_llm`,
- * `parse_think_block` unified with
- * `turns.js#extract_think_and_body`) + `src/utils/detox.js`
- * (`detox_prose` as `clean_generated_prose`) + `src/utils/styles.js`
- * (`resolve_style`, `lint_narrative_slop`,
- * `cap_somatic_markers`, `audit_macro_shape`) + `text.js#first_sentence`.
- *
- * Dead exports removed (zero callers): `extract_json_block`,
- * `escape_unescaped_json_quotes`, `looks_truncated`, `raw_to_text`,
- * `raw_stop_reason`, `parse_profile_json`.
- *
- * Pure, stateless, domain-agnostic. No Svelte runes, no IndexedDB, no DOM.
- * Imports only Rank 0 (`@definitions`, `@utils`).
+ * Layer & Purity:
+ * - Rank 1 pure simulation: stateless, no Svelte runes, no IndexedDB, no DOM.
+ * - Imports only Rank 0 (`@definitions`, `@utils`) and sibling `./detox.js`.
  * ============================================================================
  */
 

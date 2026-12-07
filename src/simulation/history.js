@@ -4,19 +4,22 @@
  * 📜 TURN HISTORY & NARRATIVE TRANSCRIPT DOMAIN (Rank 1, pure simulation)
  * ============================================================================
  *
- * Canonical home for role canonicalization, beat normalization, history
- * collapsing / filtering / serialization, transcript reconstruction, tempo
- * scoring, turn summaries, speaker resolution, write-guard predicates, and
- * story-title decomposition.
+ * Core Responsibilities:
+ * - Role & beat normalization (`canonicalize_role`, `normalize_history_beat`,
+ *   `filter_narrative_messages`): maps raw log rows into clean dialogue/scene
+ *   beats and filters out telemetry/ephemeral entries.
+ * - Transcript reconstruction & summaries (`reconstruct_history_from_feed`,
+ *   `build_turn_summary`, `calculate_turn_tempo`): rebuilds prompt-ready
+ *   history windows and derives turn pacing tempo.
+ * - Speaker & title utilities (`match_speaker_snapshots`,
+ *   `decompose_story_title`): resolves cast snapshots and splits story titles.
+ * - Write-guard predicates (`is_telemetry_meta`,
+ *   `is_empty_narrative_message`): prevents empty or telemetry-only turns
+ *   from polluting persisted logs.
  *
- * Phase 2 unification: merged from `src/utils/text.js` (role + history +
- * title + guard sections) + `turns.js#calculate_turn_tempo`,
- * `turns.js#build_turn_summary`, `turns.js#reconstruct_history_from_feed` +
- * `sessions.svelte.js#match_speaker_snapshots` +
- * `log.svelte.js#resolve_entity_id_by_name`.
- *
- * Pure, stateless. No Svelte runes, no IndexedDB, no DOM.
- * Imports only Rank 0 (`@config`, `@utils`) and the sibling `llm-output.js`.
+ * Layer & Purity:
+ * - Rank 1 pure simulation: stateless, no Svelte runes, no IndexedDB, no DOM.
+ * - Imports only Rank 0 (`@config`, `@utils`) and sibling `./llm-output.js`.
  * ============================================================================
  */
 

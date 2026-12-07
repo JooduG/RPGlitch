@@ -4,16 +4,23 @@
  * ⚙️ SOVEREIGN DYNAMICS SIMULATION (Rank 1, pure simulation)
  * ============================================================================
  *
- * Canonical home for mathematical physics, delta calculation, and somatic
- * protocol evaluation. Decoupled from the declarative registries (which live
- * in `src/definitions/dynamics-registry.js`):
- * 1. Pure turn-step reducer (`step_dynamics`)
- * 2. Subtext/dynamic directive evaluation (`evaluate_dynamics_directives`)
- * 3. Caretaker rotation (`CARETAKER_ROTATION`, `resolve_caretaker_target`)
- * 4. Image trigger evaluation (`resolve_image_trigger`)
+ * Core Responsibilities:
+ * - Pure turn-step reducer (`step_dynamics`, `default_dynamics_for_scope`):
+ *   applies clipped integer deltas, entropy-scaled baseline gravity, and
+ *   clamps character/fractal axes to `[5, 95]`.
+ * - Directive evaluation (`matches_dynamics_condition`,
+ *   `evaluate_dynamics_directives`): evaluates `DYNAMICS_RULES` against live
+ *   `ai_dynamics` and `fractal_dynamics` to emit `<SCENARIO_DIRECTIVES>`.
+ * - Caretaker rotation (`resolve_caretaker_target`): cycles Turn 3 memory
+ *   consolidation across active cast targets.
+ * - Image trigger evaluation (`resolve_image_trigger`): determines when
+ *   dynamics shifts or director cues warrant a story scene image, enforcing
+ *   `TEMPO_ROUNDS.FAST` cooldowns.
  *
- * Pure, stateless, deterministic.
- * Imports only Rank 0 (`@config`, `@definitions`, `@utils`).
+ * Layer & Purity:
+ * - Rank 1 pure simulation: stateless, deterministic, no Svelte runes, no
+ *   IndexedDB, no DOM.
+ * - Imports only Rank 0 (`@config`, `@definitions`, `@utils`).
  * ============================================================================
  */
 

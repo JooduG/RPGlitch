@@ -1,6 +1,18 @@
 /**
- * @file src/simulation/index.js
+ * src/simulation/index.js
+ * ============================================================================
  * 🧬 SIMULATION ENGINE BARREL (@simulation — Rank 1)
+ * ============================================================================
+ *
+ * Public Rank 1 API surface re-exporting:
+ * - `./brackets.js`     (tagged-field parsing, epistemic filtering, deltas)
+ * - `./llm-output.js`   (LLM sanitization, think parsing, prose detox)
+ * - `./history.js`      (beat normalization, transcript & tempo helpers)
+ * - `./dynamics.js`     (step reducer, directives, caretaker & image triggers)
+ * - `./retrieval.js`    (Two-Tier Sieve RAG memory ranking & budgeting)
+ * - `./prompts.js`      (11-block XML prompt compiler & visual optics)
+ * - `./detox.js`        (cliché detox rule registry & message parsing)
+ * ============================================================================
  */
 
 export * from "./brackets.js";

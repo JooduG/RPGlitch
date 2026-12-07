@@ -4,20 +4,20 @@
  * 📜 TWO-TIER RETRIEVAL & VECTOR MEMORY ENGINE (Rank 1, pure simulation)
  * ============================================================================
  *
- * Algorithmic core for episodic memory retrieval, guaranteed participant
- * floors, and gravity-weighted overflow pools over normalized 384-d vectors.
+ * Core Responsibilities:
+ * - Memory candidate extraction (`extract_memory_candidates`): harvests
+ *   bracketed `past` memories with `is_origin` (`usr_`) and importance flags.
+ * - Relevance ranking (`rank_memories`): scores candidates using cosine
+ *   similarity over 384-d vectors, `EMOTIONAL_WEIGHT` / `is_origin` (`1.5x`)
+ *   multipliers, and recency.
+ * - Two-Tier Sieve RAG budgeting (`select_context_memories`): enforces
+ *   guaranteed participant character floors from `ENTITY_TAXONOMY` and fills
+ *   remaining budget from gravity-weighted overflow pools.
  *
- * Phase 2 unification: from `src/engine/sieve.js` (`score_and_rank_memories`
- * as `rank_memories`, `two_tier_sieve_rag` as `select_context_memories`,
- * `create_ephemeral_vector_cache` as `create_vector_cache`) +
- * `tags.js#extract_memory_candidates`.
- *
- * The cosine-similarity local re-export and the legacy `count_text_tokens`
- * wrapper are deleted: the canonicals live in `@utils` (`vectors.js`,
- * `text.js`) and every consumer imports them from there.
- *
- * Pure character-based budgeting across the application.
- * Imports only Rank 0 (`@config`, `@definitions`, `@utils`).
+ * Layer & Purity:
+ * - Rank 1 pure simulation: stateless, no Svelte runes, no IndexedDB, no DOM.
+ * - Imports only Rank 0 (`@config`, `@definitions`, `@utils`) and sibling
+ *   `./brackets.js`.
  * ============================================================================
  */
 

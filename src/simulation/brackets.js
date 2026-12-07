@@ -4,21 +4,25 @@
  * 🏷️ TAGGED-FIELD BRACKET ENGINE (Rank 1, pure simulation)
  * ============================================================================
  *
- * Canonical home for the `[KEY: VALUE | flags]` tagged-field language:
- * brace-aware parsing, epistemic formatting, delta application, memory
- * harvesting, relational constellation harvesting, pseudo-JSON recovery,
- * and the shared token constants.
+ * Core Responsibilities:
+ * - Brace-aware parsing (`parse_tagged_fields`) of `[KEY: VALUE | flags]`
+ *   temporal fields, supporting `{Option A|Option B}` dynamic variants,
+ *   `| show` / `| hide` visibility, and `| w:1-10` importance weights.
+ * - Epistemic Wall formatting (`format_tagged_fields`): strips hidden or
+ *   visually excluded (`VISUAL_EXCLUDED_KEYS`) brackets based on
+ *   `see_hidden` and `is_counterpart` perspective.
+ * - Delta & state mutation (`apply_tagged_field_deltas`, `CLEAR_TOKENS`,
+ *   `CLOTHING_KEYS`): merges Caretaker updates into existing bracket fields
+ *   and removes cleared states.
+ * - Relational constellation harvesting (`extract_entity_relationships`,
+ *   `has_bracket_bond`, `parse_relationship_brackets`): extracts `@TARGET`
+ *   edges across entity fields for the relational graph.
+ * - Pseudo-JSON recovery (`safe_parse_pseudo_json`).
  *
- * Phase 2 unification: merged from `src/utils/tags.js`
- * (`parse_bracket_token` + `parse_brackets` + `parse_bracket_entries` into
- * `parse_tagged_fields`; `format_clean_brackets` + `filter_epistemic_brackets`
- * + `strip_bracket_engine_flags` + `strip_visual_excluded` into
- * `format_tagged_fields`; `apply_bracket_deltas` + `merge_prose_into_field`
- * into `apply_tagged_field_deltas`) plus the relational vector codecs from
- * `src/utils/text.js`.
- *
- * Pure, stateless, domain-agnostic. No Svelte runes, no IndexedDB, no DOM.
- * Imports only Rank 0 (`@utils`) and the sibling `llm-output.js`.
+ * Layer & Purity:
+ * - Rank 1 pure simulation: stateless, no Svelte runes, no IndexedDB, no DOM.
+ * - Imports only Rank 0 (`@config`, `@definitions`, `@utils`) and sibling
+ *   `./llm-output.js`.
  * ============================================================================
  */
 
