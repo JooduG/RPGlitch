@@ -103,12 +103,12 @@ theme:
   state-fill-end: 100%
   state-fill-start: 0%
   text-small: 0.875rem
-  text-small--line-height: 1.25rem
+  text-small--line-height: calc(1.25 / 0.875)
   text-shadow-standard: 0 var(--spacing-pixel) var(--spacing-tight) oklch(from var(--color-chalk) l c h / var(--opacity-muted))
   text-standard: 1rem
-  text-standard--line-height: 1.5rem
+  text-standard--line-height: calc(1.5 / 1)
   text-whisper: 0.75rem
-  text-whisper--line-height: 1rem
+  text-whisper--line-height: calc(1 / 0.75)
   transition-duration-ambient: 2000ms
   transition-duration-fast: 150ms
   transition-duration-slow: 500ms
@@ -231,8 +231,8 @@ Follow this decision order whenever styling text in a Svelte component:
     overflow: hidden;
     font-family: var(--font-sans);
     font-feature-settings: "cv02", "cv03", "cv04", "cv05", "cv06", "cv08", "dlig", "tnum";
-    font-size: 1rem;
-    line-height: calc(1.5 / 1);
+    font-size: var(--text-standard);
+    line-height: var(--text-standard--line-height);
     color: var(--color-frisk);
     background-color: var(--color-chalk);
     text-align: left;
@@ -264,48 +264,46 @@ Follow this decision order whenever styling text in a Svelte component:
   h5 {
     margin: 0;
     font-family: var(--font-heading);
-    font-weight: 700;
+    font-weight: 600;
     color: var(--color-white);
     text-shadow: var(--shadow-ambient);
   }
 
   h1 {
     font-size: clamp(2.25rem, 4vw + 1rem, 4rem);
-    font-weight: 800;
     line-height: 1.1;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.04em;
   }
 
   h2 {
-    font-size: 1.5rem;
-    line-height: calc(2 / 1.5);
-    letter-spacing: -0.02em;
+    font-size: 2rem;
+    line-height: calc(2.25 / 2);
+    letter-spacing: -0.04em;
   }
 
   h3 {
-    font-size: 1.25rem;
-    line-height: calc(1.75 / 1.25);
-    letter-spacing: -0.01em;
+    font-size: 1.5rem;
+    line-height: calc(1.75 / 1.5);
+    letter-spacing: -0.02em;
   }
 
   h4 {
-    font-size: 1rem;
-    line-height: calc(1.5 / 1);
+    font-size: var(--text-standard);
+    line-height: var(--text-standard--line-height);
     letter-spacing: 0;
   }
 
   h5 {
-    font-size: 0.875rem;
-    line-height: calc(1.25 / 0.875);
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
     letter-spacing: 0;
   }
 
   h6 {
     margin: 0;
     font-family: var(--font-mono);
-    font-size: 0.75rem;
-    font-weight: 700;
-    line-height: calc(1 / 0.75);
+    font-size: var(--text-whisper);
+    line-height: var(--text-whisper--line-height);
     letter-spacing: 0.1em;
     text-transform: uppercase;
   }
@@ -357,25 +355,25 @@ Follow this decision order whenever styling text in a Svelte component:
 
 @utility type-body {
   font-family: var(--font-sans);
-  font-size: 1rem;
-  font-weight: 400;
-  line-height: calc(1.5 / 1);
+  font-size: var(--text-standard);
+  font-weight: var(--font-weight-standard);
+  line-height: var(--text-standard--line-height);
   letter-spacing: 0;
 }
 
 @utility type-interact {
   font-family: var(--font-sans);
-  font-size: 0.875rem;
-  font-weight: 500;
-  line-height: calc(1.25 / 0.875);
+  font-size: var(--text-small);
+  font-weight: 600;
+  line-height: var(--text-small--line-height);
   letter-spacing: 0;
 }
 
 @utility type-uppercase-label {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 700;
-  line-height: calc(1 / 0.75);
+  font-size: var(--text-whisper);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--text-whisper--line-height);
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
@@ -383,8 +381,8 @@ Follow this decision order whenever styling text in a Svelte component:
 @utility type-data {
   font-family: var(--font-mono);
   font-feature-settings: "zero", "ss01";
-  font-size: 0.75rem;
-  font-weight: 400;
+  font-size: var(--text-whisper);
+  font-weight: var(--font-weight-standard);
   line-height: calc(1.25 / 0.75);
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;

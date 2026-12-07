@@ -95,6 +95,8 @@
     : "ai",
   );
 
+  const empty_pen_width = $derived(is_library ? "calc(var(--text-small) * 0.15)" : "calc(2rem * 0.15)");
+
   const transition_name = $derived.by(() => {
     if (app.control_panel_open || app.card_hand.open || app.profile_open || app.suppress_card_transitions) return undefined;
     if (app.transitioning_profile) {
@@ -157,6 +159,7 @@
     is_storymode_fractal && "h-auto w-character-card-width",
   ]}
   style:--color-signature={signature_color}
+  style:border-width={is_empty ? empty_pen_width : undefined}
   style:view-transition-name={transition_name}
   style:aspect-ratio={is_storymode_fractal ? fractal_storymode_ratio : undefined}
   role="button"
@@ -179,13 +182,13 @@
       "pointer-events-auto relative h-full w-full overflow-hidden rounded-[inherit] transition-opacity duration-300 ease-in-out [&_.avatar-wrapper]:h-full [&_.avatar-wrapper]:w-full [&_.avatar-wrapper]:object-cover [&_.profile-picture]:h-full [&_.profile-picture]:w-full [&_.profile-picture]:object-cover [&_img]:h-full [&_img]:w-full [&_img]:object-cover",
       disabled ? "opacity-20 grayscale filter"
       : incoming_only ? "opacity-muted grayscale"
-      : is_empty ? "flex flex-col items-center justify-center gap-standard text-frisk opacity-35 group-hover/card:opacity-80"
+      : is_empty ? ["flex flex-col items-center justify-center gap-standard text-frisk opacity-35 group-hover/card:opacity-80", is_library ? "pb-5" : "pb-10"]
       : "opacity-100",
     ]}>
     {#if !is_empty}
       <Avatar {...entity_avatar_props(entity)} />
     {:else}
-      <Icon name={empty_icon} class="size-28" />
+      <Icon name={empty_icon} class={is_library ? "size-16" : "size-36"} style={`stroke-width: ${empty_pen_width}`} />
     {/if}
   </div>
 
@@ -195,9 +198,10 @@
       !(has_brackets || incoming_only) && "bg-linear-to-t from-black/75 via-black/55 via-45% to-transparent",
       app.view === "storymode" && !is_library ? "opacity-0 group-hover/card:opacity-100" : "opacity-100",
       is_library ?
-        has_brackets || incoming_only ?
-          "max-h-full px-tight pt-8 pb-tight"
+        has_brackets || incoming_only ? "max-h-full px-tight pt-8 pb-tight"
+        : is_empty ? "min-h-[45%] px-tight pt-4 pb-4"
         : "min-h-[45%] p-tight"
+      : is_empty ? "min-h-[45%] px-standard pt-8 pb-8"
       : "min-h-[45%] px-tight pt-8 pb-standard",
     ]}
     style:background={has_brackets || incoming_only ?
@@ -205,7 +209,7 @@
     : undefined}>
     {#if !hide_title_for_brackets}
       <svelte:element
-        this={is_library ? "h5" : "h3"}
+        this={is_library ? "h5" : "h2"}
         data-card-text
         class={[
           "line-clamp-3 w-full text-center wrap-break-word text-(--color-signature,var(--color-frisk))",

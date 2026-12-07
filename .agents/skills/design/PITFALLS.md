@@ -159,3 +159,27 @@
 - **Trigger**: Defining composite `@theme` tokens that reference `--color-signature` (like `--shadow-signature-glow`), or writing fallback colors inside `var(--color-signature, ...)` in Tailwind v4 utilities.
 - **Wrong Behavior**: Putting `--shadow-signature-glow: 0 0 var(--spacing-standard) var(--color-signature)` in regular `@theme` (resolves `--color-signature` at `:root` to `--color-frozen` instead of each component's local `style:--color-signature`), or writing Tailwind token names like `border-(--color-signature,slate-600)/30` (`slate-600` is not a valid CSS color).
 - **Correct Behavior**: Place composite tokens that depend on local `--color-signature` overrides in `@theme inline` in [DESIGN.md](../../../DESIGN.md), and use native `border-signature/N`, `bg-signature/N`, `text-signature` utilities (since `--color-signature` already defaults to `--color-frozen` on `:root`).
+
+## Pitfall 27: Suggesting Icons Without Visual Previews (Occurrences: 1)
+
+- **Trigger**: Proposing new or redesigned SVG icons.
+- **Wrong Behavior**: Describing icon concepts in prose only without showing them.
+- **Correct Behavior**: Always render candidate SVG paths visually in an HTML gallery artifact alongside existing icons so they can be inspected at multiple sizes and stroke weights.
+
+## Pitfall 28: Using `style:` Directives on Svelte Components (Occurrences: 1)
+
+- **Trigger**: Passing dynamic inline styles (such as `stroke-width`) to a Svelte component like `<Icon>`.
+- **Wrong Behavior**: Using `style:stroke-width={value}` on a component, which fails compilation with `component_invalid_directive`.
+- **Correct Behavior**: Pass a standard `style={`stroke-width: ${value}`}` prop forwarded via `...rest` to the root DOM element.
+
+## Pitfall 29: CSS `blur-[...]` on Background Watermarks Behind `backdrop-blur` Cards (Occurrences: 1)
+
+- **Trigger**: Placing a decorative SVG watermark behind glassmorphic `TextField` or card surfaces (`Profile.svelte`).
+- **Wrong Behavior**: Adding `blur-[3px]` (`filter: blur()`) to the watermark, which promotes it to a separate GPU compositor layer and causes 1-frame/subpixel scroll desync.
+- **Correct Behavior**: Omit `blur-[...]`, lower opacity (e.g., `text-signature/6`), and let the foreground card's `backdrop-blur` soften it naturally.
+
+## Pitfall 30: Unscaled SVG Stroke Widths on Large Icons (Occurrences: 1)
+
+- **Trigger**: Rendering `Icon.svelte` at large sizes (`size-16`–`size-36`) alongside headings on empty cards (`EntityCard.svelte`).
+- **Wrong Behavior**: Relying on scaled `viewBox="0 0 24 24"` strokes (which blow up 4–6×) or mismatched arbitrary stroke weights.
+- **Correct Behavior**: Keep `vector-effect="non-scaling-stroke"` in `Icon.svelte` and derive large empty-card icon/border pen weights from their paired heading size (`calc(2rem * 0.15)` for `h2`, `calc(var(--text-small) * 0.15)` for `h5`).

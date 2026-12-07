@@ -93,6 +93,7 @@
   {#if ICONS[name]}
     <path
       d={ICONS[name]}
+      vector-effect="non-scaling-stroke"
       fill={FILLED_ONLY.has(name) ? "currentColor" : undefined}
       stroke={FILLED_ONLY.has(name) ? "none" : undefined}
       stroke-dasharray={name === "spinner" ? "14 10" : undefined} />
