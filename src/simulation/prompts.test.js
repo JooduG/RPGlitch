@@ -37,9 +37,9 @@ describe("compile_prompt", () => {
       assert_balanced_xml_and_hygiene(compiled);
     }
   });
-  it("wires RAG memories when memories == null", () => {
+  it("wires RAG memories from entity past fields", () => {
     const with_past = { ...entities, AI: { ...entities.AI, past: "[EVENT: the gate fell | is_origin]" } };
-    const compiled = compile_prompt({ core: "character", round: 1, entities: with_past, history: [], memories: null });
+    const compiled = compile_prompt({ core: "character", round: 1, entities: with_past, history: [] });
     expect(compiled).toContain("MEMORIES");
   });
   it("uppercases unknown cores into the CHARACTER fallback (still returns)", () => {
@@ -74,10 +74,32 @@ describe("compile_prompt", () => {
   });
   it("preserves memory bracket keys in <MEMORIES> and injects active cast @IDs for CARETAKER", () => {
     const with_past = { ...entities, AI: { ...entities.AI, past: "[BREACH: infiltrated @F | show]" } };
-    const char_prompt = compile_prompt({ core: "character", round: 1, entities: with_past, history: [], memories: null });
+    const char_prompt = compile_prompt({ core: "character", round: 1, entities: with_past, history: [] });
     expect(char_prompt).toContain("[BREACH: infiltrated @F]");
     const caretaker_prompt = compile_prompt({ core: "caretaker", round: 1, entities: with_past, history: [] });
     expect(caretaker_prompt).toContain("Active cast @IDs: @A (Al), @U (Us), @F (Wo).");
+  });
+  it("strips | hide entries from USER.past in <MEMORIES> and omits <MEMORIES> for VISUALIZER", () => {
+    const with_secret_past = {
+      ...entities,
+      AI: { ...entities.AI, past: "[OATH: sworn to @F | show]" },
+      USER: { ...entities.USER, past: "[TRAUMA: secret betrayal | hide], [HOME: northern spire | show]" },
+    };
+    const char_prompt = compile_prompt({ core: "character", round: 1, entities: with_secret_past, history: [] });
+    expect(char_prompt).toContain("[OATH: sworn to @F]");
+    expect(char_prompt).toContain("[HOME: northern spire]");
+    expect(char_prompt).not.toContain("secret betrayal");
+    const vis_prompt = compile_prompt({ core: "visualizer", round: 1, entities: with_secret_past, history: [] });
+    expect(vis_prompt).not.toContain("<MEMORIES>");
+  });
+  it("scopes <PROTOCOLS> strictly to CHARACTER while keeping <AXIOMATIC_CONSTITUTION> universal", () => {
+    for (const core of ["director", "caretaker", "visualizer"]) {
+      const compiled = compile_prompt({ core, round: 1, entities, history: [] });
+      expect(compiled).toContain("<AXIOMATIC_CONSTITUTION>");
+      expect(compiled).not.toContain("<PROTOCOLS>");
+    }
+    const char_prompt = compile_prompt({ core: "character", round: 1, entities, history: [] });
+    expect(char_prompt).toContain("<PROTOCOLS>");
   });
 });
 
@@ -86,22 +108,26 @@ describe("purpose cores + optics", () => {
     for (const core of ["DIRECTOR", "CHARACTER", "CARETAKER", "VISUALIZER"]) expect(PURPOSE_CORES[core]).toBeTruthy();
   });
 
-  it("fetch_image_prompt_parts concatenates visual_style cues, signature_color, and raw physical fields", () => {
+  it("fetch_image_prompt_parts concatenates visual_style cues, signature_color, and filtered physical fields", () => {
     const traits = fetch_image_prompt_parts({
-      eternal_physical: "[HAIR: auburn], [SHIRT: linen]",
-      present_physical: "[SHIRT: bare]",
+      eternal_physical: "[HAIR: auburn], [SECRET: scar | hide]",
+      present_physical: "[SHIRT: bare], [INVENTORY: silver key]",
       visual_style: "noir",
       signature_color: "Red",
     });
     expect(traits.prompt).toContain("silver gelatin theatrical print");
     expect(traits.prompt).toContain("[SIGNATURE_COLOR: Red oklch(");
-    expect(traits.prompt).toContain("[HAIR: auburn], [SHIRT: linen]");
+    expect(traits.prompt).toContain("[HAIR: auburn]");
     expect(traits.prompt).toContain("[SHIRT: bare]");
+    expect(traits.prompt).not.toContain("scar");
+    expect(traits.prompt).not.toContain("silver key");
     expect(traits.negative_prompt).toBeTruthy();
   });
 
   it("resolve_image_resolution resolves dimensions across objects, strings, and fallbacks", () => {
     expect(resolve_image_resolution("story_scene")).toEqual({ width: 768, height: 512 });
+    expect(resolve_image_resolution("fractal")).toEqual({ width: 768, height: 512 });
+    expect(resolve_image_resolution("character")).toEqual({ width: 512, height: 768 });
     expect(resolve_image_resolution({ mode: "solo_entity" })).toEqual({ width: 512, height: 768 });
     expect(resolve_image_resolution({ src: null, metadata: { mode: "story_scene" } })).toEqual({ width: 768, height: 512 });
     expect(resolve_image_resolution("landscape")).toEqual({ width: 768, height: 512 });

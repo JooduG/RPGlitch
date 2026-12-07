@@ -4,12 +4,12 @@
  *
  * Pure Rank 2 Perchance visual generation dispatcher (`visual_engine` with
  * `generate`, `generate_candidates`, and `reset`). Prompt builders
- * (`sanitize_visual_text`, `get_resolution_string`) live canonically in
+ * (`sanitize_visual_text`, `resolve_image_resolution`) live canonically in
  * `@simulation`; in-flight attachment locks and ghost sweeps live in `@engine`.
  */
 
 import { IMAGE_RESOLUTIONS, TIMING_MS } from "@config";
-import { get_resolution_string, sanitize_visual_text } from "@simulation";
+import { resolve_image_resolution, sanitize_visual_text } from "@simulation";
 import { CircuitBreaker, generate_secure_seed, resolve_perchance_plugin } from "@utils";
 
 const visual_circuit_breaker = new CircuitBreaker();
@@ -91,7 +91,8 @@ export const visual_engine = {
    * @returns {Promise<{ image_url: string, seed: number, metadata: Record<string, any> }>}
    */
   async generate(prompt, options = {}) {
-    const resolution = options.resolution || get_resolution_string(options.mode || "solo_entity");
+    const dims = resolve_image_resolution(options.mode || "solo_entity");
+    const resolution = options.resolution || `${dims.width}x${dims.height}`;
     // The host image plugin evaluates prompt text as Perchance template syntax
     // (`{...}` / `[...]` are structural). Sanitize first so a persisted raw-JSON
     // blob or stray braces can never throw a curly-bracket mismatch downstream.

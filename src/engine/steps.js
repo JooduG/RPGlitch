@@ -85,7 +85,6 @@ export async function run_planner_step({ transport, round = 1, entities = {}, hi
     const raw_deltas = parsed?.dynamics_deltas || {};
     return {
       _thought_process: think || (typeof parsed?._thought_process === "string" ? parsed._thought_process : ""),
-      next_action: typeof parsed?.next_action === "string" ? parsed.next_action : "MAIN_CHARACTER",
       directors_note: typeof parsed?.directors_note === "string" ? parsed.directors_note : "",
       dynamics_deltas: {
         chaos: clamp_delta(raw_deltas.chaos),
@@ -101,7 +100,6 @@ export async function run_planner_step({ transport, round = 1, entities = {}, hi
 
   return {
     _thought_process: think || "Direct staging fallback.",
-    next_action: "MAIN_CHARACTER",
     directors_note: "Continue the scene naturally.",
     dynamics_deltas: { chaos: 0, intensity: 0, openness: 0, affinity: 0, velocity: 0, entropy: 0 },
     camera_note: "",
@@ -111,19 +109,10 @@ export async function run_planner_step({ transport, round = 1, entities = {}, hi
 /**
  * Turn 2: Character prose streaming.
  */
-export async function run_generation_step({
-  transport,
-  round = 1,
-  entities = {},
-  history = [],
-  memories = [],
-  directors_note = "",
-  onChunk = null,
-  signal = null,
-}) {
+export async function run_generation_step({ transport, round = 1, entities = {}, history = [], directors_note = "", onChunk = null, signal = null }) {
   const turn_tempo = calculate_turn_tempo(history);
   const is_character = Boolean(entities.AI && entities.AI.type !== "fractal");
-  const prompt = compile_prompt({ core: "CHARACTER", round, entities, history, memories, task_options: { directors_note, turn_tempo } });
+  const prompt = compile_prompt({ core: "CHARACTER", round, entities, history, task_options: { directors_note, turn_tempo } });
   const start_with = PURPOSE_CORES.CHARACTER.start_with({ is_character, directors_note });
 
   const raw = await transport.stream(prompt, { onChunk, startWith: start_with, signal, silent: true });
@@ -141,14 +130,13 @@ export async function continue_generation_step({
   round = 1,
   entities = {},
   history = [],
-  memories = [],
   target_prose = "",
   target_think = "",
   onChunk = null,
   signal = null,
 }) {
   const turn_tempo = 3;
-  const prompt = compile_prompt({ core: "CHARACTER", round, entities, history, memories, task_options: { turn_tempo } });
+  const prompt = compile_prompt({ core: "CHARACTER", round, entities, history, task_options: { turn_tempo } });
 
   const clean_prose = typeof target_prose === "string" ? target_prose.trim() : "";
   const clean_think = typeof target_think === "string" ? target_think.trim() : "";
@@ -179,7 +167,7 @@ export async function continue_generation_step({
 
   if (!continuation_prose.trim() && clean_prose && !signal?.aborted) {
     const fallback_history = [...(Array.isArray(history) ? history : []), { role: "ai", text: clean_prose, round }];
-    const fallback_prompt = compile_prompt({ core: "CHARACTER", round, entities, history: fallback_history, memories, task_options: { turn_tempo } });
+    const fallback_prompt = compile_prompt({ core: "CHARACTER", round, entities, history: fallback_history, task_options: { turn_tempo } });
     const fallback_start_with =
       "<think>Continue immediately from the final sentence of my last turn with the next physical action, sensory shift, or spoken beat without repeating prior text.</think>\n";
     const fallback_raw = await transport.stream(fallback_prompt, { onChunk, startWith: fallback_start_with, signal, silent: true });
@@ -276,14 +264,13 @@ export async function run_schema_extraction_step({ transport, input_data = "", t
 /**
  * Coordinates Turn 1 (Director) and Turn 2 (Character) for a round.
  */
-export async function run_round({ transport, round = 1, entities = {}, history = [], memories = [], onChunk = null, signal = null }) {
+export async function run_round({ transport, round = 1, entities = {}, history = [], onChunk = null, signal = null }) {
   const director_staging = await run_planner_step({ transport, round, entities, history, signal });
   const character_turn = await run_generation_step({
     transport,
     round,
     entities,
     history,
-    memories,
     directors_note: director_staging?.directors_note || "",
     onChunk,
     signal,

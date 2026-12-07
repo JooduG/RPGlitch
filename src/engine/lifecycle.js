@@ -8,7 +8,7 @@ import { IMAGE_POLICY, TIMING_MS } from "@config";
 import { apply_profile_to_entity, create_entity, detect_card_format, entities, normalize_entity, parse_character_card, stories } from "@data";
 import { VISUAL_STYLES } from "@definitions";
 import { visual_engine } from "@media";
-import { compile_prompt, fetch_image_prompt_parts, get_resolution_string, parse_think_block, reconstruct_history_from_feed } from "@simulation";
+import { compile_prompt, fetch_image_prompt_parts, parse_think_block, reconstruct_history_from_feed } from "@simulation";
 import { app, execution, session } from "@state";
 import { run_generation_step, run_image_prompt_step, run_schema_extraction_step } from "./steps.js";
 import { get_transport, is_abort_error } from "./transport.js";
@@ -23,7 +23,7 @@ import { run_turn } from "./turns.js";
  * @param {object | null} [entity=null]
  * @param {string | null} [explicit_style=null]
  * @param {AbortSignal | null} [signal=null]
- * @returns {Promise<{ prompt: string, negative_prompt: string, resolution?: string }>}
+ * @returns {Promise<{ prompt: string, negative_prompt: string }>}
  */
 export async function refine_image_prompt(text, type = "character", entity = null, explicit_style = null, signal = null) {
   if (!text || typeof text !== "string") {
@@ -41,7 +41,6 @@ export async function refine_image_prompt(text, type = "character", entity = nul
   }
 
   const style_def = VISUAL_STYLES[style_key] ?? VISUAL_STYLES.none;
-  const tier_resolution = get_resolution_string(type);
 
   try {
     const target_entity = entity || (type === "fractal" ? session.active_fractal : session.active_ai);
@@ -84,10 +83,10 @@ export async function refine_image_prompt(text, type = "character", entity = nul
     const prompt = result.prompt || (type === "story_scene" ? "" : trimmed_text);
     const negative_prompt = [base_negative, result.negative_prompt].filter(Boolean).join(", ");
 
-    return { prompt, negative_prompt, resolution: tier_resolution };
+    return { prompt, negative_prompt };
   } catch (err) {
     console.warn("[refine_image_prompt] Visualizer refinement failed:", err);
-    return { prompt: type === "story_scene" ? "" : text.trim(), negative_prompt: style_def?.negative_prompt || "", resolution: tier_resolution };
+    return { prompt: type === "story_scene" ? "" : text.trim(), negative_prompt: style_def?.negative_prompt || "" };
   }
 }
 
@@ -343,7 +342,7 @@ export async function create_entity_with_profile(type, draft = {}, options = {})
         const portrait_prompt = saved_entity.modifiers?.prompt || parts.prompt || saved_entity.summary || saved_entity.name;
         const portrait_negative = saved_entity.modifiers?.negative_prompt || parts.negative_prompt || "";
         const portrait_promise = visual_engine
-          .generate(portrait_prompt, { mode: "solo_entity", negative_prompt: portrait_negative, resolution: get_resolution_string("small_square") })
+          .generate(portrait_prompt, { mode: "small_square", negative_prompt: portrait_negative })
           .then(async (image_result) => {
             if (image_result?.image_url && saved_entity.id) {
               await entities.update(saved_entity.id, { profile_picture: image_result.image_url });
@@ -392,7 +391,6 @@ export async function generate_user_draft(
     round: Number(session_source?.round || 1),
     entities: { AI: user_quadrant, USER: ai_quadrant, FRACTAL: fractal_quadrant },
     history,
-    memories: [],
     directors_note: "",
     signal,
     onChunk: (chunk) => {

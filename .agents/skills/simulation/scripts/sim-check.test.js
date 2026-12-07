@@ -30,7 +30,6 @@ describe("sim-check: turn smoke on a mock transport", () => {
   it("director clamps rogue deltas and routes character + caretaker + visualizer + structuring", async () => {
     const { director, character, caretaker, visual, structuring } = await run_turn_smoke();
     expect(director.dynamics_deltas.chaos).toBe(20);
-    expect(director.next_action).toBe("MAIN_CHARACTER");
     expect(director.directors_note).toContain("Hold the line.");
     expect(character.prose).toContain("Orion plants his boots");
     expect(character.think).toContain("stalling");

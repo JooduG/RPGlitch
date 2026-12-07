@@ -89,7 +89,6 @@ Causality: Player is attempting an infiltration.
 
     expect(captured_start_with).toBe("<think>\n");
     expect(staging._thought_process).toContain("Causality: Player is attempting an infiltration.");
-    expect(staging.next_action).toBe("MAIN_CHARACTER");
     expect(staging.directors_note).toBe("Keep your hand near your weapon.");
     expect(staging.dynamics_deltas.intensity).toBe(20);
     expect(staging.camera_note).toBe("Tight framing on holster");

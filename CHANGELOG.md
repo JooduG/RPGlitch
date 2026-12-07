@@ -15,6 +15,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Prompt Pipeline Pruning & Epistemic Wall Consolidation (`src/simulation/prompts.js`, `src/engine/steps.js`, `src/engine/lifecycle.js`, `src/media/image-generation.js`, `src/config.js`)**:
+  - Removed `TIER_ALIASES`, `get_resolution`, and `get_resolution_string` by folding `fractal` and `character` directly into `IMAGE_POLICY.RESOLUTIONS`.
+  - Wired `format_tagged_fields(..., { see_hidden: "none", visual_only: true })` into `fetch_image_prompt_parts` and `render_entity_character` (`VISUALIZER`), and filtered `entities.*.past` through `format_tagged_fields` before `<MEMORIES>` RAG assembly.
+  - Pruned unused `next_action` / `EPILOGUE_*` from `DIRECTOR` and `steps.js`, purged singular `entities.npc` / `<OTHER_CHARACTERS>`, scoped `<PROTOCOLS>` strictly to `CHARACTER`, removed the 0-producer `memories` override parameter (restoring Turn 2 Sieve RAG), flattened `format_dynamics_attrs` and `CARETAKER` `TEMPORAL_KEYS` JSON generation, and updated `sim-check.js` to flat entity fields.
+
 - **Prompt Sovereignty, Atom Compaction & Entity Slug Enforcement (`src/simulation/prompts.js`, `src/data/records.js`)**:
   - Reinforced Amendment 3 (`Sovereignty`) in `render_block_1_system` to explicitly forbid speaking, acting, thinking, or attributing internal states/physiological reactions for `COUNTERPART` or other participants.
   - Deduplicated JSON output boilerplate (`JSON_OUTPUT_GUARD`) across `DIRECTOR`, `CARETAKER`, and `VISUALIZER`, and compacted `render_thinking_mode` prose while preserving KV-cache prefix stability.

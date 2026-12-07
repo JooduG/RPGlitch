@@ -119,6 +119,8 @@ export const IMAGE_RESOLUTIONS = Object.freeze({
 export const IMAGE_POLICY = Object.freeze({
   RESOLUTIONS: Object.freeze({
     ...IMAGE_RESOLUTIONS,
+    fractal: IMAGE_RESOLUTIONS.landscape,
+    character: IMAGE_RESOLUTIONS.portrait,
     story_scene: IMAGE_RESOLUTIONS.landscape,
     solo_entity: IMAGE_RESOLUTIONS.portrait,
     story_character: IMAGE_RESOLUTIONS.portrait,
