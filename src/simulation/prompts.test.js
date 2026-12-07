@@ -134,4 +134,20 @@ describe("purpose cores + optics", () => {
     expect(caretaker_prompt).toContain('"eternal_physical": ""');
     expect(caretaker_prompt).toContain('"past": ""');
   });
+
+  it("enforces COUNTERPART thought/action sovereignty, unified JSON guard, and KV-cache prefix stability", () => {
+    const r1 = compile_prompt({ core: "CHARACTER", round: 1, entities: { AI: { id: "ORION", name: "Orion" } } });
+    const r2 = compile_prompt({ core: "CHARACTER", round: 2, entities: { AI: { id: "ORION", name: "Orion" } } });
+
+    expect(r1).toContain("never speak, act, think, or attribute internal states");
+    expect(r1).toContain("COUNTERPART");
+
+    const prefix_end = "</PROTOCOLS>";
+    expect(r1.slice(0, r1.indexOf(prefix_end) + prefix_end.length)).toBe(r2.slice(0, r2.indexOf(prefix_end) + prefix_end.length));
+
+    for (const core of ["DIRECTOR", "CARETAKER", "VISUALIZER"]) {
+      const compiled = compile_prompt({ core, round: 1, entities: { AI: { id: "ORION", name: "Orion" } } });
+      expect(compiled).toContain("Output strict JSON starting with { and ending with }");
+    }
+  });
 });

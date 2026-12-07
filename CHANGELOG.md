@@ -15,6 +15,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Prompt Sovereignty, Atom Compaction & Entity Slug Enforcement (`src/simulation/prompts.js`, `src/data/records.js`)**:
+  - Reinforced Amendment 3 (`Sovereignty`) in `render_block_1_system` to explicitly forbid speaking, acting, thinking, or attributing internal states/physiological reactions for `COUNTERPART` or other participants.
+  - Deduplicated JSON output boilerplate (`JSON_OUTPUT_GUARD`) across `DIRECTOR`, `CARETAKER`, and `VISUALIZER`, and compacted `render_thinking_mode` prose while preserving KV-cache prefix stability.
+  - Added `normalize_entity_id()` in `src/data/records.js` to sanitize entity IDs into canonical uppercase slugs (`ENTITY_TAXONOMY.id.pattern`) with UUID fallback.
+
+## `[0.3.0]` - 2026-12-07
+
 - **Heading Font Upgrade (`DESIGN.md`, `src/index.html`, `src/media/design.css`, `src/utils/tokens.js`)**:
   - Upgraded `Inter` (`ital,opsz,wght` `14..32`, `400..700`), `Ubuntu Sans` (`ital,wght` `400..800`), and `JetBrains Mono` (`ital,wght` `400..700`) to variable fonts in `src/index.html`; enabled Inter OpenType features (`cv02`–`cv06`, `cv08`, `dlig`, `tnum`) and JetBrains Mono (`zero`, `ss01`) in `DESIGN.md`.
   - Unified teardrop icons (`teardrop-*`, `teardrop-fill-*`, `fractal`, `user`, `ai`) to convex Ubuntu-matched curves at `stroke-[1.75]` in `Icon.svelte`, `EntityCard.svelte`, and `ImagePreview.svelte` (removing legacy `character`).

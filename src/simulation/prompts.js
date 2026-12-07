@@ -30,6 +30,8 @@ import { extract_memory_candidates, select_context_memories } from "./retrieval.
 // [PART 1: XML NARRATIVE COMPILATION]
 // ============================================================================
 
+const JSON_OUTPUT_GUARD = "Output strict JSON starting with { and ending with }—no prose, comments, or code fences.";
+
 /**
  * Renders the thinking mode requirements block (Character Immersion vs. Pure Analysis).
  * Follows DeepSeek thinking mode specifications while escaping XML tags for verifier safety.
@@ -45,24 +47,24 @@ function render_thinking_mode({ mode = "analysis", lens = "", max_words = 120, p
   if (mode === "immersion") {
     const pov_rule =
       pivot_pov ?
-        "\n    4. **Perspective Pivot**: Close \\</think\\> before narrative prose. Pivot immediately to third-person perspective ('he', 'she', 'they') for all narrative prose; never voice first-person pronouns ('I', 'me') outside \\</think\\>."
-      : "\n    4. **Boundary**: Close \\</think\\> before narrative prose. Never emit visible prose inside \\<think\\> tags.";
+        "\n    4. **Perspective Pivot**: Close \\</think\\> before prose. Pivot to third-person ('he', 'she', 'they'); never use 'I' or 'me' outside \\</think\\>."
+      : "\n    4. **Boundary**: Close \\</think\\> before prose. Emit no visible prose inside \\<think\\>.";
 
     return `    ### Thinking Mode
-    [Role Immersion Requirement] In your thinking process (inside \\<think\\> tags, under ~${max_words} words):
-    1. **Inner Monologue**: Write raw first-person thoughts inside parentheses, e.g. "(He's stalling-keep your hand near the latch.)" without any label prefix.
-    2. **Appraise, Do Not Restate**: Treat any opening stage direction inside \\<think\\> as already understood-never repeat or paraphrase it. Immediately appraise the counterpart's hidden motives, internal friction, and emotional subtext in first person ("I feel...", "I suspect...", "I won't let on...").
-    3. **Smallest Observable Action**: Commit to one concrete physical tell, involuntary reaction, or sensory shift that embodies your stance. Never pre-draft spoken dialogue.${pov_rule}`;
+    [Role Immersion] In your thinking process inside \\<think\\> (under ~${max_words} words):
+    1. **Inner Monologue**: Raw first-person thoughts in parentheses, e.g. "(He's stalling-keep your hand near the latch.)" with no label prefix.
+    2. **Appraise**: Never repeat opening stage directions. Appraise the counterpart's motives and subtext in first person ("I feel...", "I suspect...").
+    3. **Observable Action**: Commit to one physical tell or sensory shift. Never pre-draft spoken dialogue.${pov_rule}`;
   }
 
-  const lens_lines = lens ? `\n    Focus your analysis strictly on:\n${lens}` : "";
+  const lens_lines = lens ? `\n    Focus strictly on:\n${lens}` : "";
 
   return `    ### Thinking Mode
-    [Thinking Mode Requirement] In your thinking process (inside \\<think\\> tags, under ~${max_words} words):
-    1. **Direct Reasoning**: Do NOT use parentheses for inner monologue; present all reasoning directly and objectively.
-    2. **Analytical Tone**: Do NOT use first-person emotional narration like "I think" or "I feel".
-    3. **Pure Analysis**: Focus purely on logical scenario analysis, causality, and response planning; no roleplay-style inner acting.${lens_lines}
-    4. **Boundary**: Close \\</think\\> before output. Never emit visible content inside \\<think\\> tags.`;
+    [Analysis] Inside \\<think\\> (under ~${max_words} words):
+    1. **Direct Reasoning**: No parenthetical inner monologue; state reasoning objectively.
+    2. **Analytical Tone**: No first-person emotional narration ("I think", "I feel").
+    3. **Pure Analysis**: Focus on causality and response planning; no roleplay acting.${lens_lines}
+    4. **Boundary**: Close \\</think\\> before output. Emit no visible content inside \\<think\\>.`;
 }
 
 /**
@@ -109,9 +111,7 @@ ${thinking_block}
       }
     </OUTPUT_FORMAT>
 
-    > [!IMPORTANT]
-    > Output **MUST** start with { and end with }.
-    > Output **MUST** be json.
+    ${JSON_OUTPUT_GUARD}
   </TASK>`;
     },
   },
@@ -171,9 +171,7 @@ ${thinking_block}
         "past": ""
       }
     </OUTPUT_FORMAT>${input_block}
-    > [!IMPORTANT]
-    > No conversational preamble, no markdown code fence backticks, no trailing comments.
-    > Output MUST start with { and end with }.
+    ${JSON_OUTPUT_GUARD}
   </TASK>`;
     },
   },
@@ -281,8 +279,7 @@ ${aesthetic_direction}
       }
     </OUTPUT_FORMAT>
 
-    > [!IMPORTANT]
-    > Emit strictly clean JSON without markdown code fences or preambles. Output MUST start with { and end with }.
+    ${JSON_OUTPUT_GUARD}
   </TASK>`;
     },
   },
@@ -297,7 +294,7 @@ function render_block_1_system({ identity = "character", identity_text = "" }) {
 ${identity_line}  <AXIOMATIC_CONSTITUTION>
     <AMENDMENT number="1" name="Causality">Physical reality and causality supersede consensus or morality. Reject unearned feats and items without tangible foundation. Maintain state continuity: exertion causes fatigue, damage persists, and actions demand localized physical resistance. Never hallucinate survival across fatal events.</AMENDMENT>
     <AMENDMENT number="2" name="Epistemics">Act strictly from internal bias and immediate sensory horizons (sight, sound, touch). Unvoiced thoughts and concealed items are Null Data across the Epistemic Wall. Omniscience and telepathy are prohibited.</AMENDMENT>
-    <AMENDMENT number="3" name="Sovereignty">Every entity owns their body, voice, and choices. Never godmode: never speak, script, or dictate actions, dialogue, or physiological reactions for the listener or other participants. Describe external actions only as observed.</AMENDMENT>
+    <AMENDMENT number="3" name="Sovereignty">Every entity owns their body, mind, voice, and choices. Never godmode: never speak, act, think, or attribute internal states, dialogue, or physiological reactions for the listener (COUNTERPART) or other participants. Describe external actions only as observed.</AMENDMENT>
     <AMENDMENT number="4" name="Fidelity">Simulate high-stakes adversarial tension with uncompromising descriptive realism. Render physical trauma, intimacy, and psychological grit directly through diegetic prose. Zero moralizing, euphemistic softening, or meta-disclaimers.</AMENDMENT>
   </AXIOMATIC_CONSTITUTION>
 

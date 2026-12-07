@@ -62,6 +62,24 @@ function normalize_temporal_field(raw) {
 }
 
 /**
+ * Normalizes an entity ID into a canonical uppercase single-word slug
+ * conforming to `ENTITY_TAXONOMY.id.pattern`, falling back to a UUID.
+ *
+ * @param {any} raw_id
+ * @returns {string}
+ */
+function normalize_entity_id(raw_id) {
+  const base = raw_id != null ? String(raw_id).trim().toUpperCase() : "";
+  const sanitized = base
+    .replace(/[^A-Z0-9_-]+/g, "_")
+    .replace(/_+/g, "_")
+    .replace(/^[_-]+|[_-]+$/g, "")
+    .slice(0, ENTITY_TAXONOMY.id.max_length)
+    .replace(/^[_-]+|[_-]+$/g, "");
+  return ENTITY_TAXONOMY.id.pattern.test(sanitized) ? sanitized : generate_uuid().toUpperCase();
+}
+
+/**
  * Enforces pure 4-quadrant multiline bracket strings across all fields.
  *
  * @param {object} raw - entity row
@@ -77,10 +95,9 @@ export function normalize_entity(raw = {}) {
   // get safe defaults so `char.modifiers.prompt` is always readable.
   const raw_modifiers = src.modifiers && typeof src.modifiers === "object" ? src.modifiers : {};
   const temporal_fields = Object.fromEntries(TEMPORAL_KEYS.map((key) => [key, normalize_temporal_field(src[key])]));
-  const existing_id = src.id != null ? String(src.id).trim() : "";
 
   return {
-    id: existing_id || generate_uuid().toUpperCase(),
+    id: normalize_entity_id(src.id),
     name: typeof src.name === "string" ? src.name.trim() : "Unnamed",
     type: entity_type,
     summary: typeof src.summary === "string" ? src.summary.trim() : "",

@@ -22,11 +22,11 @@ describe("InterfaceStore (app)", () => {
     app.select_entity("user", { id: "user-1", name: "You", type: "character" });
     app.select_entity("fractal", { id: "frac-1", name: "Nova", type: "fractal" });
 
-    expect(app.selected_ai?.id).toBe("ai-1");
-    expect(app.selected_user?.id).toBe("user-1");
-    expect(app.selected_fractal?.id).toBe("frac-1");
+    expect(app.selected_ai?.id).toBe("AI-1");
+    expect(app.selected_user?.id).toBe("USER-1");
+    expect(app.selected_fractal?.id).toBe("FRAC-1");
 
-    app.claimed_entity_ids.add("ai-1");
+    app.claimed_entity_ids.add("AI-1");
     app.clean_claimed_selections();
     expect(app.selected_ai).toBeNull();
   });
