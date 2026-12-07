@@ -91,7 +91,8 @@
     is_library && role_label.toLowerCase().includes("import") ? "download"
     : is_library ? "plus"
     : is_fractal ? "fractal"
-    : "character",
+    : type === "user" ? "user"
+    : "ai",
   );
 
   const transition_name = $derived.by(() => {
@@ -178,13 +179,13 @@
       "pointer-events-auto relative h-full w-full overflow-hidden rounded-[inherit] transition-opacity duration-300 ease-in-out [&_.avatar-wrapper]:h-full [&_.avatar-wrapper]:w-full [&_.avatar-wrapper]:object-cover [&_.profile-picture]:h-full [&_.profile-picture]:w-full [&_.profile-picture]:object-cover [&_img]:h-full [&_img]:w-full [&_img]:object-cover",
       disabled ? "opacity-20 grayscale filter"
       : incoming_only ? "opacity-muted grayscale"
-      : is_empty ? "flex flex-col items-center justify-center gap-standard text-frisk opacity-60 group-hover/card:opacity-100"
+      : is_empty ? "flex flex-col items-center justify-center gap-standard text-frisk opacity-35 group-hover/card:opacity-80"
       : "opacity-100",
     ]}>
     {#if !is_empty}
       <Avatar {...entity_avatar_props(entity)} />
     {:else}
-      <Icon name={empty_icon} class="size-20 stroke-[1.5]" />
+      <Icon name={empty_icon} class="size-28" />
     {/if}
   </div>
 

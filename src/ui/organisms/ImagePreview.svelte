@@ -200,7 +200,7 @@
           class="col-span-2 w-full">
           {#snippet trigger_content()}
             <span class="flex w-full items-center justify-center gap-tight truncate type-interact">
-              <Icon name="character" class="size-4 shrink-0" />
+              <Icon name="user" class="size-4 shrink-0" />
               <span class="truncate">Use as Profile Picture</span>
               <Icon name="chevron_down" class="size-4 shrink-0 opacity-60" />
             </span>

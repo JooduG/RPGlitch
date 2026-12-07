@@ -88,7 +88,7 @@ export const TOKENS = Object.freeze({
   "color-white": "oklch(1 0 none)",
   "color-yellow": "oklch(0.87 0.16 90)",
   "font-display": "\"Satisfy\", cursive",
-  "font-heading": "\"Ubuntu\", sans-serif",
+  "font-heading": "\"Ubuntu Sans\", sans-serif",
   "font-mono": "\"JetBrains Mono\", monospace",
   "font-sans": "\"Inter\", sans-serif",
   "radius-sharp": "var(--spacing-unit)",

@@ -38,7 +38,7 @@ typography:
   font-display:
     fontFamily: '"Satisfy", cursive'
   font-heading:
-    fontFamily: '"Ubuntu", sans-serif'
+    fontFamily: '"Ubuntu Sans", sans-serif'
   font-mono:
     fontFamily: '"JetBrains Mono", monospace'
   font-sans:
@@ -146,11 +146,11 @@ The interface is modeled as a subterranean Nordic research terminal - cool, deep
 
 | Primitive | Font | Size | Weight | Leading | Tracking | Job |
 | :-- | :-- | :-- | :-- | :-- | :-- | :-- |
-| `<h1>` | `Ubuntu` | `clamp(2.25rem, 4vw + 1rem, 4rem)` | `800` | `1.1` | `-0.02em` | View hero |
-| `<h2>` | `Ubuntu` | `1.5rem` (`24px`) | `700` | `2rem` | `-0.02em` | Panel / modal title |
-| `<h3>` | `Ubuntu` | `1.25rem` (`20px`) | `700` | `1.75rem` | `-0.01em` | Card / section title |
-| `<h4>` | `Ubuntu` | `1rem` (`16px`) | `700` | `1.5rem` | `0` | Body-sized subhead / speaker |
-| `<h5>` | `Ubuntu` | `0.875rem` (`14px`) | `700` | `1.25rem` | `0` | Compact header |
+| `<h1>` | `Ubuntu Sans` | `clamp(2.25rem, 4vw + 1rem, 4rem)` | `800` | `1.1` | `-0.02em` | View hero |
+| `<h2>` | `Ubuntu Sans` | `1.5rem` (`24px`) | `700` | `2rem` | `-0.02em` | Panel / modal title |
+| `<h3>` | `Ubuntu Sans` | `1.25rem` (`20px`) | `700` | `1.75rem` | `-0.01em` | Card / section title |
+| `<h4>` | `Ubuntu Sans` | `1rem` (`16px`) | `700` | `1.5rem` | `0` | Body-sized subhead / speaker |
+| `<h5>` | `Ubuntu Sans` | `0.875rem` (`14px`) | `700` | `1.25rem` | `0` | Compact header |
 | `<h6>` | `JetBrains Mono` | `0.75rem` (`12px`) | `700` | `1rem` | `0.1em` (CAPS) | Structural eyebrow |
 | `type-body` | `Inter` | `1rem` (`16px`) | `400` | `1.5rem` | `0` | Prose, dialogue, bios, empty states |
 | `type-interact` | `Inter` | `0.875rem` (`14px`) | `500` | `1.25rem` | `0` | Buttons, dropdowns, toggles, tooltips |
@@ -230,6 +230,7 @@ Follow this decision order whenever styling text in a Svelte component:
     height: 100%;
     overflow: hidden;
     font-family: var(--font-sans);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv05", "cv06", "cv08", "dlig", "tnum";
     font-size: 1rem;
     line-height: calc(1.5 / 1);
     color: var(--color-frisk);
@@ -381,6 +382,7 @@ Follow this decision order whenever styling text in a Svelte component:
 
 @utility type-data {
   font-family: var(--font-mono);
+  font-feature-settings: "zero", "ss01";
   font-size: 0.75rem;
   font-weight: 400;
   line-height: calc(1.25 / 0.75);

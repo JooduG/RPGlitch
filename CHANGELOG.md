@@ -15,13 +15,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Heading Font Upgrade (`DESIGN.md`, `src/index.html`, `src/media/design.css`, `src/utils/tokens.js`)**:
+  - Upgraded `Inter` (`ital,opsz,wght` `14..32`, `400..700`), `Ubuntu Sans` (`ital,wght` `400..800`), and `JetBrains Mono` (`ital,wght` `400..700`) to variable fonts in `src/index.html`; enabled Inter OpenType features (`cv02`–`cv06`, `cv08`, `dlig`, `tnum`) and JetBrains Mono (`zero`, `ss01`) in `DESIGN.md`.
+  - Unified teardrop icons (`teardrop-*`, `teardrop-fill-*`, `fractal`, `user`, `ai`) to convex Ubuntu-matched curves at `stroke-[1.75]` in `Icon.svelte`, `EntityCard.svelte`, and `ImagePreview.svelte` (removing legacy `character`).
+
 - **Profile Column Swap & Teardrop Watermarks (`src/ui/Profile.svelte`)**:
   - Swapped `Non-Physical` and `Physical` columns so `Non-Physical` renders first.
   - Added subtle centered background `teardrop-*` SVG watermarks behind each temporal row (`eternal`, `present`, `future`, `past`).
 
 - **Icon Registry Cleanup & Teardrop Naming (`src/ui/atoms/Icon.svelte`, `src/ui/molecules/BracketList.svelte`, `src/ui/organisms/DevBubble.svelte`)**:
   - Renamed temporal teardrop icons to `teardrop-left`, `teardrop-down`, `teardrop-right`, and `teardrop-infinity`, and added `teardrop-up` plus 5 filled variants (`teardrop-fill-*`).
-  - Removed unused `warning` and `warning_fill` icons (kept `spinner`), and replaced `ai_enhance` with `teardrop-fill-up` in `VisualWing.svelte` and `Profile.svelte`.
+  - Removed unused `warning` and `warning_fill` icons (kept `spinner`), replaced `ai_enhance` with `teardrop-fill-up` in `VisualWing.svelte` and `Profile.svelte`, and updated `fractal` to a clean hexagon silhouette.
   - Updated `BracketList.svelte` and `DevBubble.svelte` to map quadrant names to the new `teardrop-*` icon keys.
 
 - **Symmetric Shadow Token System (`.agents/skills/design/scripts/sync-css.js`, `DESIGN.md`, `src/media/design.css`, `src/utils/tokens.js`, `src/ui/**`)**:
