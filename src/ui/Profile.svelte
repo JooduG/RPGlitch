@@ -516,7 +516,9 @@
                               field.description ? "cursor-help" : "cursor-default",
                             ]}
                             use:tooltip
-                            aria-label={field.description}>{field.label}</span>
+                            aria-label={field.description}>
+                            {field.label}
+                          </span>
                         {/if}
                       {/snippet}
 

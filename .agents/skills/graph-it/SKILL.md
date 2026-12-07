@@ -6,7 +6,7 @@ description: >-
 
 # Graph-It
 
-Dependency, call-graph, impact, dead-code, PR-review, and architecture analysis via `graph-it` CLI (`v1.25.3+`) and `graphitlive_*` MCP tools.
+Dependency, call-graph, impact, dead-code, PR-review, and architecture analysis via `graph-it` CLI (`v1.26.3+`) and `graphitlive_*` MCP tools.
 
 ## 1. Top Invariants & Tool Routing
 

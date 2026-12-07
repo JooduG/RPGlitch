@@ -15,6 +15,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Dependency & Tooling Sweep (`package.json`, `src/ui/`, `.agents/skills/graph-it/SKILL.md`)**:
+  - Updated RPGlitch dependencies (`svelte` `5.60.2`, `vite` `8.4.1`, `vitest` `5.1.2`, `bits-ui` `2.24.0`, `dompurify` `3.5.1`, `@magic5644/graph-it-live` `1.26.3`, `eslint` `10.16.0`, `stylelint` `18.2.0`, `prettier` `3.10.2`, `playwright` `1.65.2`, `svelte-check` `4.7.9`) and formatted `MacroText.svelte`, `StoryboardTitle.svelte`, and `Profile.svelte` for `prettier-plugin-svelte` `4.2.0`.
+
 - **Prompt Pipeline Pruning & Epistemic Wall Consolidation (`src/simulation/prompts.js`, `src/engine/steps.js`, `src/engine/lifecycle.js`, `src/media/image-generation.js`, `src/config.js`)**:
   - Removed `TIER_ALIASES`, `get_resolution`, and `get_resolution_string` by folding `fractal` and `character` directly into `IMAGE_POLICY.RESOLUTIONS`.
   - Wired `format_tagged_fields(..., { see_hidden: "none", visual_only: true })` into `fetch_image_prompt_parts` and `render_entity_character` (`VISUALIZER`), and filtered `entities.*.past` through `format_tagged_fields` before `<MEMORIES>` RAG assembly.

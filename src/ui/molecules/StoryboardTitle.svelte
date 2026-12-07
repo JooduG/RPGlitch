@@ -99,7 +99,9 @@
             "px-tight font-display [text-shadow:0_var(--spacing-pixel)_calc(var(--spacing-unit)*0.75)_var(--color-black),0_0_calc(var(--spacing-unit)*3)_oklch(from_var(--color-signature)_l_c_h/var(--opacity-whisper))]"
           : "px-1 text-shadow-[0_0_var(--spacing-unit)_var(--color-signature),0_0_calc(var(--spacing-unit)*4)_oklch(from_var(--color-signature)_l_c_h/var(--opacity-whisper))]",
         ]}
-        style:--color-signature={part.color}>{part.text}</span>
+        style:--color-signature={part.color}>
+        {part.text}
+      </span>
     {:else}
       <span
         class={[
@@ -107,7 +109,9 @@
           is_display ?
             "px-tight font-display whitespace-normal text-shadow-[0_var(--spacing-pixel)_var(--spacing-pixel)_var(--color-black),0_0_var(--spacing-unit)_var(--color-black)]"
           : "px-1 text-shadow-[0_0_var(--spacing-unit)_var(--color-black)]",
-        ]}>{part.text}</span>
+        ]}>
+        {part.text}
+      </span>
     {/if}
   {/each}
 {/snippet}
@@ -144,8 +148,9 @@
         onclick={enter_edit}
         ondblclick={handle_reset}>
         {#if is_custom}
-          <span class="text-shadow-[0_var(--spacing-pixel)_var(--spacing-pixel)_var(--color-black),0_0_var(--spacing-unit)_var(--color-black)]"
-            >{custom_title}</span>
+          <span class="text-shadow-[0_var(--spacing-pixel)_var(--spacing-pixel)_var(--color-black),0_0_var(--spacing-unit)_var(--color-black)]">
+            {custom_title}
+          </span>
         {:else}
           {@render PartSpans(true)}
         {/if}
