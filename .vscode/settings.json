@@ -75,7 +75,8 @@
     "**/tasks/**",
     "**/workflows/**",
     "/ai-rpg",
-    "../scrabbles.md"
+    "../scrabbles.md",
+    "file;file:///c:/Users/johng/source/repos/RPGlitch/src/definitions/narrative-styles.js"
   ],
   "search.exclude": {
     "**/.agents/**": true,

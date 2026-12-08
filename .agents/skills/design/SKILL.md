@@ -92,7 +92,7 @@ Always read [DESIGN.md](../../../DESIGN.md) before UI work. `DESIGN.md` is the s
 
 ## 7. Token Compilation, Audits & Visual Inspection
 
-1. **Compile Tokens**: Run `npm run design:sync` (`node .agents/skills/design/scripts/sync-css.js`) after editing `DESIGN.md` to regenerate `src/media/design.css` and `src/utils/tokens.js` (also invoked automatically by `designTokenSync()` in `vite.config.js`). Every entry in `signatures` and `PALETTE` must reference an `oklch(...)` or `#hex` color token. Use `npm run design:sync:test` to run `sync-css.test.js`, or `npm run sync` for full repo sync (`sync:ignores` + `design:sync` + `sync:gates`). All CLI scripts support `--help`.
+1. **Compile Tokens**: Run `npm run design:sync` (`node .agents/skills/design/scripts/sync-css.js`) after editing `DESIGN.md` to regenerate `src/media/design.css` and `src/utils/tokens.js` (also invoked automatically by `designTokenSync()` in `vite.config.js`). Every entry in `signatures` and `PALETTE` must reference an `oklch(...)` or `#hex` color token. Use `npm run design:sync:test` to run `sync-css.test.js`, or `npm run agent:sync` to also sync ignore layers and hooks. All CLI scripts support `--help`.
 2. **Audit Design Compliance**:
    - `npm run audit:design`: Runs `audit-design.js` (exits `1` on rules such as hover `translateY`, legacy `--spacing-<num>`, or hallucinated `var(--*)` variables; prints unused-token diagnostics) and `audit-google-design.js` (`npx designmd lint`, exits `1` on broken reference `errors > 0`, warnings non-blocking).
    - `npm run lint`: Runs ESLint (`better-tailwindcss/no-unknown-classes`) and Stylelint.

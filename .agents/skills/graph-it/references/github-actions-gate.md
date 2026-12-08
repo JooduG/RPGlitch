@@ -6,7 +6,7 @@ Read on demand from `graph-it-live` when maintaining, debugging, or extending RP
 
 RPGlitch runs two separate jobs in `ci.yml`:
 
-- **`physics-gate`**: Runs on `push` (`main`, `develop`), `pull_request`, and `workflow_dispatch`. Executes `npm ci`, `npm run sync`, `npm run verify` (which includes `audit:layers` and `audit:dead-code`), `npm run build`, bundle-size check (`<= 4.00 MB`), and `git diff --exit-code`. Requires `@magic5644/graph-it-live` in `package.json` `devDependencies` so `graph-it` is available to `npm run verify` on clean runners.
+- **`physics-gate`**: Runs on `push` (`main`, `develop`), `pull_request`, and `workflow_dispatch`. Executes `npm ci`, `npm run design:sync && npm run agent:sync`, `npm run verify` (which includes `audit:layers` and `audit:dead-code`), `npm run build`, bundle-size check (`<= 4.00 MB`), and `git diff --exit-code`. Requires `@magic5644/graph-it-live` in `package.json` `devDependencies` so `graph-it` is available to `npm run verify` on clean runners.
 - **`graph-review`**: Runs on `pull_request` only. Checks out full Git history (`fetch-depth: 0`) so `review-pr` can diff against the merge base, runs `magic5644/Graph-It-Live/.github/actions/graph-it-review-gate`, evaluates `graphit.architecture.json` rules, posts a PR comment on non-fork PRs, and fails when risk reaches `high` or any new unaccepted architecture `error` appears.
 
 ```yaml
