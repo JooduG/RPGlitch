@@ -51,7 +51,6 @@ export default defineConfig([
       "**/yarn.lock",
       "**/tmp/**",
       "**/.graph-it/**",
-      "**/graphit.architecture.json",
       "**/.prettiercache",
       "**/.stylelintcache"
     ],

@@ -33,7 +33,6 @@
 **/yarn.lock
 **/tmp/**
 **/.graph-it/**
-**/graphit.architecture.json
 **/.prettiercache
 **/.stylelintcache
 dist/index.html
@@ -44,3 +43,4 @@ eslint.config.js
 .vscode/settings.json
 tsconfig.json
 vitest.config.js
+.agents/hooks.json

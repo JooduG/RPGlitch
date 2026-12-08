@@ -1,0 +1,172 @@
+{
+  "$schema": "https://raw.githubusercontent.com/magic5644/Graph-It-Live/main/schemas/architecture.schema.json",
+  "elements": {
+    "config": { "path": "src/config.js" },
+    "rank0-definitions": { "path": ["src/definitions/**", "!*.test.js"] },
+    "rank0-utils": { "path": ["src/utils/**", "!*.test.js"] },
+    "rank1-simulation": { "path": ["src/simulation/**", "!*.test.js"] },
+    "rank2-data": { "path": ["src/data/**", "!*.test.js"] },
+    "rank2-media": { "path": ["src/media/**", "!*.test.js"] },
+    "rank3-state": { "path": ["src/state/**", "!*.test.js"] },
+    "rank4-engine": { "path": ["src/engine/**", "!*.test.js"] },
+    "rank5-atoms": { "path": ["src/ui/atoms/**", "!*.test.js"] },
+    "rank5-molecules": { "path": ["src/ui/molecules/**", "!*.test.js"] },
+    "rank5-organisms": { "path": ["src/ui/organisms/**", "!*.test.js"] },
+    "rank5-ui": { "path": ["src/ui/*", "!src/ui/atoms", "!src/ui/molecules", "!src/ui/organisms", "!*.test.js"] },
+    "shell": { "path": ["src/main.js", "src/App.svelte"] },
+    "test-suites": { "path": "*.test.js" },
+    "tooling": { "path": ["*.config.*", ".markdownlint-cli2.mjs", "types.d.ts", "ignores.master.json"] }
+  },
+  "roles": { "tooling": "tooling" },
+  "rules": [
+    {
+      "allowOnly": [],
+      "from": "config",
+      "name": "config-frozen-leaf",
+      "reason": "src/config.js is a zero-dependency frozen constants leaf.",
+      "severity": "error"
+    },
+    {
+      "allowOnly": ["config"],
+      "from": "rank0-utils",
+      "name": "rank0-utils-pure",
+      "reason": "Rank 0 (@utils) may only import src/config.js and sibling utils.",
+      "severity": "error"
+    },
+    {
+      "allowOnly": ["config"],
+      "from": "rank0-definitions",
+      "name": "rank0-definitions-pure",
+      "reason": "Rank 0 (@definitions) is a pure data leaf and may only import src/config.js.",
+      "severity": "error"
+    },
+    {
+      "allowOnly": ["config", "rank0-utils", "rank0-definitions"],
+      "from": "rank1-simulation",
+      "name": "rank1-simulation-downward",
+      "reason": "Rank 1 (@simulation) must remain deterministic and pure (Ranks 0-1 only).",
+      "severity": "error"
+    },
+    {
+      "allowOnly": ["config", "rank0-utils", "rank0-definitions", "rank1-simulation"],
+      "from": "rank2-data",
+      "name": "rank2-data-downward",
+      "reason": "Rank 2 (@data) may only import Ranks 0-1 and never @media or upward.",
+      "severity": "error"
+    },
+    {
+      "allowOnly": ["config", "rank0-utils", "rank0-definitions", "rank1-simulation"],
+      "from": "rank2-media",
+      "name": "rank2-media-downward",
+      "reason": "Rank 2 (@media) may only import Ranks 0-1 and never @data or upward.",
+      "severity": "error"
+    },
+    {
+      "allowOnly": ["config", "rank0-utils", "rank0-definitions", "rank1-simulation", "rank2-data", "rank2-media"],
+      "from": "rank3-state",
+      "name": "rank3-state-downward",
+      "reason": "Rank 3 (@state) may only import Ranks 0-2.",
+      "severity": "error"
+    },
+    {
+      "allowOnly": ["config", "rank0-utils", "rank0-definitions", "rank1-simulation", "rank2-data", "rank2-media", "rank3-state"],
+      "from": "rank4-engine",
+      "name": "rank4-engine-downward",
+      "reason": "Rank 4 (@engine) may only import Ranks 0-3.",
+      "severity": "error"
+    },
+    {
+      "allowOnly": ["config", "rank0-utils", "rank2-media"],
+      "from": "rank5-atoms",
+      "name": "rank5-atoms-stateless",
+      "reason": "UI atoms (@atoms) must stay decoupled from @state, @engine, @data, @simulation, @definitions, molecules, organisms, and views.",
+      "severity": "error"
+    },
+    {
+      "allowOnly": ["config", "rank0-utils", "rank2-media", "rank5-atoms"],
+      "from": "rank5-molecules",
+      "name": "rank5-molecules-stateless",
+      "reason": "UI molecules (@molecules) may compose @atoms and stay decoupled from @state, @engine, @data, @simulation, @definitions, organisms, and views.",
+      "severity": "error"
+    },
+    {
+      "allowOnly": [
+        "config",
+        "rank0-utils",
+        "rank0-definitions",
+        "rank1-simulation",
+        "rank2-data",
+        "rank2-media",
+        "rank3-state",
+        "rank4-engine",
+        "rank5-atoms",
+        "rank5-molecules"
+      ],
+      "from": "rank5-organisms",
+      "name": "rank5-organisms-downward",
+      "reason": "UI organisms (@organisms) may only import Ranks 0-4, @atoms, and @molecules.",
+      "severity": "error"
+    },
+    {
+      "allowOnly": [
+        "config",
+        "rank0-utils",
+        "rank0-definitions",
+        "rank1-simulation",
+        "rank2-data",
+        "rank2-media",
+        "rank3-state",
+        "rank4-engine",
+        "rank5-atoms",
+        "rank5-molecules",
+        "rank5-organisms"
+      ],
+      "from": "rank5-ui",
+      "name": "rank5-ui-downward",
+      "reason": "Rank 5 stage views (@ui) may only import Ranks 0-4, @atoms, @molecules, and @organisms.",
+      "severity": "error"
+    },
+    {
+      "allowOnly": [
+        "config",
+        "rank0-utils",
+        "rank0-definitions",
+        "rank1-simulation",
+        "rank2-data",
+        "rank2-media",
+        "rank3-state",
+        "rank4-engine",
+        "rank5-atoms",
+        "rank5-molecules",
+        "rank5-organisms",
+        "rank5-ui"
+      ],
+      "from": "shell",
+      "name": "shell-bootstrap-downward",
+      "reason": "Application bootstrap shell sits at the top of the 6-Rank DAG.",
+      "severity": "error"
+    },
+    {
+      "forbid": ["test-suites"],
+      "from": [
+        "config",
+        "rank0-utils",
+        "rank0-definitions",
+        "rank1-simulation",
+        "rank2-data",
+        "rank2-media",
+        "rank3-state",
+        "rank4-engine",
+        "rank5-atoms",
+        "rank5-molecules",
+        "rank5-organisms",
+        "rank5-ui",
+        "shell",
+        "tooling"
+      ],
+      "name": "no-test-suite-imports",
+      "reason": "No production or tooling file may import a *.test.js test suite.",
+      "severity": "error"
+    }
+  ]
+}
