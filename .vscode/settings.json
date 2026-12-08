@@ -17,7 +17,6 @@
   "editor.formatOnSave": true,
   "editor.formatOnType": false,
   "explorer.fileNesting.enabled": true,
-  "explorer.fileNesting.expand": false,
   "explorer.fileNesting.patterns": {
     ".env": "*.env, .env.*",
     ".gitignore": ".gitattributes, .gitmodules, .mailmap",
@@ -92,13 +91,10 @@
     "css",
     "svelte"
   ],
-  "svelte.enable-ts-plugin": true,
-  "svelte.plugin.css.globals": "**/*design.css, **/*index.css",
   "typescript.preferences.autoImportFileExcludePatterns": [
     "**/.agents/**",
     "**/.gemini/**",
     "**/tmp/**"
   ],
-  "typescript.tsdk": "node_modules/typescript/lib",
   "graph-it-live.branchWatch.enabled": true
 }

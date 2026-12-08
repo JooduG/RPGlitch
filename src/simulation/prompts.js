@@ -40,7 +40,7 @@ const JSON_OUTPUT_GUARD = "Output strict JSON starting with { and ending with }.
 
 /**
  * Renders the thinking mode requirements block (Character Immersion vs. Pure Analysis).
- * Follows DeepSeek thinking mode specifications while escaping XML tags for verifier safety.
+ * Renders structured <think> mode directives while escaping XML tags for verifier safety.
  *
  * @param {object} options
  * @param {"immersion" | "analysis"} options.mode

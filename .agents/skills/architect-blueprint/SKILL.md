@@ -57,6 +57,6 @@ Partition migrations into independently verifiable vertical slices of **$\le 5$ 
 
 Browse parked feature proposals in [`references/`](./references/) when exploring new mechanics:
 
-1. **Browse**: Read proposal notes (attachment archetypes, composable style entities, d20 stat resolution, fate branching choices, gambit blackjack engine, model overlays, mystery mode, DeepSeek research).
+1. **Browse**: Read proposal notes (attachment archetypes, composable style entities, d20 stat resolution, fate branching choices, gambit blackjack engine, KV-prefix spine inversion, model overlays, mystery mode, thinking mode switching).
 2. **Evaluate**: Stress-test against Section 1–3 constraints and [README.md](../../../README.md).
 3. **Promote**: Move approved specs into [ROADMAP.md](../../../ROADMAP.md) and remove or archive superseded drafts from `references/`.

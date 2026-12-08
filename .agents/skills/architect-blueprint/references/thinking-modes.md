@@ -1,15 +1,14 @@
-# deepseek_v4_roleplay
+# Thinking Mode Switching Guide
 
-Instruction to setup hidden deepseek's roleplay reasoning.
+Instructions to configure hidden roleplay reasoning styles inside `<think>` blocks.
 
 ---
 
-## DeepSeek Roleplay — Thinking Mode Switching Guide
+## Thinking Mode Switching Guide
 
 > **Overview**
 >
-> - This document explains **special control instructions** for DeepSeek-V4 roleplay, used to switch thinking styles during responses.
-> - **Supported environments**: DeepSeek official app / web **Expert Mode**, and APIs like `deepseek-v4-flash` and `deepseek-v4-pro`. Fast mode on the web currently doesn’t support this.
+> - This document explains **control instructions** for switching reasoning styles inside `<think>` blocks during roleplay responses.
 > - **Output consistency**: It won’t trigger 100% of the time, but it significantly increases the chances. If it doesn’t work, just retry a few times.
 
 ---
