@@ -443,22 +443,46 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
   if (guaranteed > limit) {
     console.warn(`[Prompts] Guaranteed context ${guaranteed} exceeds limit ${limit}.`);
   }
-  const memory_chars = Math.floor(Math.max(0, limit - guaranteed) * CONTEXT_BUDGET.CHARS_PER_TOKEN);
+  const memory_tokens = Math.max(0, limit - guaranteed);
 
   let resolved_memories = [];
-  if (see_hidden !== "none" && memory_chars > 0) {
+  if (see_hidden !== "none" && memory_tokens > 0) {
     const ai_past = format_tagged_fields(ai?.past || "", { see_hidden, is_counterpart: false });
     const user_past = format_tagged_fields(user?.past || "", { see_hidden, is_counterpart: true });
     const fractal_past = format_tagged_fields(fractal?.past || "", { see_hidden, is_counterpart: false });
     const primary = [...extract_memory_candidates(ai_past), ...extract_memory_candidates(user_past)];
     const lore = extract_memory_candidates(fractal_past);
+
+    const vector_map = task_options.memory_vectors;
+    if (vector_map) {
+      const attach_vec = (m) => {
+        const vec = vector_map instanceof Map ? vector_map.get(m.key) : vector_map[m.key];
+        if (vec) m.vector = vec;
+      };
+      primary.forEach(attach_vec);
+      lore.forEach(attach_vec);
+    }
+
     if (primary.length > 0 || lore.length > 0) {
+      const query_text = recent_entries
+        .slice(-3)
+        .map((h) => h?.text || "")
+        .filter(Boolean)
+        .join(" ");
+      const active_entity_ids = [ai?.id, user?.id, fractal?.id].filter(Boolean).map((id) => String(id).trim().toUpperCase());
+      const cast_map = {};
+      for (const e of [ai, user, fractal]) {
+        if (e?.id && e?.name) cast_map[String(e.id).trim().toUpperCase()] = String(e.name);
+      }
+
       resolved_memories = select_context_memories({
         primary_memories: primary,
         lore_memories: lore,
-        query_vector: null,
-        total_budget_characters: memory_chars,
-        guaranteed_floor_characters: Math.min(ENTITY_TAXONOMY.past.floor, memory_chars),
+        query_vector: task_options.query_vector ?? null,
+        query_text,
+        active_entity_ids,
+        cast_map,
+        total_budget_tokens: memory_tokens,
       }).selected;
     }
   }

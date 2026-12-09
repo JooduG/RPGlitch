@@ -79,8 +79,8 @@ async function run_json_step({ transport, prompt, start_prefix, signal = null, p
 /**
  * Turn 1: Director staging inference.
  */
-export async function run_planner_step({ transport, round = 1, entities = {}, history = [], signal = null }) {
-  const prompt = compile_prompt({ core: "DIRECTOR", round, entities, history });
+export async function run_planner_step({ transport, round = 1, entities = {}, history = [], query_vector = null, memory_vectors = null, signal = null }) {
+  const prompt = compile_prompt({ core: "DIRECTOR", round, entities, history, task_options: { query_vector, memory_vectors } });
   const start_prefix = PURPOSE_CORES.DIRECTOR.start_with();
   const { think, parsed } = await run_json_step({ transport, prompt, start_prefix, signal });
 
@@ -112,10 +112,20 @@ export async function run_planner_step({ transport, round = 1, entities = {}, hi
 /**
  * Turn 2: Character prose streaming.
  */
-export async function run_generation_step({ transport, round = 1, entities = {}, history = [], directors_note = "", onChunk = null, signal = null }) {
+export async function run_generation_step({
+  transport,
+  round = 1,
+  entities = {},
+  history = [],
+  directors_note = "",
+  query_vector = null,
+  memory_vectors = null,
+  onChunk = null,
+  signal = null,
+}) {
   const turn_tempo = calculate_turn_tempo(history);
   const is_character = Boolean(entities.AI && entities.AI.type !== "fractal");
-  const prompt = compile_prompt({ core: "CHARACTER", round, entities, history, task_options: { directors_note, turn_tempo } });
+  const prompt = compile_prompt({ core: "CHARACTER", round, entities, history, task_options: { directors_note, turn_tempo, query_vector, memory_vectors } });
   const start_with = PURPOSE_CORES.CHARACTER.start_with({ is_character, directors_note });
 
   const raw = await transport.stream(prompt, { onChunk, startWith: start_with, signal, silent: true });
@@ -308,8 +318,17 @@ function step_round_dynamics(entities, deltas) {
 /**
  * Coordinates Turn 1 (Director) and Turn 2 (Character) for a round.
  */
-export async function run_round({ transport, round = 1, entities = {}, history = [], onChunk = null, signal = null }) {
-  const director_staging = await run_planner_step({ transport, round, entities, history, signal });
+export async function run_round({
+  transport,
+  round = 1,
+  entities = {},
+  history = [],
+  query_vector = null,
+  memory_vectors = null,
+  onChunk = null,
+  signal = null,
+}) {
+  const director_staging = await run_planner_step({ transport, round, entities, history, query_vector, memory_vectors, signal });
   const stepped_dynamics = step_round_dynamics(entities, director_staging?.dynamics_deltas);
   const character_entities = {
     ...entities,
@@ -323,6 +342,8 @@ export async function run_round({ transport, round = 1, entities = {}, history =
     entities: character_entities,
     history,
     directors_note: director_staging?.directors_note || "",
+    query_vector,
+    memory_vectors,
     onChunk,
     signal,
   });

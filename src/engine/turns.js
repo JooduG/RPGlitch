@@ -6,17 +6,23 @@
 
 import { db, normalize_entity } from "@data";
 import { ENTITY_TAXONOMY, TEMPORAL_KEYS } from "@definitions";
-import { Audio } from "@media";
+import { load_story_vectors, upsert_story_vectors } from "@data";
+import { Audio, embedder } from "@media";
 import {
   apply_tagged_field_deltas,
+  dequantize_int8,
+  extract_memory_candidates,
   parse_think_block,
+  quantize_int8,
   reconstruct_history_from_feed,
   resolve_caretaker_target,
   resolve_image_trigger,
+  sanitize_for_embedding,
   select_caretaker_history,
   step_dynamics,
 } from "@simulation";
 import { app, execution, session } from "@state";
+import { fnv1a_hash } from "@utils";
 import { capture_story_image } from "./lifecycle.js";
 import { continue_generation_step, resolve_continuation_separator, run_memory_consolidation_step, run_round } from "./steps.js";
 import { get_transport } from "./transport.js";
@@ -60,6 +66,77 @@ function create_first_chunk_stager(ai_quadrant) {
       color: ai_quadrant.signature_color || null,
     };
   };
+}
+
+function schedule_vector_backfill(story_id, entities) {
+  if (!story_id || typeof window === "undefined") return;
+  const model_key = embedder.get_model_key();
+  const cast_map = {};
+  for (const e of [entities.AI, entities.USER, entities.FRACTAL]) {
+    if (e?.id && e?.name) cast_map[String(e.id).trim().toUpperCase()] = String(e.name);
+  }
+  const all_candidates = [
+    ...extract_memory_candidates(entities.AI?.past || ""),
+    ...extract_memory_candidates(entities.USER?.past || ""),
+    ...extract_memory_candidates(entities.FRACTAL?.past || ""),
+  ];
+  if (all_candidates.length === 0) return;
+
+  Promise.resolve()
+    .then(async () => {
+      const cached = await load_story_vectors(story_id, model_key);
+      const hash_by_id = new Map(cached.map((r) => [r.memory_id, r.text_hash]));
+      const stale = [];
+      for (const c of all_candidates) {
+        const clean = sanitize_for_embedding(c.text, cast_map);
+        if (!clean) continue;
+        const text_hash = fnv1a_hash(clean);
+        if (hash_by_id.get(c.key) !== text_hash) {
+          stale.push({ key: c.key, clean, text_hash });
+        }
+      }
+      if (stale.length === 0) return;
+      for (let i = 0; i < stale.length; i += 8) {
+        const chunk = stale.slice(i, i + 8);
+        const vecs = await embedder.embed(chunk.map((x) => x.clean));
+        if (!vecs) return;
+        const now = Date.now();
+        await upsert_story_vectors(
+          chunk.map((item, idx) => {
+            const { vec_i8, scale } = quantize_int8(vecs[idx]);
+            return { memory_id: item.key, story_id: String(story_id), model_key, text_hash: item.text_hash, scale, vec_i8, updated_at: now };
+          }),
+        );
+      }
+    })
+    .catch(() => {});
+}
+
+async function hydrate_retrieval_context(story_id, entities, history) {
+  const memory_vectors = new Map();
+  let query_vector = null;
+  if (story_id) {
+    try {
+      const cached = await load_story_vectors(story_id, embedder.get_model_key());
+      for (const row of cached) {
+        if (row?.memory_id && row?.vec_i8) {
+          memory_vectors.set(row.memory_id, dequantize_int8(row.vec_i8, row.scale));
+        }
+      }
+    } catch {
+      // Ignore vector cache read errors; Tier 0 remains active.
+    }
+  }
+  const query_text = (history || [])
+    .slice(-3)
+    .map((h) => h?.text || "")
+    .filter(Boolean)
+    .join(" ");
+  if (query_text) {
+    query_vector = await embedder.embed_query(query_text, 100);
+  }
+  schedule_vector_backfill(story_id, entities);
+  return { memory_vectors, query_vector };
 }
 
 /**
@@ -209,11 +286,16 @@ export async function run_turn(user_input, _options = {}) {
   const prev_fractal_dynamics = { ...(fractal_quadrant.dynamics || {}) };
 
   try {
+    const entities_for_turn = { AI: ai_quadrant, USER: user_quadrant, FRACTAL: fractal_quadrant };
+    const { memory_vectors, query_vector } = await hydrate_retrieval_context(session.active_id, entities_for_turn, history);
+
     const outcome = await run_round({
       transport: get_transport(),
       round: turn_round,
-      entities: { AI: ai_quadrant, USER: user_quadrant, FRACTAL: fractal_quadrant },
+      entities: entities_for_turn,
       history,
+      query_vector,
+      memory_vectors,
       onChunk: (chunk) => {
         stage_once();
         execution.update_stream(chunk);
