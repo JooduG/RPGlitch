@@ -102,11 +102,7 @@ export async function refine_image_prompt(text, type = "character", entity = nul
       type,
       style_key,
     });
-    return {
-      prompt: type === "story_scene" ? "" : text.trim(),
-      negative_prompt: style_def?.negative_prompt || "",
-      error: err?.message || String(err),
-    };
+    return { prompt: type === "story_scene" ? "" : text.trim(), negative_prompt: style_def?.negative_prompt || "", error: err?.message || String(err) };
   }
 }
 

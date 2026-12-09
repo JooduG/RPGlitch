@@ -58,9 +58,7 @@
       {@const is_failed = typeof attachment === "object" && Boolean(attachment?.metadata?.failed)}
 
       {#if image_picker.hasError(regenerate_key)}
-        <div
-          class="flex flex-col items-center justify-center gap-tight rounded-tight border border-red/50 bg-red/20 p-standard"
-          style={container_style}>
+        <div class="flex flex-col items-center justify-center gap-tight rounded-tight border border-red/50 bg-red/20 p-standard" style={container_style}>
           <Icon name="octagon" class="size-8 text-red/80" />
           <p class="text-center text-small text-red">{image_picker.error}</p>
           <div class="flex items-center gap-tight">
