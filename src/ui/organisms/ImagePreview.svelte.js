@@ -145,7 +145,7 @@ export const image_picker = {
     return picker_state.regenerating_key === key && !picker_state.candidates_ready && !picker_state.error;
   },
   isReady(key) {
-    return picker_state.regenerating_key === key && picker_state.candidates_ready && picker_state.candidates.length >= 2 && !picker_state.error;
+    return picker_state.regenerating_key === key && picker_state.candidates_ready && picker_state.candidates.length >= 1 && !picker_state.error;
   },
   hasError(key) {
     return picker_state.regenerating_key === key && Boolean(picker_state.error);
@@ -153,7 +153,7 @@ export const image_picker = {
 };
 
 export function open_picker() {
-  if (picker_state.candidates_ready && picker_state.candidates.length >= 2) {
+  if (picker_state.candidates_ready && picker_state.candidates.length >= 1) {
     picker_state.picker_open = true;
     picker_state.selected_index = null;
   }
@@ -185,8 +185,15 @@ export function close_regenerate() {
   picker_state.request_id = _request_id;
 }
 
+function sanitize_user_error(err, fallback = "Image generation failed. Please try again.") {
+  const raw = typeof err === "string" ? err : err?.message || String(err || "");
+  const first_line = raw.split(/\r?\n/)[0].replace(/\s+/g, " ").trim();
+  if (!first_line) return fallback;
+  return first_line.length > 120 ? `${first_line.slice(0, 117)}...` : first_line;
+}
+
 function set_regenerate_error(msg) {
-  picker_state.error = msg;
+  picker_state.error = sanitize_user_error(msg);
   picker_state.candidates_ready = false;
 }
 
@@ -299,8 +306,8 @@ export async function run_image_regeneration(options = {}) {
     if (current_req !== _request_id) return;
 
     const candidates = (Array.isArray(raw_candidates) ? raw_candidates : []).filter((c) => Boolean(c?.url));
-    if (candidates.length < 2) {
-      set_regenerate_error("Not enough images generated. Please try again.");
+    if (candidates.length < 1) {
+      set_regenerate_error("No images generated. Please try again.");
       return;
     }
 
@@ -313,7 +320,7 @@ export async function run_image_regeneration(options = {}) {
   } catch (err) {
     if (current_req !== _request_id) return;
     console.error("[Regenerate Error]", err);
-    const msg = err?.message || String(err);
+    const msg = sanitize_user_error(err, "Image generation failed. Please try again.");
     set_regenerate_error(msg.includes("timed out") ? msg : `Regenerate failed: ${msg}`);
   } finally {
     if (refine_timer) clearTimeout(refine_timer);

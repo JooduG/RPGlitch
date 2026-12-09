@@ -56,21 +56,22 @@ function clamp_delta(value) {
  */
 async function run_json_step({ transport, prompt, start_prefix, signal = null, priority = "foreground", retry = false }) {
   const stream_options = { startWith: start_prefix, signal, silent: true, ...(priority === "background" ? { priority: "background" } : {}) };
-  let raw = await transport.stream(prompt, stream_options);
-  let { think, body } = extract_think_and_body(raw, start_prefix);
-  let parsed = safe_parse_json(body) || safe_parse_json(raw, { prefix: start_prefix });
-
-  if (!parsed && retry && !signal?.aborted) {
-    try {
-      raw = await transport.stream(prompt, stream_options);
-      const retried = extract_think_and_body(raw, start_prefix);
-      think = retried.think;
-      body = retried.body;
-      parsed = safe_parse_json(body) || safe_parse_json(raw, { prefix: start_prefix });
-    } catch {
-      /* Retry failure falls through to unparsed outcome */
-    }
+  let raw = "";
+  let first_err = null;
+  try {
+    raw = await transport.stream(prompt, stream_options);
+  } catch (err) {
+    if (!retry || signal?.aborted || err?.name === "AbortError") throw err;
+    first_err = err;
   }
+
+  // Only retry on transport failure or empty response; never burn a second call on deterministic parse failure.
+  if (retry && !signal?.aborted && (first_err || !String(raw || "").trim())) {
+    raw = await transport.stream(prompt, stream_options);
+  }
+
+  const { think, body } = extract_think_and_body(raw, start_prefix);
+  const parsed = safe_parse_json(body) || safe_parse_json(raw, { prefix: start_prefix });
 
   return { raw, think, body, parsed };
 }
@@ -226,14 +227,23 @@ export async function run_image_prompt_step({ transport, round = 1, entities = {
   let candidate_negative = typeof parsed?.negative_prompt === "string" ? parsed.negative_prompt.trim() : "";
   const thought_process = think || (typeof parsed?._thought_process === "string" ? parsed._thought_process.trim() : "");
 
-  if (!candidate_prompt && body) {
-    const clean_body = strip_cognition_blocks(body).trim();
+  if (!candidate_prompt && (body || raw)) {
+    const clean_body = strip_cognition_blocks(body || "").trim();
     if (clean_body && clean_body !== "{}") {
       candidate_prompt = clean_body;
-      const n_match = /"negative(?:Prompt|_prompt)"\s*:\s*"((?:[^"\\]|\\.)*)"/i.exec(clean_body);
-      if (n_match?.[1]) {
-        candidate_negative = n_match[1].replace(/\\"/g, '"').replace(/\\\\/g, "\\").trim();
+    } else if (raw) {
+      const p_match = /"prompt"\s*:\s*"((?:[^"\\]|\\.)*)"/i.exec(raw);
+      if (p_match?.[1]) {
+        candidate_prompt = p_match[1].replace(/\\"/g, '"').replace(/\\\\/g, "\\").trim();
+      } else {
+        const clean_raw = strip_cognition_blocks(raw).trim();
+        if (clean_raw && clean_raw !== "{}") candidate_prompt = clean_raw;
       }
+    }
+    const neg_source = clean_body || raw || "";
+    const n_match = /"negative(?:Prompt|_prompt)"\s*:\s*"((?:[^"\\]|\\.)*)"/i.exec(neg_source);
+    if (n_match?.[1]) {
+      candidate_negative = n_match[1].replace(/\\"/g, '"').replace(/\\\\/g, "\\").trim();
     }
   }
 

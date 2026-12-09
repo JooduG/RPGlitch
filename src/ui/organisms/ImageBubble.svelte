@@ -108,12 +108,22 @@
           </div>
         </Button>
       {:else if is_failed}
+        {@const raw_err = String(attachment?.metadata?.error || "")
+          .split(/\r?\n/)[0]
+          .replace(/\s+/g, " ")
+          .trim()}
         <div
           class="relative flex flex-col items-center justify-center gap-tight overflow-hidden rounded-tight border border-red/50 bg-red/25 p-standard"
           style={container_style}>
           <Icon name="octagon" class="size-8 text-red/80" />
           <p class="text-center text-whisper font-bold text-red">Image generation failed</p>
-          <p class="text-center type-data text-red/70">{attachment?.metadata?.error || "The image service timed out. Retry or remove."}</p>
+          <p class="text-center type-data text-red/70">
+            {raw_err ?
+              raw_err.length > 120 ?
+                `${raw_err.slice(0, 117)}...`
+              : raw_err
+            : "The image service timed out. Retry or remove."}
+          </p>
           <div class="flex items-center gap-tight">
             {#if preview_options.on_regenerate}
               <Button

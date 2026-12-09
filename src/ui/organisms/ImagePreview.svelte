@@ -227,7 +227,7 @@
         Close
       </Button>
     </div>
-  {:else if image_picker.candidates.length < 2}
+  {:else if image_picker.candidates.length < 1}
     <div class="relative h-64 w-48 overflow-hidden rounded-tight border border-white/10 bg-chalk/50" in:fade={{ duration: motion.is_reduced ? 0 : 200 }}>
       <Shimmer />
     </div>
@@ -238,7 +238,8 @@
         {@const { width: cW, height: cH } = resolve_image_resolution(candidate, image_picker.last_mode || "character")}
         {@const ratio = cW && cH ? cW / cH : 2 / 3}
         {@const rot =
-          i === 0 ? -4
+          image_picker.candidates.length === 1 ? 0
+          : i === 0 ? -4
           : i === 2 ? 4
           : 0}
         {@const card_width_class =

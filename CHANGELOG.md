@@ -18,8 +18,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Simulation & Prompt Pipeline (`src/engine/steps.js`, `src/engine/turns.js`, `src/simulation/prompts.js`, `src/simulation/llm-output.js`, `src/simulation/brackets.js`)**:
   - Applied Director `dynamics_deltas` before `CHARACTER` turn compilation, detoxed non-user `<RECENT>` entries, fixed em-dash and present-tense antithesis regexes, implemented whole-entry `FIELD_CAP` eviction, and stabilized the shared Block 1 KV-cache prefix + `Recency Precedence`.
 
-- **Image Pipeline & Candidate Picker (`src/engine/steps.js`, `src/engine/lifecycle.js`, `src/media/image-generation.js`, `src/ui/organisms/ImagePreview.svelte.js`, `src/ui/organisms/ImageBubble.svelte`)**:
-  - Enabled retry and non-truncated diagnostics in `run_image_prompt_step` and `refine_image_prompt`, logged candidate failures, added `TIMING_MS.STEP`/`CEILING` timeouts and `candidates.length >= 2` guards in `ImagePreview.svelte.js`, and fixed `ImageBubble.svelte` Retry/error rendering.
+- **Image Pipeline & Candidate Picker (`src/engine/steps.js`, `src/engine/lifecycle.js`, `src/media/image-generation.js`, `src/ui/organisms/ImagePreview.svelte.js`, `src/ui/organisms/ImagePreview.svelte`, `src/ui/organisms/ImageBubble.svelte`)**:
+  - Scoped `run_json_step` retry strictly to empty responses and transport errors (never burning a second call on deterministic parse failure), restored `body || raw` prompt salvage in `run_image_prompt_step`, added `TIMING_MS.STEP` timeout to `refine_image_prompt` (protecting prologue + picker), allowed 1-of-3 candidate selection, and sanitized user-facing error strings.
 
 - **Dependency & Tooling Sweep (`package.json`, `src/ui/`, `.agents/skills/graph-it/SKILL.md`)**:
   - Updated RPGlitch dependencies (`svelte` `5.60.2`, `vite` `8.4.1`, `vitest` `5.1.2`, `bits-ui` `2.24.0`, `dompurify` `3.5.1`, `@magic5644/graph-it-live` `1.26.3`, `eslint` `10.16.0`, `stylelint` `18.2.0`, `prettier` `3.10.2`, `playwright` `1.65.2`, `svelte-check` `4.7.9`) and formatted `MacroText.svelte`, `StoryboardTitle.svelte`, and `Profile.svelte` for `prettier-plugin-svelte` `4.2.0`.

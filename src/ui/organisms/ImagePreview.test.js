@@ -58,4 +58,12 @@ describe("ImagePreview.svelte.js controller", () => {
     close_regenerate();
     expect(image_picker.request_id).toBeGreaterThan(before_req);
   });
+
+  it("accepts a single 1-of-3 candidate and opens the picker", async () => {
+    vi.spyOn(visual_engine, "generate_candidates").mockResolvedValue([{ index: 0, url: "url-only", metadata: { seed: 7 } }]);
+    await run_image_regeneration({ key: "msg-2:0", prompt: "A lone lantern in fog", mode: "story_scene" });
+    expect(image_picker.isReady("msg-2:0")).toBe(true);
+    open_picker();
+    expect(image_picker.picker_open).toBe(true);
+  });
 });

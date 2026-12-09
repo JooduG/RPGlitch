@@ -10,6 +10,7 @@ import { VISUAL_STYLES } from "@definitions";
 import { visual_engine } from "@media";
 import { compile_prompt, fetch_image_prompt_parts, parse_think_block, reconstruct_history_from_feed } from "@simulation";
 import { app, execution, session } from "@state";
+import { merge_abort_signals } from "@utils";
 import { run_generation_step, run_image_prompt_step, run_schema_extraction_step } from "./steps.js";
 import { get_transport, is_abort_error } from "./transport.js";
 import { run_turn } from "./turns.js";
@@ -70,14 +71,27 @@ export async function refine_image_prompt(text, type = "character", entity = nul
         }
       : { AI: normalize_entity(target_entity || {}), USER: null, FRACTAL: normalize_entity(session.active_fractal || {}) };
 
-    const result = await run_image_prompt_step({
-      transport: get_transport(),
-      round: Number(session.round || 1),
-      entities: visualizer_entities,
-      camera_note,
-      subject_kind,
-      signal,
-    });
+    const timeout_controller = new AbortController();
+    const effective_signal = merge_abort_signals(signal, timeout_controller.signal);
+    const refine_timer = setTimeout(() => timeout_controller.abort(), TIMING_MS.STEP);
+    let result;
+    try {
+      result = await Promise.race([
+        run_image_prompt_step({
+          transport: get_transport(),
+          round: Number(session.round || 1),
+          entities: visualizer_entities,
+          camera_note,
+          subject_kind,
+          signal: effective_signal,
+        }),
+        new Promise((_, reject) => {
+          timeout_controller.signal.addEventListener("abort", () => reject(new Error("Visualizer prompt refinement timed out.")), { once: true });
+        }),
+      ]);
+    } finally {
+      clearTimeout(refine_timer);
+    }
 
     const base_negative = style_def?.negative_prompt || "";
     const prompt = result.prompt || (type === "story_scene" ? "" : trimmed_text);
