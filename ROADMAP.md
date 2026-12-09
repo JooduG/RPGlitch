@@ -12,12 +12,6 @@ _No committed active items - pull the next slice from Parking Lot._
 
 ## Parking Lot
 
-- **Primary Cast Compression & POV Isolation** (`src/simulation/prompts.js`): Compress inactive/secondary cast blocks dynamically when approaching token/character budgets, and enforce strict POV isolation in compiled prompts.
-- **Settled-Fact Hallucination Guard** (`src/simulation/prompts.js`): When high Chaos/Entropy (`>= 75`) triggers `■■■` block glyphs, instruct the model to acknowledge uncertainty rather than invent verbatim dialogue.
-- **Slash-Command Directing Bar** (`src/ui/organisms/Console.svelte`): Add `/ooc`, `/time`, and `/mood` quick directives to the message composer.
-- **Persistent Story Image Archive** (`src/ui/Storymode.svelte`, `src/media/image-generation.js`): Add a story-scoped gallery modal for browsing generated story beats.
-- **Inline Console Undo** (`src/ui/organisms/Console.svelte`): Fold `UndoToast` deletion countdowns into `Console.svelte`.
-- **Feed DOM Virtualization** (`src/ui/Storymode.svelte`): Window `visible_feed` for 100+ turn sessions.
 - **Live Perchance A/B Harness**: Interactive prompt benchmarking against live Perchance endpoints.
 - **Narrative Slop & Macro-Shape Post-Processing** (`src/simulation/llm-output.js`): Wire prose slop linting, somatic-marker capping, and macro-shape auditing into the turn output pipeline / DevWing QA.
 - **Fractal Future Objective / Epilogue Trigger Mechanics** (`src/engine/turns.js`, `src/simulation/prompts.js`): Treat the active Fractal's `future` trajectory as the story's macro win/loss objective, emitting `"EPILOGUE_CONCLUDED"` or `"EPILOGUE_COLLAPSED"`.

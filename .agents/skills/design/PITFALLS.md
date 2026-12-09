@@ -183,3 +183,9 @@
 - **Trigger**: Rendering `Icon.svelte` at large sizes (`size-16`–`size-36`) alongside headings on empty cards (`EntityCard.svelte`).
 - **Wrong Behavior**: Relying on scaled `viewBox="0 0 24 24"` strokes (which blow up 4–6×) or mismatched arbitrary stroke weights.
 - **Correct Behavior**: Keep `vector-effect="non-scaling-stroke"` in `Icon.svelte` and derive large empty-card icon/border pen weights from their paired heading size (`calc(2rem * 0.15)` for `h2`, `calc(var(--text-small) * 0.15)` for `h5`).
+
+## Pitfall 31: Feed Virtualization (`content-visibility: auto`) & `innerText` Assertions (Occurrences: 1)
+
+- **Trigger**: Reading or asserting Storymode feed messages in browser/E2E checks where off-screen rows use `content-visibility: auto`.
+- **Wrong Behavior**: Reading `innerText` on the feed container, which silently omits off-screen virtualized messages.
+- **Correct Behavior**: Always use `textContent` when asserting full feed content.

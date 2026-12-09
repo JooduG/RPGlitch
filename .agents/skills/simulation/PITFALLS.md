@@ -81,3 +81,21 @@
 - **Trigger**: Compacting or deslopping prose inside `PURPOSE_CORES` or `render_thinking_mode()` in `src/simulation/prompts.js`.
 - **Wrong Behavior**: Dropping literal contract phrases (such as `"thinking process"` in `CHARACTER`) without checking `check_core_markers()` in `.agents/skills/simulation/scripts/sim-check.test.js`.
 - **Correct Behavior**: Preserve all core-specific markers checked by `sim-check.test.js` (or update both intentionally) and run `npm run agent:test:simulation` immediately after any `prompts.js` edit.
+
+## 14. Queued Background LLM Timeouts (`TIMING_MS.STEP` vs `TIMING_MS.CEILING`) & Deterministic Parse Retries (Occurrences: 1)
+
+- **Trigger**: Adding timeouts around `priority: "background"` LLM calls (`refine_image_prompt`, `run_image_prompt_step`) queued on `enqueue_llm_job`, or configuring `run_json_step({ retry: true })`.
+- **Wrong Behavior**: Using `TIMING_MS.STEP` (30s) outside the single-flight LLM gate (queue wait behind `CARETAKER` ~13s + generation ~17–20s aborts valid JSON mid-stream via `stopStream()`), or retrying non-empty unparseable responses (burning another 10–30s on deterministic parse failures).
+- **Correct Behavior**: Use `TIMING_MS.CEILING` (120s) for queued background LLM calls, and restrict `run_json_step()` retries strictly to transport errors or empty/whitespace-only responses.
+
+## 15. Raw-at-Rest Persistence vs. `<RECENT>` Detox Feedback (Occurrences: 1)
+
+- **Trigger**: Fixing AI cliché feedback loops in `src/engine/turns.js` or `src/simulation/prompts.js`.
+- **Wrong Behavior**: Calling `clean_generated_prose()` in `src/engine/` or `src/data/` before saving to IndexedDB (violates the raw-at-rest contract test in `llm-output.test.js`), or feeding un-detoxed AI prose back into `<RECENT>`.
+- **Correct Behavior**: Persist raw model prose in IndexedDB; apply `clean_generated_prose()` to non-user `<ROUND>` entries at prompt-compile time inside `src/simulation/prompts.js` (Rank 1).
+
+## 16. Model Vendor Name Bleed-Through in Canon, Comments, or Filenames (Occurrences: 1)
+
+- **Trigger**: Documenting `<think>` mode prompts or archiving external prompt-engineering research in `.agents/skills/architect-blueprint/references/`.
+- **Wrong Behavior**: Leaving third-party model vendor names (e.g., `deepseek`) in JSDoc comments, skill indexes, or reference filenames, where they bleed into agent context and terminology.
+- **Correct Behavior**: Use model-agnostic domain terminology (`thinking-modes.md`, "structured `<think>` mode directives") across all code comments, filenames, and skill docs.
