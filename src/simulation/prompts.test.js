@@ -229,4 +229,21 @@ describe("purpose cores + optics", () => {
       }
     }
   });
+
+  it("includes Caretaker continuity/transition/user-agency directives and renders context_only rounds", () => {
+    const compiled = compile_prompt({
+      core: "CARETAKER",
+      round: 5,
+      entities: { AI: { id: "ORION", name: "Orion" } },
+      history: [
+        { role: "user", text: "Old action", round: 1 },
+        { role: "ai", text: "Recent context", round: 4, context_only: true },
+      ],
+    });
+    expect(compiled).toContain("Continuity & Signal Rules");
+    expect(compiled).toContain("before-and-after transitions");
+    expect(compiled).toContain("silence is not proof of resolution");
+    expect(compiled).toContain("never extrapolate unstated internal states");
+    expect(compiled).toContain('context_only="true">Recent context</ROUND>');
+  });
 });

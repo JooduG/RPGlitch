@@ -148,6 +148,12 @@ export const PURPOSE_CORES = Object.freeze({
     - **Delta-Only Principle**: Emit ONLY non-empty \`"[KEY: value]"\` strings for fields being established, updated, or polished; leave all other fields empty \`""\`.
     - **Consolidation Scope**: Consolidate only \`ROUND\` entries without \`context_only="true"\`. \`context_only\` rounds show the newest state: use them to avoid writing superseded present state, never record facts from them.
 
+    ### Continuity & Signal Rules
+    - **Priority**: Retain cause-and-effect outcomes, consequential emotional/relational shifts (event + significance), secrets/knowledge boundaries (who knows, suspects, or conceals), and unresolved obligations or open threads.
+    - **Transitions & Silence**: Preserve meaningful before-and-after transitions instead of flattening changed states into timeless traits; silence is not proof of resolution, recovery, or reversal.
+    - **User Agency**: For the User entity, record only explicitly stated actions, intentions, or feelings; never extrapolate unstated internal states.
+    - **Signal over Noise**: Omit filler banter, repeated scenery, and minor gestures; never manufacture a memory when nothing consequential occurred.
+
     ### Bracket Mutation Rules
     - ${TEMPORAL_FIELD_SYNTAX}
     - Matching keys cleanly overwrite existing state (e.g. \`[CHEST: bare]\` replaces \`[CHEST: shirt]\`).

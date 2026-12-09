@@ -6,11 +6,10 @@
 
 ## Next Up
 
-_No committed active items - pull the next slice from Parking Lot._
+- **RAG Retrieval & Query Vector Review** (`src/simulation/retrieval.js`, `src/simulation/prompts.js`): Wire real semantic query vectors into `select_context_memories()` instead of `query_vector: null`, and consider pairing with **Primary Cast Compression & POV Isolation** (`scribbles.md`) to free more `guaranteed` token headroom for `<MEMORIES>`.
 
 ---
 
 ## Parking Lot
 
-- **Per-Entity Caretaken Tracking & Safe `<RECENT>` Eviction** (`src/engine/turns.js`, `src/simulation/history.js`, `src/simulation/prompts.js`): Track per-entity Caretaker completion per round so rounds older than `N` turns that have been consolidated for all 3 entities can drop from `<RECENT>` cleanly without a separate summarizer call.
-- **Dynamic Perchance Token Budgeting (`idealMaxContextTokens`)** (`src/utils/text.js`, `src/simulation/prompts.js`, `src/simulation/retrieval.js`): Read `idealMaxContextTokens` from Perchance's `getMetaObject()` alongside existing `count_tokens()` to automatically scale `<RECENT>` and `<MEMORIES>` budgets instead of relying on hardcoded char/round caps.
+_No parked items._

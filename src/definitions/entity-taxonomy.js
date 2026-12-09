@@ -114,11 +114,13 @@ export const ENTITY_TAXONOMY = Object.freeze({
     merge: "append",
     character: {
       label: "Memories & Backstory",
-      description: "Settled historical facts, canon precedents, and emotional anchors. Specific over vague; exclude transient moods or immediate dialogue.",
+      description:
+        "Settled cause-and-effect events, consequential emotional/relational shifts (event + why it mattered), secrets/knowledge boundaries, unresolved obligations, and before-and-after transitions. Specific over vague; exclude filler banter or minor gestures.",
     },
     fractal: {
       label: "History",
-      description: "Settled cataclysms, founding myths, and defining epochs. Specific over vague; exclude active weather or temporary conditions.",
+      description:
+        "Settled cataclysms, founding myths, defining epochs, and consequential world transitions with cause-and-effect outcomes. Specific over vague; exclude transient weather or temporary conditions.",
     },
   },
 });

@@ -15,6 +15,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Caretaker Prompt & Continuity Review (`src/simulation/prompts.js`, `src/definitions/entity-taxonomy.js`)**:
+  - Distilled high-signal continuity rules into `PURPOSE_CORES.CARETAKER` and `ENTITY_TAXONOMY.past` (cause-and-effect outcomes, emotional/relational significance, secrets/knowledge boundaries, unresolved obligations, before-and-after transitions, `silence != resolution`, and strict User Agency).
+  - Removed unused `src/simulation/caretaker-compaction-template.md`.
 - **Dynamic Perchance Token Budgeting & Caretaken Eviction (`src/config.js`, `src/utils/text.js`, `src/simulation/prompts.js`, `src/simulation/history.js`, `src/data/story-library.js`, `src/engine/turns.js`, `src/ui/Storymode.svelte`, `src/ui/organisms/ChatBubble.svelte`)**:
   - Added `CONTEXT_BUDGET` (`FALLBACK_MAX: 8192`, `IDEAL_MAX_MULTIPLIER: 0.85`, `MIN_RECENT_ROUNDS: 3`, `CHARS_PER_TOKEN: 3.35`) and `get_context_window_tokens()` reading Perchance `idealMaxContextTokens`.
   - Measured guaranteed prompt overhead (fixed blocks + `<RECENT>`) in `compile_prompt()` and allocated remaining token headroom to `<MEMORIES>`.

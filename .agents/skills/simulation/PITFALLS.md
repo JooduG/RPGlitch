@@ -99,3 +99,15 @@
 - **Trigger**: Documenting `<think>` mode prompts or archiving external prompt-engineering research in `.agents/skills/architect-blueprint/references/`.
 - **Wrong Behavior**: Leaving third-party model vendor names (e.g., `deepseek`) in JSDoc comments, skill indexes, or reference filenames, where they bleed into agent context and terminology.
 - **Correct Behavior**: Use model-agnostic domain terminology (`thinking-modes.md`, "structured `<think>` mode directives") across all code comments, filenames, and skill docs.
+
+## 17. Unclosed XML Tag Names Inside `PURPOSE_CORES` Directives (Occurrences: 1)
+
+- **Trigger**: Authoring or editing prose directives inside `PURPOSE_CORES.*.task_block` in `src/simulation/prompts.js` that reference XML tags (e.g., `<ROUND>`, `<MEMORIES>`).
+- **Wrong Behavior**: Writing literal angle-bracketed tag names like `` `<ROUND>` `` inside `<TASK>`, which causes the XML envelope balance verifier in `prompts.test.js` and `sim-check.test.js` to flag an unclosed tag.
+- **Correct Behavior**: Refer to XML tag names in prose directives without angle brackets (e.g., `` `ROUND` ``), reserving `<TAG>...</TAG>` strictly for balanced XML blocks.
+
+## 18. Conflating "Turn" / History Entry Count with "Round" (Occurrences: 1)
+
+- **Trigger**: Designing or slicing history windows (`MIN_RECENT_ROUNDS`, Caretaker cutoffs, or `<RECENT>` floors) in `src/simulation/history.js` or `src/simulation/prompts.js`.
+- **Wrong Behavior**: Treating `history.length` or `history.slice(-N)` as a round count. A **turn** produces an individual message/entry; a **round** spans all turns/entries until ended by the user sending a message.
+- **Correct Behavior**: Group or filter by `entry.round` (e.g., `entry.round > current_round - CONTEXT_BUDGET.MIN_RECENT_ROUNDS`) whenever enforcing a round-based floor or cutoff.
