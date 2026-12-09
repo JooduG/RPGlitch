@@ -47,7 +47,7 @@ export async function refine_image_prompt(text, type = "character", entity = nul
     const target_entity = entity || (type === "fractal" ? session.active_fractal : session.active_ai);
     const style_cues = style_def?.positive_prompt || "";
     const trimmed_text = text.trim();
-    const camera_note = style_cues ? `${trimmed_text} | Aesthetic Style: ${style_cues}` : trimmed_text;
+    const camera_note = style_cues && !trimmed_text.includes(style_cues) ? `${trimmed_text} | Aesthetic Style: ${style_cues}` : trimmed_text;
 
     let subject_kind = "character";
     if (type === "fractal") {

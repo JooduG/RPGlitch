@@ -239,15 +239,14 @@ export async function run_image_prompt_step({ transport, round = 1, entities = {
 
   if (!candidate_prompt && (body || raw)) {
     const clean_body = strip_cognition_blocks(body || "").trim();
-    if (clean_body && clean_body !== "{}") {
+    const looks_like_json = (s) => s.startsWith("{") || /"(?:prompt|negative_?prompt)"\s*:/i.test(s);
+    if (clean_body && clean_body !== "{}" && !looks_like_json(clean_body)) {
       candidate_prompt = clean_body;
-    } else if (raw) {
-      const p_match = /"prompt"\s*:\s*"((?:[^"\\]|\\.)*)"/i.exec(raw);
+    } else if (raw || clean_body) {
+      const source = raw || clean_body;
+      const p_match = /"prompt"\s*:\s*"((?:[^"\\]|\\.)*)"/i.exec(source);
       if (p_match?.[1]) {
         candidate_prompt = p_match[1].replace(/\\"/g, '"').replace(/\\\\/g, "\\").trim();
-      } else {
-        const clean_raw = strip_cognition_blocks(raw).trim();
-        if (clean_raw && clean_raw !== "{}") candidate_prompt = clean_raw;
       }
     }
     const neg_source = clean_body || raw || "";

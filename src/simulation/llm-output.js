@@ -391,11 +391,13 @@ export function clean_generated_prose(raw_text, custom_rules = null) {
     return /^[A-Z]/.test(match) ? `More like ${target.trim()}` : `more like ${target.trim()}`;
   });
 
-  // "not X; she Y" -> "she Y"
+  // "not X; she Y" -> "she Y" (clause/sentence-initial "not" only, never after auxiliary verbs)
   clean_text = clean_text.replace(
-    /\bnot\s+(?:a\s+|an\s+|the\s+|so\s+|too\s+)?[^.!?\n;]{1,44};\s*(she|he|they|it|that|this|there|I|you)\b/gi,
-    (match, pronoun) => {
-      return /^[A-Z]/.test(match) ? match_case(match, pronoun) : pronoun;
+    /(^|[.!?\n,]\s*)not\s+(?:a\s+|an\s+|the\s+|so\s+|too\s+)?[^.!?\n;]{1,44};\s*(she|he|they|it|that|this|there|I|you)\b/gi,
+    (match, boundary, pronoun) => {
+      const rest = match.slice(boundary.length);
+      const cased = /^[A-Z]/.test(rest) ? match_case(rest, pronoun) : pronoun;
+      return `${boundary}${cased}`;
     },
   );
 
@@ -470,7 +472,7 @@ function rescue_visual_prose(text) {
       .trim();
     if (head && !looks_like_visual_json(head)) return head;
   }
-  return t;
+  return "";
 }
 
 /**

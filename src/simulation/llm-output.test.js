@@ -134,7 +134,7 @@ describe("clean_generated_prose doubling, valency, pronoun & $1 regression", () 
     expect(clean_generated_prose("the hum of the turbine grew louder.")).toMatch(
       /^the (steady drone|low tone|background note|vibration) of the turbine grew louder\.$/,
     );
-    expect(clean_generated_prose("a rasp in the dark.")).toMatch(/^a (rough, worn voice|harsh edge|low growl|raw scrape) in the dark\.$/);
+    expect(clean_generated_prose("a rasp in the dark.")).toMatch(/^a (rough voice|gravel|low growl|raw scrape) in the dark\.$/);
   });
 
   it("preserves interrupted em-dash dialogue and present-tense antithesis", () => {

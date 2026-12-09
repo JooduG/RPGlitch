@@ -15,6 +15,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Playtest Log Audit Fixes (`src/simulation/llm-output.js`, `src/engine/steps.js`, `src/simulation/prompts.js`, `src/engine/lifecycle.js`, `src/simulation/detox.js`)**:
+  - Restricted `clean_generated_prose` `"not X; she Y"` rule to clause/sentence-initial `"not"` and returned `""` from `rescue_visual_prose` on truncated visual JSON.
+  - Guarded `run_image_prompt_step` against accepting truncated JSON fragments as `candidate_prompt`.
+  - Wrapped `CHARACTER.start_with` `directors_note` in `[Direction: ...]`, gated `<TRAJECTORY>` on `see_hidden !== "none"`, and stopped leaking `oklch(...)` into `fetch_image_prompt_parts`.
+  - Deduplicated `Aesthetic Style` in `refine_image_prompt` and replaced `"rasp"` -> `"harsh edge"` with `"gravel"` in `detox.js`.
 - **Purpose Core Flattening (`src/simulation/prompts.js`)**:
   - Inlined `identity`, `resolve_identity_text`, `render_thinking_mode()`, `JSON_OUTPUT_GUARD`, and `CARETAKER_OUTPUT_TEMPLATE` into each core's `task_block`; `identity` is now derived from the core key in `compile_prompt()`.
   - Split `CHARACTER.task_block` into three flat early returns (narrator, first-person character, third-person character), removing the circular `is_character` / `is_first_person` / `pivot_pov` flags. Compiled prompt text is byte-identical (verified across 5 role/POV variants at 3 tempos).

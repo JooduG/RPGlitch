@@ -75,13 +75,13 @@ export const DETOX_RULES = Object.freeze([
     "": ["low teasing tone", "warm playful edge", "coy inflection", "smooth tone"],
   }),
 
-  create_detox_rule(/\brough,?\s+(dismissive|dangerous)?\s*rasp\b/gi, ["rough, worn voice", "harsh edge", "low growl", "raw scrape"]),
+  create_detox_rule(/\brough,?\s+(dismissive|dangerous)?\s*rasp\b/gi, ["rough, worn voice", "gravel", "low growl", "raw scrape"]),
 
   create_detox_rule(/\brasp(ed|ing|s)?\b/gi, {
     ed: ["croaked", "grated", "wheezed", "growled"],
     ing: ["croaking", "grating", "wheezing", "growling"],
     s: ["croaks", "grates", "wheezes", "growls"],
-    "": ["rough, worn voice", "harsh edge", "low growl", "raw scrape"],
+    "": ["rough voice", "gravel", "low growl", "raw scrape"],
   }),
 
   create_detox_rule(/\bbreathless(ly)?\b/gi, {

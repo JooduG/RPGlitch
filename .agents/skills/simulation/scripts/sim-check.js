@@ -151,9 +151,9 @@ export function check_core_markers(systems) {
   // NOTE: render_thinking_mode escapes think tags for verifier safety (see
   // prompts.js docblock), so pin the directive prose, not the literal tag.
   expect("CHARACTER", "Thinking Mode");
-  expect("CARETAKER", "Bracket Mutation Rules");
+  expect("CARETAKER", "Bracket & Key Syntax");
   expect("CARETAKER", "eternal_physical");
-  expect("VISUALIZER", "Prompt Synthesis");
+  expect("VISUALIZER", "Prompt Rules");
   expect("VISUALIZER", "negative_prompt");
   return problems;
 }
@@ -168,9 +168,9 @@ export function mock_transport_for(canned) {
   return {
     async stream(prompt, _opts = {}) {
       const text = String(prompt || "");
-      if (text.includes("orchestrating simulation mechanics")) return canned.DIRECTOR;
-      if (text.includes("Sensory Cortex")) return canned.VISUALIZER;
-      if (text.includes("Continuum Caretaker")) return canned.CARETAKER;
+      if (text.includes("You are the **Director**")) return canned.DIRECTOR;
+      if (text.includes("You are a **cinematographer**")) return canned.VISUALIZER;
+      if (text.includes("You are the **Caretaker**")) return canned.CARETAKER;
       return canned.CHARACTER;
     },
   };

@@ -27,7 +27,7 @@
 
 import { CONTEXT_BUDGET, DYNAMICS, IMAGE_POLICY, IMAGE_RESOLUTIONS } from "@config";
 import { ENTITY_TAXONOMY, TEMPORAL_FIELD_SYNTAX, VISUAL_STYLES } from "@definitions";
-import { count_tokens, get_context_window_tokens, get_signature_label, PALETTE, resolve_entity_type } from "@utils";
+import { count_tokens, get_context_window_tokens, get_signature_label, resolve_entity_type } from "@utils";
 import { format_tagged_fields } from "./brackets.js";
 import { evaluate_dynamics_directives } from "./dynamics.js";
 import { clean_generated_prose } from "./llm-output.js";
@@ -74,10 +74,11 @@ Output **strict JSON** starting with { and ending with }. No prose, comments, or
     see_hidden: "own",
     start_with: (context) => {
       const note = context?.directors_note?.trim();
+      const opener = context?.is_character === false ? "" : "(";
       if (note) {
-        return `<think>\n${note}\n`;
+        return `<think>\n[Direction: ${note}]\n${opener}`;
       }
-      return "<think>\n";
+      return `<think>\n${opener}`;
     },
     task_block: (context) => {
       const pov = context.pov || "third";
@@ -412,12 +413,14 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
 
   // --- Block 5: Unified Trajectory ---
   let trajectory_block = "";
-  const traj_items = [fractal?.future, ai?.future]
-    .filter(Boolean)
-    .map((s) => format_tagged_fields(s, { see_hidden, is_counterpart: false }).trim())
-    .filter(Boolean);
-  if (traj_items.length > 0) {
-    trajectory_block = `  <TRAJECTORY>\n    ${traj_items.join(", ")}\n  </TRAJECTORY>`;
+  if (see_hidden !== "none") {
+    const traj_items = [fractal?.future, ai?.future]
+      .filter(Boolean)
+      .map((s) => format_tagged_fields(s, { see_hidden, is_counterpart: false }).trim())
+      .filter(Boolean);
+    if (traj_items.length > 0) {
+      trajectory_block = `  <TRAJECTORY>\n    ${traj_items.join(", ")}\n  </TRAJECTORY>`;
+    }
   }
 
   // --- Block 6 & 7: Unified History (<RECENT> guaranteed + <MEMORIES> remainder) + Purpose Core ---
@@ -557,8 +560,7 @@ export function fetch_image_prompt_parts(entity = {}) {
 
   const color_label = get_signature_label(entity);
   if (color_label) {
-    const hex = /** @type {Record<string, string>} */ (PALETTE)[color_label];
-    parts.push(hex ? `[SIGNATURE_COLOR: ${color_label} ${hex}]` : color_label);
+    parts.push(`[SIGNATURE_COLOR: ${color_label}]`);
   }
 
   const eternal_physical = format_tagged_fields(entity.eternal_physical || "", { see_hidden: "none", visual_only: true }).trim();
