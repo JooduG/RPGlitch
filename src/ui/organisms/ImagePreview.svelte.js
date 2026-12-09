@@ -263,7 +263,7 @@ export async function run_image_regeneration(options = {}) {
         const refine_controller = new AbortController();
         const on_parent_abort = () => refine_controller.abort();
         controller.signal.addEventListener("abort", on_parent_abort, { once: true });
-        refine_timer = setTimeout(() => refine_controller.abort(), TIMING_MS.STEP);
+        refine_timer = setTimeout(() => refine_controller.abort(), TIMING_MS.CEILING);
         try {
           const refined = await Promise.race([
             refiner(prompt, mode, null, null, refine_controller.signal),

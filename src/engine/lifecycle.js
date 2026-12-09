@@ -73,7 +73,7 @@ export async function refine_image_prompt(text, type = "character", entity = nul
 
     const timeout_controller = new AbortController();
     const effective_signal = merge_abort_signals(signal, timeout_controller.signal);
-    const refine_timer = setTimeout(() => timeout_controller.abort(), TIMING_MS.STEP);
+    const refine_timer = setTimeout(() => timeout_controller.abort(), TIMING_MS.CEILING);
     let result;
     try {
       result = await Promise.race([
