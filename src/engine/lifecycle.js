@@ -83,10 +83,30 @@ export async function refine_image_prompt(text, type = "character", entity = nul
     const prompt = result.prompt || (type === "story_scene" ? "" : trimmed_text);
     const negative_prompt = [base_negative, result.negative_prompt].filter(Boolean).join(", ");
 
+    if (!prompt && type === "story_scene") {
+      console.warn("[refine_image_prompt] Visualizer returned empty prompt for story_scene:", {
+        type,
+        style_key,
+        subject_kind,
+        raw_preview: (result.raw || "").slice(0, 400),
+      });
+      return { prompt: "", negative_prompt, error: "Visualizer returned empty prompt" };
+    }
+
     return { prompt, negative_prompt };
   } catch (err) {
-    console.warn("[refine_image_prompt] Visualizer refinement failed:", err);
-    return { prompt: type === "story_scene" ? "" : text.trim(), negative_prompt: style_def?.negative_prompt || "" };
+    console.warn("[refine_image_prompt] Visualizer refinement failed:", {
+      name: err?.name,
+      message: err?.message || String(err),
+      stack: err?.stack,
+      type,
+      style_key,
+    });
+    return {
+      prompt: type === "story_scene" ? "" : text.trim(),
+      negative_prompt: style_def?.negative_prompt || "",
+      error: err?.message || String(err),
+    };
   }
 }
 
@@ -172,7 +192,7 @@ export async function generate_opening(story_id, { signal = null } = {}) {
         const refined = await refine_image_prompt(prologue_text, "story_scene", session.active_fractal, story_style);
         const final_prompt = refined?.prompt?.trim() || "";
         if (!final_prompt) {
-          throw new Error("Visualizer prompt refinement failed");
+          throw new Error(refined?.error ? `Visualizer prompt refinement failed: ${refined.error}` : "Visualizer prompt refinement failed");
         }
         const img_result = await visual_engine.generate(final_prompt, { mode: "story_scene", negative_prompt: refined?.negative_prompt || "" });
         if (img_result?.image_url && session.active_id === story_id) {

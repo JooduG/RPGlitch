@@ -2,6 +2,7 @@
  * @file src/ui/organisms/ImagePreview.svelte.js
  * Reactive lightbox preview and 3-candidate image regeneration picker controller.
  */
+import { TIMING_MS } from "@config";
 import { refine_image_prompt } from "@engine";
 import { visual_engine } from "@media";
 import { session } from "@state";
@@ -13,6 +14,8 @@ let _last_story_id = null;
 let _reset_queued = false;
 let _persisted_prompt = "";
 let _persisted_negative = "";
+/** @type {AbortController | null} */
+let _active_controller = null;
 
 let preview_state = $state({
   active: false,
@@ -142,7 +145,7 @@ export const image_picker = {
     return picker_state.regenerating_key === key && !picker_state.candidates_ready && !picker_state.error;
   },
   isReady(key) {
-    return picker_state.regenerating_key === key && picker_state.candidates_ready && !picker_state.error;
+    return picker_state.regenerating_key === key && picker_state.candidates_ready && picker_state.candidates.length >= 2 && !picker_state.error;
   },
   hasError(key) {
     return picker_state.regenerating_key === key && Boolean(picker_state.error);
@@ -169,6 +172,8 @@ export function select_candidate(index) {
 
 export function close_regenerate() {
   _request_id += 1;
+  _active_controller?.abort();
+  _active_controller = null;
   picker_state.regenerating_key = null;
   picker_state.candidates_ready = false;
   picker_state.candidates = [];
@@ -233,6 +238,12 @@ export async function run_image_regeneration(options = {}) {
     return;
   }
 
+  _active_controller?.abort();
+  const controller = new AbortController();
+  _active_controller = controller;
+  let refine_timer = null;
+  let gen_timer = null;
+
   try {
     let final_prompt = prompt;
     let final_negative = negative_prompt;
@@ -242,20 +253,52 @@ export async function run_image_regeneration(options = {}) {
 
     if ((in_picker || regenerate_count >= 1 || is_unrefined) && typeof refiner === "function") {
       try {
-        const refined = await refiner(prompt, mode);
-        if (current_req !== _request_id) return;
-        if (refined?.prompt) {
-          final_prompt = refined.prompt;
-          final_negative = refined.negative_prompt || negative_prompt;
+        const refine_controller = new AbortController();
+        const on_parent_abort = () => refine_controller.abort();
+        controller.signal.addEventListener("abort", on_parent_abort, { once: true });
+        refine_timer = setTimeout(() => refine_controller.abort(), TIMING_MS.STEP);
+        try {
+          const refined = await Promise.race([
+            refiner(prompt, mode, null, null, refine_controller.signal),
+            new Promise((_, reject) => {
+              refine_controller.signal.addEventListener("abort", () => reject(new Error("Prompt refinement timed out.")), { once: true });
+            }),
+          ]);
+          if (current_req !== _request_id) return;
+          if (refined?.prompt) {
+            final_prompt = refined.prompt;
+            final_negative = refined.negative_prompt || negative_prompt;
+          }
+        } finally {
+          clearTimeout(refine_timer);
+          refine_timer = null;
+          controller.signal.removeEventListener("abort", on_parent_abort);
         }
       } catch (envision_err) {
-        if (in_picker) console.warn("[ImagePreview] Prompt envision refinement failed, using original prompt:", envision_err);
+        if (current_req !== _request_id) return;
+        console.warn("[ImagePreview] Prompt envision refinement failed, using original prompt:", envision_err);
       }
     }
 
-    const candidates = await visual_engine.generate_candidates(final_prompt, { mode, negative_prompt: final_negative, count: 3 });
+    let timed_out = false;
+    gen_timer = setTimeout(() => {
+      timed_out = true;
+      controller.abort();
+    }, TIMING_MS.CEILING);
+
+    const raw_candidates = await Promise.race([
+      visual_engine.generate_candidates(final_prompt, { mode, negative_prompt: final_negative, count: 3, signal: controller.signal }),
+      new Promise((_, reject) => {
+        controller.signal.addEventListener(
+          "abort",
+          () => reject(new Error(timed_out ? "Image generation timed out. Please try again." : "Image generation aborted.")),
+          { once: true },
+        );
+      }),
+    ]);
     if (current_req !== _request_id) return;
 
+    const candidates = (Array.isArray(raw_candidates) ? raw_candidates : []).filter((c) => Boolean(c?.url));
     if (candidates.length < 2) {
       set_regenerate_error("Not enough images generated. Please try again.");
       return;
@@ -270,7 +313,12 @@ export async function run_image_regeneration(options = {}) {
   } catch (err) {
     if (current_req !== _request_id) return;
     console.error("[Regenerate Error]", err);
-    set_regenerate_error(`Regenerate failed: ${err.message || err}`);
+    const msg = err?.message || String(err);
+    set_regenerate_error(msg.includes("timed out") ? msg : `Regenerate failed: ${msg}`);
+  } finally {
+    if (refine_timer) clearTimeout(refine_timer);
+    if (gen_timer) clearTimeout(gen_timer);
+    if (_active_controller === controller) _active_controller = null;
   }
 }
 

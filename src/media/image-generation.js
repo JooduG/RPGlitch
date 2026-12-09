@@ -142,7 +142,10 @@ export const visual_engine = {
         visual_engine
           .generate(prompt, base_options)
           .then((payload) => (payload?.image_url ? { index, url: payload.image_url, metadata: payload.metadata || {} } : null))
-          .catch(() => null),
+          .catch((err) => {
+            console.warn(`[visual_engine] Candidate ${index + 1}/${count} failed:`, err?.message || err);
+            return null;
+          }),
       ),
     );
     return settled.filter(Boolean);

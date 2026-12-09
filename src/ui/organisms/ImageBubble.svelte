@@ -8,7 +8,7 @@
   import { resolve_image_resolution } from "@simulation";
   import { session } from "@state";
   import { get_signature_color } from "@utils";
-  import { image_picker, open_image_preview, open_picker, regenerate_image } from "./ImagePreview.svelte.js";
+  import { close_regenerate, image_picker, open_image_preview, open_picker, regenerate_image } from "./ImagePreview.svelte.js";
 
   let { id = "", sender = "ai", character_name = "", attachments = [] } = $props();
 
@@ -58,8 +58,33 @@
       {@const is_failed = typeof attachment === "object" && Boolean(attachment?.metadata?.failed)}
 
       {#if image_picker.hasError(regenerate_key)}
-        <div class="flex flex-col items-center justify-center gap-tight rounded-tight bg-red/20 p-standard" style={container_style}>
+        <div
+          class="flex flex-col items-center justify-center gap-tight rounded-tight border border-red/50 bg-red/20 p-standard"
+          style={container_style}>
+          <Icon name="octagon" class="size-8 text-red/80" />
           <p class="text-center text-small text-red">{image_picker.error}</p>
+          <div class="flex items-center gap-tight">
+            {#if preview_options.on_regenerate}
+              <Button
+                variant="bare"
+                onclick={preview_options.on_regenerate}
+                class="rounded-tight border border-red/40 bg-red/40 px-3 py-1 type-interact text-red transition-colors hover:border-red/70 hover:text-white">
+                Retry
+              </Button>
+            {/if}
+            <Button
+              variant="bare"
+              onclick={close_regenerate}
+              class="rounded-tight border border-red/30 px-3 py-1 type-interact text-red/70 transition-colors hover:border-red/60 hover:text-white">
+              Dismiss
+            </Button>
+          </div>
+        </div>
+      {:else if image_picker.isRegenerating(regenerate_key)}
+        <div
+          class="relative flex flex-col items-center justify-center gap-standard overflow-hidden rounded-tight border border-signature/30 bg-chalk/50"
+          style={container_style}>
+          <Shimmer color="var(--color-signature,var(--color-dev))" />
         </div>
       {:else if image_picker.isReady(regenerate_key)}
         <Button
@@ -90,7 +115,7 @@
           style={container_style}>
           <Icon name="octagon" class="size-8 text-red/80" />
           <p class="text-center text-whisper font-bold text-red">Image generation failed</p>
-          <p class="text-center type-data text-red/70">The image service timed out. Retry or remove.</p>
+          <p class="text-center type-data text-red/70">{attachment?.metadata?.error || "The image service timed out. Retry or remove."}</p>
           <div class="flex items-center gap-tight">
             {#if preview_options.on_regenerate}
               <Button

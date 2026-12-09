@@ -14,6 +14,7 @@ import {
   safe_parse_json,
   sanitize_visual_text,
   step_dynamics,
+  strip_cognition_blocks,
 } from "@simulation";
 
 const TERMINAL_PUNCTUATION_REGEX = /[.!?…"”'’*)\]]$/;
@@ -219,19 +220,30 @@ export async function run_image_prompt_step({ transport, round = 1, entities = {
 
   const prompt = compile_prompt({ core: "VISUALIZER", round, entities, task_options: { camera_note, subject_kind } });
   const start_prefix = PURPOSE_CORES.VISUALIZER.start_with();
-  const { raw, think, body, parsed } = await run_json_step({ transport, prompt, start_prefix, signal, priority: "background", retry: false });
+  const { raw, think, body, parsed } = await run_json_step({ transport, prompt, start_prefix, signal, priority: "background", retry: true });
 
   let candidate_prompt = typeof parsed?.prompt === "string" ? parsed.prompt.trim() : "";
   let candidate_negative = typeof parsed?.negative_prompt === "string" ? parsed.negative_prompt.trim() : "";
   const thought_process = think || (typeof parsed?._thought_process === "string" ? parsed._thought_process.trim() : "");
 
-  if (!candidate_prompt && (body || raw)) {
-    const text_to_search = body || raw;
-    candidate_prompt = text_to_search;
-    const n_match = /"negative(?:Prompt|_prompt)"\s*:\s*"((?:[^"\\]|\\.)*)"/i.exec(text_to_search);
-    if (n_match?.[1]) {
-      candidate_negative = n_match[1].replace(/\\"/g, '"').replace(/\\\\/g, "\\").trim();
+  if (!candidate_prompt && body) {
+    const clean_body = strip_cognition_blocks(body).trim();
+    if (clean_body && clean_body !== "{}") {
+      candidate_prompt = clean_body;
+      const n_match = /"negative(?:Prompt|_prompt)"\s*:\s*"((?:[^"\\]|\\.)*)"/i.exec(clean_body);
+      if (n_match?.[1]) {
+        candidate_negative = n_match[1].replace(/\\"/g, '"').replace(/\\\\/g, "\\").trim();
+      }
     }
+  }
+
+  if (!parsed || !candidate_prompt) {
+    console.warn("[run_image_prompt_step] VISUALIZER parse/empty prompt:", {
+      parse_succeeded: Boolean(parsed),
+      raw_length: raw?.length || 0,
+      body_preview: (body || "").slice(0, 400),
+      raw_preview: (raw || "").slice(0, 400),
+    });
   }
 
   return {
