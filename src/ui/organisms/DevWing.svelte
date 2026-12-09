@@ -5,10 +5,14 @@
    */
   import { Accordion } from "@atoms";
   import { DYNAMICS } from "@config";
+  import { embedder } from "@media";
   import { Meter } from "@molecules";
   import { format_datetime } from "@utils";
 
   let { profile_state } = $props();
+
+  const embedder_status = $derived(embedder.get_status());
+  const embedder_error = $derived(embedder.get_last_error());
 
   const active_dynamics = $derived.by(() => {
     const dynamics = profile_state.char?.dynamics;
@@ -45,6 +49,10 @@
   </Accordion>
 
   <div class="flex flex-col gap-tight">
+    <div class="flex justify-between gap-standard">
+      <span class="type-uppercase-label text-signature opacity-60">Embeddings:</span>
+      <span class="type-data text-frisk" title={embedder_error || ""}>{embedder_status}{embedder_error ? ` (${embedder_error})` : ""}</span>
+    </div>
     <div class="flex justify-between gap-standard">
       <span class="type-uppercase-label text-signature opacity-60">Born:</span>
       <span class="type-data text-frisk">{format_datetime(profile_state.char?.created_at)}</span>

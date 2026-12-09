@@ -26,7 +26,7 @@
  */
 
 import { CONTEXT_BUDGET, DYNAMICS, IMAGE_POLICY, IMAGE_RESOLUTIONS } from "@config";
-import { ENTITY_TAXONOMY, TEMPORAL_FIELD_SYNTAX, TEMPORAL_KEYS, VISUAL_STYLES } from "@definitions";
+import { ENTITY_TAXONOMY, TEMPORAL_FIELD_SYNTAX, VISUAL_STYLES } from "@definitions";
 import { count_tokens, get_context_window_tokens, get_signature_label, PALETTE, resolve_entity_type } from "@utils";
 import { format_tagged_fields } from "./brackets.js";
 import { evaluate_dynamics_directives } from "./dynamics.js";
@@ -37,65 +37,21 @@ import { extract_memory_candidates, select_context_memories } from "./retrieval.
 // [PART 1: XML NARRATIVE COMPILATION]
 // ============================================================================
 
-const JSON_OUTPUT_GUARD = "Output strict JSON starting with { and ending with }. No prose, comments, or code fences.";
-
-/**
- * Renders the thinking mode requirements block (Character Immersion vs. Pure Analysis).
- * Renders structured <think> mode directives while escaping XML tags for verifier safety.
- *
- * @param {object} options
- * @param {"immersion" | "analysis"} options.mode
- * @param {string} [options.lens=""] - Domain-specific focus points
- * @param {number} [options.max_words=120] - Target word count budget for the reasoning process
- * @param {boolean} [options.pivot_pov=false] - Whether to enforce 1st-to-3rd person pivot at \</think\>
- * @returns {string} Formatted markdown/text directives for <TASK>
- */
-function render_thinking_mode({ mode = "analysis", lens = "", max_words = 120, pivot_pov = false } = {}) {
-  if (mode === "immersion") {
-    const pov_rule =
-      pivot_pov ?
-        "\n    4. **Perspective Pivot**: Close \\</think\\> before prose. Pivot to third-person ('he', 'she', 'they'); never use 'I' or 'me' outside \\</think\\>."
-      : "\n    4. **Boundary**: Close \\</think\\> before prose. Emit no visible prose inside \\<think\\>.";
-
-    return `    ### Thinking Mode
-    [Role Immersion] In your thinking process inside \\<think\\> (under ~${max_words} words):
-    1. **Inner Monologue**: Raw first-person thoughts in parentheses, e.g. "(He's stalling. Keep your hand near the latch.)" with no label prefix.
-    2. **Appraise**: Never repeat opening stage directions. Appraise the counterpart's motives and subtext in first person ("I feel...", "I suspect...").
-    3. **Observable Action**: Commit to one physical tell or sensory shift. Never pre-draft spoken dialogue.${pov_rule}`;
-  }
-
-  const lens_lines = lens ? `\n    Focus strictly on:\n${lens}` : "";
-
-  return `    ### Thinking Mode
-    [Analysis] Inside \\<think\\> (under ~${max_words} words):
-    1. **Objective Reasoning**: State causality and response planning directly without parenthetical inner monologue, first-person emotion, or roleplay.${lens_lines}
-    2. **Boundary**: Close \\</think\\> before output. Emit no visible content inside \\<think\\>.`;
-}
-
-const CARETAKER_OUTPUT_TEMPLATE = JSON.stringify(Object.fromEntries(TEMPORAL_KEYS.map((key) => [key, ""])), null, 2)
-  .split("\n")
-  .map((line) => `      ${line}`)
-  .join("\n")
-  .trimStart();
-
 /**
  * Co-located Purpose Core Definitions.
  * Each core bundles its identity, Epistemic Wall visibility, startWith token, opening line, and task block.
  */
 export const PURPOSE_CORES = Object.freeze({
   DIRECTOR: {
-    identity: "director",
     see_hidden: "all",
     start_with: () => "<think>\n",
-    resolve_identity_text: "You are the Director orchestrating simulation mechanics and staging.",
-    task_block: () => {
-      const thinking_block = render_thinking_mode({
-        max_words: 80,
-        lens: `    - Causality & stakes: evaluate recent physical actions and participant hazards
-    - Dynamics deltas & tension: calibrate numerical tension shifts`,
-      });
+    task_block: () => `You are the **Director** orchestrating simulation mechanics and staging.
 
-      return `${thinking_block}
+    ### Thinking Mode
+    - **Objective Reasoning**: State causality and response planning directly without parenthetical inner monologue, first-person emotion, or roleplay.
+    - **Causality & stakes**: evaluate recent physical actions and participant hazards
+    - **Dynamics deltas & tension**: calibrate numerical tension shifts
+    - **Boundary**: Close \\</think\\> before JSON output. Emit no visible content inside \\<think\\>.
 
     ### Dynamics deltas *(\`dynamics_deltas\`)*
     - Signed integer adjustments *(base meters live on ${DYNAMICS.SCALE.MIN}-${DYNAMICS.SCALE.MAX}, clipped to ${DYNAMICS.DELTA.CLIP})*.
@@ -106,34 +62,32 @@ export const PURPOSE_CORES = Object.freeze({
     <OUTPUT_FORMAT mode="json">
       {
         "dynamics_deltas": { "chaos": 0, "intensity": 0, "openness": 0, "affinity": 0, "velocity": 0, "entropy": 0 },
-        "directors_note": "Scene guidance for MAIN_CHARACTER or SCENARIO (never direct or script COUNTERPART)",
+        "directors_note": "Scene guidance for MAIN_CHARACTER",
         "camera_note": "Frame physical posture, lighting, and camera angle for visual synthesis"
       }
     </OUTPUT_FORMAT>
 
-    ${JSON_OUTPUT_GUARD}`;
-    },
+    Output **strict JSON** starting with { and ending with }. No prose, comments, or code fences.`,
   },
 
   CARETAKER: {
-    identity: "caretaker",
     see_hidden: "all",
     start_with: () => "<think>\nDelta check: ",
-    resolve_identity_text: (context) =>
-      `You are the Continuum Caretaker for target entity "${context.target_name}". Organize temporal state into canonical profile brackets.`,
     task_block: (context) => {
       const type = resolve_entity_type(context.target_type);
       const directive = (key) => ENTITY_TAXONOMY[key][type].description;
       const input_block = context.input_data ? `\n  <INPUT kind="ingestion">\n${context.input_data}\n  </INPUT>\n` : "";
 
-      const thinking_block = render_thinking_mode({
-        max_words: 120,
-        lens: `    - Entity change delta: identify what physical, emotional, or agenda state evolved
-    - Temporal quadrant routing: map facts to eternal, present, future, or past
-    - Bracket precision: preserve existing keys, delete cleared states via [KEY: none], ensure @TARGET syntax`,
-      });
+      return `    You are the Continuum Caretaker for target entity "${context.target_name}". Organize temporal state into canonical profile brackets.
 
-      return `${thinking_block}
+    ### Thinking Mode
+    [Analysis] Inside \\<think\\> (under ~120 words):
+    1. **Objective Reasoning**: State causality and response planning directly without parenthetical inner monologue, first-person emotion, or roleplay.
+    Focus strictly on:
+    - Entity change delta: identify what physical, emotional, or agenda state evolved
+    - Temporal quadrant routing: map facts to eternal, present, future, or past
+    - Bracket precision: preserve existing keys, delete cleared states via [KEY: none], ensure @TARGET syntax
+    2. **Boundary**: Close \\</think\\> before output. Emit no visible content inside \\<think\\>.
 
     ### Directives
     - **Eternal Baseline (\`eternal_physical\`, \`eternal_non_physical\`)**:
@@ -160,50 +114,66 @@ export const PURPOSE_CORES = Object.freeze({
     - Use \`[KEY: cleared]\` or \`[KEY: none]\` to delete an established state.${context.cast_slugs ? `\n    - Active cast @IDs: ${context.cast_slugs}.` : ""}
 
     <OUTPUT_FORMAT mode="json">
-      ${CARETAKER_OUTPUT_TEMPLATE}
+      {
+        "eternal_physical": "",
+        "eternal_non_physical": "",
+        "present_physical": "",
+        "present_non_physical": "",
+        "future": "",
+        "past": ""
+      }
     </OUTPUT_FORMAT>${input_block}
-    ${JSON_OUTPUT_GUARD}`;
+    Output strict JSON starting with { and ending with }. No prose, comments, or code fences.`;
     },
   },
 
   CHARACTER: {
-    identity: "character",
     see_hidden: "own",
-    start_with: ({ is_character = true, directors_note = "" } = {}) => `<think>${String(directors_note || "").trim()}\n${is_character ? "(" : ""}`,
-    resolve_identity_text: (context) =>
-      context.is_character ?
-        `You are ${context.speaker_name}, the main character of ${context.fractal_name}. ${context.listener_name} is also here.`
-      : `You are the narrator of ${context.fractal_name}, setting the opening scene. Describe the environment and atmosphere; never speak as a character.`,
+    start_with: (context) => {
+      const note = context?.directors_note?.trim();
+      if (note) {
+        return `<think>\n${note}\n`;
+      }
+      return "<think>\n";
+    },
     task_block: (context) => {
-      const is_first_person = context.is_character && context.pov === "first";
-      const perspective_rule = ENTITY_TAXONOMY.pov[is_first_person ? "first" : "third"].description;
+      const pov = context.pov || "third";
+      if (context.is_character === false) {
+        return `You are the **storyteller** of ${context.fractal_name}, narrating the scene. Describe the environment and atmosphere; never speak as a character.
 
-      const thinking_block =
-        context.is_character ?
-          render_thinking_mode({ mode: "immersion", max_words: 120, pivot_pov: !is_first_person })
-        : render_thinking_mode({
-            max_words: 80,
-            lens: `    - Physical causality & spatial resistance: how the environment shifts or obstructs
-    - Atmospheric shift & environmental reaction: weather, ambient lighting, sensory pressure
-    - Sensory hook for protagonist agency: leave an unanswered sensory clue or physical affordance`,
-          });
+### Pacing & Style
+- **Tense**: Write in **present tense**.
+- **POV**: ${ENTITY_TAXONOMY.pov[pov].description}
+- **Tempo**: Pace the response to **${context.turn_tempo} beat(s)**.
+- **Notation & Choice**: Use *italics* for subtle nuance and **bold** for emphasis. End on complete punctuation. For {Option A | Option B} syntax, commit to one fitting option.
 
-      return `    ### Pacing & Posture
-    - Write in **present tense**.
-    - Deliver crisp, grounded interaction calibrated to a tempo of **${context.turn_tempo} beat(s)**.
-    - ${perspective_rule}
-    - **Spoken Dialogue**: Deliver clipped, uneven spoken lines braided into immediate physical action and tactile grit.
-    - **Notation & Choice**: Use *italics* for unspoken subtext, **bold** for high-impact beats, and "double quotes" for spoken dialogue. End on complete punctuation. When encountering {Option A | Option B} syntax, select and commit to ONE contextually fitting option.
+### Thinking Mode
+Inside <think> (under ~80 words, close </think> before visible output):
+- Plan concrete **physical actions** and detailed **environmental shifts**,
+- Specifically plan a clear hook the **protagonist** can act on.
+- Stay **objective**—no inner monologue in visible prose.`;
+      }
 
-${thinking_block}`;
+      return `You are ${context.speaker_name}, the **main character** of ${context.fractal_name}. ${context.listener_name} is also here.
+
+### Pacing & Style
+- **Tense**: Write in **present tense**.
+- **POV**: ${ENTITY_TAXONOMY.pov[pov].description}
+- **Tempo**: Pace the response to **${context.turn_tempo} beat(s)**.
+- **Dialogue**: Keep spoken lines natural and integrated with physical action.
+- **Notation & Choice**: Use *italics* for unspoken subtext, **bold** for emphasis, and "double quotes" for speech. End on complete punctuation. For {Option A | Option B} syntax, commit to one fitting option.
+
+### Thinking Mode
+Inside <think> (under ~120 words, close </think> before visible output):
+1. **Inner Monologue**: Write raw thoughts in parentheses with no label prefixes.
+2. **Read the Room**: React to subtext and motives without repeating stage directions.
+3. **Commit**: Pick one concrete physical action or tell. Do not pre-draft spoken dialogue.`;
     },
   },
 
   VISUALIZER: {
-    identity: "visualizer",
     see_hidden: "none",
     start_with: () => "<think>\n",
-    resolve_identity_text: "You are the Sensory Cortex synthesizing visual staging and descriptive optics.",
     task_block: (context) => {
       const camera_note = String(context.camera_note || "").trim();
       const aesthetic_direction =
@@ -217,14 +187,16 @@ ${thinking_block}`;
           "**Place Staging Mandate**: The location itself is the primary focal subject. Emphasize architectural geometry, atmospheric depth, textures, and lighting. Keep the scene devoid of people unless the camera note explicitly names one."
         : "**Focal Subject & Pose**: Immediately establish the primary subject, active physical posture, concrete expression, and primary setting.";
 
-      const thinking_block = render_thinking_mode({
-        max_words: 120,
-        lens: `    - Spatial Depth & Geometry: foreground, midground, background, and camera perspective
-    - Light Sources: key light source, shadow falloff, color palette
-    - Attire & Textures: fabric materials, physical surfaces, and visible details`,
-      });
+      return `    You are the Sensory Cortex synthesizing visual staging and descriptive optics.
 
-      return `${thinking_block}
+    ### Thinking Mode
+    [Analysis] Inside \\<think\\> (under ~120 words):
+    1. **Objective Reasoning**: State causality and response planning directly without parenthetical inner monologue, first-person emotion, or roleplay.
+    Focus strictly on:
+    - Spatial Depth & Geometry: foreground, midground, background, and camera perspective
+    - Light Sources: key light source, shadow falloff, color palette
+    - Attire & Textures: fabric materials, physical surfaces, and visible details
+    2. **Boundary**: Close \\</think\\> before output. Emit no visible content inside \\<think\\>.
 ${aesthetic_direction}
     ### Prompt Synthesis
     Synthesize an evocative photographic or artistic description in natural prose:
@@ -245,7 +217,7 @@ ${aesthetic_direction}
       }
     </OUTPUT_FORMAT>
 
-    ${JSON_OUTPUT_GUARD}`;
+    Output strict JSON starting with { and ending with }. No prose, comments, or code fences.`;
     },
   },
 });
@@ -290,7 +262,7 @@ function render_entity_character(entity, tag_name, is_counterpart, see_hidden) {
   const children = [];
   if (eter_non) children.push(`      ### Personality\n      ${eter_non}`);
   if (pres_non) children.push(`      ### State of Mind\n      ${pres_non}`);
-  const appearance_content = [pres_phys, eter_phys].filter(Boolean).join("\n      ").trim();
+  const appearance_content = [eter_phys, pres_phys].filter(Boolean).join(", ").trim();
   if (appearance_content) {
     children.push(`      ### Appearance\n      ${appearance_content}`);
   }
@@ -324,9 +296,10 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
   const target_name = target_entity?.name || task_options.target_name || task_options.target_entity_key || speaker_name;
   const target_type = task_options.target_type || target_entity?.type || (task_options.target_entity_key === "FRACTAL" ? "fractal" : "character");
 
-  const purpose_core = PURPOSE_CORES[core_key] || PURPOSE_CORES.CHARACTER;
+  const resolved_core_key = PURPOSE_CORES[core_key] ? core_key : "CHARACTER";
+  const purpose_core = PURPOSE_CORES[resolved_core_key];
   const see_hidden = purpose_core.see_hidden;
-  const identity = purpose_core.identity;
+  const identity = resolved_core_key.toLowerCase();
 
   const cast_slugs = [ai, user, fractal]
     .filter((e) => e && (e.id || e.name))
@@ -355,9 +328,6 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
     round,
   };
 
-  const identity_text =
-    typeof purpose_core.resolve_identity_text === "function" ? purpose_core.resolve_identity_text(core_context) : purpose_core.resolve_identity_text;
-
   // --- Block 1: Byte-Identical System & Protocols ---
   const b1 = render_block_1_system();
 
@@ -366,7 +336,7 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
   if (fractal) {
     const fractal_eternal_phys = format_tagged_fields(fractal.eternal_physical || "", { see_hidden, is_counterpart: false });
     const fractal_eternal_non = format_tagged_fields(fractal.eternal_non_physical || "", { see_hidden, is_counterpart: false });
-    const reality_content = [fractal_eternal_phys, fractal_eternal_non].filter(Boolean).join("\n").trim();
+    const reality_content = [fractal_eternal_non, fractal_eternal_phys].filter(Boolean).join(", ").trim();
     if (reality_content) {
       b2 = `  <REALITY>${reality_content}</REALITY>`;
     }
@@ -405,7 +375,7 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
     .map((s) => format_tagged_fields(s, { see_hidden, is_counterpart: false }).trim())
     .filter(Boolean);
   if (traj_items.length > 0) {
-    trajectory_block = `  <TRAJECTORY>\n    ${traj_items.join("\n    ")}\n  </TRAJECTORY>`;
+    trajectory_block = `  <TRAJECTORY>\n    ${traj_items.join(", ")}\n  </TRAJECTORY>`;
   }
 
   // --- Block 6 & 7: Unified History (<RECENT> guaranteed + <MEMORIES> remainder) + Purpose Core ---
@@ -435,8 +405,7 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
 
   const recent_block = rendered_recent ? `    <RECENT count="${round_count}">\n${rendered_recent}\n    </RECENT>` : "";
 
-  const identity_header = identity_text ? `    ${identity_text}\n\n` : "";
-  const task_block = `  <TASK round="${round}" identity="${identity}">\n${identity_header}${purpose_core.task_block(core_context)}\n  </TASK>`;
+  const task_block = `  <TASK round="${round}" identity="${identity}">\n${purpose_core.task_block(core_context)}\n  </TASK>`;
 
   const limit = Math.floor(get_context_window_tokens() * CONTEXT_BUDGET.IDEAL_MAX_MULTIPLIER);
   const guaranteed = count_tokens([b1, b2, characters_block, b5_scenario, trajectory_block, recent_block, task_block].filter(Boolean).join("\n\n"));
