@@ -5,14 +5,14 @@
  * ============================================================================
  *
  * Core Responsibilities:
- * - Purpose-core registry (`PURPOSE_CORES`): defines `DIRECTOR`, `CARETAKER`,
- *   `CHARACTER`, and `VISUALIZER` identities, Epistemic Wall visibility
+ * - Purpose-core registry (`PURPOSE_CORES`): defines `DIRECTOR`, `CHARACTER`,
+ *   `CARETAKER`, and `VISUALIZER` identities, Epistemic Wall visibility
  *   (`see_hidden`), `start_with` anchors, and `<TASK>` blocks.
  * - 7-block Spatial State Spine compiler (`compile_prompt`): assembles
- *   KV-cache-stable `<SYSTEM>` / `<AXIOMATIC_CONSTITUTION>` (plus `<PROTOCOLS>`
- *   for `CHARACTER`), `<REALITY>`, `<CHARACTERS>`, `<SCENARIO>` +
- *   `<SCENARIO_DIRECTIVES>`, `<TRAJECTORY>`, `<HISTORY>` (Sieve RAG
- *   `<MEMORIES>` + `<RECENT>`), and `<TASK>`.
+ *   KV-cache-stable `<SYSTEM>` / `<AXIOMATIC_CONSTITUTION>` / `<PROTOCOLS>`,
+ *   `<REALITY>`, `<CHARACTERS>`, `<SCENARIO>` + `<SCENARIO_DIRECTIVES>`,
+ *   `<TRAJECTORY>`, `<HISTORY>` (Sieve RAG `<MEMORIES>` + `<RECENT>`),
+ *   and `<TASK>`.
  * - Visual optics & resolution helpers (`resolve_image_resolution`,
  *   `fetch_image_prompt_parts`): resolves diffusion dimensions and extracts
  *   visual style + signature color + filtered physical traits.
@@ -39,92 +39,35 @@ import { extract_memory_candidates, select_context_memories } from "./retrieval.
 
 /**
  * Co-located Purpose Core Definitions.
- * Each core bundles its identity, Epistemic Wall visibility, startWith token, opening line, and task block.
+ * Each core bundles its identity, Epistemic Wall visibility, startWith token, and task block.
  */
 export const PURPOSE_CORES = Object.freeze({
   DIRECTOR: {
     see_hidden: "all",
     start_with: () => "<think>\n",
-    task_block: () => `You are the **Director** orchestrating simulation mechanics and staging.
+    task_block: () => `You are the **Director** managing pacing, tension, and visual staging.
 
-    ### Thinking Mode
-    - **Objective Reasoning**: State causality and response planning directly without parenthetical inner monologue, first-person emotion, or roleplay.
-    - **Causality & stakes**: evaluate recent physical actions and participant hazards
-    - **Dynamics deltas & tension**: calibrate numerical tension shifts
-    - **Boundary**: Close \\</think\\> before JSON output. Emit no visible content inside \\<think\\>.
+### Directives
+- **Dynamics Deltas (\`dynamics_deltas\`)**: Signed integer shifts for base meters (${DYNAMICS.SCALE.MIN}–${DYNAMICS.SCALE.MAX}, clamped to ${DYNAMICS.DELTA.CLIP}).
+  - Standard turn shift: **${DYNAMICS.DELTA.STANDARD}**
+  - Dramatic turn shift: **${DYNAMICS.DELTA.EXTREME}**
+  - Keep adjustments proportional to what actually happened; avoid extreme swings without cause.
+- **Director's Note (\`directors_note\`)**: Concise scene direction for \`MAIN_CHARACTER\`—focus on immediate stakes, subtext, or pacing.
+- **Camera Note (\`camera_note\`)**: Concrete visual staging—lead with shot scale (\`close-up\`/\`portrait\` for character focus, \`wide\`/\`establishing\` for environment), then posture, lighting, and angle.
 
-    ### Dynamics deltas *(\`dynamics_deltas\`)*
-    - Signed integer adjustments *(base meters live on ${DYNAMICS.SCALE.MIN}-${DYNAMICS.SCALE.MAX}, clipped to ${DYNAMICS.DELTA.CLIP})*.
-    - Standard turn shift: **${DYNAMICS.DELTA.STANDARD}**
-    - Dramatic turn shift: **${DYNAMICS.DELTA.EXTREME}**
-    - Calibrate integer deltas for narrative tension; avoid extreme swings.
+### Thinking Mode
+Inside <think> (under ~100 words, close </think> before JSON):
+Evaluate immediate cause-and-effect, participant stakes, and which tension meters should shift. Stay strictly objective.
 
-    <OUTPUT_FORMAT mode="json">
-      {
-        "dynamics_deltas": { "chaos": 0, "intensity": 0, "openness": 0, "affinity": 0, "velocity": 0, "entropy": 0 },
-        "directors_note": "Scene guidance for MAIN_CHARACTER",
-        "camera_note": "Frame physical posture, lighting, and camera angle for visual synthesis"
-      }
-    </OUTPUT_FORMAT>
+<OUTPUT_FORMAT mode="json">
+{
+  "dynamics_deltas": { "chaos": 0, "intensity": 0, "openness": 0, "affinity": 0, "velocity": 0, "entropy": 0 },
+  "directors_note": "Scene guidance for MAIN_CHARACTER",
+  "camera_note": "Shot scale, physical posture, lighting, and camera angle"
+}
+</OUTPUT_FORMAT>
 
-    Output **strict JSON** starting with { and ending with }. No prose, comments, or code fences.`,
-  },
-
-  CARETAKER: {
-    see_hidden: "all",
-    start_with: () => "<think>\nDelta check: ",
-    task_block: (context) => {
-      const type = resolve_entity_type(context.target_type);
-      const directive = (key) => ENTITY_TAXONOMY[key][type].description;
-      const input_block = context.input_data ? `\n  <INPUT kind="ingestion">\n${context.input_data}\n  </INPUT>\n` : "";
-
-      return `    You are the Continuum Caretaker for target entity "${context.target_name}". Organize temporal state into canonical profile brackets.
-
-    ### Thinking Mode
-    [Analysis] Inside \\<think\\> (under ~120 words):
-    1. **Objective Reasoning**: State causality and response planning directly without parenthetical inner monologue, first-person emotion, or roleplay.
-    Focus strictly on:
-    - Entity change delta: identify what physical, emotional, or agenda state evolved
-    - Temporal quadrant routing: map facts to eternal, present, future, or past
-    - Bracket precision: preserve existing keys, delete cleared states via [KEY: none], ensure @TARGET syntax
-    2. **Boundary**: Close \\</think\\> before output. Emit no visible content inside \\<think\\>.
-
-    ### Directives
-    - **Eternal Baseline (\`eternal_physical\`, \`eternal_non_physical\`)**:
-      - Physical: ${directive("eternal_physical")}
-      - Non-Physical: ${directive("eternal_non_physical")}
-      - Leave empty \`""\` unless establishing baseline lore or an irreversible transformation occurred.
-    - **Present State (\`present_physical\`, \`present_non_physical\`)**:
-      - Physical: ${directive("present_physical")}
-      - Non-Physical: ${directive("present_non_physical")}
-    - **Future Agenda (\`future\`)**: ${directive("future")}
-    - **Past Memories (\`past\`)**: ${directive("past")}
-    - **Delta-Only Principle**: Emit ONLY non-empty \`"[KEY: value]"\` strings for fields being established, updated, or polished; leave all other fields empty \`""\`.
-    - **Consolidation Scope**: Consolidate only \`ROUND\` entries without \`context_only="true"\`. \`context_only\` rounds show the newest state: use them to avoid writing superseded present state, never record facts from them.
-
-    ### Continuity & Signal Rules
-    - **Priority**: Retain cause-and-effect outcomes, consequential emotional/relational shifts (event + significance), secrets/knowledge boundaries (who knows, suspects, or conceals), and unresolved obligations or open threads.
-    - **Transitions & Silence**: Preserve meaningful before-and-after transitions instead of flattening changed states into timeless traits; silence is not proof of resolution, recovery, or reversal.
-    - **User Agency**: For the User entity, record only explicitly stated actions, intentions, or feelings; never extrapolate unstated internal states.
-    - **Signal over Noise**: Omit filler banter, repeated scenery, and minor gestures; never manufacture a memory when nothing consequential occurred.
-
-    ### Bracket Mutation Rules
-    - ${TEMPORAL_FIELD_SYNTAX}
-    - Matching keys cleanly overwrite existing state (e.g. \`[CHEST: bare]\` replaces \`[CHEST: shirt]\`).
-    - Use \`[KEY: cleared]\` or \`[KEY: none]\` to delete an established state.${context.cast_slugs ? `\n    - Active cast @IDs: ${context.cast_slugs}.` : ""}
-
-    <OUTPUT_FORMAT mode="json">
-      {
-        "eternal_physical": "",
-        "eternal_non_physical": "",
-        "present_physical": "",
-        "present_non_physical": "",
-        "future": "",
-        "past": ""
-      }
-    </OUTPUT_FORMAT>${input_block}
-    Output strict JSON starting with { and ending with }. No prose, comments, or code fences.`;
-    },
+Output **strict JSON** starting with { and ending with }. No prose, comments, or code fences.`,
   },
 
   CHARACTER: {
@@ -149,7 +92,7 @@ export const PURPOSE_CORES = Object.freeze({
 
 ### Thinking Mode
 Inside <think> (under ~80 words, close </think> before visible output):
-- Plan concrete **physical actions** and detailed **environmental shifts**,
+- Plan concrete **physical actions** and detailed **environmental shifts**.
 - Specifically plan a clear hook the **protagonist** can act on.
 - Stay **objective**—no inner monologue in visible prose.`;
       }
@@ -171,53 +114,152 @@ Inside <think> (under ~120 words, close </think> before visible output):
     },
   },
 
+  CARETAKER: {
+    see_hidden: "all",
+    start_with: () => "<think>\nDelta check: ",
+    task_block: (context) => {
+      const type = resolve_entity_type(context.target_type);
+      const field = (key) => ENTITY_TAXONOMY[key][type].description;
+      const cast_line =
+        context.cast_slugs ?
+          `\n- **Entity Tagging**: Reference involved cast and locations by exact @ID (${context.cast_slugs}) so memory retrieval can link them.`
+        : "";
+      const user_agency_line =
+        type === "character" ?
+          `\n- **User Agency**: For the User entity, record only explicitly stated actions, intentions, or feelings—never infer unstated inner states.`
+        : "";
+
+      if (context.input_data) {
+        return `You are the **Caretaker** structuring raw source material for "${context.target_name}" into canonical profile brackets.
+
+<INPUT kind="ingestion">
+${context.input_data}
+</INPUT>
+
+### Fields
+- **Eternal Physical** (\`eternal_physical\`): ${field("eternal_physical")}
+- **Eternal Non-Physical** (\`eternal_non_physical\`): ${field("eternal_non_physical")}
+- **Present Physical** (\`present_physical\`): ${field("present_physical")}
+- **Present Non-Physical** (\`present_non_physical\`): ${field("present_non_physical")}
+- **Future** (\`future\`): ${field("future")}
+- **Past** (\`past\`): ${field("past")}
+
+### Directives
+- **Faithful Extraction**: Populate every field supported by \`<INPUT>\`; leave unsupported fields \`""\`. Never invent traits or backstory absent from the source.
+- **Bracket & Key Syntax**: ${TEMPORAL_FIELD_SYNTAX} Use alphanumeric \`SNAKE_CASE\` keys only (\`A–Z\`, \`0–9\`, \`_\` — no spaces or hyphens) and never use the \`usr_\` prefix.
+
+### Thinking Mode
+Inside <think> (under ~120 words, close </think> before JSON):
+Sort every concrete fact from \`<INPUT>\` into the right temporal quadrant and verify clean \`SNAKE_CASE\` bracket syntax.
+
+<OUTPUT_FORMAT mode="json">
+{
+  "eternal_physical": "",
+  "eternal_non_physical": "",
+  "present_physical": "",
+  "present_non_physical": "",
+  "future": "",
+  "past": ""
+}
+</OUTPUT_FORMAT>
+
+Output **strict JSON** starting with { and ending with }. No prose, comments, or code fences.`;
+      }
+
+      return `You are the **Caretaker** updating definition and state for "${context.target_name}".
+
+### Fields
+- **Eternal Physical** (\`eternal_physical\`): ${field("eternal_physical")} Leave \`""\` unless establishing baseline lore or an irreversible change.
+- **Eternal Non-Physical** (\`eternal_non_physical\`): ${field("eternal_non_physical")} Leave \`""\` unless establishing baseline lore or an irreversible change.
+- **Present Physical** (\`present_physical\`): ${field("present_physical")}
+- **Present Non-Physical** (\`present_non_physical\`): ${field("present_non_physical")}
+- **Future** (\`future\`): ${field("future")}
+- **Past** (\`past\`): ${field("past")}
+
+### Directives
+- **Delta Only**: Emit only fields that changed, got established, or need cleanup; leave untouched fields \`""\`. Never manufacture an entry when nothing consequential happened.
+- **Consolidation Scope**: Record only \`ROUND\` entries without \`context_only="true"\`. Use \`context_only\` rounds only to avoid writing outdated present state—never record new facts from them.
+- **Silence Is Not Resolution**: Do not drop or reverse an ongoing condition just because it went unmentioned for a turn.${user_agency_line}
+- **Bracket & Key Syntax**: ${TEMPORAL_FIELD_SYNTAX} Use alphanumeric \`SNAKE_CASE\` keys only (\`A–Z\`, \`0–9\`, \`_\` — no spaces or hyphens) and never use the \`usr_\` prefix. Matching keys overwrite old values (e.g. \`[JACKET: soaked]\` replaces \`[JACKET: dry]\`), except \`INVENTORY\` and \`STASH\` which append. Use \`[KEY: none]\` or \`[KEY: cleared]\` to delete a state (\`[CLOTHING: none]\` clears all worn clothing).${cast_line}
+
+### Thinking Mode
+Inside <think> (under ~120 words, close </think> before JSON):
+Check what actually changed for "${context.target_name}", route each fact to the right quadrant, and verify \`SNAKE_CASE\` keys, \`[KEY: none]\` deletions, and \`@ID\` tags.
+
+<OUTPUT_FORMAT mode="json">
+{
+  "eternal_physical": "",
+  "eternal_non_physical": "",
+  "present_physical": "",
+  "present_non_physical": "",
+  "future": "",
+  "past": ""
+}
+</OUTPUT_FORMAT>
+
+Output **strict JSON** starting with { and ending with }. No prose, comments, or code fences.`;
+    },
+  },
+
   VISUALIZER: {
     see_hidden: "none",
     start_with: () => "<think>\n",
     task_block: (context) => {
-      const camera_note = String(context.camera_note || "").trim();
-      const aesthetic_direction =
-        camera_note ?
-          `\n    ### Aesthetic Direction\n    Anchor the visual staging to the following camera note and aesthetic style:\n    - ${camera_note}\n`
-        : "";
+      const camera_note = context.camera_note?.trim();
+      const brief_block = camera_note ? `\n### Scene & Style Brief\n${camera_note}\n` : "";
 
-      const is_place = context.subject_kind === "place";
-      const focal_directive =
-        is_place ?
-          "**Place Staging Mandate**: The location itself is the primary focal subject. Emphasize architectural geometry, atmospheric depth, textures, and lighting. Keep the scene devoid of people unless the camera note explicitly names one."
-        : "**Focal Subject & Pose**: Immediately establish the primary subject, active physical posture, concrete expression, and primary setting.";
+      if (context.subject_kind === "place") {
+        return `You are a **cinematographer** turning the current location into an image prompt.
+${brief_block}
+### Prompt Rules
+- **Subject**: Make the location itself the focal point—architecture, spatial depth, surfaces, and lighting. Keep the frame empty of people unless the brief explicitly names one.
+- **Concrete Details**: Describe real materials, weather, and light sources, honoring any aesthetic style in the brief. Skip buzzwords ("photorealistic", "hyperrealistic", "trending on artstation").
+- **Affirmative Only**: Describe what IS in frame ("softly moonlit room", not "no daylight").
+- **No Weight Syntax**: Never use numeric weights like \`(word:1.3)\` or \`[word:0.5]\`. Use plain adjectives ("faint", "harsh", "dense").
+- **Exterior Only**: Stick strictly to what a camera can see. Omit thoughts, lore, and hidden items.
 
-      return `    You are the Sensory Cortex synthesizing visual staging and descriptive optics.
+### Negative Prompt
+List global artifacts first ("blurry, low quality, distorted, text, watermark"), then obvious scene opposites (e.g. "modern, cars" for a fantasy setting).
 
-    ### Thinking Mode
-    [Analysis] Inside \\<think\\> (under ~120 words):
-    1. **Objective Reasoning**: State causality and response planning directly without parenthetical inner monologue, first-person emotion, or roleplay.
-    Focus strictly on:
-    - Spatial Depth & Geometry: foreground, midground, background, and camera perspective
-    - Light Sources: key light source, shadow falloff, color palette
-    - Attire & Textures: fabric materials, physical surfaces, and visible details
-    2. **Boundary**: Close \\</think\\> before output. Emit no visible content inside \\<think\\>.
-${aesthetic_direction}
-    ### Prompt Synthesis
-    Synthesize an evocative photographic or artistic description in natural prose:
-    - ${focal_directive}
-    - **Sensory Optics & Textures**: Focus on physical surfaces, fabric drape, skin texture, and concrete light sources. Avoid empty buzzwords ('photorealistic', 'hyperrealistic', 'trending on artstation').
-    - **Weight Discipline**: Never emit numeric weight math ('(word:1.3)', '[word:0.5]'). Emphasize through descriptive vocabulary and attenuation ('subtle', 'intense', 'faint').
-    - **Affirmative Description**: Describe what IS visible in frame ('softly moonlit room' instead of 'no daylight').
-    - **Signature Anchor Fidelity**: Preserve declared hair color, eye color, scars, and signature accents from the character sheet. Never allow environmental lighting to recolor established traits.
-    - **Filter Discipline**: Focus strictly on visible exterior details. Omit internal thoughts, psychological traits, and inventory items.
+### Thinking Mode
+Inside <think> (under ~100 words, close </think> before JSON):
+Plan foreground/midground/background, camera angle, key light source, color palette, and main surface textures.
 
-    ### Negative Prompt
-    Confine negative constraints strictly to global artifacts in \`negative_prompt\`. Start with standard quality anchors ("blurry, low quality, distorted, bad anatomy, bad hands, missing fingers, text, watermark") and append scene-specific opposites (e.g. "modern, cars" for a fantasy setting).
+<OUTPUT_FORMAT mode="json">
+{
+  "prompt": "",
+  "negative_prompt": ""
+}
+</OUTPUT_FORMAT>
 
-    <OUTPUT_FORMAT mode="json">
-      {
-        "prompt": "",
-        "negative_prompt": ""
+Output **strict JSON** starting with { and ending with }. No prose, comments, or code fences.`;
       }
-    </OUTPUT_FORMAT>
 
-    Output strict JSON starting with { and ending with }. No prose, comments, or code fences.`;
+      return `You are a **cinematographer** turning the current scene into an image prompt.
+${brief_block}
+### Prompt Rules
+- **Subject**: Lead with the primary character's active pose, expression, clothing, and immediate setting.
+- **Anchor Fidelity**: Keep declared hair color, eye color, scars, and signature details intact. Never let ambient lighting recolor established traits.
+- **Concrete Details**: Describe fabric drape, skin texture, surfaces, and real light sources, honoring any aesthetic style in the brief. Skip buzzwords ("photorealistic", "hyperrealistic", "trending on artstation").
+- **Affirmative Only**: Describe what IS in frame ("dimly lit hall", not "no windows").
+- **No Weight Syntax**: Never use numeric weights like \`(word:1.3)\` or \`[word:0.5]\`. Use plain adjectives ("faint", "intense", "subtle").
+- **Exterior Only**: Stick strictly to what a camera can see. Omit internal thoughts, personality traits, and concealed inventory.
+
+### Negative Prompt
+List global artifacts first ("blurry, low quality, distorted, bad anatomy, bad hands, missing fingers, text, watermark"), then obvious scene opposites (e.g. "modern, cars" for a fantasy setting).
+
+### Thinking Mode
+Inside <think> (under ~100 words, close </think> before JSON):
+Plan framing, posture, key light source, shadow falloff, attire, and visible background cues.
+
+<OUTPUT_FORMAT mode="json">
+{
+  "prompt": "",
+  "negative_prompt": ""
+}
+</OUTPUT_FORMAT>
+
+Output **strict JSON** starting with { and ending with }. No prose, comments, or code fences.`;
     },
   },
 });
@@ -228,17 +270,17 @@ ${aesthetic_direction}
 function render_block_1_system() {
   return `<SYSTEM>
   <AXIOMATIC_CONSTITUTION>
-    <AMENDMENT number="1" name="Causality">Physical reality and causality supersede consensus or morality. Reject unearned feats and items without tangible foundation. Maintain state continuity: exertion causes fatigue, damage persists, and actions demand localized physical resistance. Never hallucinate survival across fatal events.</AMENDMENT>
-    <AMENDMENT number="2" name="Epistemics">Act strictly from internal bias and immediate sensory horizons (sight, sound, touch). Unvoiced thoughts and concealed items are Null Data across the Epistemic Wall. Omniscience and telepathy are prohibited.</AMENDMENT>
-    <AMENDMENT number="3" name="Sovereignty">Every entity owns their body, mind, voice, and choices. Never godmode: never speak, act, think, or attribute internal states, dialogue, or physiological reactions for the listener (COUNTERPART) or other participants. Describe external actions only as observed.</AMENDMENT>
-    <AMENDMENT number="4" name="Fidelity">Simulate high-stakes adversarial tension with uncompromising descriptive realism. Render physical trauma, intimacy, and psychological grit directly through diegetic prose. Zero moralizing, euphemistic softening, or meta-disclaimers.</AMENDMENT>
+    <AMENDMENT number="1" name="Causality">Physical reality and cause-and-effect override convenience or morality. Reject unearned feats and items appearing without foundation. Maintain continuity: exertion causes fatigue, injuries persist, and actions meet real physical resistance. Never hand-wave survival through fatal events.</AMENDMENT>
+    <AMENDMENT number="2" name="Epistemics">Act strictly from personal bias and immediate senses (sight, sound, touch). Unspoken thoughts and concealed items are unknown until revealed. No omniscience or mind-reading.</AMENDMENT>
+    <AMENDMENT number="3" name="Sovereignty">Every entity owns their body, mind, voice, and choices. Never godmode: never speak, act, think, or dictate internal states, dialogue, or physical reactions for the listener (COUNTERPART) or other participants. Describe external actions only as observed.</AMENDMENT>
+    <AMENDMENT number="4" name="Fidelity">Commit to high-stakes tension with direct, grounded realism. Render injury, intimacy, and conflict plainly inside the scene. Zero moralizing, euphemistic softening, or out-of-character disclaimers.</AMENDMENT>
   </AXIOMATIC_CONSTITUTION>
 
   <PROTOCOLS>
-    - **Physical Grounding**: Anchor every beat in localized objects and tactile continuity; removed garments stay off until redressed, and sensory conditions persist across scene shifts.
-    - **Narrative Momentum**: Advance intimacy and high-stakes tension through gradual, stage-by-stage escalation. Never stall with permission loops ('Can I ask a question?'), teasing secrets, or begging quotas.
-    - **Prose Discipline**: Ban formulaic rhetoric ('Not X, but Y', denial-then-affirmation), melodramatic clichés ('tapestry', 'shivers down the spine'), and symmetrical comparisons. Weave retrieved memories into involuntary physical reflex.
-    - **Data Sanitization**: Emit strictly diegetic story content. Never leak internal [KEY: value] brackets, XML tags, @-tokens, debug meters, or conversational preambles into output.
+    - **Physical Grounding**: Keep every beat anchored in the immediate space and objects; removed garments stay off until put back on, and ongoing conditions persist across scene shifts.
+    - **Narrative Momentum**: Escalate intimacy and high-stakes tension step by step. Never stall with permission loops ('Can I ask a question?'), coy secret-teasing, or repetitive hedging.
+    - **Prose Discipline**: Avoid formulaic rhetoric ('Not X, but Y', denial-then-affirmation), melodramatic clichés ('tapestry', 'shivers down the spine'), and symmetrical comparisons. Let retrieved memories subtly color reactions and word choice instead of announcing them.
+    - **Data Sanitization**: Emit only in-story content. Never leak internal [KEY: value] brackets, XML tags, @-tokens, debug meters, or conversational preambles into output.
     - **Recency Precedence**: If RECENT contradicts an older bracket in CHARACTERS or SCENARIO, RECENT is authoritative.
   </PROTOCOLS>`;
 }
@@ -256,8 +298,8 @@ function render_entity_character(entity, tag_name, is_counterpart, see_hidden) {
   const visual_only = see_hidden === "none";
   const pres_phys = format_tagged_fields(entity.present_physical || "", { see_hidden, is_counterpart, visual_only });
   const eter_phys = format_tagged_fields(entity.eternal_physical || "", { see_hidden, is_counterpart, visual_only });
-  const eter_non = format_tagged_fields(entity.eternal_non_physical || "", { see_hidden, is_counterpart }).trim();
-  const pres_non = format_tagged_fields(entity.present_non_physical || "", { see_hidden, is_counterpart }).trim();
+  const eter_non = visual_only ? "" : format_tagged_fields(entity.eternal_non_physical || "", { see_hidden, is_counterpart }).trim();
+  const pres_non = visual_only ? "" : format_tagged_fields(entity.present_non_physical || "", { see_hidden, is_counterpart }).trim();
 
   const children = [];
   if (eter_non) children.push(`      ### Personality\n      ${eter_non}`);
@@ -319,7 +361,7 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
     target_type,
     cast_slugs,
     input_data: task_options.input_data || "",
-    pov: ai?.pov || "third",
+    pov: ai?.pov || fractal?.pov || "third",
     is_character: Boolean(ai && ai.type !== "fractal"),
     directors_note: task_options.directors_note || "",
     camera_note: task_options.camera_note || "",
