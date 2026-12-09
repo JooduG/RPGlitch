@@ -204,6 +204,9 @@ export async function run_turn(user_input, _options = {}) {
   execution.start_stream(message_node_id, "ai");
   const stage_once = create_first_chunk_stager(ai_quadrant);
 
+  const prev_ai_dynamics = { ...(ai_quadrant.dynamics || {}) };
+  const prev_fractal_dynamics = { ...(fractal_quadrant.dynamics || {}) };
+
   try {
     const outcome = await run_round({
       transport: get_transport(),
@@ -222,10 +225,12 @@ export async function run_turn(user_input, _options = {}) {
     const prose = outcome?.character_turn?.prose || "";
     const think = outcome?.character_turn?.think || "";
 
-    const prev_ai_dynamics = { ...(ai_quadrant.dynamics || {}) };
-    const prev_fractal_dynamics = { ...(fractal_quadrant.dynamics || {}) };
-
-    apply_dynamics_step(ai_quadrant, fractal_quadrant, outcome.director_staging?.dynamics_deltas);
+    if (outcome?.stepped_dynamics?.ai || outcome?.stepped_dynamics?.fractal) {
+      if (outcome.stepped_dynamics.ai && ai_quadrant) ai_quadrant.dynamics = { ...outcome.stepped_dynamics.ai };
+      if (outcome.stepped_dynamics.fractal && fractal_quadrant) fractal_quadrant.dynamics = { ...outcome.stepped_dynamics.fractal };
+    } else {
+      apply_dynamics_step(ai_quadrant, fractal_quadrant, outcome.director_staging?.dynamics_deltas);
+    }
 
     await persist_turn_rows({
       prose,

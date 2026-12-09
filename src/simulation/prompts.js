@@ -30,6 +30,7 @@ import { ENTITY_TAXONOMY, TEMPORAL_FIELD_SYNTAX, TEMPORAL_KEYS, VISUAL_STYLES } 
 import { get_signature_label, PALETTE, resolve_entity_type } from "@utils";
 import { format_tagged_fields } from "./brackets.js";
 import { evaluate_dynamics_directives } from "./dynamics.js";
+import { clean_generated_prose } from "./llm-output.js";
 import { extract_memory_candidates, select_context_memories } from "./retrieval.js";
 
 // ============================================================================
@@ -184,6 +185,8 @@ export const PURPOSE_CORES = Object.freeze({
     - Write in **present tense**.
     - Deliver crisp, grounded interaction calibrated to a tempo of **${context.turn_tempo} beat(s)**.
     - ${perspective_rule}
+    - **Spoken Dialogue**: Deliver clipped, uneven spoken lines braided into immediate physical action and tactile grit.
+    - **Notation & Choice**: Use *italics* for unspoken subtext, **bold** for high-impact beats, and "double quotes" for spoken dialogue. End on complete punctuation. When encountering {Option A | Option B} syntax, select and commit to ONE contextually fitting option.
 
 ${thinking_block}`;
     },
@@ -241,29 +244,24 @@ ${aesthetic_direction}
 });
 
 /**
- * Renders Block 1: System, Identity Anchor, Axiomatic Constitution, and (for CHARACTER) Protocols.
+ * Renders Block 1: Byte-identical System, Axiomatic Constitution, and shared Protocols across all cores.
  */
-function render_block_1_system(identity, identity_text) {
-  const identity_line = identity_text ? `  ${identity_text}\n` : "";
-  const protocols =
-    identity === "character" ?
-      `\n\n  <PROTOCOLS>
-    - **Physical Grounding**: Anchor every beat in localized objects and tactile continuity; removed garments stay off until redressed, and sensory conditions persist across scene shifts.
-    - **Narrative Momentum**: Advance intimacy and high-stakes tension through gradual, stage-by-stage escalation. Never stall with permission loops ('Can I ask a question?'), teasing secrets, or begging quotas.
-    - **Spoken Dialogue**: Deliver clipped, uneven spoken lines braided into immediate physical action and tactile grit.
-    - **Prose Discipline**: Ban formulaic rhetoric ('Not X, but Y', denial-then-affirmation), melodramatic clichés ('tapestry', 'shivers down the spine'), and symmetrical comparisons. Weave retrieved memories into involuntary physical reflex.
-    - **Notation & Choice**: Use *italics* for unspoken subtext, **bold** for high-impact beats, and "double quotes" for spoken dialogue. End on complete punctuation. When encountering {Option A | Option B} syntax, select and commit to ONE contextually fitting option.
-    - **Data Sanitization**: Emit strictly diegetic story content. Never leak internal [KEY: value] brackets, XML tags, @-tokens, debug meters, or conversational preambles into output.
-  </PROTOCOLS>`
-    : "";
-
-  return `<SYSTEM identity="${identity}">
-${identity_line}  <AXIOMATIC_CONSTITUTION>
+function render_block_1_system() {
+  return `<SYSTEM>
+  <AXIOMATIC_CONSTITUTION>
     <AMENDMENT number="1" name="Causality">Physical reality and causality supersede consensus or morality. Reject unearned feats and items without tangible foundation. Maintain state continuity: exertion causes fatigue, damage persists, and actions demand localized physical resistance. Never hallucinate survival across fatal events.</AMENDMENT>
     <AMENDMENT number="2" name="Epistemics">Act strictly from internal bias and immediate sensory horizons (sight, sound, touch). Unvoiced thoughts and concealed items are Null Data across the Epistemic Wall. Omniscience and telepathy are prohibited.</AMENDMENT>
     <AMENDMENT number="3" name="Sovereignty">Every entity owns their body, mind, voice, and choices. Never godmode: never speak, act, think, or attribute internal states, dialogue, or physiological reactions for the listener (COUNTERPART) or other participants. Describe external actions only as observed.</AMENDMENT>
     <AMENDMENT number="4" name="Fidelity">Simulate high-stakes adversarial tension with uncompromising descriptive realism. Render physical trauma, intimacy, and psychological grit directly through diegetic prose. Zero moralizing, euphemistic softening, or meta-disclaimers.</AMENDMENT>
-  </AXIOMATIC_CONSTITUTION>${protocols}`;
+  </AXIOMATIC_CONSTITUTION>
+
+  <PROTOCOLS>
+    - **Physical Grounding**: Anchor every beat in localized objects and tactile continuity; removed garments stay off until redressed, and sensory conditions persist across scene shifts.
+    - **Narrative Momentum**: Advance intimacy and high-stakes tension through gradual, stage-by-stage escalation. Never stall with permission loops ('Can I ask a question?'), teasing secrets, or begging quotas.
+    - **Prose Discipline**: Ban formulaic rhetoric ('Not X, but Y', denial-then-affirmation), melodramatic clichés ('tapestry', 'shivers down the spine'), and symmetrical comparisons. Weave retrieved memories into involuntary physical reflex.
+    - **Data Sanitization**: Emit strictly diegetic story content. Never leak internal [KEY: value] brackets, XML tags, @-tokens, debug meters, or conversational preambles into output.
+    - **Recency Precedence**: If RECENT contradicts an older bracket in CHARACTERS or SCENARIO, RECENT is authoritative.
+  </PROTOCOLS>`;
 }
 
 function format_dynamics_attrs(dynamics, scope) {
@@ -353,8 +351,8 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
   const identity_text =
     typeof purpose_core.resolve_identity_text === "function" ? purpose_core.resolve_identity_text(core_context) : purpose_core.resolve_identity_text;
 
-  // --- Block 1: System & Protocols ---
-  const b1 = render_block_1_system(identity, identity_text);
+  // --- Block 1: Byte-Identical System & Protocols ---
+  const b1 = render_block_1_system();
 
   // --- Block 2: Reality (World truths) ---
   let b2 = "";
@@ -447,7 +445,8 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
         : h.role === "system" ? "SYSTEM"
         : ai?.name || "AI");
       const round_number = h.round !== undefined ? h.round : idx + 1;
-      return `    <ROUND number="${round_number}" origin="${origin}"${recency_attr}>${h.text}</ROUND>`;
+      const round_text = h.role === "user" ? h.text : clean_generated_prose(h.text);
+      return `    <ROUND number="${round_number}" origin="${origin}"${recency_attr}>${round_text}</ROUND>`;
     })
     .join("\n");
 
@@ -464,7 +463,8 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
   }
 
   // --- Block 7: Swappable Purpose Core ---
-  const task_block = `  <TASK round="${round}">\n${purpose_core.task_block(core_context)}\n  </TASK>`;
+  const identity_header = identity_text ? `    ${identity_text}\n\n` : "";
+  const task_block = `  <TASK round="${round}" identity="${identity}">\n${identity_header}${purpose_core.task_block(core_context)}\n  </TASK>`;
 
   const spine_blocks = [b1, b2, characters_block, b5_scenario, trajectory_block, history_block, task_block].filter(Boolean);
 

@@ -92,14 +92,35 @@ describe("compile_prompt", () => {
     const vis_prompt = compile_prompt({ core: "visualizer", round: 1, entities: with_secret_past, history: [] });
     expect(vis_prompt).not.toContain("<MEMORIES>");
   });
-  it("scopes <PROTOCOLS> strictly to CHARACTER while keeping <AXIOMATIC_CONSTITUTION> universal", () => {
-    for (const core of ["director", "caretaker", "visualizer"]) {
-      const compiled = compile_prompt({ core, round: 1, entities, history: [] });
-      expect(compiled).toContain("<AXIOMATIC_CONSTITUTION>");
-      expect(compiled).not.toContain("<PROTOCOLS>");
+  it("shares a byte-identical Block 1 prefix (<SYSTEM> + <AXIOMATIC_CONSTITUTION> + <PROTOCOLS>) across all cores and scopes identity/dialogue rules to <TASK>", () => {
+    const prompts = ["director", "character", "caretaker", "visualizer"].map((core) => compile_prompt({ core, round: 1, entities, history: [] }));
+    const block1_end = "</PROTOCOLS>";
+    const prefixes = prompts.map((p) => p.slice(0, p.indexOf(block1_end) + block1_end.length));
+
+    for (const prefix of prefixes) {
+      expect(prefix).toContain("<AXIOMATIC_CONSTITUTION>");
+      expect(prefix).toContain("<PROTOCOLS>");
+      expect(prefix).toContain("Recency Precedence");
+      expect(prefix).toBe(prefixes[0]);
     }
-    const char_prompt = compile_prompt({ core: "character", round: 1, entities, history: [] });
-    expect(char_prompt).toContain("<PROTOCOLS>");
+
+    expect(prompts[0]).toContain('<TASK round="1" identity="director">');
+    expect(prompts[1]).toContain('<TASK round="1" identity="character">');
+    expect(prompts[1]).toContain("Spoken Dialogue");
+    expect(prompts[1]).toContain("Notation & Choice");
+    expect(prompts[0]).not.toContain("Spoken Dialogue");
+    expect(prompts[2]).not.toContain("Notation & Choice");
+  });
+
+  it("detoxes non-user <ROUND> entries in <RECENT> while preserving user beats", () => {
+    const history = [
+      { role: "user", text: "She murmured something about ozone.", round: 1 },
+      { role: "ai", text: "The air tastes of ozone as she murmured.", round: 1 },
+    ];
+    const compiled = compile_prompt({ core: "character", round: 2, entities, history });
+    const recent = compiled.match(/<RECENT[\s\S]*?<\/RECENT>/)?.[0] || "";
+    expect(recent).toContain("She murmured something about ozone.");
+    expect(recent).not.toContain("air tastes of ozone");
   });
 });
 

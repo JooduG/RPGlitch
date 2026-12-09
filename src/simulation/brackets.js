@@ -366,7 +366,13 @@ export function apply_tagged_field_deltas(existing_text, delta_text, options = {
     return _append_prose_remainder(base, prose_remainder, LENGTH_THRESHOLDS.FIELD_CAP);
   }
 
-  const current = existing_entries.map((entry) => ({ key: entry.key, raw: _reconstruct_entry(entry), value: entry.value }));
+  const current = existing_entries.map((entry) => ({
+    key: entry.key,
+    raw: _reconstruct_entry(entry),
+    value: entry.value,
+    is_origin: Boolean(entry.is_origin),
+    weight: typeof entry.weight === "number" ? entry.weight : EMOTIONAL_WEIGHT.DEFAULT_WEIGHT,
+  }));
 
   for (const delta of delta_entries) {
     const delta_key = delta.key;
@@ -398,9 +404,21 @@ export function apply_tagged_field_deltas(existing_text, delta_text, options = {
       const existing_index = current.findIndex((entry) => entry.key === delta_key);
       if (existing_index !== -1 && incoming.length > 0) {
         const merged = _merge_aggregate_value(current[existing_index].value, incoming);
-        current[existing_index] = { key: delta_key, raw: `[${delta_key}: ${merged}]`, value: merged };
+        current[existing_index] = {
+          key: delta_key,
+          raw: `[${delta_key}: ${merged}]`,
+          value: merged,
+          is_origin: current[existing_index].is_origin || Boolean(delta.is_origin),
+          weight: Math.max(current[existing_index].weight, typeof delta.weight === "number" ? delta.weight : EMOTIONAL_WEIGHT.DEFAULT_WEIGHT),
+        };
       } else {
-        current.push({ key: delta_key, raw: normalized_raw, value: delta.value });
+        current.push({
+          key: delta_key,
+          raw: normalized_raw,
+          value: delta.value,
+          is_origin: Boolean(delta.is_origin),
+          weight: typeof delta.weight === "number" ? delta.weight : EMOTIONAL_WEIGHT.DEFAULT_WEIGHT,
+        });
       }
       continue;
     }
@@ -421,17 +439,52 @@ export function apply_tagged_field_deltas(existing_text, delta_text, options = {
         final_value = delta.value.replace(/\|\s*show\b/gi, "").trim();
         final_raw = _reconstruct_entry({ key: delta_key, value: final_value, visibility: "show", is_origin: delta.is_origin, weight: delta.weight });
       }
-      current[existing_index] = { key: delta_key, raw: final_raw, value: final_value };
+      current[existing_index] = {
+        key: delta_key,
+        raw: final_raw,
+        value: final_value,
+        is_origin: current[existing_index].is_origin || Boolean(delta.is_origin),
+        weight: typeof delta.weight === "number" ? delta.weight : current[existing_index].weight,
+      };
     } else {
-      current.push({ key: delta_key, raw: normalized_raw, value: delta.value });
+      current.push({
+        key: delta_key,
+        raw: normalized_raw,
+        value: delta.value,
+        is_origin: Boolean(delta.is_origin),
+        weight: typeof delta.weight === "number" ? delta.weight : EMOTIONAL_WEIGHT.DEFAULT_WEIGHT,
+      });
     }
   }
 
-  let merged = current.map((entry) => entry.raw).join(", ");
-  if (prose_remainder) merged = _append_prose_remainder(merged, prose_remainder, LENGTH_THRESHOLDS.FIELD_CAP);
+  // Whole-entry eviction when exceeding FIELD_CAP: preserve origin entries and higher weights.
+  const join_entries = (entries) => entries.map((entry) => entry.raw).join(", ");
+  while (current.length > 1 && join_entries(current).length > LENGTH_THRESHOLDS.FIELD_CAP) {
+    let evict_index = -1;
+    let best_origin = true;
+    let lowest_weight = Infinity;
+    for (let i = 0; i < current.length; i++) {
+      const candidate = current[i];
+      if (!candidate.is_origin && best_origin) {
+        best_origin = false;
+        lowest_weight = candidate.weight;
+        evict_index = i;
+      } else if (candidate.is_origin === best_origin && candidate.weight < lowest_weight) {
+        lowest_weight = candidate.weight;
+        evict_index = i;
+      }
+    }
+    if (evict_index === -1) break;
+    current.splice(evict_index, 1);
+  }
 
-  if (merged.length > LENGTH_THRESHOLDS.FIELD_CAP) {
-    merged = merged.substring(merged.length - LENGTH_THRESHOLDS.FIELD_CAP);
+  let merged = join_entries(current);
+  if (prose_remainder) {
+    const remaining_budget = LENGTH_THRESHOLDS.FIELD_CAP - (merged ? merged.length + 1 : 0);
+    if (remaining_budget > 0) {
+      const trimmed_prose = prose_remainder.length > remaining_budget ? prose_remainder.slice(0, remaining_budget).trimEnd() : prose_remainder;
+      if (trimmed_prose) merged = _append_prose_remainder(merged, trimmed_prose, LENGTH_THRESHOLDS.FIELD_CAP);
+    }
   }
   return merged;
 }

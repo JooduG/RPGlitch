@@ -341,10 +341,11 @@ export function clean_generated_prose(raw_text, custom_rules = null) {
 
   // 4. Syntactical Antithesis Formulas ("It wasn't fear. It was exhaustion." -> "It was exhaustion.")
   clean_text = clean_text.replace(
-    /\b(?:it|this|that)\s+(?:wasn't|was not|is not|isn't)\s+([^,;.]+)[,;]\s*(?:it|this|that)\s+(?:was|is)\s+([^.!?]+)/gi,
-    (match, _negated, affirmative) => {
+    /\b(it|this|that)\s+(?:wasn't|was not|is not|isn't)\s+([^,;.]+)[,;]\s*(it|this|that)\s+(was|is)\s+([^.!?]+)/gi,
+    (match, _first_subj, _negated, second_subj, copula, affirmative) => {
       if (!affirmative) return match;
-      return `It was ${affirmative.trim()}`;
+      const normalized_subj = /^[A-Z]/.test(match) ? match_case(match[0], second_subj.toLowerCase()) : second_subj.toLowerCase();
+      return `${normalized_subj} ${copula.toLowerCase()} ${affirmative.trim()}`;
     },
   );
 
@@ -373,8 +374,8 @@ export function clean_generated_prose(raw_text, custom_rules = null) {
   );
 
   // 9. Em-Dash & En-Dash Punctuation Normalizer
-  // Replace conversational/pseudo-poetic em-dashes and en-dashes with clean commas or periods.
-  clean_text = clean_text.replace(/\s*[—–]\s*/g, ", ");
+  // Replace mid-clause em-dashes and en-dashes between words with commas, preserving interrupted dialogue ("Wait—").
+  clean_text = clean_text.replace(/([A-Za-z0-9])\s*[—–]\s*([A-Za-z0-9])/g, "$1, $2");
 
   // 10. Throat-Clearing "Quietly [Verb]" Filter
   clean_text = clean_text.replace(/\bquietly\s+(stepped|walked|said|spoke|looked|watched|turned|reached|stood)\b/gi, "$1");

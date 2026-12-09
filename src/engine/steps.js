@@ -13,6 +13,7 @@ import {
   resolve_caretaker_target,
   safe_parse_json,
   sanitize_visual_text,
+  step_dynamics,
 } from "@simulation";
 
 const TERMINAL_PUNCTUATION_REGEX = /[.!?…"”'’*)\]]$/;
@@ -262,19 +263,47 @@ export async function run_schema_extraction_step({ transport, input_data = "", t
 }
 
 /**
+ * Computes stepped AI and Fractal dynamics without mutating the caller's entity objects.
+ */
+function step_round_dynamics(entities, deltas) {
+  if (!deltas) return { ai: null, fractal: null };
+  const ai_entity = entities?.AI;
+  const fractal_entity = entities?.FRACTAL;
+  const entropy = Number(fractal_entity?.dynamics?.entropy ?? 50);
+
+  return {
+    ai:
+      ai_entity && typeof ai_entity.dynamics === "object" ?
+        { ...ai_entity.dynamics, ...step_dynamics(ai_entity.dynamics, ai_entity.dynamics_baseline || {}, deltas, { entropy, scope: "character" }) }
+      : null,
+    fractal:
+      fractal_entity && typeof fractal_entity.dynamics === "object" ?
+        { ...fractal_entity.dynamics, ...step_dynamics(fractal_entity.dynamics, fractal_entity.dynamics_baseline || {}, deltas, { entropy, scope: "fractal" }) }
+      : null,
+  };
+}
+
+/**
  * Coordinates Turn 1 (Director) and Turn 2 (Character) for a round.
  */
 export async function run_round({ transport, round = 1, entities = {}, history = [], onChunk = null, signal = null }) {
   const director_staging = await run_planner_step({ transport, round, entities, history, signal });
+  const stepped_dynamics = step_round_dynamics(entities, director_staging?.dynamics_deltas);
+  const character_entities = {
+    ...entities,
+    ...(entities.AI && stepped_dynamics.ai ? { AI: { ...entities.AI, dynamics: stepped_dynamics.ai } } : {}),
+    ...(entities.FRACTAL && stepped_dynamics.fractal ? { FRACTAL: { ...entities.FRACTAL, dynamics: stepped_dynamics.fractal } } : {}),
+  };
+
   const character_turn = await run_generation_step({
     transport,
     round,
-    entities,
+    entities: character_entities,
     history,
     directors_note: director_staging?.directors_note || "",
     onChunk,
     signal,
   });
 
-  return { director_staging, character_turn };
+  return { director_staging, character_turn, stepped_dynamics };
 }
