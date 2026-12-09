@@ -11,8 +11,18 @@
 
   let { profile_state } = $props();
 
-  const embedder_status = $derived(embedder.get_status());
-  const embedder_error = $derived(embedder.get_last_error());
+  let embedder_status = $state(embedder.get_status());
+  let embedder_error = $state(embedder.get_last_error());
+
+  $effect(() => {
+    embedder_status = embedder.get_status();
+    embedder_error = embedder.get_last_error();
+    const timer = setInterval(() => {
+      embedder_status = embedder.get_status();
+      embedder_error = embedder.get_last_error();
+    }, 1000);
+    return () => clearInterval(timer);
+  });
 
   const active_dynamics = $derived.by(() => {
     const dynamics = profile_state.char?.dynamics;

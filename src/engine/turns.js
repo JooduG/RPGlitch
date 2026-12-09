@@ -496,7 +496,10 @@ export async function dispatch_consolidation({ ai, user, fractal, history, round
     if (!caretaker_outcome?.target) return;
 
     if (!caretaker_outcome.parse_succeeded) {
-      console.warn(`[Caretaker] Caretaker response unparseable after retry for ${caretaker_outcome.target} - keeping cursor on target.`);
+      console.warn(`[Caretaker] Caretaker response unparseable for ${caretaker_outcome.target} - keeping cursor on target.`, {
+        raw_length: caretaker_outcome.raw?.length || 0,
+        raw_preview: caretaker_outcome.raw?.slice(0, 120) || "",
+      });
       return;
     }
 
