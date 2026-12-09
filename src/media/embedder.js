@@ -12,7 +12,6 @@
  */
 
 const TRANSFORMERS_URL = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js";
-const WASM_BASE_URL = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/";
 const DEFAULT_MODEL_ID = "Supabase/gte-small";
 const LOW_RAM_MODEL_ID = "Xenova/all-MiniLM-L6-v2";
 const MIN_FREE_STORAGE_BYTES = 150 * 1024 * 1024;
@@ -23,13 +22,12 @@ const WORKER_SOURCE = `
   let queue = Promise.resolve();
   let callCount = 0;
 
-  async function init({ modelId, dtype, transformersUrl, wasmBaseUrl }) {
+  async function init({ modelId, dtype, transformersUrl }) {
     const { pipeline, env } = await import(transformersUrl);
     env.allowLocalModels = false;
     env.useBrowserCache = true;
     env.backends.onnx.wasm.numThreads = 1;
     env.backends.onnx.wasm.proxy = false;
-    if (wasmBaseUrl) env.backends.onnx.wasm.wasmPaths = wasmBaseUrl;
 
     pipe = await pipeline("feature-extraction", modelId, {
       device: "wasm",
@@ -92,6 +90,8 @@ export function create_embedder_worker(options = {}) {
   let blob_url = null;
   let seq = 0;
   let ready = false;
+  let status = "idle"; // "idle" | "warming" | "ready" | "degraded"
+  let last_error = null;
   let init_promise = null;
   let inference_count = 0;
   const pending = new Map();
@@ -113,6 +113,8 @@ export function create_embedder_worker(options = {}) {
       worker = null;
     }
     ready = false;
+    status = "idle";
+    last_error = null;
     init_promise = null;
     inference_count = 0;
   }
@@ -167,15 +169,27 @@ export function create_embedder_worker(options = {}) {
 
   async function init() {
     if (ready) return true;
+    if (status === "degraded") return false;
     if (init_promise) return init_promise;
+    status = "warming";
     init_promise = (async () => {
-      if (!(await has_sufficient_storage())) return false;
+      if (!(await has_sufficient_storage())) {
+        status = "degraded";
+        last_error = "Insufficient browser storage headroom or Save-Data enabled";
+        console.warn("[Embedder] Tier 1 degraded to Tier 0:", last_error);
+        return false;
+      }
       try {
-        await call("init", { modelId: model_id, dtype: "q8", transformersUrl: TRANSFORMERS_URL, wasmBaseUrl: WASM_BASE_URL }, 20000);
+        await call("init", { modelId: model_id, dtype: "q8", transformersUrl: TRANSFORMERS_URL }, 60000);
         ready = true;
+        status = "ready";
+        last_error = null;
         return true;
-      } catch {
+      } catch (err) {
         recycle();
+        status = "degraded";
+        last_error = String(err?.message || err || "Worker initialization failed");
+        console.warn("[Embedder] Tier 1 degraded to Tier 0:", last_error);
         return false;
       }
     })();
@@ -213,7 +227,16 @@ export function create_embedder_worker(options = {}) {
     }
   }
 
-  return { init, embed, embed_query, recycle, get_model_key: () => model_key, is_ready: () => ready };
+  return {
+    init,
+    embed,
+    embed_query,
+    recycle,
+    get_model_key: () => model_key,
+    is_ready: () => ready,
+    get_status: () => status,
+    get_last_error: () => last_error,
+  };
 }
 
 export const embedder = create_embedder_worker();

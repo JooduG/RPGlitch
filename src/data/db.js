@@ -32,8 +32,7 @@ db.version(1).stores({
 });
 
 db.version(2).stores({ mutation_ledger: null });
-db.version(3).stores({ memory_vectors: "[memory_id+model_key], story_id, model_key, text_hash" });
-db.version(3).stores({ memory_vectors: "[memory_id+model_key], story_id, model_key, text_hash" });
+db.version(3).stores({ memory_vectors: "[memory_id+model_key], [story_id+model_key], story_id, model_key, text_hash" });
 
 let _versionchange_quiesce = null;
 let _is_versionchange_pending = false;
