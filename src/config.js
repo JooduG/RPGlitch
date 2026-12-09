@@ -103,8 +103,13 @@ export const EMOTIONAL_WEIGHT = Object.freeze({
   DEFAULT_WEIGHT: 5, // Default bracketed entry weight when no explicit `w:` flag is present
 });
 
-/** Calibrated empirical ratio (~3.35 chars/token) for prompt text budgeting. */
-export const CHARS_PER_TOKEN = 3.35;
+/** Prompt context budget: Perchance window, safety margin, and the never-consolidated round floor. */
+export const CONTEXT_BUDGET = Object.freeze({
+  FALLBACK_MAX: 8192, // Context window in tokens when Perchance's idealMaxContextTokens is unavailable
+  IDEAL_MAX_MULTIPLIER: 0.85, // Safety margin applied to the whole context window
+  MIN_RECENT_ROUNDS: 3, // Newest rounds Caretaker never consolidates; always in <RECENT> and editable
+  CHARS_PER_TOKEN: 3.35, // Token estimate when Perchance's tokenizer is unavailable
+});
 
 export const IMAGE_RESOLUTIONS = Object.freeze({
   landscape: Object.freeze({ width: 768, height: 512 }),

@@ -4,7 +4,7 @@
  * CRUD, and turn writers against real Dexie tables (fake-indexeddb).
  */
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SESSION_ID_KEY, clear_active_session_id, db, get_active_session_id, require_active, set_active_session_id } from "./db.js";
 import {
   create_from_selection,
@@ -155,6 +155,26 @@ describe("src/data/db.js & story-library.js", () => {
       await regenerate({ active_id: story_id });
       const remaining = await load_log(story_id);
       expect(remaining.map((entry) => entry.text)).toEqual(["Story Started: T", "", "go"]);
+    });
+  });
+
+  describe("mark_caretaken & lock guards", () => {
+    it("stamps meta.caretaken idempotently and refuses edit/delete on locked rows", async () => {
+      const { mark_caretaken, edit_log_entry, delete_log_entry } = await import("./story-library.js");
+      const story_id = String(await seed_story());
+      const entry = await log_message("old beat", "ai", "Glitch", { story_id, round: 1 });
+      await mark_caretaken([entry.id], "AI");
+      await mark_caretaken([entry.id], "AI");
+      const row = await db.simulation_log.get(entry.id);
+      expect(row.meta.caretaken).toEqual(["AI"]);
+
+      const warn_spy = vi.spyOn(console, "warn").mockImplementation(() => {});
+      await edit_log_entry(entry.id, "hacked");
+      await delete_log_entry(entry.id);
+      warn_spy.mockRestore();
+
+      const still_there = await db.simulation_log.get(entry.id);
+      expect(still_there.text).toBe("old beat");
     });
   });
 });

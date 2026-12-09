@@ -112,7 +112,7 @@ export function evaluate_dynamics_directives({ ai_dynamics = {}, fractal_dynamic
 }
 
 /** Default round-robin entity rotation for Turn 3 Caretaker consolidation */
-const CARETAKER_ROTATION = Object.freeze(["AI", "USER", "FRACTAL"]);
+export const CARETAKER_ROTATION = Object.freeze(["AI", "USER", "FRACTAL"]);
 
 /**
  * Resolves which entity key is targeted for Caretaker consolidation.

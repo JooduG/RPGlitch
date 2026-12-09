@@ -13,6 +13,7 @@ import {
   reconstruct_history_from_feed,
   resolve_caretaker_target,
   resolve_image_trigger,
+  select_caretaker_history,
   step_dynamics,
 } from "@simulation";
 import { app, execution, session } from "@state";
@@ -397,12 +398,15 @@ export async function dispatch_consolidation({ ai, user, fractal, history, round
 
   try {
     const target_entity_key = resolve_caretaker_target(session.back_shot_cursor ?? 0);
+    const caretaker_history = select_caretaker_history(context_history, { target: target_entity_key, current_round: context_round });
+    const eligible_ids = caretaker_history.filter((h) => !h.context_only && h.id != null).map((h) => h.id);
+    if (eligible_ids.length === 0) return;
 
     const caretaker_outcome = await run_memory_consolidation_step({
       transport,
       round: context_round,
       entities,
-      history: context_history,
+      history: caretaker_history,
       target_entity_key,
       signal,
     });
@@ -413,6 +417,8 @@ export async function dispatch_consolidation({ ai, user, fractal, history, round
       console.warn(`[Caretaker] Caretaker response unparseable after retry for ${caretaker_outcome.target} - keeping cursor on target.`);
       return;
     }
+
+    await session.mark_caretaken?.(eligible_ids, target_entity_key);
 
     const target_key = caretaker_outcome.target.toUpperCase();
     const target_entity =

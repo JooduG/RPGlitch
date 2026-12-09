@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { compile_prompt, fetch_image_prompt_parts, PURPOSE_CORES, resolve_image_resolution } from "./prompts.js";
 
 function assert_balanced_xml_and_hygiene(prompt) {
@@ -195,6 +195,38 @@ describe("purpose cores + optics", () => {
     for (const core of ["DIRECTOR", "CARETAKER", "VISUALIZER"]) {
       const compiled = compile_prompt({ core, round: 1, entities: { AI: { id: "ORION", name: "Orion" } } });
       expect(compiled).toContain("Output strict JSON starting with { and ending with }");
+    }
+  });
+
+  it("renders all passed history entries without the old 8-entry cap and dynamically budgets MEMORIES", () => {
+    const history = Array.from({ length: 10 }, (_, i) => ({ role: i % 2 === 0 ? "user" : "ai", text: `Turn ${i + 1}`, round: i + 1 }));
+    const compiled = compile_prompt({ core: "CHARACTER", round: 11, entities: { AI: { id: "ORION", name: "Orion" } }, history });
+    expect(compiled).toContain('<RECENT count="10">');
+    expect(compiled).toContain("Turn 1");
+    expect(compiled).toContain("Turn 10");
+  });
+
+  it("omits MEMORIES and logs a warning when guaranteed context exceeds the dynamic token limit", () => {
+    const original_generate_text = globalThis.window?.generateText;
+    const warn_spy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    if (globalThis.window) {
+      globalThis.window.generateText = () => ({ idealMaxContextTokens: 200 });
+    }
+    try {
+      const compiled = compile_prompt({
+        core: "CHARACTER",
+        round: 1,
+        entities: { AI: { id: "ORION", name: "Orion", past: "[MEM1: Ancient memory that should be dropped]" } },
+        history: [{ role: "user", text: "Hello", round: 1 }],
+      });
+      expect(compiled).not.toContain("<MEMORIES>");
+      expect(warn_spy).toHaveBeenCalledWith(expect.stringContaining("[Prompts] Guaranteed context"));
+    } finally {
+      warn_spy.mockRestore();
+      if (globalThis.window) {
+        if (original_generate_text === undefined) delete globalThis.window.generateText;
+        else globalThis.window.generateText = original_generate_text;
+      }
     }
   });
 });

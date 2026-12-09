@@ -4,7 +4,7 @@
  * XML escaping, and style-key resolution.
  */
 
-import { CHARS_PER_TOKEN } from "@config";
+import { CONTEXT_BUDGET } from "@config";
 import { get_signature_color } from "./palette.js";
 
 /**
@@ -81,24 +81,47 @@ export function truncate_at_word(text, limit = 200, options = {}) {
 }
 
 /**
+ * Reads Perchance's `generateText({ getMetaObject: true })` metadata safely.
+ * @returns {Record<string, any> | null}
+ */
+function get_perchance_meta() {
+  if (typeof window !== "undefined" && typeof window.generateText === "function") {
+    try {
+      return window.generateText({ getMetaObject: true }) || null;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+/**
+ * Returns the active context window size in tokens from Perchance metadata,
+ * falling back to `CONTEXT_BUDGET.FALLBACK_MAX` when unavailable.
+ * @returns {number}
+ */
+export function get_context_window_tokens() {
+  const ideal = get_perchance_meta()?.idealMaxContextTokens;
+  return Number.isFinite(ideal) && ideal > 0 ? ideal : CONTEXT_BUDGET.FALLBACK_MAX;
+}
+
+/**
  * Estimates prompt token count using the native Perchance tokenizer when present,
- * falling back to `CHARS_PER_TOKEN` (~3.35 chars/token).
+ * falling back to `CONTEXT_BUDGET.CHARS_PER_TOKEN` (~3.35 chars/token).
  * @param {string} text
  * @returns {number}
  */
 export function count_tokens(text) {
   if (!text || typeof text !== "string" || text.length === 0) return 0;
-  if (typeof window !== "undefined" && typeof window.generateText === "function") {
+  const meta = get_perchance_meta();
+  if (meta && typeof meta.countTokens === "function") {
     try {
-      const meta = window.generateText({ getMetaObject: true });
-      if (meta && typeof meta.countTokens === "function") {
-        return meta.countTokens(text);
-      }
+      return meta.countTokens(text);
     } catch {
       // Fall through to character-ratio estimate.
     }
   }
-  return Math.max(1, Math.ceil(text.length / CHARS_PER_TOKEN));
+  return Math.max(1, Math.ceil(text.length / CONTEXT_BUDGET.CHARS_PER_TOKEN));
 }
 
 /**

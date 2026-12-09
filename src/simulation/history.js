@@ -23,8 +23,9 @@
  * ============================================================================
  */
 
-import { LENGTH_THRESHOLDS, ROLES, TEMPO_ROUNDS } from "@config";
+import { CONTEXT_BUDGET, LENGTH_THRESHOLDS, ROLES, TEMPO_ROUNDS } from "@config";
 import { collapse_whitespace, truncate_at_word } from "@utils";
+import { CARETAKER_ROTATION } from "./dynamics.js";
 import { strip_cognition_blocks } from "./llm-output.js";
 
 /**
@@ -107,15 +108,14 @@ export function normalize_history_beat(entry, options = {}) {
 
 /**
  * Filters a sequence of dialogue messages or log records to retain only narrative turns.
- * Strips out system messages and optionally excludes consolidated rounds.
+ * Strips out system messages.
  */
 export function filter_narrative_messages(messages, options = {}) {
   if (!Array.isArray(messages) || messages.length === 0) return [];
-  const { exclude_consolidated = false, keep_resolved_image_rows = false } = options;
+  const { keep_resolved_image_rows = false } = options;
 
   return messages.filter((message) => {
     if (!message || message.role === "system") return false;
-    if (exclude_consolidated && message.meta?.consolidated) return false;
     const text = String(message.content ?? message.text ?? "").trim();
     if (!text && !message.meta?.is_prologue && !message.meta?.is_epilogue) {
       if (keep_resolved_image_rows && Array.isArray(message.attachments)) {
@@ -243,7 +243,13 @@ export function reconstruct_history_from_feed(feed = [], cast = {}) {
   const fractal_name = cast.fractal?.name || "WORLD";
 
   return feed
-    .filter((entry) => entry && typeof (entry.text ?? entry.content) === "string" && String(entry.text ?? entry.content).trim())
+    .filter((entry) => {
+      if (!entry || typeof (entry.text ?? entry.content) !== "string" || !String(entry.text ?? entry.content).trim()) {
+        return false;
+      }
+      const caretaken = Array.isArray(entry.meta?.caretaken) ? entry.meta.caretaken : [];
+      return !CARETAKER_ROTATION.every((key) => caretaken.includes(key));
+    })
     .map((entry) => {
       let role;
       let origin = entry.character_name || entry.origin || "";
@@ -262,8 +268,30 @@ export function reconstruct_history_from_feed(feed = [], cast = {}) {
         origin = origin || ai_name;
       }
 
-      return { role, origin, text: String(entry.text ?? entry.content).trim(), round: Number(entry.round || 1) };
+      const caretaken = Array.isArray(entry.meta?.caretaken) ? [...entry.meta.caretaken] : [];
+      return { id: entry.id ?? null, role, origin, text: String(entry.text ?? entry.content).trim(), round: Number(entry.round || 1), caretaken };
     });
+}
+
+/**
+ * Builds the Caretaker's view of history:
+ * - Entries in the newest `MIN_RECENT_ROUNDS` are marked `context_only: true` (read-only context).
+ * - Older entries already stamped by `target` are omitted.
+ * - Remaining older entries are returned for consolidation.
+ *
+ * @param {Array<object>} history
+ * @param {{ target: string, current_round: number }} options
+ * @returns {Array<object>}
+ */
+export function select_caretaker_history(history = [], { target, current_round } = {}) {
+  if (!Array.isArray(history) || history.length === 0) return [];
+  const cutoff = Number(current_round) - CONTEXT_BUDGET.MIN_RECENT_ROUNDS;
+  return history.flatMap((h) => {
+    const caretaken = Array.isArray(h?.caretaken) ? h.caretaken : [];
+    if (Number(h?.round) > cutoff) return [{ ...h, context_only: true }];
+    if (target && caretaken.includes(target)) return [];
+    return [h];
+  });
 }
 
 /**

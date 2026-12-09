@@ -343,6 +343,10 @@ export async function load_log(story_id) {
  */
 export async function delete_log_entry(id, env = null) {
   const entry = await find_log_entry(id, env?.log_store?.feed);
+  if (Array.isArray(entry?.meta?.caretaken) && entry.meta.caretaken.length > 0) {
+    console.warn(`[StoryLibrary] Refusing to delete locked (caretaken) log entry ${id}.`);
+    return;
+  }
   const key = entry?.id != null ? entry.id : coerce_numeric_key(id);
   await db.simulation_log.delete(key);
   env?.log_store?.remove?.(key);
@@ -350,6 +354,7 @@ export async function delete_log_entry(id, env = null) {
 
 /**
  * Updates text for an existing simulation log entry, with optional meta merge.
+ * Refuses to mutate rows that have already been caretaken.
  * @param {string | number} id
  * @param {string} new_text
  * @param {Record<string, any> | null} [meta_patch=null]
@@ -358,6 +363,10 @@ export async function delete_log_entry(id, env = null) {
  */
 export async function edit_log_entry(id, new_text, meta_patch = null, env = null) {
   const entry = await find_log_entry(id, env?.log_store?.feed);
+  if (Array.isArray(entry?.meta?.caretaken) && entry.meta.caretaken.length > 0) {
+    console.warn(`[StoryLibrary] Refusing to edit locked (caretaken) log entry ${id}.`);
+    return;
+  }
   const key = entry ? entry.id : coerce_numeric_key(id);
   const changes = { text: new_text };
   if (meta_patch && typeof meta_patch === "object") {
@@ -365,6 +374,38 @@ export async function edit_log_entry(id, new_text, meta_patch = null, env = null
   }
   await db.simulation_log.update(key, changes);
   env?.log_store?.update?.(id, meta_patch && typeof meta_patch === "object" ? { text: new_text, meta: changes.meta } : { text: new_text });
+}
+
+/**
+ * Stamps `entity_key` onto `meta.caretaken` (deduplicated) for each log entry in `ids`
+ * within a single `rw` transaction, then mirrors the updated `meta` into `env.log_store`.
+ * @param {Array<string | number>} ids
+ * @param {string} entity_key
+ * @param {{ log_store?: any } | null} [env=null]
+ * @returns {Promise<void>}
+ */
+export async function mark_caretaken(ids, entity_key, env = null) {
+  if (!Array.isArray(ids) || ids.length === 0 || !entity_key) return;
+  const key_name = String(entity_key).toUpperCase();
+  const updates = [];
+
+  await db.transaction("rw", db.simulation_log, async () => {
+    for (const raw_id of ids) {
+      if (raw_id == null) continue;
+      const key = coerce_numeric_key(raw_id);
+      const row = await db.simulation_log.get(key);
+      if (!row) continue;
+      const existing = Array.isArray(row.meta?.caretaken) ? row.meta.caretaken : [];
+      if (existing.includes(key_name)) continue;
+      const next_meta = { ...(row.meta || {}), caretaken: [...existing, key_name] };
+      await db.simulation_log.update(key, { meta: next_meta });
+      updates.push({ id: raw_id, meta: next_meta });
+    }
+  });
+
+  for (const { id, meta } of updates) {
+    env?.log_store?.update?.(id, { meta });
+  }
 }
 
 /**

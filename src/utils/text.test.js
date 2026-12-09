@@ -1,5 +1,5 @@
-import { CHARS_PER_TOKEN } from "@config";
-import { describe, expect, it } from "vitest";
+import { CONTEXT_BUDGET } from "@config";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   clean_text,
   collapse_whitespace,
@@ -8,6 +8,7 @@ import {
   escape_xml,
   format_datetime,
   format_key_as_label,
+  get_context_window_tokens,
   match_case,
   normalize_comma_spacing,
   parse_bracket_display_flags,
@@ -132,9 +133,21 @@ describe("collapse_whitespace & normalize_comma_spacing", () => {
   });
 });
 
-describe("count_tokens & CHARS_PER_TOKEN calibration", () => {
-  it("exports calibrated CHARS_PER_TOKEN constant (3.35)", () => {
-    expect(CHARS_PER_TOKEN).toBe(3.35);
+describe("count_tokens & CONTEXT_BUDGET calibration", () => {
+  const original_generate_text = globalThis.window?.generateText;
+
+  afterEach(() => {
+    if (globalThis.window) {
+      if (original_generate_text === undefined) {
+        delete globalThis.window.generateText;
+      } else {
+        globalThis.window.generateText = original_generate_text;
+      }
+    }
+  });
+
+  it("exports calibrated CONTEXT_BUDGET.CHARS_PER_TOKEN constant (3.35)", () => {
+    expect(CONTEXT_BUDGET.CHARS_PER_TOKEN).toBe(3.35);
   });
 
   it("returns 0 for blank inputs and calibrates against CHARS_PER_TOKEN", () => {
@@ -144,6 +157,16 @@ describe("count_tokens & CHARS_PER_TOKEN calibration", () => {
     expect(count_tokens("a".repeat(335))).toBe(100);
     expect(count_tokens("1234567890")).toBe(3);
     expect(count_tokens("x")).toBe(1);
+  });
+
+  it("get_context_window_tokens reads Perchance idealMaxContextTokens and falls back to FALLBACK_MAX", () => {
+    expect(get_context_window_tokens()).toBe(CONTEXT_BUDGET.FALLBACK_MAX);
+
+    globalThis.window.generateText = () => ({ idealMaxContextTokens: 16384 });
+    expect(get_context_window_tokens()).toBe(16384);
+
+    globalThis.window.generateText = () => ({ idealMaxContextTokens: -1 });
+    expect(get_context_window_tokens()).toBe(CONTEXT_BUDGET.FALLBACK_MAX);
   });
 });
 

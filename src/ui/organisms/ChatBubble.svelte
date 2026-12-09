@@ -29,6 +29,7 @@
     on_save = undefined,
     on_cancel = undefined,
     is_pinned = false,
+    is_locked = false,
     on_toggle_pin = undefined,
   } = $props();
 
@@ -282,9 +283,9 @@
               {:else}
                 {@render HeaderBtn("volume", "Read Message", handle_speak, !clean_markdown || !voice_audible)}
               {/if}
-              {@render HeaderBtn("edit", "Edit", on_edit)}
+              {@render HeaderBtn("edit", is_locked ? "Locked: already consolidated" : "Edit", on_edit, is_locked)}
               {@render HeaderBtn("copy", "Copy", handle_copy)}
-              {@render HeaderBtn("trash", "Delete", on_delete)}
+              {@render HeaderBtn("trash", is_locked ? "Locked: already consolidated" : "Delete", on_delete, is_locked)}
             {/if}
           </div>
         </div>

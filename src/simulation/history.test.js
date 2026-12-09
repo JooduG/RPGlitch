@@ -30,19 +30,17 @@ describe("history filters", () => {
 });
 
 describe("filter_narrative_messages", () => {
-  it("filters out system messages and respects consolidated option", () => {
+  it("filters out system messages", () => {
     const messages = [
       { role: "system", text: "Story Started" },
-      { role: "user", text: "Look out", meta: { consolidated: true } },
+      { role: "user", text: "Look out" },
       { role: "assistant", text: "I see it", character_name: "Iris" },
     ];
 
     expect(filter_narrative_messages(messages)).toEqual([
-      { role: "user", text: "Look out", meta: { consolidated: true } },
+      { role: "user", text: "Look out" },
       { role: "assistant", text: "I see it", character_name: "Iris" },
     ]);
-
-    expect(filter_narrative_messages(messages, { exclude_consolidated: true })).toEqual([{ role: "assistant", text: "I see it", character_name: "Iris" }]);
   });
 
   it("filters out empty string entries without prologue/epilogue flags", () => {

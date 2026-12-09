@@ -302,6 +302,7 @@
               on_cancel={() => (editing_id = null)}
               meta={entry.meta}
               busy={entry.busy}
+              is_locked={Boolean(entry.meta?.caretaken?.length)}
               is_pinned={pinned_message_id != null && String(pinned_message_id) === String(entry.id)}
               on_toggle_pin={() => {
                 const key = String(entry.id);

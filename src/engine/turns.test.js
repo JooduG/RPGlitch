@@ -123,7 +123,13 @@ describe("src/engine/turns.js", () => {
           ),
       };
 
-      await dispatch_consolidation({ ai: { id: "ai-1", name: "AI" }, round: 1 }, mock_transport);
+      const mark_spy = vi.spyOn(session, "mark_caretaken").mockResolvedValue();
+      await dispatch_consolidation(
+        { ai: { id: "ai-1", name: "AI" }, round: 5, history: [{ id: 101, role: "ai", text: "Old beat", round: 1, caretaken: [] }] },
+        mock_transport,
+      );
+
+      expect(mark_spy).toHaveBeenCalledWith([101], "AI");
 
       expect(session.active_ai.eternal_physical).toContain("[SCAR: hairline scar across left brow]");
       expect(session.active_ai.eternal_non_physical).toContain("[OATH: never abandon the watch]");

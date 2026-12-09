@@ -50,7 +50,7 @@ flowchart TD
 
 - [src/main.js](./src/main.js): Composition root exposing `app_bootstrap` (`{ async init() }`) and test-only `reset_bootstrap_guard()`. Hardens environment (`install_environment_hardening`), ensures theme tokens (`ensure_theme_tokens`), awaits `seed_premades()`, hydrates stores/audio/entities, and mounts `<App />`.
 - [src/App.svelte](./src/App.svelte): Root Svelte 5 shell hosting the backdrop, `<ImagePreview />`, 12-column stage (`<Storyboard />` or `<Storymode />`), persistent `<footer>` `<Console />`, `<Profile />`, `<Tooltip />`, and `<LayoutGrid />`.
-- [src/config.js](./src/config.js): Zero-dependency frozen constants leaf exporting `TIMING_MS`, `PATIENCE_POLICY`, `LLM_PRIORITY`, `DYNAMICS`, `LENGTH_THRESHOLDS`, `TEMPO_ROUNDS`, `EMOTIONAL_WEIGHT`, `CHARS_PER_TOKEN`, `IMAGE_RESOLUTIONS`, `IMAGE_POLICY`, `VOICE`, and `ROLES`.
+- [src/config.js](./src/config.js): Zero-dependency frozen constants leaf exporting `TIMING_MS`, `PATIENCE_POLICY`, `LLM_PRIORITY`, `DYNAMICS`, `LENGTH_THRESHOLDS`, `TEMPO_ROUNDS`, `EMOTIONAL_WEIGHT`, `CONTEXT_BUDGET`, `IMAGE_RESOLUTIONS`, `IMAGE_POLICY`, `VOICE`, and `ROLES`.
 - [src/main.pjs](./src/main.pjs) & [src/index.html](./src/index.html): Perchance generator metadata and `data-no-vault` `capturePlugins()` polling (`generate_text`, `generate_image`, `fetch_web`).
 - **Tooling**: [package.json](./package.json), [vite.config.js](./vite.config.js), [vitest.config.js](./vitest.config.js), [eslint.config.js](./eslint.config.js), [.markdownlint-cli2.mjs](./.markdownlint-cli2.mjs), and [tsconfig.json](./tsconfig.json).
 

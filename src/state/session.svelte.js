@@ -19,6 +19,7 @@ import {
   load_log as load_story_log,
   load_session_checkpoint,
   log_message as write_log_message,
+  mark_caretaken as write_mark_caretaken,
   SESSION_ID_KEY,
   set_active_session_id,
   update_log_attachment,
@@ -365,6 +366,14 @@ export class SessionStore {
    */
   async edit_entry(id, new_text, meta_patch = null) {
     await edit_log_entry(id, new_text, meta_patch, { log_store: this });
+  }
+
+  /**
+   * @param {Array<string | number>} ids
+   * @param {string} entity_key
+   */
+  async mark_caretaken(ids, entity_key) {
+    await write_mark_caretaken(ids, entity_key, { log_store: this });
   }
 
   /**

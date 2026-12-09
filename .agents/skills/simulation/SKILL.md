@@ -27,7 +27,8 @@ description: Operational runbook for RPGlitch's 3-turn simulation engine (`src/e
 ### Rank 1 (`src/simulation/`)
 
 - **Prompt Compilation (`src/simulation/prompts.js`)**: `PURPOSE_CORES` and `compile_prompt()` assemble the Spatial State Spine (`<SYSTEM>`, `<AXIOMATIC_CONSTITUTION>`, `<PROTOCOLS>`, etc.). Keep the opening prefix byte-identical across turns for KV-cache reuse.
-- **Memory & Budgets (`src/simulation/retrieval.js`)**: Two-Tier Sieve RAG enforces per-field character budgets from `ENTITY_TAXONOMY.*.floor` (`TOTAL_FIELD_FLOORS_CHARACTERS = 1700`). `usr_` memories are origin-protected (`1.5x` relevance).
+- **Memory & Budgets (`src/simulation/retrieval.js`, `src/simulation/prompts.js`)**: `compile_prompt()` measures the guaranteed block (fixed blocks + `<RECENT>`) against `CONTEXT_BUDGET.IDEAL_MAX_MULTIPLIER` (`0.85`) of `get_context_window_tokens()` (`idealMaxContextTokens` or `8192`) and passes the remaining budget to Two-Tier Sieve RAG (`select_context_memories()`). `usr_` memories are origin-protected (`1.5x` relevance).
+- **Caretaken Eviction & Lock (`src/simulation/history.js`, `src/data/story-library.js`, `src/engine/turns.js`)**: `select_caretaker_history()` marks rounds within `MIN_RECENT_ROUNDS` (`3`) as `context_only="true"` and omits entries already stamped by the target. `mark_caretaken()` stamps `meta.caretaken` on consolidated rows; the first stamp locks Edit/Delete, and entries stamped by all `CARETAKER_ROTATION` entities are evicted from `reconstruct_history_from_feed()`.
 - **Dynamics & Output (`src/simulation/dynamics.js`, `brackets.js`, `history.js`, `llm-output.js`)**: `step_dynamics` (`"character"` / `"fractal"` scopes), `evaluate_dynamics_directives`, `resolve_image_trigger` (unified `TEMPO_ROUNDS.FAST` cooldown), `resolve_caretaker_target`, `format_tagged_fields`, `clean_generated_prose`, `clean_image_prompts`, `sanitize_visual_text`.
 
 ---

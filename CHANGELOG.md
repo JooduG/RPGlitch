@@ -15,6 +15,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Dynamic Perchance Token Budgeting & Caretaken Eviction (`src/config.js`, `src/utils/text.js`, `src/simulation/prompts.js`, `src/simulation/history.js`, `src/data/story-library.js`, `src/engine/turns.js`, `src/ui/Storymode.svelte`, `src/ui/organisms/ChatBubble.svelte`)**:
+  - Added `CONTEXT_BUDGET` (`FALLBACK_MAX: 8192`, `IDEAL_MAX_MULTIPLIER: 0.85`, `MIN_RECENT_ROUNDS: 3`, `CHARS_PER_TOKEN: 3.35`) and `get_context_window_tokens()` reading Perchance `idealMaxContextTokens`.
+  - Measured guaranteed prompt overhead (fixed blocks + `<RECENT>`) in `compile_prompt()` and allocated remaining token headroom to `<MEMORIES>`.
+  - Added per-entry `meta.caretaken` stamping (`mark_caretaken()`), `select_caretaker_history()` with `context_only="true"` for the newest `MIN_RECENT_ROUNDS`, automatic eviction of fully caretaken entries from `reconstruct_history_from_feed()`, and Edit/Delete lock on stamped entries.
 - **Simulation & Prompt Pipeline (`src/engine/steps.js`, `src/engine/turns.js`, `src/simulation/prompts.js`, `src/simulation/llm-output.js`, `src/simulation/brackets.js`)**:
   - Applied Director `dynamics_deltas` before `CHARACTER` turn compilation, detoxed non-user `<RECENT>` entries, fixed em-dash and present-tense antithesis regexes, implemented whole-entry `FIELD_CAP` eviction, and stabilized the shared Block 1 KV-cache prefix + `Recency Precedence`.
 

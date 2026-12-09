@@ -25,9 +25,9 @@
  * ============================================================================
  */
 
-import { DYNAMICS, IMAGE_POLICY, IMAGE_RESOLUTIONS, TEMPO_ROUNDS } from "@config";
+import { CONTEXT_BUDGET, DYNAMICS, IMAGE_POLICY, IMAGE_RESOLUTIONS } from "@config";
 import { ENTITY_TAXONOMY, TEMPORAL_FIELD_SYNTAX, TEMPORAL_KEYS, VISUAL_STYLES } from "@definitions";
-import { get_signature_label, PALETTE, resolve_entity_type } from "@utils";
+import { count_tokens, get_context_window_tokens, get_signature_label, PALETTE, resolve_entity_type } from "@utils";
 import { format_tagged_fields } from "./brackets.js";
 import { evaluate_dynamics_directives } from "./dynamics.js";
 import { clean_generated_prose } from "./llm-output.js";
@@ -146,6 +146,7 @@ export const PURPOSE_CORES = Object.freeze({
     - **Future Agenda (\`future\`)**: ${directive("future")}
     - **Past Memories (\`past\`)**: ${directive("past")}
     - **Delta-Only Principle**: Emit ONLY non-empty \`"[KEY: value]"\` strings for fields being established, updated, or polished; leave all other fields empty \`""\`.
+    - **Consolidation Scope**: Consolidate only \`ROUND\` entries without \`context_only="true"\`. \`context_only\` rounds show the newest state: use them to avoid writing superseded present state, never record facts from them.
 
     ### Bracket Mutation Rules
     - ${TEMPORAL_FIELD_SYNTAX}
@@ -401,35 +402,10 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
     trajectory_block = `  <TRAJECTORY>\n    ${traj_items.join("\n    ")}\n  </TRAJECTORY>`;
   }
 
-  // --- Block 6: Unified History (Sieve RAG Memories + Recent Transcript) ---
-  let resolved_memories = [];
-  if (see_hidden !== "none") {
-    const ai_past = format_tagged_fields(ai?.past || "", { see_hidden, is_counterpart: false });
-    const user_past = format_tagged_fields(user?.past || "", { see_hidden, is_counterpart: true });
-    const fractal_past = format_tagged_fields(fractal?.past || "", { see_hidden, is_counterpart: false });
-    const primary = [...extract_memory_candidates(ai_past), ...extract_memory_candidates(user_past)];
-    const lore = extract_memory_candidates(fractal_past);
-    if (primary.length > 0 || lore.length > 0) {
-      resolved_memories = select_context_memories({ primary_memories: primary, lore_memories: lore, query_vector: null }).selected;
-    }
-  }
-
-  let history_block = "";
-  const rendered_memories = resolved_memories
-    .map((m) => {
-      const text = (m?.text || "").trim();
-      if (!text) return "";
-      return m?.key ? `[${m.key}: ${text}]` : text;
-    })
-    .filter(Boolean)
-    .map((text) => `    - ${text}`)
-    .join("\n");
-
-  // Working-memory transcript window (TEMPO_ROUNDS.STANDARD = 8 rounds).
-  const capped_history = Array.isArray(history) && history.length > TEMPO_ROUNDS.STANDARD ? history.slice(-TEMPO_ROUNDS.STANDARD) : history || [];
-
-  const round_count = capped_history.length;
-  const rendered_recent = capped_history
+  // --- Block 6 & 7: Unified History (<RECENT> guaranteed + <MEMORIES> remainder) + Purpose Core ---
+  const recent_entries = Array.isArray(history) ? history : [];
+  const round_count = recent_entries.length;
+  const rendered_recent = recent_entries
     .map((h, idx) => {
       let recency_attr = "";
       if (round_count > 1) {
@@ -446,25 +422,63 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
         : ai?.name || "AI");
       const round_number = h.round !== undefined ? h.round : idx + 1;
       const round_text = h.role === "user" ? h.text : clean_generated_prose(h.text);
-      return `    <ROUND number="${round_number}" origin="${origin}"${recency_attr}>${round_text}</ROUND>`;
+      const context_attr = h.context_only ? ' context_only="true"' : "";
+      return `    <ROUND number="${round_number}" origin="${origin}"${recency_attr}${context_attr}>${round_text}</ROUND>`;
     })
+    .join("\n");
+
+  const recent_block = rendered_recent ? `    <RECENT count="${round_count}">\n${rendered_recent}\n    </RECENT>` : "";
+
+  const identity_header = identity_text ? `    ${identity_text}\n\n` : "";
+  const task_block = `  <TASK round="${round}" identity="${identity}">\n${identity_header}${purpose_core.task_block(core_context)}\n  </TASK>`;
+
+  const limit = Math.floor(get_context_window_tokens() * CONTEXT_BUDGET.IDEAL_MAX_MULTIPLIER);
+  const guaranteed = count_tokens([b1, b2, characters_block, b5_scenario, trajectory_block, recent_block, task_block].filter(Boolean).join("\n\n"));
+  if (guaranteed > limit) {
+    console.warn(`[Prompts] Guaranteed context ${guaranteed} exceeds limit ${limit}.`);
+  }
+  const memory_chars = Math.floor(Math.max(0, limit - guaranteed) * CONTEXT_BUDGET.CHARS_PER_TOKEN);
+
+  let resolved_memories = [];
+  if (see_hidden !== "none" && memory_chars > 0) {
+    const ai_past = format_tagged_fields(ai?.past || "", { see_hidden, is_counterpart: false });
+    const user_past = format_tagged_fields(user?.past || "", { see_hidden, is_counterpart: true });
+    const fractal_past = format_tagged_fields(fractal?.past || "", { see_hidden, is_counterpart: false });
+    const primary = [...extract_memory_candidates(ai_past), ...extract_memory_candidates(user_past)];
+    const lore = extract_memory_candidates(fractal_past);
+    if (primary.length > 0 || lore.length > 0) {
+      resolved_memories = select_context_memories({
+        primary_memories: primary,
+        lore_memories: lore,
+        query_vector: null,
+        total_budget_characters: memory_chars,
+        guaranteed_floor_characters: Math.min(ENTITY_TAXONOMY.past.floor, memory_chars),
+      }).selected;
+    }
+  }
+
+  let history_block = "";
+  const rendered_memories = resolved_memories
+    .map((m) => {
+      const text = (m?.text || "").trim();
+      if (!text) return "";
+      return m?.key ? `[${m.key}: ${text}]` : text;
+    })
+    .filter(Boolean)
+    .map((text) => `    - ${text}`)
     .join("\n");
 
   const history_parts = [];
   if (rendered_memories) {
     history_parts.push(`    <MEMORIES>\n${rendered_memories}\n    </MEMORIES>`);
   }
-  if (rendered_recent) {
-    history_parts.push(`    <RECENT count="${round_count}">\n${rendered_recent}\n    </RECENT>`);
+  if (recent_block) {
+    history_parts.push(recent_block);
   }
 
   if (history_parts.length > 0) {
     history_block = `  <HISTORY>\n${history_parts.join("\n")}\n  </HISTORY>`;
   }
-
-  // --- Block 7: Swappable Purpose Core ---
-  const identity_header = identity_text ? `    ${identity_text}\n\n` : "";
-  const task_block = `  <TASK round="${round}" identity="${identity}">\n${identity_header}${purpose_core.task_block(core_context)}\n  </TASK>`;
 
   const spine_blocks = [b1, b2, characters_block, b5_scenario, trajectory_block, history_block, task_block].filter(Boolean);
 
