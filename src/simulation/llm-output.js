@@ -450,7 +450,8 @@ function unescape_visual_json_value(value) {
     .replace(/\\\\/g, "\u0000")
     .replace(/\\"/g, '"')
     .replace(/\\n/g, "\n")
-    .replace(/\\u0000/g, "\\");
+    .split(String.fromCharCode(0))
+    .join("\\");
 }
 
 /**
