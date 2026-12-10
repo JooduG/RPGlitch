@@ -7,6 +7,7 @@
  */
 
 import {
+  coerce_numeric_key,
   db,
   normalize_entity,
   load_story_vectors,
@@ -130,7 +131,7 @@ function schedule_vector_backfill(story_id, entities) {
         await upsert_story_vectors(
           chunk.map((item, idx) => {
             const { vec_i8, scale } = quantize_int8(vecs[idx]);
-            return { memory_id: item.key, story_id: String(story_id), model_key, text_hash: item.text_hash, scale, vec_i8, updated_at: now };
+            return { memory_id: item.key, story_id: coerce_numeric_key(story_id), model_key, text_hash: item.text_hash, scale, vec_i8, updated_at: now };
           }),
         );
       }

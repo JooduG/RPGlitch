@@ -5,11 +5,11 @@
 
 import { PREMADES } from "@definitions";
 import { beforeEach, describe, expect, it } from "vitest";
-import { db, reset_database } from "./db.js";
+import { db, heal_canonical_story_ids, reset_database } from "./db.js";
 import { entities, seed_premades } from "./entity-repository.js";
 
 async function clear_user_tables() {
-  await Promise.all([db.entities.clear(), db.stories.clear(), db.simulation_log.clear(), db.kv_settings.clear()]);
+  await Promise.all([db.entities.clear(), db.stories.clear(), db.simulation_log.clear(), db.kv_settings.clear(), db.memory_vectors.clear()]);
 }
 
 describe("seed_premades & entity-repository (v4)", () => {
@@ -55,5 +55,30 @@ describe("seed_premades & entity-repository (v4)", () => {
 
     expect(await db.entities.count()).toBe(0);
     expect(await db.stories.count()).toBe(0);
+  });
+
+  it("heals legacy string story_id refs to canonical numbers, exactly once", async () => {
+    const story_id = await db.stories.add({ title: "T", round: 0, created_at: 1, updated_at: 1 });
+    await db.simulation_log.add({ story_id: String(story_id), role: "ai", type: "text", text: "x", character_name: "G", meta: {}, created_at: 1 });
+    await db.memory_vectors.put({
+      memory_id: "m1",
+      story_id: String(story_id),
+      model_key: "k",
+      text_hash: 1,
+      scale: 1,
+      vec_i8: new Int8Array(0),
+      updated_at: 1,
+    });
+
+    expect(await heal_canonical_story_ids()).toBe(2);
+
+    const rows = await db.simulation_log.toArray();
+    expect(rows).toHaveLength(1);
+    expect(typeof rows[0].story_id).toBe("number");
+    const vecs = await db.memory_vectors.toArray();
+    expect(vecs).toHaveLength(1);
+    expect(typeof vecs[0].story_id).toBe("number");
+
+    expect(await heal_canonical_story_ids()).toBe(0);
   });
 });

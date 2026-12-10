@@ -11,7 +11,7 @@
  */
 
 import { is_empty_narrative_message, is_telemetry_meta, match_speaker_snapshots } from "@simulation";
-import { coerce_numeric_key, db, require_active, story_key_variants } from "./db.js";
+import { coerce_numeric_key, db, require_active } from "./db.js";
 import { clear_story_vectors } from "./vector-store.js";
 
 // ============================================================================
@@ -76,7 +76,7 @@ async function update_story(id, changes) {
 async function active_entity_ids() {
   try {
     const all_stories = await db.stories.toArray();
-    const normalized_ids = [...new Set(all_stories.flatMap((story_record) => story_key_variants(story_record.id)))];
+    const normalized_ids = [...new Set(all_stories.map((story_record) => story_record.id).filter((id) => id != null))];
 
     const epilogue_story_id_set = new Set();
     if (normalized_ids.length > 0) {
@@ -117,7 +117,7 @@ async function conclude_story(id) {
  */
 async function delete_story(id) {
   const story_id = coerce_numeric_key(id);
-  await db.simulation_log.where("story_id").anyOf(story_key_variants(story_id)).delete();
+  await db.simulation_log.where("story_id").equals(story_id).delete();
   await clear_story_vectors(story_id);
   await db.stories.delete(story_id);
 }
@@ -222,11 +222,9 @@ async function resolve_story_round(story_id) {
  * @returns {Promise<any | null>}
  */
 async function find_log_entry(id, feed = null) {
-  const numeric_key = isNaN(Number(id)) ? null : Number(id);
-  let entry = numeric_key != null ? await db.simulation_log.get(numeric_key) : null;
-  if (!entry && typeof id === "string") {
-    entry = await db.simulation_log.get(id);
-  }
+  // Single primary-key lookup: numeric-like ids coerce to the stored number,
+  // UUIDs pass through untouched.
+  let entry = await db.simulation_log.get(coerce_numeric_key(id));
   if (!entry && Array.isArray(feed)) {
     const feed_match = feed.find((message) => message.id === id || message.meta?.id === id || String(message.id) === String(id));
     if (feed_match) {
@@ -273,6 +271,8 @@ export async function log_message(
       return { id: meta?.id || `skip-${Date.now()}`, story_id: null, role, text: "", character_name, turn_type, meta };
     }
   }
+  // Canonicalize once at the boundary: numeric story id at rest from here on.
+  effective_story_id = coerce_numeric_key(effective_story_id);
 
   if (is_empty_narrative_message(text, { attachments, meta })) {
     return { id: meta?.id || `skip-${Date.now()}`, story_id: effective_story_id, role, text: "", character_name, turn_type, meta };
@@ -311,7 +311,7 @@ export async function log_message(
  */
 export async function load_log(story_id) {
   if (!story_id) return [];
-  return await db.simulation_log.where("story_id").anyOf(story_key_variants(story_id)).sortBy("created_at");
+  return await db.simulation_log.where("story_id").equals(coerce_numeric_key(story_id)).sortBy("created_at");
 }
 
 /**
@@ -441,8 +441,8 @@ export async function delete_log_attachment(id, attachment_index, env = null) {
  * writing the STORY_START system entry. The cast is exactly the chosen trio
  * (ai/user/fractal) — there is no ambient NPC roster.
  * @param {Record<string, any>} selection
- * @param {{ log_store?: any, set_active?: (id: string) => Promise<void> }} [deps={}]
- * @returns {Promise<string>} story id
+ * @param {{ log_store?: any, set_active?: (id: number) => Promise<void> }} [deps={}]
+ * @returns {Promise<number>} story id (canonical numeric key)
  */
 export async function create_from_selection(selection, deps = {}) {
   const [ai_entity, user_entity, fractal_entity] = await Promise.all([
@@ -472,7 +472,7 @@ export async function create_from_selection(selection, deps = {}) {
     round: 0,
   });
 
-  const story_id = String(id);
+  const story_id = coerce_numeric_key(id);
   if (typeof deps.set_active === "function") {
     await deps.set_active(story_id);
   }

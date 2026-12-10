@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { clear_session_checkpoint, db, load_session_checkpoint, save_session_checkpoint } from "@data";
+import { clear_round_checkpoint, db, load_round_checkpoint, save_round_checkpoint, set_active_session_id } from "@data";
 import { app } from "./interface.svelte.js";
 import { session } from "./session.svelte.js";
 
@@ -30,7 +30,7 @@ async function clear_all_tables() {
 
 describe("SessionStore (session)", () => {
   beforeEach(async () => {
-    clear_session_checkpoint();
+    clear_round_checkpoint();
     await clear_all_tables();
     await session.clear_active();
     session.reset_for_testing();
@@ -41,7 +41,7 @@ describe("SessionStore (session)", () => {
 
   afterEach(() => {
     session.teardown_effects();
-    clear_session_checkpoint();
+    clear_round_checkpoint();
     vi.restoreAllMocks();
   });
 
@@ -85,15 +85,16 @@ describe("SessionStore (session)", () => {
     expect(app.selected_ai).toEqual(draft_ai);
   });
 
-  it("restores active story and newer round from versionchange checkpoint", async () => {
+  it("restores the active story and applies a newer round override", async () => {
     const story_id = await seed_story(3);
-    save_session_checkpoint({ story_id: String(story_id), round: 9, phase: "generating" });
+    await set_active_session_id(String(story_id));
+    save_round_checkpoint(9);
 
     await session.sync();
 
     expect(session.active_id).toBe(String(story_id));
     expect(session.round).toBe(9);
-    expect(load_session_checkpoint()).toBeNull();
+    expect(load_round_checkpoint()).toBeNull();
   });
 
   it("logs, edits, and deletes entries and attachments in DB and feed", async () => {

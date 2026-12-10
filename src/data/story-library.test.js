@@ -116,7 +116,7 @@ describe("src/data/db.js & story-library.js", () => {
   });
 
   describe("create_from_selection", () => {
-    it("filters nullish ids before String() and writes STORY_START", async () => {
+    it("returns the canonical numeric id and writes STORY_START", async () => {
       await db.entities.add({ id: "c-wanderer", type: "character", name: "Wren", is_wanderer: true });
       let activated = null;
       const story_id = await create_from_selection(
@@ -127,15 +127,23 @@ describe("src/data/db.js & story-library.js", () => {
           },
         },
       );
-      expect(typeof story_id).toBe("string");
+      expect(typeof story_id).toBe("number");
       expect(activated).toBe(story_id);
-      const story = await db.stories.get(Number(story_id));
+      const story = await db.stories.get(story_id);
       expect(story.entity_snapshots.ai.dynamics).toBeDefined();
       expect(story.entity_snapshots.user.dynamics).toBeDefined();
       expect(story.round).toBe(0);
 
       const logs = await load_log(story_id);
       expect(logs.some((entry) => entry.meta?.type === "STORY_START")).toBe(true);
+    });
+
+    it("canonicalizes string story ids to numbers at rest", async () => {
+      const story_id = String(await seed_story());
+      const written = await log_message("hi", "ai", "Glitch", { story_id });
+      expect(typeof written.story_id).toBe("number");
+      expect(await load_log(story_id)).toHaveLength(1);
+      expect(await load_log(Number(story_id))).toHaveLength(1);
     });
   });
 

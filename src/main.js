@@ -5,9 +5,9 @@
  */
 import "@media/design.css";
 import App from "@/App.svelte";
-import { save_session_checkpoint, seed_premades, set_versionchange_quiesce } from "@data";
+import { heal_canonical_story_ids, save_round_checkpoint, seed_premades, set_versionchange_quiesce } from "@data";
 import { Audio } from "@media";
-import { app, execution, session } from "@state";
+import { app, session } from "@state";
 import { ensure_theme_tokens, install_environment_hardening, sanitize_to_fragment } from "@utils";
 import { mount } from "svelte";
 
@@ -15,7 +15,7 @@ let has_initialized = false;
 
 if (typeof set_versionchange_quiesce === "function") {
   set_versionchange_quiesce(() => {
-    save_session_checkpoint({ story_id: session?.active_id ?? null, round: session?.round ?? 0, phase: execution?.phase ?? "idle" });
+    if (session?.active_id != null) save_round_checkpoint(session?.round ?? 0);
   });
 }
 
@@ -53,6 +53,7 @@ export const app_bootstrap = {
       ensure_theme_tokens();
 
       await seed_premades();
+      await heal_canonical_story_ids();
 
       await Promise.all([session.sync(), app.init(), Audio.init()]);
       await app?.load_entities?.();

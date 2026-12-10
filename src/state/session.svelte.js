@@ -9,7 +9,7 @@
 
 import {
   clear_active_session_id,
-  clear_session_checkpoint,
+  clear_round_checkpoint,
   coerce_numeric_key,
   db,
   delete_log_attachment,
@@ -17,7 +17,7 @@ import {
   edit_log_entry,
   entities,
   load_log as load_story_log,
-  load_session_checkpoint,
+  load_round_checkpoint,
   log_message as write_log_message,
   mark_caretaken as write_mark_caretaken,
   SESSION_ID_KEY,
@@ -76,7 +76,7 @@ import { app } from "./interface.svelte.js";
 
 export class SessionStore {
   // --- ACTIVE SESSION & CHRONOLOGY ---
-  /** @type {string | null} */
+  /** @type {string | number | null} */
   active_id = $state(null);
   /** @type {Record<string, any> | null} */
   active_story = $state(null);
@@ -120,9 +120,9 @@ export class SessionStore {
   /**
    * Resolves the live entity for a feed row (`ChatBubble` / `ImageBubble`).
    * @param {string} sender
-   * @param {string} [character_name=""]
+   * @param {string} [_character_name=""]
    */
-  resolve_feed_entity(sender) {
+  resolve_feed_entity(sender, _character_name = "") {
     if (sender === "user") return this.active_user || app.selected_user;
     if (sender === "ai") return this.active_ai || app.selected_ai;
     if (sender === "fractal") {
@@ -284,7 +284,7 @@ export class SessionStore {
 
   /**
    * Sets the active session ID, persists it, syncs cast/dynamics, and refreshes feed.
-   * @param {string} id
+   * @param {string | number} id
    */
   async set_active(id) {
     this.active_id = id;
@@ -405,15 +405,10 @@ export class SessionStore {
     try {
       let resolved_id = active_story_id ? String(active_story_id) : (this.active_id ?? null);
 
-      const checkpoint = !resolved_id ? load_session_checkpoint() : null;
       if (!resolved_id) {
-        if (checkpoint?.story_id) {
-          resolved_id = checkpoint.story_id;
-        } else {
-          const entry = await db.kv_settings.get(SESSION_ID_KEY);
-          if (entry?.value) resolved_id = entry.value;
-          else return;
-        }
+        const entry = await db.kv_settings.get(SESSION_ID_KEY);
+        if (entry?.value) resolved_id = entry.value;
+        else return;
       }
 
       this.active_id = String(resolved_id);
@@ -422,13 +417,14 @@ export class SessionStore {
       const db_key = coerce_numeric_key(active_id);
       const story = await db.stories.get(db_key);
       if (!story) {
-        clear_session_checkpoint();
+        clear_round_checkpoint();
         return;
       }
 
       if (story.round != null) this.round = story.round;
-      if (typeof checkpoint?.round === "number" && checkpoint.round > (story.round ?? 0)) {
-        this.round = checkpoint.round;
+      const round_override = load_round_checkpoint();
+      if (typeof round_override === "number" && round_override > (story.round ?? 0)) {
+        this.round = round_override;
       }
       this.last_image_beat_round = typeof story.last_image_beat_round === "number" ? story.last_image_beat_round : -1;
 
@@ -484,7 +480,7 @@ export class SessionStore {
 
       this.active_story = story;
       this.#hydrated = true;
-      clear_session_checkpoint();
+      clear_round_checkpoint();
     } finally {
       this.#auto_save_suspended = false;
     }

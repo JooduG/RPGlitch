@@ -17,6 +17,10 @@
  * - v3->v4 upgrade remaps legacy string entity ids to UUIDs, backfills
  *   handles from the old ids, re-points story/log entity refs, drops
  *   `npc_ids` from stories, and clears stale `memory_vectors`
+ * Canonical NUMERIC `story_id` at rest (matches `stories.++id`): older
+ * builds stored the id as a string, healed by flag-gated
+ * `heal_canonical_story_ids()` — deliberately NOT a Dexie version bump,
+ * since pre-squash installs may sit above any declared version.
  * ============================================================================
  */
 
@@ -147,6 +151,44 @@ db.version(4)
     }
   });
 
+// One-time shape heal (flag-gated, version-independent): rewrites string
+// `story_id` refs stored by older builds to their canonical numeric form so
+// numeric-only queries keep seeing pre-update rows. Runs once ever per
+// install; empty on fresh installs.
+const CANONICAL_STORY_ID_FLAG = "story_id_canonical_v1";
+
+/**
+ * Heals legacy string story-id refs to canonical numbers, once ever.
+ * @returns {Promise<number | false>} rows fixed, or false on failure
+ */
+export async function heal_canonical_story_ids() {
+  try {
+    const done = await db.kv_settings.get(CANONICAL_STORY_ID_FLAG);
+    if (done?.value) return 0;
+    let fixed = 0;
+    for (const table_name of ["simulation_log", "memory_vectors"]) {
+      try {
+        await db
+          .table(table_name)
+          .toCollection()
+          .modify((row) => {
+            const value = row?.story_id;
+            if (typeof value === "string" && value.trim() !== "" && !Number.isNaN(Number(value))) {
+              row.story_id = Number(value);
+              fixed += 1;
+            }
+          });
+      } catch {
+        /* the table may not exist on very old installs */
+      }
+    }
+    await db.kv_settings.put({ key: CANONICAL_STORY_ID_FLAG, value: 1, updated_at: Date.now() });
+    return fixed;
+  } catch {
+    return false;
+  }
+}
+
 let _versionchange_quiesce = null;
 let _is_versionchange_pending = false;
 
@@ -178,28 +220,24 @@ db.on("versionchange", () => {
 });
 
 // ============================================================================
-// 1. KEY COERCION HELPERS
+// 1. STORY KEY CANONICALIZATION
 // ============================================================================
+//
+// Story ids are NUMBERS at rest (`stories.++id` auto-increment). Anything
+// arriving as a numeric string (URLs, kv pointer, session state) is coerced
+// once at the data-layer boundary via `coerce_numeric_key` — one stored
+// shape, so no dual-shape `anyOf` queries exist anywhere.
 
 /**
- * Coerces numeric string keys into numbers for Dexie table lookups while preserving non-numeric keys.
+ * Coerces numeric string keys into numbers for Dexie table lookups; passes
+ * UUIDs and other non-numeric keys through untouched. Single boundary funnel
+ * for every story/log id entering `@data`.
  * @param {string | number} id
  * @returns {string | number}
  */
 export function coerce_numeric_key(id) {
   if (typeof id === "string" && /^\d+$/.test(id.trim())) return Number(id.trim());
   return id;
-}
-
-/**
- * Returns deduplicated `[coerced, string]` key variants for IndexedDB `anyOf()` queries
- * across tables where `story_id` may be stored as either number or string.
- * @param {string | number} id
- * @returns {Array<string | number>}
- */
-export function story_key_variants(id) {
-  const coerced = coerce_numeric_key(id);
-  return [...new Set([coerced, String(coerced)])];
 }
 
 // ============================================================================

@@ -9,7 +9,7 @@
  * ============================================================================
  */
 
-import { db } from "./db.js";
+import { coerce_numeric_key, db } from "./db.js";
 
 /**
  * Loads all cached vectors for a story and model key.
@@ -18,8 +18,8 @@ import { db } from "./db.js";
  * @returns {Promise<Array<{ memory_id: string, story_id: string, model_key: string, text_hash: number, scale: number, vec_i8: Int8Array, updated_at: number }>>}
  */
 export async function load_story_vectors(story_id, model_key) {
-  if (!story_id || !model_key || !db.memory_vectors) return [];
-  return await db.memory_vectors.where({ story_id: String(story_id), model_key: String(model_key) }).toArray();
+  if (story_id == null || story_id === "" || !model_key || !db.memory_vectors) return [];
+  return await db.memory_vectors.where({ story_id: coerce_numeric_key(story_id), model_key: String(model_key) }).toArray();
 }
 
 /**
@@ -40,6 +40,6 @@ export async function upsert_story_vectors(records) {
  * @returns {Promise<void>}
  */
 export async function clear_story_vectors(story_id) {
-  if (!story_id || !db.memory_vectors) return;
-  await db.memory_vectors.where("story_id").equals(String(story_id)).delete();
+  if (story_id == null || story_id === "" || !db.memory_vectors) return;
+  await db.memory_vectors.where("story_id").equals(coerce_numeric_key(story_id)).delete();
 }
