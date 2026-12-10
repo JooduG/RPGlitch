@@ -11,8 +11,7 @@
  */
 
 import { is_empty_narrative_message, is_telemetry_meta, match_speaker_snapshots } from "@simulation";
-import { coerce_numeric_key, db, require_active } from "./db.js";
-import { clear_story_vectors } from "./vector-store.js";
+import { clear_story_vectors, coerce_numeric_key, db, require_active } from "./db.js";
 
 // ============================================================================
 // 1. STORY CRUD & CAST MANAGEMENT
