@@ -5,7 +5,7 @@
  * Pure Rank 2 Perchance visual generation dispatcher (`visual_engine` with
  * `generate`, `generate_candidates`, and `reset`). Prompt builders
  * (`sanitize_visual_text`, `resolve_image_resolution`) live canonically in
- * `@simulation`; in-flight attachment locks and ghost sweeps live in `@engine`.
+ * `@simulation`; story-image orchestration lives in `@engine/images.js`.
  */
 
 import { IMAGE_RESOLUTIONS, TIMING_MS } from "@config";

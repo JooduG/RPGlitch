@@ -3,16 +3,15 @@
  * Public runtime barrel for `@engine` (Rank 4).
  */
 
-export { chrono_engine } from "./chrono.svelte.js";
 export {
-  capture_story_image,
-  create_entity_with_profile,
+  chrono_engine,
+  continue_turn,
   generate_closing,
+  generate_opening,
   generate_user_draft,
-  import_entities,
-  parse_entity_profile,
-  refine_image_prompt,
   run_mock,
-  sweep_stale_ghosts,
-} from "./lifecycle.js";
-export { install_freeze_watchdog } from "./watchdog.js";
+  run_turn,
+  reset_turn_scope,
+} from "./runner.svelte.js";
+export { create_entity_with_profile, import_entities, parse_entity_profile } from "./genesis.js";
+export { capture_prologue_image, capture_story_image, refine_image_prompt } from "./images.js";

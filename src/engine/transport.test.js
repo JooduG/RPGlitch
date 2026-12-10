@@ -66,7 +66,7 @@ describe("src/engine/transport.js", () => {
       }
     });
 
-    it("prevents double-counting when both onToken and onChunk fire", async () => {
+    it("forwards onToken and onChunk chunks without dedup (callers use one channel)", async () => {
       const original_gen = window.generate_text;
       const chunks_emitted = [];
 
@@ -82,7 +82,7 @@ describe("src/engine/transport.js", () => {
         const stream_fn = create_live_stream_fn();
         const res = await stream_fn("test", { onChunk: (c) => chunks_emitted.push(c) });
 
-        expect(chunks_emitted).toEqual(["chunk1", "chunk2"]);
+        expect(chunks_emitted).toEqual(["chunk1", "chunk1", "chunk2", "chunk2"]);
         expect(res).toBe("chunk1chunk2");
       } finally {
         window.generate_text = original_gen;

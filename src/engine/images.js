@@ -1,0 +1,300 @@
+/**
+ * @file src/engine/images.js
+ * Story-image orchestration (engine rank): visualizer refinement plus solo
+ * and prologue image capture through `@media`'s pure `visual_engine`.
+ * Lower layers stay LLM-free; all inference flows from here and `runner`.
+ */
+
+import { TIMING_MS } from "@config";
+import { normalize_entity } from "@data";
+import { VISUAL_STYLES } from "@definitions";
+import { visual_engine } from "@media";
+import { app, execution, session } from "@state";
+import { merge_abort_signals } from "@utils";
+import { run_image_prompt_step } from "./steps.js";
+import { get_transport, is_abort_error } from "./transport.js";
+
+/**
+ * Refines a draft description or camera note into a visual prompt via the
+ * visualizer purpose core.
+ *
+ * @param {string} text
+ * @param {string} [type="character"]
+ * @param {object | null} [entity=null]
+ * @param {string | null} [explicit_style=null]
+ * @param {AbortSignal | null} [signal=null]
+ * @returns {Promise<{ prompt: string, negative_prompt: string }>}
+ */
+export async function refine_image_prompt(text, type = "character", entity = null, explicit_style = null, signal = null) {
+  if (!text || typeof text !== "string") {
+    return { prompt: "", negative_prompt: "" };
+  }
+
+  let style_key = "none";
+
+  if (explicit_style && explicit_style !== "none" && explicit_style !== "default") {
+    style_key = explicit_style;
+  } else if (entity?.visual_style && entity.visual_style !== "none" && entity.visual_style !== "default") {
+    style_key = entity.visual_style;
+  } else if (session.active_fractal?.visual_style && session.active_fractal.visual_style !== "none" && session.active_fractal.visual_style !== "default") {
+    style_key = session.active_fractal.visual_style;
+  }
+
+  const style_def = VISUAL_STYLES[style_key] ?? VISUAL_STYLES.none;
+
+  try {
+    const target_entity = entity || (type === "fractal" ? session.active_fractal : session.active_ai);
+    const style_cues = style_def?.positive_prompt || "";
+    const trimmed_text = text.trim();
+    const camera_note = style_cues && !trimmed_text.includes(style_cues) ? `${trimmed_text} | Aesthetic Style: ${style_cues}` : trimmed_text;
+
+    let subject_kind = "character";
+    if (type === "fractal") {
+      subject_kind = "place";
+    } else if (type === "story_scene") {
+      const active_names = [session.active_ai?.name, session.active_user?.name, entity?.name].filter(Boolean);
+      const mentions_character = active_names.some((name) => trimmed_text.toLowerCase().includes(name.toLowerCase()));
+      if (!mentions_character) {
+        subject_kind = "place";
+      }
+    }
+
+    const is_fractal_only = type === "fractal" || (target_entity?.type === "fractal" && type !== "story_scene");
+    const visualizer_entities =
+      is_fractal_only ? { AI: null, USER: null, FRACTAL: normalize_entity(target_entity || {}) }
+      : type === "story_scene" ?
+        {
+          AI: session.active_ai ? normalize_entity(session.active_ai) : null,
+          USER: session.active_user ? normalize_entity(session.active_user) : null,
+          FRACTAL: normalize_entity(session.active_fractal || target_entity || {}),
+        }
+      : { AI: normalize_entity(target_entity || {}), USER: null, FRACTAL: normalize_entity(session.active_fractal || {}) };
+
+    const timeout_controller = new AbortController();
+    const effective_signal = merge_abort_signals(signal, timeout_controller.signal);
+    const refine_timer = setTimeout(() => timeout_controller.abort(), TIMING_MS.CEILING);
+    let result;
+    try {
+      result = await Promise.race([
+        run_image_prompt_step({
+          transport: get_transport(),
+          round: Number(session.round || 1),
+          entities: visualizer_entities,
+          camera_note,
+          subject_kind,
+          signal: effective_signal,
+        }),
+        new Promise((_, reject) => {
+          timeout_controller.signal.addEventListener("abort", () => reject(new Error("Visualizer prompt refinement timed out.")), { once: true });
+        }),
+      ]);
+    } finally {
+      clearTimeout(refine_timer);
+    }
+
+    const base_negative = style_def?.negative_prompt || "";
+    const prompt = result.prompt || (type === "story_scene" ? "" : trimmed_text);
+    const negative_prompt = [base_negative, result.negative_prompt].filter(Boolean).join(", ");
+
+    if (!prompt && type === "story_scene") {
+      return { prompt: "", negative_prompt, error: "Visualizer returned empty prompt" };
+    }
+
+    return { prompt, negative_prompt };
+  } catch (err) {
+    return { prompt: type === "story_scene" ? "" : text.trim(), negative_prompt: style_def?.negative_prompt || "", error: err?.message || String(err) };
+  }
+}
+
+/**
+ * Unified story-image capture helper across solo entities and group scene shots.
+ *
+ * @param {Object} options
+ * @param {"ai" | "user" | "fractal"} [options.subject="ai"]
+ * @param {string} [options.prompt=""]
+ * @param {string} [options.kind]
+ * @param {any} [options.target_entity=null]
+ * @param {boolean} [options.background=false]
+ * @returns {Promise<any>}
+ */
+export async function capture_story_image({ subject = "ai", prompt = "", kind = "", target_entity = null, background = false } = {}) {
+  if (execution.busy && !background) return null;
+
+  const story_id = session.active_id;
+  if (!story_id) return null;
+
+  const entity_map = {
+    ai: session.active_ai || app.selected_ai,
+    user: session.active_user || app.selected_user,
+    fractal: session.active_fractal || app.selected_fractal,
+  };
+  const label_map = { ai: "AI", user: "User", fractal: "Fractal" };
+  const turn_map = { ai: "AI_TURN", user: "USER_TURN", fractal: "SYSTEM_TURN" };
+
+  const entity = target_entity || entity_map[subject];
+  const role_label = entity?.name || label_map[subject] || subject;
+  const turn_type = turn_map[subject] || "AI_TURN";
+  const target_mode = kind || (subject === "fractal" ? "story_scene" : "story_character");
+
+  let placeholder_entry = null;
+  const attach_idx = 0;
+
+  // Owns an AbortController so Interrupt/Unstick can cancel BOTH legs below
+  // (the visualizer LLM refine leg + the diffusion dispatch). Stored on the
+  // shared execution stream, which is what interrupt()/recover() abort.
+  const controller = new AbortController();
+  const signal = controller.signal;
+  let owned_controller = false;
+  let refined_prompt = prompt;
+
+  try {
+    if (!background) {
+      execution.start_generation(subject);
+      execution.generating_entity = {
+        type: subject,
+        name: role_label,
+        avatar: entity?.profile_picture || entity?.avatar || null,
+        color: entity?.signature_color || entity?.color || null,
+      };
+      execution.stream.abort_controller = controller;
+      owned_controller = true;
+    }
+
+    // The context-menu picture items hit BOTH the visualizer LLM and the
+    // image engine. The menu passes no prompt for solo portraits, so fall back
+    // to the entity name; <MAIN_CHARACTER> and <SCENARIO> supply full details.
+    const envision_source = (prompt && prompt.trim()) || entity?.name || role_label;
+
+    // Show the "image is generating" visual RIGHT AWAY, before the (slow)
+    // visualizer LLM leg runs. The placeholder row renders a Shimmer while
+    // src is null, so creating it first covers both the prompt-refinement
+    // phase and the diffusion phase with a visible busy state.
+    const requested_at = Date.now();
+    placeholder_entry = await session.log_message("", subject, role_label, {
+      turn_type,
+      story_id,
+      attachments: [{ src: null, metadata: { mode: target_mode, prompt: envision_source || prompt, requested_at } }],
+    });
+
+    let enhanced_negative = "";
+    try {
+      const story_style = session.active_fractal?.visual_style || null;
+      const enhanced = await refine_image_prompt(envision_source, subject, entity, story_style, signal);
+      if (enhanced?.prompt) refined_prompt = enhanced.prompt;
+      if (enhanced?.negative_prompt) enhanced_negative = enhanced.negative_prompt;
+    } catch (envision_err) {
+      console.warn("[capture_story_image] Envision failed, falling back to draft prompt:", envision_err);
+    }
+
+    if (!refined_prompt) refined_prompt = envision_source;
+
+    // Keep the placeholder metadata honest once the LLM leg settles, so the
+    // Shimmer row already shows the refined prompt before diffusion starts.
+    if (placeholder_entry?.id && refined_prompt && refined_prompt !== (envision_source || prompt)) {
+      try {
+        await session.update_attachment(placeholder_entry.id, attach_idx, { src: null, metadata: { mode: target_mode, prompt: refined_prompt, requested_at } });
+      } catch {
+        /* placeholder metadata sync is best-effort; diffusion still proceeds */
+      }
+    }
+
+    const result = await visual_engine.generate(refined_prompt, { mode: target_mode, negative_prompt: enhanced_negative, signal });
+
+    if (session.active_id === story_id && placeholder_entry?.id) {
+      if (result?.image_url) {
+        await session.update_attachment(placeholder_entry.id, attach_idx, {
+          src: result.image_url,
+          metadata: { mode: target_mode, ...(result.metadata || {}), prompt: refined_prompt },
+        });
+      } else {
+        await session.update_attachment(placeholder_entry.id, attach_idx, {
+          src: null,
+          metadata: { mode: target_mode, prompt: refined_prompt, failed: true, error: "Image generation returned no image" },
+        });
+      }
+    }
+    return result;
+  } catch (err) {
+    const aborted = is_abort_error(err, signal);
+    if (!aborted) {
+      console.error(`[capture_story_image: ${subject}]`, err);
+    }
+    if (session.active_id === story_id && placeholder_entry?.id) {
+      await session.update_attachment(placeholder_entry.id, attach_idx, {
+        src: null,
+        metadata: {
+          mode: target_mode,
+          prompt: refined_prompt || prompt,
+          failed: true,
+          error: aborted ? "Interrupted by user." : err?.message || "Image generation failed",
+        },
+      });
+    }
+    if (aborted) {
+      const abort_err = new Error("Image capture aborted by user.");
+      abort_err.name = "AbortError";
+      throw abort_err;
+    }
+    throw err;
+  } finally {
+    if (owned_controller && execution.stream.abort_controller === controller) {
+      execution.stream.abort_controller = null;
+    }
+    if (!background) {
+      execution.complete();
+    }
+  }
+}
+
+/**
+ * Prologue image leg for `generate_opening`: creates its own placeholder row,
+ * refines the prologue prose, and dispatches diffusion. Fire-and-forget safe —
+ * failures resolve to a failed placeholder, never a thrown turn failure.
+ *
+ * @param {string} story_id
+ * @param {string} prologue_text
+ * @returns {Promise<any>}
+ */
+export async function capture_prologue_image(story_id, prologue_text) {
+  const prologue_image_id = `prologue-img-${Date.now()}`;
+  const requested_at = Date.now();
+  const fractal_name = session.active_fractal?.name || "Fractal Entity";
+
+  await session.log_message("", "fractal", fractal_name, {
+    turn_type: "SYSTEM_TURN",
+    story_id,
+    meta: { id: prologue_image_id, round: 0, is_prologue_image: true },
+    attachments: [{ src: null, metadata: { mode: "story_scene", requested_at } }],
+  });
+
+  try {
+    const story_style = session.active_fractal?.visual_style || null;
+    const refined = await refine_image_prompt(prologue_text, "story_scene", session.active_fractal, story_style);
+    const final_prompt = refined?.prompt?.trim() || "";
+    if (!final_prompt) {
+      throw new Error(refined?.error ? `Visualizer prompt refinement failed: ${refined.error}` : "Visualizer prompt refinement failed");
+    }
+    const img_result = await visual_engine.generate(final_prompt, { mode: "story_scene", negative_prompt: refined?.negative_prompt || "" });
+    if (img_result?.image_url && session.active_id === story_id) {
+      await session.update_attachment(prologue_image_id, 0, {
+        src: img_result.image_url,
+        metadata: { ...(img_result.metadata || {}), prompt: final_prompt, mode: "story_scene", requested_at },
+      });
+    } else if (!img_result?.image_url && session.active_id === story_id) {
+      await session.update_attachment(prologue_image_id, 0, {
+        src: null,
+        metadata: { mode: "story_scene", requested_at, failed: true, error: "Image generation returned no image" },
+      });
+    }
+    return img_result;
+  } catch (img_err) {
+    console.warn("[Prologue Image Error]", img_err);
+    if (session.active_id === story_id) {
+      await session.update_attachment(prologue_image_id, 0, {
+        src: null,
+        metadata: { mode: "story_scene", requested_at, failed: true, error: img_err?.message || "Prologue image generation failed" },
+      });
+    }
+    return null;
+  }
+}

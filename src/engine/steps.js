@@ -1,13 +1,14 @@
 /**
  * @file src/engine/steps.js
  * Stateless LLM step executors (zero @state imports; transport injected).
+ * Slim core: single-attempt JSON steps, no continuation fallback call,
+ * inline dynamics clamping, direct visualizer parsed output.
  */
 
 import { TEMPORAL_KEYS } from "@definitions";
 import {
   calculate_turn_tempo,
   compile_prompt,
-  extract_visual_json_prompts,
   parse_tagged_fields,
   parse_think_block,
   PURPOSE_CORES,
@@ -15,7 +16,6 @@ import {
   safe_parse_json,
   sanitize_visual_text,
   step_dynamics,
-  strip_cognition_blocks,
 } from "@simulation";
 
 const TERMINAL_PUNCTUATION_REGEX = /[.!?…"”'’*)\]]$/;
@@ -38,13 +38,9 @@ function extract_think_and_body(raw, start_with = "") {
   return { think: think || "", body: (prose || "").trim() };
 }
 
-function clamp_delta(value) {
-  return Math.max(-20, Math.min(20, Math.round(Number(value) || 0)));
-}
-
 /**
- * Shared JSON-step core: streams a compiled prompt, extracts `<think>`, and
- * parses the JSON payload with an optional single retry on parse failure.
+ * Shared JSON-step core: streams a compiled prompt once, extracts `<think>`,
+ * and parses the JSON payload. No retry — transport/gate owns reliability.
  *
  * @param {object} params
  * @param {object} params.transport
@@ -52,24 +48,11 @@ function clamp_delta(value) {
  * @param {string} params.start_prefix
  * @param {AbortSignal | null} [params.signal=null]
  * @param {"foreground" | "background"} [params.priority="foreground"]
- * @param {boolean} [params.retry=false]
  * @returns {Promise<{ raw: string, think: string, body: string, parsed: any }>}
  */
-async function run_json_step({ transport, prompt, start_prefix, signal = null, priority = "foreground", retry = false }) {
+async function run_json_step({ transport, prompt, start_prefix, signal = null, priority = "foreground" }) {
   const stream_options = { startWith: start_prefix, signal, silent: true, ...(priority === "background" ? { priority: "background" } : {}) };
-  let raw = "";
-  let first_err = null;
-  try {
-    raw = await transport.stream(prompt, stream_options);
-  } catch (err) {
-    if (!retry || signal?.aborted || err?.name === "AbortError") throw err;
-    first_err = err;
-  }
-
-  // Only retry on transport failure or empty response; never burn a second call on deterministic parse failure.
-  if (retry && !signal?.aborted && (first_err || !String(raw || "").trim())) {
-    raw = await transport.stream(prompt, stream_options);
-  }
+  const raw = await transport.stream(prompt, stream_options);
 
   const { think, body } = extract_think_and_body(raw, start_prefix);
   const parsed = safe_parse_json(body) || safe_parse_json(raw, { prefix: start_prefix });
@@ -87,16 +70,17 @@ export async function run_planner_step({ transport, round = 1, entities = {}, hi
 
   if (parsed) {
     const raw_deltas = parsed?.dynamics_deltas || {};
+    const clamp = (value) => Math.max(-20, Math.min(20, Math.round(Number(value) || 0)));
     return {
       _thought_process: think || (typeof parsed?._thought_process === "string" ? parsed._thought_process : ""),
       directors_note: typeof parsed?.directors_note === "string" ? parsed.directors_note : "",
       dynamics_deltas: {
-        chaos: clamp_delta(raw_deltas.chaos),
-        intensity: clamp_delta(raw_deltas.intensity),
-        openness: clamp_delta(raw_deltas.openness),
-        affinity: clamp_delta(raw_deltas.affinity),
-        velocity: clamp_delta(raw_deltas.velocity),
-        entropy: clamp_delta(raw_deltas.entropy),
+        chaos: clamp(raw_deltas.chaos),
+        intensity: clamp(raw_deltas.intensity),
+        openness: clamp(raw_deltas.openness),
+        affinity: clamp(raw_deltas.affinity),
+        velocity: clamp(raw_deltas.velocity),
+        entropy: clamp(raw_deltas.entropy),
       },
       camera_note: typeof parsed?.camera_note === "string" ? parsed.camera_note : "",
     };
@@ -136,8 +120,9 @@ export async function run_generation_step({
 }
 
 /**
- * Turn 2 continue-in-place: resumes mid-thought/prose via startWith, stripping
- * echoed prefix and falling back to history-anchored continuation on 0-token EOS.
+ * Turn 2 continue-in-place: resumes via startWith with echoed-prefix
+ * stripping. No fallback second call — an empty continuation fuses to the
+ * existing prose as-is.
  */
 export async function continue_generation_step({
   transport,
@@ -164,36 +149,13 @@ export async function continue_generation_step({
     start_with = prose_lead;
   }
 
-  let raw = await transport.stream(prompt, { onChunk, startWith: start_with, signal, silent: true });
-
-  if (raw && !raw.includes("<think>") && clean_think) {
-    raw = `${start_with}\n${raw}`;
-  } else if (raw && !raw.trimStart().startsWith("<think>") && clean_think) {
-    raw = `<think>${clean_think}</think>\n${raw}`;
-  }
+  const raw = await transport.stream(prompt, { onChunk, startWith: start_with, signal, silent: true });
 
   const { think, prose } = parse_think_block(raw);
 
   let continuation_prose = prose;
   if (clean_prose && continuation_prose.startsWith(clean_prose)) {
     continuation_prose = continuation_prose.slice(clean_prose.length).trimStart();
-  }
-
-  if (!continuation_prose.trim() && clean_prose && !signal?.aborted) {
-    const fallback_history = [...(Array.isArray(history) ? history : []), { role: "ai", text: clean_prose, round }];
-    const fallback_prompt = compile_prompt({ core: "CHARACTER", round, entities, history: fallback_history, task_options: { turn_tempo } });
-    const fallback_start_with =
-      "<think>Continue immediately from the final sentence of my last turn with the next physical action, sensory shift, or spoken beat without repeating prior text.</think>\n";
-    const fallback_raw = await transport.stream(fallback_prompt, { onChunk, startWith: fallback_start_with, signal, silent: true });
-    const fallback_extracted = parse_think_block(fallback_raw && !fallback_raw.includes("<think>") ? `${fallback_start_with}${fallback_raw}` : fallback_raw);
-    let fallback_delta = fallback_extracted.prose.trim();
-    if (clean_prose && fallback_delta.startsWith(clean_prose)) {
-      fallback_delta = fallback_delta.slice(clean_prose.length).trimStart();
-    }
-    if (fallback_delta) {
-      continuation_prose = fallback_delta;
-      raw = fallback_raw;
-    }
   }
 
   const final_fused_prose = clean_prose ? `${clean_prose}${continuation_prose ? `${separator}${continuation_prose}` : ""}` : continuation_prose;
@@ -212,7 +174,7 @@ export async function run_memory_consolidation_step({ transport, round = 1, enti
   const target = target_entity_key || resolve_caretaker_target((Number(round) || 1) - 1);
   const prompt = compile_prompt({ core: "CARETAKER", round, entities, history, task_options: { target_entity_key: target } });
   const start_prefix = PURPOSE_CORES.CARETAKER.start_with();
-  const { raw, think, parsed } = await run_json_step({ transport, prompt, start_prefix, signal, priority: "background", retry: true });
+  const { raw, think, parsed } = await run_json_step({ transport, prompt, start_prefix, signal, priority: "background" });
 
   const parse_succeeded = Boolean(parsed);
   const _thought_process = think || parsed?._thought_process || "";
@@ -224,6 +186,8 @@ export async function run_memory_consolidation_step({ transport, round = 1, enti
 
 /**
  * Visualizer step: refines a camera note or draft into sanitized diffusion prompts.
+ * Direct parsed output only — no raw-text rescue. Empty parse yields empty
+ * prompts and the caller falls back to its draft.
  */
 export async function run_image_prompt_step({ transport, round = 1, entities = {}, camera_note = "", subject_kind = "character", signal = null }) {
   if (signal?.aborted) {
@@ -232,33 +196,11 @@ export async function run_image_prompt_step({ transport, round = 1, entities = {
 
   const prompt = compile_prompt({ core: "VISUALIZER", round, entities, task_options: { camera_note, subject_kind } });
   const start_prefix = PURPOSE_CORES.VISUALIZER.start_with();
-  const { raw, think, body, parsed } = await run_json_step({ transport, prompt, start_prefix, signal, priority: "background", retry: true });
+  const { raw, think, parsed } = await run_json_step({ transport, prompt, start_prefix, signal, priority: "background" });
 
-  let candidate_prompt = typeof parsed?.prompt === "string" ? parsed.prompt.trim() : "";
-  let candidate_negative = typeof parsed?.negative_prompt === "string" ? parsed.negative_prompt.trim() : "";
+  const candidate_prompt = typeof parsed?.prompt === "string" ? parsed.prompt.trim() : "";
+  const candidate_negative = typeof parsed?.negative_prompt === "string" ? parsed.negative_prompt.trim() : "";
   const thought_process = think || (typeof parsed?._thought_process === "string" ? parsed._thought_process.trim() : "");
-
-  if (!candidate_prompt && (body || raw)) {
-    const clean_body = strip_cognition_blocks(body || "").trim();
-    const looks_like_json = (s) => s.startsWith("{") || /"(?:prompt|negative_?prompt)"\s*:/i.test(s);
-    if (clean_body && clean_body !== "{}" && !looks_like_json(clean_body)) {
-      candidate_prompt = clean_body;
-    } else if (raw || clean_body) {
-      const visual = extract_visual_json_prompts(raw || clean_body);
-      if (visual.prompt) candidate_prompt = visual.prompt;
-    }
-    const visual_negative = extract_visual_json_prompts(clean_body || raw || "");
-    if (visual_negative.negative_prompt) candidate_negative = visual_negative.negative_prompt;
-  }
-
-  if (!parsed || !candidate_prompt) {
-    console.warn("[run_image_prompt_step] VISUALIZER parse/empty prompt:", {
-      parse_succeeded: Boolean(parsed),
-      raw_length: raw?.length || 0,
-      body_preview: (body || "").slice(0, 400),
-      raw_preview: (raw || "").slice(0, 400),
-    });
-  }
 
   return {
     prompt: sanitize_visual_text(candidate_prompt),
@@ -283,14 +225,14 @@ export async function run_schema_extraction_step({ transport, input_data = "", t
     task_options: { target_name: type === "fractal" ? "New Fractal" : "New Character", target_type: type, input_data },
   });
   const start_prefix = PURPOSE_CORES.CARETAKER.start_with();
-  const { parsed } = await run_json_step({ transport, prompt, start_prefix, signal, priority: "background", retry: false });
+  const { parsed } = await run_json_step({ transport, prompt, start_prefix, signal, priority: "background" });
 
   return parsed;
 }
 
 /**
  * Computes stepped AI and Fractal dynamics without mutating the caller's entity objects.
- * Single dynamics-application core: turns.js's mutating fallback delegates here.
+ * Single dynamics-application core: the runner's mutating fallback delegates here.
  */
 export function step_round_dynamics(entities, deltas) {
   if (!deltas) return { ai: null, fractal: null };

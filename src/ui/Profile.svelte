@@ -8,7 +8,7 @@
   import { ENTITY_TAXONOMY, NARRATIVE_STYLES, TEMPORAL_FIELD_SYNTAX, TEMPORAL_KEYS, VISUAL_STYLES } from "@definitions";
   import { motion } from "@media";
   import { BracketList, Dialog, Dropdown, MacroText, Modal, TextField } from "@molecules";
-  import { AudioWing, DevWing, RelationalGraph, VisualWing } from "@organisms";
+  import { DevWing, RelationalGraph, VisualWing } from "@organisms"; // AudioWing disabled - saved for later
   import { safe_parse_pseudo_json } from "@simulation";
   import { app, execution, session } from "@state";
   import {
@@ -733,6 +733,16 @@
       <aside
         data-wings-container
         bind:this={wings_ref}
+        onclick={(e) => {
+          // Empty wings-column clicks (above/below cards) hit the aside itself -
+          // aside is pointer-events-auto so backdrop never sees them. Dismiss here.
+          if (e.target === wings_ref) {
+            modal_open = false;
+            profile_state.handle_close(entity_type).then((ok) => {
+              if (!ok) modal_open = true;
+            });
+          }
+        }}
         class={[
           "relative isolate z-0 flex scrollbar-none gap-standard [&::-webkit-scrollbar]:hidden",
           has_wings ? "pointer-events-auto" : "pointer-events-none",
@@ -745,7 +755,7 @@
           <div
             class={[WING_CARD_CLASS, "flex flex-col gap-standard max-md:max-h-[65dvh] max-md:scrollbar-none max-md:overflow-y-auto max-md:pb-standard"]}
             transition:fade={{ duration: 250 }}>
-            <AudioWing {profile_state} />
+            <!-- AudioWing disabled - saved for later: <AudioWing {profile_state} /> -->
             {#if app.settings.dev_mode}
               <DevWing {profile_state} />
             {/if}

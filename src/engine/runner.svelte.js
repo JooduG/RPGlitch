@@ -1,14 +1,26 @@
 /**
- * @file src/engine/turns.js
- * Stateful turn orchestration: turn execution, dynamics stepping,
- * row persistence, image beat triggers, and background Caretaker consolidation.
+ * @file src/engine/runner.svelte.js
+ * Unified turn runner: session facade (start/send/retry/continue/stop) plus
+ * stateful turn orchestration (execution, persistence, caretaker) plus
+ * opening/closing beats. Single re-entrancy guard, no orphan retry, no
+ * escalation timer — the transport gate owns reliability.
  */
 
-import { db, normalize_entity, load_story_vectors, upsert_story_vectors } from "@data";
+import {
+  db,
+  normalize_entity,
+  load_story_vectors,
+  upsert_story_vectors,
+  create_from_selection,
+  regenerate as regenerate_trailing_turns,
+  send as send_user_turn,
+} from "@data";
 import { ENTITY_TAXONOMY, TEMPORAL_KEYS } from "@definitions";
 import { Audio, embedder } from "@media";
 import {
   apply_tagged_field_deltas,
+  build_turn_summary,
+  compile_prompt,
   dequantize_int8,
   extract_memory_candidates,
   parse_think_block,
@@ -21,9 +33,20 @@ import {
 } from "@simulation";
 import { app, execution, session } from "@state";
 import { create_prefill_suppressing_writer, fnv1a_hash } from "@utils";
-import { capture_story_image } from "./lifecycle.js";
-import { continue_generation_step, resolve_continuation_separator, run_memory_consolidation_step, run_round, step_round_dynamics } from "./steps.js";
-import { get_transport } from "./transport.js";
+import { capture_prologue_image, capture_story_image } from "./images.js";
+import {
+  continue_generation_step,
+  resolve_continuation_separator,
+  run_generation_step,
+  run_memory_consolidation_step,
+  run_round,
+  step_round_dynamics,
+} from "./steps.js";
+import { get_transport, is_abort_error } from "./transport.js";
+
+// ============================================================================
+// 1. Single turn guard
+// ============================================================================
 
 let _turn_in_flight = false;
 
@@ -43,6 +66,10 @@ function begin_turn_scope() {
 function end_turn_scope() {
   _turn_in_flight = false;
 }
+
+// ============================================================================
+// 2. Turn context + persistence helpers
+// ============================================================================
 
 function clone_entity_for_turn(source) {
   const normalized = normalize_entity(source || {});
@@ -199,8 +226,8 @@ async function persist_turn_rows({ prose, think, outcome, ai_name, story_id, rou
 function apply_dynamics_step(ai_entity, fractal_entity, deltas) {
   if (!deltas) return;
   const stepped = step_round_dynamics({ AI: ai_entity, FRACTAL: fractal_entity }, deltas);
-  if (ai_entity && stepped.ai) ai_entity.dynamics = stepped.ai;
-  if (fractal_entity && stepped.fractal) fractal_entity.dynamics = stepped.fractal;
+  if (ai_entity && stepped.ai) ai_entity.dynamics = { ...stepped.ai };
+  if (fractal_entity && stepped.fractal) fractal_entity.dynamics = { ...stepped.fractal };
 }
 
 /**
@@ -232,13 +259,17 @@ async function maybe_spawn_turn_image({ prose, outcome, ai_quadrant, fractal_qua
         prompt: combined_prompt,
         background: true,
       }).catch((image_err) => {
-        console.warn("[Turns] Automatic image beat dispatch error:", image_err);
+        console.warn("[Runner] Automatic image beat dispatch error:", image_err);
       });
     }
   } catch (trigger_err) {
-    console.warn("[Turns] Image trigger evaluation non-fatal warning:", trigger_err);
+    console.warn("[Runner] Image trigger evaluation non-fatal warning:", trigger_err);
   }
 }
+
+// ============================================================================
+// 3. Turn executors
+// ============================================================================
 
 /**
  * Executes a simulation turn against the active session and execution stores.
@@ -456,7 +487,7 @@ async function write_back_turn_state({ ai, fractal, user, round, outcome, option
   const prose = outcome?.character_turn?.prose || "";
   if (prose.trim() && !options.signal?.aborted) {
     dispatch_consolidation({ ai, user, fractal, round: Number(session.round ?? 0) }, get_transport(), options.signal).catch((err) => {
-      console.warn("[Turns] Caretaker background execution error:", err);
+      console.warn("[Runner] Caretaker background execution error:", err);
     });
   }
 }
@@ -543,7 +574,7 @@ async function dispatch_consolidation({ ai, user, fractal, history, round } = {}
             },
           });
         } catch (card_err) {
-          console.warn("[Turns] Failed to emit caretaker telemetry card:", card_err);
+          console.warn("[Runner] Failed to emit caretaker telemetry card:", card_err);
         }
       }
     }
@@ -553,3 +584,428 @@ async function dispatch_consolidation({ ai, user, fractal, history, round } = {}
     console.warn(`[Caretaker] Caretaker execution warning: ${caretaker_err?.message || caretaker_err}`);
   }
 }
+
+// ============================================================================
+// 4. Opening / closing beats
+// ============================================================================
+
+/**
+ * Executes the Turn 0 Fractal prologue and opening AI character turn.
+ *
+ * @param {string} story_id
+ * @param {{ signal?: AbortSignal | null }} [options={}]
+ * @returns {Promise<any>}
+ */
+export async function generate_opening(story_id, { signal = null } = {}) {
+  if (!story_id) return null;
+
+  execution.set_loading(true);
+
+  try {
+    const user_quadrant = normalize_entity(session.active_user || app.selected_user || {});
+    const fractal_quadrant = normalize_entity(session.active_fractal || app.selected_fractal || {});
+
+    const live_transport = get_transport();
+    const node_id = `prologue-${Date.now()}`;
+    const fractal_name = fractal_quadrant?.name || "Fractal Entity";
+
+    session.round = 0;
+    session.turn_type = "SYSTEM_TURN";
+    session.last_image_beat_round = 0;
+
+    await session.log_message("", "fractal", fractal_name, {
+      turn_type: "SYSTEM_TURN",
+      story_id,
+      meta: { id: node_id, round: 0, is_prologue: true },
+      attachments: [],
+    });
+
+    const prologue_prompt = compile_prompt({
+      core: "CHARACTER",
+      round: 0,
+      entities: { USER: user_quadrant, FRACTAL: fractal_quadrant },
+      task_options: { turn_tempo: 3 },
+    });
+
+    const raw_prologue = await live_transport.stream(prologue_prompt, { role: "fractal", node_id, startWith: "<think>\n", signal });
+    const { think: prologue_think, prose: prologue_body } = parse_think_block(raw_prologue);
+    const prologue_text = (prologue_body || raw_prologue || "").trim();
+
+    await session.edit_entry(node_id, prologue_text, { think: prologue_think });
+
+    // Prologue image runs fire-and-forget so a diffusion failure never fails the opening turn.
+    capture_prologue_image(story_id, prologue_text).catch(() => {});
+
+    return await run_turn("", { is_opening_turn: true, signal });
+  } catch (e) {
+    console.error("Prologue Failed:", e);
+    throw e;
+  } finally {
+    execution.set_loading(false);
+    execution.end_stream();
+    execution.complete();
+  }
+}
+
+/**
+ * Executes an Epilogue narrative beat for story conclusion.
+ *
+ * @param {string | number} story_id
+ * @param {"CONCLUDED" | "COLLAPSED"} [conclusion_status="CONCLUDED"]
+ * @returns {Promise<string | null>}
+ */
+export async function generate_closing(story_id, conclusion_status = "CONCLUDED") {
+  const node_id = typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `msg-${Date.now()}`;
+  const fractal_quadrant = normalize_entity(session.active_fractal || {});
+  const ai_quadrant = normalize_entity(session.active_ai || {});
+  const user_quadrant = normalize_entity(session.active_user || {});
+  const fractal_name = fractal_quadrant?.name || "Fractal Entity";
+
+  try {
+    const prompt = compile_prompt({
+      core: "CHARACTER",
+      round: (Number(session.round) || 1) + 1,
+      entities: { FRACTAL: fractal_quadrant, AI: ai_quadrant, USER: user_quadrant },
+    });
+
+    const response = await get_transport().stream(prompt, { role: "fractal", node_id, silent: true });
+
+    // Persist raw model output; detox happens at render time in parse_message().
+    const raw_prose = parse_think_block(response || "").prose;
+
+    if (raw_prose && raw_prose.trim()) {
+      await session.log_message(raw_prose, "fractal", fractal_name, {
+        turn_type: "SYSTEM_TURN",
+        story_id,
+        meta: { id: node_id, is_epilogue: true, conclusion_status, story_status: conclusion_status },
+      });
+    }
+
+    execution.lock();
+    return raw_prose;
+  } finally {
+    execution.end_stream();
+  }
+}
+
+/**
+ * Drafts the user's next narrative action or dialogue (ghostwriting).
+ * Thin runner wrapper around the Character core with inverted participants.
+ *
+ * @param {string} [input_text=""]
+ * @param {{ transport?: object, signal?: AbortSignal | null, on_token?: ((chunk: string, is_full_replace: boolean) => void) | null, session?: object, app?: object, feed?: Array<any> }} [options={}]
+ * @returns {Promise<string>}
+ */
+export async function generate_user_draft(
+  input_text = "",
+  { transport = get_transport(), signal = null, on_token = null, session: session_source = session, app: app_source = app, feed = session.feed } = {},
+) {
+  const user_quadrant = normalize_entity(session_source?.active_user || app_source?.selected_user || {});
+  const ai_quadrant = normalize_entity(session_source?.active_ai || app_source?.selected_ai || {});
+  const fractal_quadrant = normalize_entity(session_source?.active_fractal || app_source?.selected_fractal || {});
+
+  const history = reconstruct_history_from_feed(feed || [], { user: user_quadrant, ai: ai_quadrant, fractal: fractal_quadrant });
+  if (input_text && input_text.trim()) {
+    history.push({ role: "user", text: input_text.trim() });
+  }
+
+  const emit_draft_prose = create_prefill_suppressing_writer({ on_emit: (delta, is_first) => on_token?.(delta, is_first) });
+
+  const outcome = await run_generation_step({
+    transport,
+    round: Number(session_source?.round || 1),
+    entities: { AI: user_quadrant, USER: ai_quadrant, FRACTAL: fractal_quadrant },
+    history,
+    directors_note: "",
+    signal,
+    onChunk: (chunk) => {
+      emit_draft_prose(chunk);
+    },
+  });
+
+  return (outcome?.prose || "").trim();
+}
+
+/**
+ * Dev-mode mock turn runner.
+ * @param {string} role
+ * @returns {Promise<void>}
+ */
+export async function run_mock(role) {
+  if (execution.busy) return;
+  execution.role = role;
+  execution.start_generation(role);
+  try {
+    const node_id = `mock-${Date.now()}`;
+    await get_transport().stream("", { role, node_id, is_mock: true });
+  } finally {
+    execution.complete();
+  }
+}
+
+// ============================================================================
+// 5. Session facade
+// ============================================================================
+
+/**
+ * @typedef {Object} StorySelection
+ * @property {any} ai
+ * @property {any} user
+ * @property {any} fractal
+ */
+
+/**
+ * @typedef {Object} AdvanceTurnOptions
+ * @property {boolean} [is_retry]
+ * @property {boolean} [is_continue]
+ * @property {string} [role]
+ */
+
+export class ChronoEngine {
+  /** @type {string | null} */
+  error = $state(null);
+
+  /**
+   * Aborts the active generation cleanly via AbortController.
+   * No escalation timer — the stream lock's finally unwinds execution state.
+   */
+  abort() {
+    const controller = execution.stream.abort_controller;
+    if (controller && !controller.signal.aborted) {
+      execution.interrupt();
+    }
+  }
+
+  /**
+   * Runs `fn` under the stream lock with a fresh AbortController wired into `execution.stream`.
+   * @param {(controller: AbortController) => Promise<any>} fn
+   * @returns {Promise<any>}
+   */
+  async #with_stream_lock(fn) {
+    execution.set_intent_active(true);
+    execution.set_loading(true);
+    const controller = new AbortController();
+    execution.stream.abort_controller = controller;
+    execution.stream.active = true;
+    try {
+      return await fn(controller);
+    } finally {
+      if (execution.stream.abort_controller === controller) {
+        execution.stream.abort_controller = null;
+      }
+      execution.end_stream();
+      execution.set_loading(false);
+      execution.unlock();
+      execution.set_intent_active(false);
+    }
+  }
+
+  /**
+   * Starts a new story session from storyboard selection and runs the prologue.
+   * @param {StorySelection} selection
+   */
+  async start(selection) {
+    this.error = null;
+    if (execution.busy) return;
+
+    await this.#with_stream_lock(async (controller) => {
+      try {
+        app.reset_story_title();
+        const story_title = app.story_title || `The Journey of ${selection.ai.name} & ${selection.user.name} in ${selection.fractal.name}`;
+
+        const story_id = await create_from_selection(
+          {
+            ai_id: selection.ai.id,
+            user_id: selection.user.id,
+            fractal_id: selection.fractal.id,
+            visual_style: selection.fractal?.visual_style,
+            narrative_style: selection.fractal?.narrative_style,
+            fractal: selection.fractal,
+            story_title,
+          },
+          { log_store: session, set_active: (id) => session.set_active(id) },
+        );
+        app.stories_version += 1;
+
+        await session.sync(story_id);
+
+        app.suppress_card_transitions = true;
+        app.begin_story_pending = true;
+        app.begin_flight_claimed = false;
+
+        execution.start_generation("fractal");
+        try {
+          await generate_opening(story_id, { signal: controller.signal });
+          console.info("[Runner] Prologue generated and opening turn executed.");
+        } catch (e) {
+          console.error("[Runner] Prologue Failed:", e);
+          throw e;
+        } finally {
+          execution.complete();
+          execution.end_stream();
+        }
+
+        if (app.begin_story_pending && !app.begin_flight_claimed) {
+          if (app.view !== "storymode") app.set_view("storymode");
+          app.begin_story_pending = false;
+          app.suppress_card_transitions = false;
+          app.begin_flight_claimed = false;
+        }
+      } catch (e) {
+        console.error("[Runner] Start Failed:", e);
+        if (app.view !== "storymode") app.set_view("storymode");
+        app.begin_story_pending = false;
+        app.suppress_card_transitions = false;
+        app.begin_flight_claimed = false;
+        this.error = /** @type {Error} */ (e).message;
+      }
+    });
+  }
+
+  /**
+   * Sends user input and advances the simulation turn.
+   * Returns false when rejected so composer input is never lost.
+   * @param {string} text
+   * @returns {Promise<boolean>}
+   */
+  async send(text) {
+    this.error = null;
+    if (execution.busy || !text?.trim()) {
+      return false;
+    }
+    const result = await this.advance_turn(text);
+    return Boolean(result);
+  }
+
+  /**
+   * Retries the last AI turn by rolling back session state and re-advancing.
+   */
+  async retry() {
+    this.error = null;
+    if (execution.busy) return;
+    try {
+      await regenerate_trailing_turns({ active_id: session.active_id, log_store: session });
+      await this.advance_turn(null, { is_retry: true });
+    } catch (e) {
+      this.error = /** @type {Error} */ (e).message;
+    }
+  }
+
+  /**
+   * Continues the story without user input, or extends `target_id` in place.
+   * @param {string | null} [target_id=null]
+   */
+  async continue(target_id = null) {
+    this.error = null;
+    if (execution.busy) return;
+    try {
+      if (!session.feed?.length) {
+        await session.refresh_feed();
+      }
+
+      if (target_id) {
+        const feed = session.feed || [];
+        const target_entry = feed.find((e) => String(e.id) === String(target_id));
+        if (target_entry) {
+          await this.#with_stream_lock(async (controller) => {
+            await continue_turn(target_entry, { signal: controller.signal });
+          });
+          return;
+        }
+      }
+
+      await this.advance_turn(null, { is_continue: true });
+    } catch (e) {
+      this.error = /** @type {Error} */ (e).message;
+    }
+  }
+
+  /**
+   * Executes a single turn cycle with abort rollback. No orphan retry, no
+   * aborted-row purge — a failed turn restores the round and records the
+   * error, leaving feed rows untouched.
+   * @param {string | null} input
+   * @param {AdvanceTurnOptions} [options={}]
+   */
+  async advance_turn(input, options = {}) {
+    this.error = null;
+    const story_id = session.active_id;
+    if (!story_id) return;
+
+    return this.#with_stream_lock(async (controller) => {
+      const previous_round = Number(session.round || 0);
+
+      try {
+        if (input) {
+          try {
+            await send_user_turn(input, { active_id: session.active_id, log_store: session });
+          } catch (db_err) {
+            console.error("[Runner] Database write error during send:", db_err);
+          }
+        }
+
+        execution.start_generation("system");
+        execution.generating_entity = { type: "system", name: "Director", avatar: null, color: "var(--color-frozen)" };
+        try {
+          await run_turn(input || "", { signal: controller.signal, is_retry: options.is_retry, is_continue: options.is_continue });
+          try {
+            console.info(build_turn_summary(session.feed || [], session.round));
+          } catch {
+            /* Telemetry logging must never break turn progression */
+          }
+        } catch (e) {
+          if (is_abort_error(e, controller.signal)) {
+            console.warn("[Runner] Generation aborted by user.");
+          } else {
+            console.error("[Runner] Generation Failed:", e);
+          }
+          throw e;
+        } finally {
+          execution.complete();
+          execution.end_stream();
+        }
+
+        return true;
+      } catch (err) {
+        const error = /** @type {any} */ (err);
+        if (is_abort_error(error, controller.signal)) {
+          console.info("[Runner] Generation interrupted cleanly.");
+          session.round = previous_round;
+          return false;
+        }
+
+        console.error("[Runner] Time Fracture:", error);
+        session.round = previous_round;
+
+        this.error = error.message || "Unknown Time Fracture";
+        session.add({ id: `err-${Date.now()}`, role: "system", text: `Simulation Error: ${error.message || "Unknown Time Fracture"}`, timestamp: Date.now() });
+      }
+    });
+  }
+
+  /**
+   * Concludes the active story session, saves state, and clears active pointers.
+   */
+  async stop() {
+    this.error = null;
+    if (session.active_id) {
+      await session.save();
+    }
+    await session.clear_active();
+  }
+
+  /**
+   * Starts a new story session from the currently staged entities in interface store.
+   * @returns {Promise<string | null>}
+   */
+  async begin_selected_story() {
+    if (!app.selected_ai || !app.selected_user || !app.selected_fractal) {
+      this.error = "Select all three cast roles (AI, User, Fractal) to begin.";
+      return null;
+    }
+    await this.start({ ai: app.selected_ai, user: app.selected_user, fractal: app.selected_fractal });
+    return session.active_id;
+  }
+}
+
+export const chrono_engine = new ChronoEngine();

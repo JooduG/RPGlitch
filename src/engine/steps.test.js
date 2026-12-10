@@ -161,13 +161,12 @@ Delta: Infiltrated perimeter, found lockpick.
     expect(result.brackets).toHaveLength(4);
   });
 
-  it("continue_generation_step preserves paragraph breaks and retries on 0-token EOS", async () => {
+  it("continue_generation_step fuses a single continuation without a fallback call", async () => {
     const calls = [];
     const existing_prose = "First paragraph.\n\nSecond paragraph.";
     const mock_transport = {
       async stream(prompt, options = {}) {
         calls.push({ prompt, startWith: options.startWith });
-        if (calls.length === 1) return options.startWith.trimEnd();
         return `${options.startWith}Third paragraph.`;
       },
     };
@@ -181,10 +180,33 @@ Delta: Infiltrated perimeter, found lockpick.
       target_think: "Original thought.",
     });
 
-    expect(calls).toHaveLength(2);
-    expect(calls[1].prompt).toContain(existing_prose);
+    expect(calls).toHaveLength(1);
     expect(result.continuation_prose).toBe("Third paragraph.");
     expect(result.prose).toBe(`${existing_prose}\n\nThird paragraph.`);
+  });
+
+  it("continue_generation_step does not retry on 0-token EOS", async () => {
+    const calls = [];
+    const existing_prose = "First paragraph.\n\nSecond paragraph.";
+    const mock_transport = {
+      async stream(prompt, options = {}) {
+        calls.push({ prompt, startWith: options.startWith });
+        return options.startWith;
+      },
+    };
+
+    const result = await continue_generation_step({
+      transport: mock_transport,
+      round: 1,
+      entities,
+      history,
+      target_prose: existing_prose,
+      target_think: "Original thought.",
+    });
+
+    expect(calls).toHaveLength(1);
+    expect(result.continuation_prose).toBe("");
+    expect(result.prose).toBe(existing_prose);
   });
 
   it("run_image_prompt_step strips @ handles and brackets from diffusion output", async () => {

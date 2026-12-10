@@ -26,7 +26,6 @@ export function is_abort_error(err, signal = null) {
 
 /**
  * Mock runner: streams the pinned think-block message in fixed chunks.
- * Each chunk is delivered at most once (onChunk preferred, onToken fallback).
  */
 async function run_mock_generation(payload, options = {}) {
   const text = get_mock_message();
@@ -48,24 +47,15 @@ async function run_mock_generation(payload, options = {}) {
         err.name = "AbortError";
         throw err;
       }
-
-      const end = Math.min(index + chunk_size, text.length);
-      const chunk = text.slice(index, end);
-
+      const chunk = text.slice(index, index + chunk_size);
       deliver(chunk);
-      if (!options.silent) {
-        execution.update_stream(chunk);
-      }
-
-      index = end;
+      if (!options.silent) execution.update_stream(chunk);
+      index += chunk_size;
       await new Promise((resolve) => setTimeout(resolve, 15));
     }
-
     return !options.raw ? sanitize_llm(text) : text;
   } finally {
-    if (!options.silent) {
-      execution.end_stream();
-    }
+    if (!options.silent) execution.end_stream();
   }
 }
 
@@ -73,20 +63,7 @@ function to_piece(chunk) {
   return typeof chunk === "string" ? chunk : chunk?.textChunk || "";
 }
 
-function is_clone_error(err) {
-  const err_msg = err?.message || "";
-  return err_msg.includes("DataCloneError") || err_msg.includes("clone") || err_msg.includes("could not be cloned") || err_msg.includes("cross-origin");
-}
-
-function normalize_completion_result(res, accumulated) {
-  if (typeof res === "string") return res;
-  if (res?.text || res?.generatedText) return res.text || res.generatedText;
-  if (accumulated) return accumulated;
-  if (res != null && typeof res === "object") return String(res);
-  return "";
-}
-
-function safe_stop_generation(generation) {
+function stop_generation(generation) {
   try {
     generation.stop();
   } catch {
@@ -95,8 +72,9 @@ function safe_stop_generation(generation) {
 }
 
 /**
- * Unified completion core: accumulates chunks, deduplicates onToken/onChunk,
- * merges abort signals, and wires generation.stop() before the first await.
+ * Single-attempt completion core: accumulates chunks and wires
+ * generation.stop() before the first await. No clone retry, no dedup —
+ * the gate owns reliability.
  */
 async function run_completion(ai_engine, job, options = {}, gate_signal = null) {
   const effective_signal = merge_abort_signals(options.signal, gate_signal);
@@ -107,78 +85,50 @@ async function run_completion(ai_engine, job, options = {}, gate_signal = null) 
     throw err;
   }
 
-  const system_text = typeof job.system === "string" ? job.system : "";
   const prompt_text = typeof job.prompt === "string" ? job.prompt : "";
   const instruction = () => {
     if (typeof job.prompt === "function") return job.prompt();
-    if (typeof job.system === "function") return job.system();
-    return system_text.trim() || prompt_text || String(job.prompt ?? job.system ?? "");
+    return prompt_text || String(job.prompt ?? "");
   };
 
   let accumulated = "";
-  let token_streamed = false;
-
   const handle_chunk = (chunk) => {
     const piece = to_piece(chunk);
     if (!piece) return;
     accumulated += piece;
     if (!options.silent) execution.update_stream(piece);
     if (options.onChunk) options.onChunk(piece);
+    else if (options.onToken) options.onToken(piece);
   };
 
-  const stop_sequences = options.stopSequences || options.stop_sequences || [];
-  const gen_options = {
-    startWith: options.startWith != null ? String(options.startWith) : "",
-    stopSequences: stop_sequences,
-    stop_sequences,
-    signal: effective_signal,
-  };
-  const handlers = {
-    onToken: (chunk) => {
-      token_streamed = true;
-      handle_chunk(chunk);
-    },
-    onChunk: (chunk) => {
-      if (token_streamed) {
-        // The engine mixed onToken with onChunk-only chunks: only genuinely
-        // new content is appended, already-streamed pieces are skipped.
-        const piece = to_piece(chunk);
-        if (!piece || accumulated.includes(piece)) return;
-      }
-      handle_chunk(chunk);
-    },
-  };
+  const handlers = { onToken: handle_chunk, onChunk: handle_chunk };
 
   if (!options.silent) {
     execution.start_stream(job.node_id || "temp", job.role || "ai");
   }
   try {
-    // Invoke without awaiting so generation.stop() survives until signal wiring.
-    let generation;
-    try {
-      generation = ai_engine({ instruction, ...gen_options, ...handlers });
-    } catch (sync_err) {
-      if (!is_clone_error(sync_err)) throw sync_err;
-      generation = ai_engine({ instruction, ...gen_options, ...handlers });
-    }
+    const generation = ai_engine({
+      instruction,
+      startWith: options.startWith != null ? String(options.startWith) : "",
+      stopSequences: options.stopSequences || options.stop_sequences || [],
+      stop_sequences: options.stopSequences || options.stop_sequences || [],
+      signal: effective_signal,
+      ...handlers,
+    });
 
     if (effective_signal && generation && typeof generation.stop === "function") {
-      if (effective_signal.aborted) safe_stop_generation(generation);
-      else effective_signal.addEventListener("abort", () => safe_stop_generation(generation), { once: true });
+      if (effective_signal.aborted) stop_generation(generation);
+      else effective_signal.addEventListener("abort", () => stop_generation(generation), { once: true });
     }
 
-    let res;
-    try {
-      res = await generation;
-    } catch (err) {
-      if (!is_clone_error(err)) throw err;
-      res = await ai_engine({ instruction, ...gen_options, ...handlers });
-    }
-    return normalize_completion_result(res, accumulated);
+    const res = await generation;
+    if (typeof res === "string") return res;
+    if (res?.text || res?.generatedText) return res.text || res.generatedText;
+    if (accumulated) return accumulated;
+    if (res != null && typeof res === "object") return String(res);
+    return "";
   } finally {
-    if (!options.silent) {
-      execution.end_stream();
-    }
+    if (!options.silent) execution.end_stream();
   }
 }
 
