@@ -20,6 +20,7 @@ import { Audio, embedder } from "@media";
 import {
   apply_tagged_field_deltas,
   build_turn_summary,
+  clean_generated_prose,
   compile_prompt,
   dequantize_int8,
   extract_memory_candidates,
@@ -182,6 +183,10 @@ function build_turn_context(app_store, feed) {
  */
 async function persist_turn_rows({ prose, think, outcome, ai_name, story_id, round, dynamics_ai, dynamics_fractal, snapshots }) {
   if (!prose || !story_id) return;
+
+  // LLM→DB handoff: persist detoxed prose so stored rows (and therefore
+  // <RECENT> few-shots, which prompts.js also re-detoxes) stay cliché-free.
+  prose = clean_generated_prose(prose);
 
   const levels = dynamics_ai || dynamics_fractal ? { ...(dynamics_ai || {}), ...(dynamics_fractal || {}) } : undefined;
 
@@ -437,7 +442,7 @@ export async function continue_turn(target_entry, _options = {}) {
 
       stage_once();
 
-      const fused_prose = outcome?.prose || target_prose;
+      const fused_prose = clean_generated_prose(outcome?.prose || target_prose || "");
       const fused_think = outcome?.think || target_think;
 
       await session.edit_entry(target_entry.id, fused_prose, { think: fused_think });
@@ -544,7 +549,8 @@ async function dispatch_consolidation({ ai, user, fractal, history, round } = {}
     const quadrant_updates = { eternal: [], present: [], future: [], past: [] };
 
     for (const key of TEMPORAL_KEYS) {
-      const delta = caretaker_outcome.fields?.[key];
+      // LLM→DB handoff: detox consolidation deltas so entity memories stay cliché-free.
+      const delta = clean_generated_prose(caretaker_outcome.fields?.[key] || "");
       if (!delta) continue;
       const current = typeof target_entity[key] === "string" ? target_entity[key] : "";
       target_entity[key] = apply_tagged_field_deltas(current, delta);
@@ -629,7 +635,7 @@ export async function generate_opening(story_id, { signal = null } = {}) {
 
     const raw_prologue = await live_transport.stream(prologue_prompt, { role: "fractal", node_id, startWith: "<think>\n", signal });
     const { think: prologue_think, prose: prologue_body } = parse_think_block(raw_prologue);
-    const prologue_text = (prologue_body || raw_prologue || "").trim();
+    const prologue_text = clean_generated_prose((prologue_body || raw_prologue || "").trim());
 
     await session.edit_entry(node_id, prologue_text, { think: prologue_think });
 
@@ -670,11 +676,11 @@ export async function generate_closing(story_id, conclusion_status = "CONCLUDED"
 
     const response = await get_transport().stream(prompt, { role: "fractal", node_id, silent: true });
 
-    // Persist raw model output; detox happens at render time in parse_message().
-    const raw_prose = parse_think_block(response || "").prose;
+    // Persist detoxed prose (render-time detox in parse_message() remains as the legacy-row backstop).
+    const prose = clean_generated_prose(parse_think_block(response || "").prose || "");
 
-    if (raw_prose && raw_prose.trim()) {
-      await session.log_message(raw_prose, "fractal", fractal_name, {
+    if (prose && prose.trim()) {
+      await session.log_message(prose, "fractal", fractal_name, {
         turn_type: "SYSTEM_TURN",
         story_id,
         meta: { id: node_id, is_epilogue: true, conclusion_status, story_status: conclusion_status },
@@ -682,7 +688,7 @@ export async function generate_closing(story_id, conclusion_status = "CONCLUDED"
     }
 
     execution.lock();
-    return raw_prose;
+    return prose;
   } finally {
     execution.end_stream();
   }

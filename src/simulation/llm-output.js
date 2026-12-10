@@ -355,7 +355,7 @@ export function clean_generated_prose(raw_text, custom_rules = null) {
   // Narration only: quoted dialogue is character voice, not narrator tic.
   clean_text = apply_outside_quotes(clean_text, (segment) =>
     segment.replace(
-      /\b(it|this|that)\s+(?:wasn't|was not|is not|isn't)\s+([^,;.]+)[,;]\s*(it|this|that)\s+(was|is)\s+([^.!?]+)/gi,
+      /\b(it|this|that)\s+(?:wasn['’]t|was not|is not|isn['’]t)\s+([^,;.]+)[,;]\s*(it|this|that)\s+(was|is)\s+([^.!?]+)/gi,
       (match, _first_subj, _negated, second_subj, copula, affirmative) => {
         if (!affirmative) return match;
         const normalized_subj = /^[A-Z]/.test(match) ? match_case(match[0], second_subj.toLowerCase()) : second_subj.toLowerCase();

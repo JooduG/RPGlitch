@@ -146,7 +146,7 @@ describe("clean_generated_prose doubling, valency, pronoun & $1 regression", () 
   });
 });
 
-describe("raw-at-rest / detox-at-render contract", () => {
+describe("detox-at-persist / detox-at-render contract", () => {
   it("parse_message detoxes displayText while preserving rawThink verbatim and keeping clean_generated_prose pure", () => {
     const raw = "<think>sharp ozone</think>\nThe sharp ozone lingered.";
     const parsed = parse_message(raw);
@@ -157,15 +157,22 @@ describe("raw-at-rest / detox-at-render contract", () => {
     expect(raw).toBe("<think>sharp ozone</think>\nThe sharp ozone lingered.");
   });
 
-  it("never calls clean_generated_prose in src/engine or src/data persistence layers", () => {
-    const dirs = ["src/engine", "src/data"];
+  it("persists detoxed prose (chrono calls clean_generated_prose)", () => {
+    const chrono = fs.readFileSync(path.join("src", "engine", "chrono.svelte.js"), "utf8");
+    expect(chrono.includes("clean_generated_prose")).toBe(true);
+  });
+
+  it("calls clean_generated_prose only at sanctioned LLM→DB persist sites", () => {
+    const allowed = [path.join("src", "engine", "chrono.svelte.js")];
     const violators = [];
-    for (const dir of dirs) {
+    for (const dir of ["src/engine", "src/data"]) {
       for (const file of fs.readdirSync(dir)) {
         if (!file.endsWith(".js") || file.endsWith(".test.js")) continue;
-        const content = fs.readFileSync(path.join(dir, file), "utf8");
+        const full = path.join(dir, file);
+        if (allowed.includes(full)) continue;
+        const content = fs.readFileSync(full, "utf8");
         if (content.includes("clean_generated_prose")) {
-          violators.push(path.join(dir, file));
+          violators.push(full);
         }
       }
     }
