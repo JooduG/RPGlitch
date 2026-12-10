@@ -11,18 +11,18 @@
  * - Structured JSON recovery (`safe_parse_json`): extracts and repairs JSON
  *   payloads from Director, Caretaker, and Visualizer responses.
  * - Prose detox (`clean_generated_prose`): applies `DETOX_RULES` from
- *   `./detox.js` to scrub AI-isms and cliché phrasing.
+ *   `./detox-rules.js` to scrub AI-isms and cliché phrasing.
  * - Visual prompt sanitization (`clean_image_prompts`,
  *   `sanitize_visual_text`): cleans diffusion prompts and enforces safe
  *   text at the Perchance image-generation boundary.
  *
  * Layer & Purity:
  * - Rank 1 pure simulation: stateless, no Svelte runes, no IndexedDB, no DOM.
- * - Imports only Rank 0 (`@definitions`, `@utils`) and sibling `./detox.js`.
+ * - Imports only Rank 0 (`@definitions`, `@utils`) and sibling `./detox-rules.js`.
  * ============================================================================
  */
 
-import { DETOX_RULES } from "./detox.js";
+import { DETOX_RULES } from "./detox-rules.js";
 import { match_case, stable_pick, strip_mention_handles } from "@utils";
 
 /**
@@ -295,6 +295,17 @@ function pick_replacement(match, pool, offset = 0, prefix = "", suffix = "", key
  * @param {Array<any> | null} [custom_rules=null] - Optional override rule set.
  * @returns {string} Cleaned prose.
  */
+
+/**
+ * Applies `fn` to double-quote-excluded prose segments only, leaving
+ * quoted dialogue (character voice) untouched by narrator-tic scrubbing.
+ */
+function apply_outside_quotes(text, fn) {
+  const parts = String(text).split(/("[^"]*")/g);
+  for (let i = 0; i < parts.length; i += 2) parts[i] = fn(parts[i]);
+  return parts.join("");
+}
+
 export function clean_generated_prose(raw_text, custom_rules = null) {
   if (!raw_text || typeof raw_text !== "string") return "";
 
@@ -340,14 +351,17 @@ export function clean_generated_prose(raw_text, custom_rules = null) {
     },
   );
 
-  // 4. Syntactical Antithesis Formulas ("It wasn't fear. It was exhaustion." -> "It was exhaustion.")
-  clean_text = clean_text.replace(
-    /\b(it|this|that)\s+(?:wasn't|was not|is not|isn't)\s+([^,;.]+)[,;]\s*(it|this|that)\s+(was|is)\s+([^.!?]+)/gi,
-    (match, _first_subj, _negated, second_subj, copula, affirmative) => {
-      if (!affirmative) return match;
-      const normalized_subj = /^[A-Z]/.test(match) ? match_case(match[0], second_subj.toLowerCase()) : second_subj.toLowerCase();
-      return `${normalized_subj} ${copula.toLowerCase()} ${affirmative.trim()}`;
-    },
+  // 4. Syntactical Antithesis Formulas ("It wasn't fear, it was exhaustion." -> "It was exhaustion.")
+  // Narration only: quoted dialogue is character voice, not narrator tic.
+  clean_text = apply_outside_quotes(clean_text, (segment) =>
+    segment.replace(
+      /\b(it|this|that)\s+(?:wasn't|was not|is not|isn't)\s+([^,;.]+)[,;]\s*(it|this|that)\s+(was|is)\s+([^.!?]+)/gi,
+      (match, _first_subj, _negated, second_subj, copula, affirmative) => {
+        if (!affirmative) return match;
+        const normalized_subj = /^[A-Z]/.test(match) ? match_case(match[0], second_subj.toLowerCase()) : second_subj.toLowerCase();
+        return `${normalized_subj} ${copula.toLowerCase()} ${affirmative.trim()}`;
+      },
+    ),
   );
 
   // 5. Categorical/Superlative Corrections ("That's not just a wound, that's an infection" -> "That's an infection")
@@ -379,8 +393,11 @@ export function clean_generated_prose(raw_text, custom_rules = null) {
   );
 
   // 9. Em-Dash & En-Dash Punctuation Normalizer
-  // Replace mid-clause em-dashes and en-dashes between words with commas, preserving interrupted dialogue ("Wait—").
-  clean_text = clean_text.replace(/([A-Za-z0-9])\s*[—–]\s*([A-Za-z0-9])/g, "$1, $2");
+  // Converts spaced parenthetical dashes ("He left — and returned") to commas.
+  // Whitespace is required on BOTH sides, so interrupted dialogue ("Wait—",
+  // "Wait— she"), intra-word coinages ("over—caffeinated"), and ranges
+  // ("2020–2024") are preserved.
+  clean_text = clean_text.replace(/([A-Za-z0-9])\s+[—–]\s+([A-Za-z0-9])/g, "$1, $2");
 
   // 10. Throat-Clearing "Quietly [Verb]" Filter
   clean_text = clean_text.replace(/\bquietly\s+(stepped|walked|said|spoke|looked|watched|turned|reached|stood)\b/gi, "$1");

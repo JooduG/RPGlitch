@@ -139,7 +139,8 @@ describe("clean_generated_prose doubling, valency, pronoun & $1 regression", () 
 
   it("preserves interrupted em-dash dialogue and present-tense antithesis", () => {
     expect(clean_generated_prose('"Wait—" he started.')).toBe('"Wait—" he started.');
-    expect(clean_generated_prose("The door—rusted shut—held.")).toBe("The door, rusted shut, held.");
+    expect(clean_generated_prose("The door—rusted shut—held.")).toBe("The door—rusted shut—held.");
+    expect(clean_generated_prose("He left — and never returned.")).toBe("He left, and never returned.");
     expect(clean_generated_prose("It isn't fear, it is exhaustion.")).toBe("It is exhaustion.");
     expect(clean_generated_prose("It wasn't fear, it was exhaustion.")).toBe("It was exhaustion.");
   });
