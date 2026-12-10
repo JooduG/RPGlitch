@@ -5,7 +5,7 @@
    */
   import { Button, Icon, Label, Slider, tooltip } from "@atoms";
   import { Audio, VOICE_CADENCES, get_cadence_rate, resolve_voice_name, resolve_voice_uri } from "@media";
-  import { Dropdown } from "@molecules";
+  import { Dropdown, WING_CONTAINER_CLASS } from "@molecules";
 
   let { profile_state } = $props();
 
@@ -50,11 +50,7 @@
   }
 </script>
 
-<div
-  role="region"
-  aria-label="Voice settings"
-  class="flex w-full animate-[wing-item-slide-down_var(--motion-elastic)_forwards] flex-col gap-tight rounded-standard bg-frozen/30 p-standard backdrop-blur-mist"
-  style:--color-signature="var(--color-frozen)">
+<div role="region" aria-label="Voice settings" class={WING_CONTAINER_CLASS} style:--color-signature="var(--color-frozen)">
   <Label for="voice-select">Voice</Label>
 
   <div class="grid w-full grid-cols-[minmax(0,1fr)_auto] items-stretch gap-tight">

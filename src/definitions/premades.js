@@ -10,7 +10,8 @@
 
 export const PREMADES = Object.freeze([
   {
-    id: "ORION",
+    id: "37F3DAD9-4782-45E8-B6D3-4584336D901B",
+    handle: "ORION",
     name: "Orion the Pink Protector",
     type: "character",
     pov: "first",
@@ -28,7 +29,8 @@ export const PREMADES = Object.freeze([
   },
 
   {
-    id: "GLITCH",
+    id: "92505C15-A5C5-4872-AB24-121FA7A26CCE",
+    handle: "GLITCH",
     name: "Glitch",
     type: "character",
     pov: "first",
@@ -47,7 +49,8 @@ export const PREMADES = Object.freeze([
   },
 
   {
-    id: "SILVERS",
+    id: "AFE2D12E-C54C-4FA6-90FB-75A00F39A632",
+    handle: "SILVERS",
     name: "Lord Benedict Silvers",
     type: "character",
     pov: "first",
@@ -66,7 +69,8 @@ export const PREMADES = Object.freeze([
   },
 
   {
-    id: "HANK",
+    id: "88E6186D-1ADB-49B8-A500-4CB58BDFB403",
+    handle: "HANK",
     name: "Hank 'Rust' Brawley",
     type: "character",
     pov: "first",
@@ -85,7 +89,8 @@ export const PREMADES = Object.freeze([
   },
 
   {
-    id: "ELIAS",
+    id: "82847449-6A7D-46FD-933E-BFE12C8E9C1E",
+    handle: "ELIAS",
     name: "Dr. Elias Tariq",
     type: "character",
     pov: "first",
@@ -103,7 +108,8 @@ export const PREMADES = Object.freeze([
   },
 
   {
-    id: "JULIEN",
+    id: "5381D7F9-AABA-4257-B8A1-2BFAB312C37D",
+    handle: "JULIEN",
     name: "Julien the Banished Prince",
     type: "character",
     pov: "first",
@@ -122,7 +128,8 @@ export const PREMADES = Object.freeze([
   },
 
   {
-    id: "BEAST",
+    id: "1499C623-5997-4884-BEB3-77C435C6D130",
+    handle: "BEAST",
     name: "Beast",
     type: "character",
     pov: "first",
@@ -141,7 +148,8 @@ export const PREMADES = Object.freeze([
 
   // --- Premade Fractal Blueprints ---
   {
-    id: "NOVA",
+    id: "21DBFD5F-0D61-4E52-BC3E-C7A53DC9B7A4",
+    handle: "NOVA",
     name: "Nova City",
     type: "fractal",
     summary: "Glittering queer sanctuary metropolis with a dangerous criminal underbelly known as Ytic'avon.",
@@ -159,7 +167,8 @@ export const PREMADES = Object.freeze([
   },
 
   {
-    id: "ASHENWEALD",
+    id: "00555193-160A-4346-87E5-C11287A74AAD",
+    handle: "ASHENWEALD",
     name: "Ashenweald",
     type: "fractal",
     summary: "Sentient cursed twilight forest that strips away psychological defenses to expose hidden desires, surrounding the pristine high-elf palace.",
@@ -177,7 +186,8 @@ export const PREMADES = Object.freeze([
   },
 
   {
-    id: "TARTARUS",
+    id: "5B37BDEA-2647-47A3-8E6C-FC7EA743DBC9",
+    handle: "TARTARUS",
     name: "Project Tartarus",
     type: "fractal",
     summary:
@@ -228,6 +238,6 @@ export const PREMADES = Object.freeze([
  *   (1) Reordered keys to logical hierarchy: id, name, type, description, dynamics,
  *       profile_picture, visual_style, signature_color, voice, narrative_style,
  *       is_wanderer, eternal, present, future, past;
- *   (2) Upgraded past memories with semantic `usr_<entity>_<slug>` IDs and pruned redundant `meta: { origin: true }`;
+ *   (2) Upgraded past memories with semantic memory IDs and pruned redundant `meta: { origin: true }`;
  *   (3) Maintained paired eternal/present states and anchored past vector pools at blueprint bottom.
  * ============================================================================ */

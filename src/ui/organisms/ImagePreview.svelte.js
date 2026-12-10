@@ -3,6 +3,7 @@
  * Reactive lightbox preview and 3-candidate image regeneration picker controller.
  */
 import { TIMING_MS } from "@config";
+import { first_line_error } from "@utils";
 import { refine_image_prompt } from "@engine";
 import { visual_engine } from "@media";
 import { session } from "@state";
@@ -185,15 +186,8 @@ export function close_regenerate() {
   picker_state.request_id = _request_id;
 }
 
-function sanitize_user_error(err, fallback = "Image generation failed. Please try again.") {
-  const raw = typeof err === "string" ? err : err?.message || String(err || "");
-  const first_line = raw.split(/\r?\n/)[0].replace(/\s+/g, " ").trim();
-  if (!first_line) return fallback;
-  return first_line.length > 120 ? `${first_line.slice(0, 117)}...` : first_line;
-}
-
 function set_regenerate_error(msg) {
-  picker_state.error = sanitize_user_error(msg);
+  picker_state.error = first_line_error(msg);
   picker_state.candidates_ready = false;
 }
 
@@ -320,7 +314,7 @@ export async function run_image_regeneration(options = {}) {
   } catch (err) {
     if (current_req !== _request_id) return;
     console.error("[Regenerate Error]", err);
-    const msg = sanitize_user_error(err, "Image generation failed. Please try again.");
+    const msg = first_line_error(err, "Image generation failed. Please try again.");
     set_regenerate_error(msg.includes("timed out") ? msg : `Regenerate failed: ${msg}`);
   } finally {
     if (refine_timer) clearTimeout(refine_timer);

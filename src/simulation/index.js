@@ -10,7 +10,7 @@
  * - `./history.js`      (beat normalization, transcript & tempo helpers)
  * - `./dynamics.js`     (step reducer, directives, caretaker & image triggers)
  * - `./retrieval.js`    (Two-Tier Sieve RAG memory ranking & budgeting)
- * - `./prompts.js`      (11-block XML prompt compiler & visual optics)
+ * - `./prompts.js`      (7-block Spine prompt compiler & visual optics)
  * - `./detox.js`        (cliché detox rule registry & message parsing)
  * ============================================================================
  */

@@ -6,14 +6,14 @@
  *
  * Core Responsibilities:
  * - Memory extraction (`extract_memory_candidates`): parses `[KEY: text]`
- *   bracketed `past` memories with `is_origin` (`usr_`) and importance flags.
+ *   bracketed `past` memories with importance flags via the canonical
+ *   bracket parser (`parse_tagged_fields`).
  * - Text sanitization & Int8 quantization (`sanitize_for_embedding`,
  *   `quantize_int8`, `dequantize_int8`): strips bracket/handle syntax before
  *   dense embedding and compresses 384-d vectors to Int8 (~189.5 KB / 500).
  * - Progressive hybrid ranking (`rank_memories`): Signal-Gated Weighted RRF
  *   (k = 15) fusing Tier 0 (BM25 + exact `@ENTITY_ID` overlap) and optional
- *   Tier 1 (z-score gated dense cosine similarity), with `is_origin` (1.5x)
- *   applied only to gated matches.
+ *   Tier 1 (z-score gated dense cosine similarity).
  * - Two-Tier Sieve RAG budgeting (`select_context_memories`): enforces
  *   guaranteed primary floors, then fills remaining token/character budget
  *   from gravity-weighted overflow pools.
@@ -24,9 +24,10 @@
  * ============================================================================
  */
 
-import { CONTEXT_BUDGET, EMOTIONAL_WEIGHT } from "@config";
+import { CONTEXT_BUDGET } from "@config";
 import { ENTITY_TAXONOMY, TEMPORAL_KEYS } from "@definitions";
-import { cosine_similarity, count_tokens } from "@utils";
+import { MENTION_TOKEN_RE, cosine_similarity, count_tokens } from "@utils";
+import { parse_tagged_fields } from "./brackets.js";
 
 const TOTAL_FIELD_FLOORS_CHARACTERS = TEMPORAL_KEYS.reduce((sum, key) => sum + ENTITY_TAXONOMY[key].floor, 0);
 
@@ -36,7 +37,7 @@ const BM25_B = 0.75;
 const CHANNEL_WEIGHTS = Object.freeze({ bm25: 0.3, ent: 0.25, dense: 0.45 });
 
 /**
- * Strips `[KEY: ...]`, `| flags`, and `is_origin` metadata, and replaces
+ * Strips `[KEY: ...]` and `| flags` metadata, and replaces
  * `@ENTITY_ID` tokens with readable display names for dense encoders.
  * @param {string} text
  * @param {Record<string, string>} [cast_map={}]
@@ -51,7 +52,7 @@ export function sanitize_for_embedding(text, cast_map = {}) {
   // Strip trailing | flags
   clean = clean.replace(/\|[^|\]]*$/g, "");
   // Replace @ENTITY_ID with display name or readable form
-  clean = clean.replace(/@([A-Z0-9_-]{2,36})/g, (_, id) => {
+  clean = clean.replace(MENTION_TOKEN_RE, (_, id) => {
     const upper = id.toUpperCase();
     return cast_map[upper] || id.toLowerCase().replace(/[_-]+/g, " ");
   });
@@ -103,34 +104,30 @@ function tokenize_lexical(text) {
 
 function extract_entity_handles(text) {
   const handles = new Set();
-  const re = /@([A-Z0-9_-]{2,36})/g;
-  let m;
-  while ((m = re.exec(String(text || ""))) !== null) {
+  for (const m of String(text || "").matchAll(MENTION_TOKEN_RE)) {
     handles.add(m[1].toUpperCase());
   }
   return handles;
 }
 
 /**
- * Extracts individual bracketed memories (`[KEY: text]`) from a `past` string.
- * Marks `usr_`-prefixed memories with `is_origin: true` for priority retrieval.
+ * Extracts individual bracketed memories (`[KEY: text]`) from a `past` string
+ * via the canonical bracket parser (brace- and bracket-depth aware).
+ * Memory ids preserve the as-written key casing so vector-cache keys are
+ * stable across the old extraction regex.
  *
  * @param {string} pastString - Raw bracketed memory string from entity.past
- * @returns {Array<{ id: string, key: string, text: string, is_origin: boolean }>}
+ * @returns {Array<{ id: string, key: string, text: string }>}
  */
 export function extract_memory_candidates(pastString) {
   if (!pastString || typeof pastString !== "string") return [];
 
   const candidates = [];
-  const regex = /\[([a-zA-Z0-9_]+):\s*([^\]]+)\]/g;
-  let match;
-
-  while ((match = regex.exec(pastString)) !== null) {
-    const key = match[1];
-    const text = match[2].trim();
-    const is_origin = key.toLowerCase().startsWith("usr_");
-
-    candidates.push({ id: key, key, text, is_origin });
+  for (const entry of parse_tagged_fields(pastString)) {
+    const key = entry.original_key || entry.key;
+    const text = (entry.value || "").trim();
+    if (!text) continue;
+    candidates.push({ id: key, key, text });
   }
 
   return candidates;
@@ -142,17 +139,16 @@ export function extract_memory_candidates(pastString) {
  * - `ent`: exact `@ENTITY_ID` handle overlap with `active_entity_ids` (gated: overlap > 0)
  * - `dense`: per-query z-score standardized cosine similarity (gated: z > 0.75)
  *
- * Falls back to `0.5 * origin_multiplier` when no query signals are supplied.
+ * Falls back to a flat `0.5` score when no query signals are supplied.
  *
- * @param {Array<{ id: string, text: string, vector?: number[] | Float32Array, is_origin?: boolean }>} candidates
- * @param {number[] | Float32Array | { query_text?: string, query_vector?: number[] | Float32Array | null, active_entity_ids?: string[], cast_map?: Record<string, string> } | null} query_or_options
+ * @param {Array<{ id: string, text: string, vector?: number[] | Float32Array }>} candidates
+ * @param {{ query_text?: string, query_vector?: number[] | Float32Array | null, active_entity_ids?: string[], cast_map?: Record<string, string> } | null} query_or_options
  * @returns {Array<{ item: any, score: number, length: number }>}
  */
 export function rank_memories(candidates, query_or_options = null) {
   if (!Array.isArray(candidates) || candidates.length === 0) return [];
 
-  const is_raw_vector = Array.isArray(query_or_options) || ArrayBuffer.isView(query_or_options);
-  const opts = is_raw_vector ? { query_vector: query_or_options } : query_or_options || {};
+  const opts = query_or_options || {};
   const query_text = typeof opts.query_text === "string" ? opts.query_text : "";
   const query_vector = opts.query_vector || null;
   const active_ids = new Set((opts.active_entity_ids || []).map((id) => String(id).toUpperCase()));
@@ -161,12 +157,7 @@ export function rank_memories(candidates, query_or_options = null) {
   const has_usable_dense = Boolean(query_vector && candidates.some((c) => Boolean(c?.vector)));
   const has_signals = Boolean(query_text.trim() || has_usable_dense || active_ids.size > 0);
   if (!has_signals) {
-    return candidates
-      .map((item) => {
-        const origin_multiplier = item.is_origin ? EMOTIONAL_WEIGHT.ORIGIN_SCORE_MULTIPLIER : 1.0;
-        return { item, score: 0.5 * origin_multiplier, length: (item.text || "").length };
-      })
-      .sort((a, b) => b.score - a.score);
+    return candidates.map((item) => ({ item, score: 0.5, length: (item.text || "").length })).sort((a, b) => b.score - a.score);
   }
 
   // 1. Precompute BM25 document frequencies
@@ -259,9 +250,7 @@ export function rank_memories(candidates, query_or_options = null) {
     if (ent_ranks[i] > 0) rrf += CHANNEL_WEIGHTS.ent / active_weight_sum / (RRF_K + ent_ranks[i]);
     if (dense_ranks[i] > 0) rrf += CHANNEL_WEIGHTS.dense / active_weight_sum / (RRF_K + dense_ranks[i]);
 
-    // Origin boost applies ONLY when at least one signal gate fired (zero-match origins stay 0.0)
-    const origin_multiplier = item.is_origin ? EMOTIONAL_WEIGHT.ORIGIN_SCORE_MULTIPLIER : 1.0;
-    return { item, score: rrf * origin_multiplier, length: (item.text || "").length };
+    return { item, score: rrf, length: (item.text || "").length };
   });
 
   return scored.sort((a, b) => b.score - a.score);

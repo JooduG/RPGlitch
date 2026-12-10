@@ -16,11 +16,7 @@
       .toLowerCase();
 
   function clean_dynamic_text(text) {
-    if (!text || typeof text !== "string") return "";
-    return text
-      .replace(/\s*\|\s*(?:hide|show|private)\b/gi, "")
-      .replace(/\s*\|\s*w:\s*\d+\b/gi, "")
-      .trim();
+    return parse_bracket_display_flags(text).value;
   }
 
   function summarize_links(links) {
@@ -37,7 +33,14 @@
   import { entities } from "@data";
   import { extract_entity_relationships, parse_relationship_brackets } from "@simulation";
   import { app, session } from "@state";
-  import { entity_avatar_props, format_entity_handle, get_signature_color, match_entity_in_roster, resolve_display_macro_segments } from "@utils";
+  import {
+    entity_avatar_props,
+    format_entity_handle,
+    get_signature_color,
+    match_entity_in_roster,
+    parse_bracket_display_flags,
+    resolve_display_macro_segments,
+  } from "@utils";
 
   let { entity, on_select_entity = () => {}, class: custom_class = "" } = $props();
 

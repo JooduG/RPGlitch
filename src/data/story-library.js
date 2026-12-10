@@ -5,13 +5,14 @@
  * ============================================================================
  *
  * Cohesive persistence for stories (`db.stories`) and their narrative logs
- * (`db.simulation_log`), including cast management, speaker resolution,
+ * (`db.simulation_log`), including active-entity claims, speaker resolution,
  * story creation from selection, and turn writers (`send`, `regenerate`).
  * ============================================================================
  */
 
-import { has_bracket_bond, is_empty_narrative_message, is_telemetry_meta, match_speaker_snapshots } from "@simulation";
+import { is_empty_narrative_message, is_telemetry_meta, match_speaker_snapshots } from "@simulation";
 import { coerce_numeric_key, db, require_active, story_key_variants } from "./db.js";
+import { clear_story_vectors } from "./vector-store.js";
 
 // ============================================================================
 // 1. STORY CRUD & CAST MANAGEMENT
@@ -40,7 +41,6 @@ async function list_stories() {
       fractal_profile_picture: fractal?.profile_picture || "",
       fractal_name: fractal?.name || "The Void",
       signature_color: fractal?.signature_color || "default",
-      npc_ids: Array.isArray(story.npc_ids) ? story.npc_ids : [],
       ai_id: story.ai_id != null ? String(story.ai_id) : null,
       user_id: story.user_id != null ? String(story.user_id) : null,
       fractal_id: story.fractal_id != null ? String(story.fractal_id) : null,
@@ -66,20 +66,6 @@ async function get_story(id) {
 async function update_story(id, changes) {
   const updated_at = changes.updated_at || Date.now();
   return await db.stories.update(coerce_numeric_key(id), { ...changes, updated_at });
-}
-
-/**
- * Replaces a story's world-cast roster (NPC ids).
- * Sanitizes input (trims, drops empties, dedupes).
- *
- * @param {string | number} id
- * @param {string[]} npc_ids
- * @returns {Promise<number>}
- */
-async function update_cast(id, npc_ids) {
-  const sanitized_npc_ids =
-    Array.isArray(npc_ids) ? [...new Set(npc_ids.map((npc_identifier) => (npc_identifier == null ? "" : String(npc_identifier).trim())).filter(Boolean))] : [];
-  return await db.stories.update(coerce_numeric_key(id), { npc_ids: sanitized_npc_ids, updated_at: Date.now() });
 }
 
 /**
@@ -125,25 +111,18 @@ async function conclude_story(id) {
 }
 
 /**
- * Deletes a story and cascades to its simulation logs.
+ * Deletes a story and cascades to its simulation logs and cached memory vectors.
  * @param {string | number} id
  * @returns {Promise<void>}
  */
 async function delete_story(id) {
   const story_id = coerce_numeric_key(id);
   await db.simulation_log.where("story_id").anyOf(story_key_variants(story_id)).delete();
+  await clear_story_vectors(story_id);
   await db.stories.delete(story_id);
 }
 
-export const stories = {
-  list: list_stories,
-  get: get_story,
-  update: update_story,
-  update_cast,
-  active_entity_ids,
-  conclude: conclude_story,
-  delete: delete_story,
-};
+export const stories = { list: list_stories, get: get_story, update: update_story, active_entity_ids, conclude: conclude_story, delete: delete_story };
 
 // ============================================================================
 // 2. SPEAKER & ROUND RESOLUTION
@@ -459,8 +438,8 @@ export async function delete_log_attachment(id, attachment_index, env = null) {
 
 /**
  * Creates a new story record from a character/fractal storyboard selection,
- * auto-seeding the cast roster with connected NPCs and Wanderers, and writing
- * the STORY_START system entry.
+ * writing the STORY_START system entry. The cast is exactly the chosen trio
+ * (ai/user/fractal) — there is no ambient NPC roster.
  * @param {Record<string, any>} selection
  * @param {{ log_store?: any, set_active?: (id: string) => Promise<void> }} [deps={}]
  * @returns {Promise<string>} story id
@@ -475,25 +454,6 @@ export async function create_from_selection(selection, deps = {}) {
   const visual_style = selection.visual_style || selection.fractal?.visual_style || fractal_entity?.visual_style;
   const narrative_style = selection.narrative_style || selection.fractal?.narrative_style || fractal_entity?.narrative_style;
 
-  // Filter nullish ids BEFORE String() so unpicked slots do not poison the exclusion set.
-  const excluded_ids = new Set([selection.ai_id, selection.user_id].filter((slot_id) => slot_id != null).map((slot_id) => String(slot_id)));
-  const initial_npc_ids = new Set(Array.isArray(selection.npc_ids) ? selection.npc_ids.map(String).filter((id) => !excluded_ids.has(id)) : []);
-
-  try {
-    const all_characters = await db.entities.where("type").equals("character").toArray();
-
-    for (const character of all_characters) {
-      const character_id = String(character.id);
-      if (excluded_ids.has(character_id)) continue;
-
-      if (character.is_wanderer || has_bracket_bond(fractal_entity, character) || (fractal_entity && has_bracket_bond(character, fractal_entity))) {
-        initial_npc_ids.add(character_id);
-      }
-    }
-  } catch (error) {
-    console.warn("[Session] Auto-seeding fractal roster failed, falling back to selection:", error);
-  }
-
   const now = Date.now();
   const id = await db.stories.add({
     title: selection.story_title || "New Story",
@@ -507,7 +467,6 @@ export async function create_from_selection(selection, deps = {}) {
       user: user_entity ? structuredClone(user_entity) : { dynamics: {} },
       fractal: fractal_entity ? structuredClone(fractal_entity) : { dynamics: {}, visual_style, narrative_style },
     },
-    npc_ids: Array.from(initial_npc_ids),
     created_at: now,
     updated_at: now,
     round: 0,

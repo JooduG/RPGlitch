@@ -14,6 +14,8 @@ let _freeze_watchdog_timer = null;
 
 /**
  * Stops the background freeze watchdog timer.
+ * Test hook: no production caller (boot only installs); the test suite uses
+ * this to isolate timer state between cases.
  */
 export function uninstall_freeze_watchdog() {
   if (_freeze_watchdog_timer != null) {

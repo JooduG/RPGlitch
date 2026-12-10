@@ -590,9 +590,9 @@
               </div>
             </div>
 
-            <!-- Left: Single Unified @ID · POV Pill -->
+            <!-- Left: Single Unified @handle · POV Pill -->
             <div class="relative z-10 flex min-w-0 flex-col gap-1 md:ml-[calc(2rem+var(--spacing-tight))]">
-              {#if profile_state.is_editing || profile_state.char.id}
+              {#if profile_state.is_editing || profile_state.char.handle}
                 <div
                   class={[
                     "inline-flex max-w-full items-center gap-tight rounded-tight border bg-black/25 px-2.5 py-1 type-uppercase-label whitespace-nowrap transition-colors",
@@ -604,11 +604,11 @@
                     {#if profile_state.is_editing}
                       <input
                         type="text"
-                        value={profile_state.draft_id ?? profile_state.char.id ?? ""}
+                        value={profile_state.draft_handle ?? profile_state.char.handle ?? ""}
                         placeholder="SLUG"
                         minlength={ENTITY_TAXONOMY.id.min_length}
                         maxlength={ENTITY_TAXONOMY.id.max_length}
-                        size={Math.max(4, (profile_state.draft_id ?? profile_state.char.id ?? "").length)}
+                        size={Math.max(4, (profile_state.draft_handle ?? profile_state.char.handle ?? "").length)}
                         aria-label={ENTITY_TAXONOMY.id.label}
                         use:tooltip={ENTITY_TAXONOMY.id.description}
                         class="field-sizing-content max-w-36 min-w-6 border-none bg-transparent p-0 text-inherit uppercase outline-none placeholder:text-frozen"
@@ -616,7 +616,7 @@
                           const el = e.currentTarget;
                           const start = el.selectionStart;
                           const sanitized = sanitize_entity_id(el.value, { trim_trailing: false });
-                          profile_state.draft_id = sanitized;
+                          profile_state.draft_handle = sanitized;
                           if (el.value !== sanitized) {
                             const delta = el.value.length - sanitized.length;
                             el.value = sanitized;
@@ -627,11 +627,11 @@
                         }}
                         onfocus={() => profile_state.set_active_field("id", ENTITY_TAXONOMY.id.label)}
                         onblur={() => {
-                          profile_state.commit_draft_id();
+                          profile_state.commit_draft_handle();
                           profile_state.set_active_field("", "");
                         }} />
                     {:else}
-                      <span class="cursor-help" use:tooltip={ENTITY_TAXONOMY.id.description}>{profile_state.char.id.toUpperCase()}</span>
+                      <span class="cursor-help" use:tooltip={ENTITY_TAXONOMY.id.description}>{profile_state.char.handle.toUpperCase()}</span>
                     {/if}
                   </span>
 

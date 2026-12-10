@@ -26,7 +26,7 @@
       fractal: () => runtime?.active_fractal?.name || "FRACTAL",
     };
     if (map[key]) return map[key]();
-    return runtime?.active_npcs?.[key]?.name || String(key ?? "");
+    return String(key ?? "");
   }
 
   function get_telemetry_label(meta) {

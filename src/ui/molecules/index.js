@@ -10,3 +10,10 @@ export { default as StoryboardTitle } from "./StoryboardTitle.svelte";
 export { default as StoryCard } from "./StoryCard.svelte";
 export { default as TextField } from "./TextField.svelte";
 export { default as UndoToast } from "./UndoToast.svelte";
+
+/**
+ * Shared profile-wing container class (AudioWing + VisualWing).
+ * DevWing intentionally uses `gap-standard` instead — do not unify it here.
+ */
+export const WING_CONTAINER_CLASS =
+  "flex w-full animate-[wing-item-slide-down_var(--motion-elastic)_forwards] flex-col gap-tight rounded-standard bg-frozen/30 p-standard backdrop-blur-mist";

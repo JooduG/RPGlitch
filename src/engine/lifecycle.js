@@ -5,12 +5,12 @@
  */
 
 import { IMAGE_POLICY, TIMING_MS } from "@config";
-import { apply_profile_to_entity, create_entity, detect_card_format, entities, normalize_entity, parse_character_card, stories } from "@data";
+import { apply_profile_to_entity, create_entity, detect_card_format, entities, normalize_entity, parse_character_card } from "@data";
 import { VISUAL_STYLES } from "@definitions";
 import { visual_engine } from "@media";
 import { compile_prompt, fetch_image_prompt_parts, parse_think_block, reconstruct_history_from_feed } from "@simulation";
 import { app, execution, session } from "@state";
-import { merge_abort_signals } from "@utils";
+import { create_prefill_suppressing_writer, merge_abort_signals } from "@utils";
 import { run_generation_step, run_image_prompt_step, run_schema_extraction_step } from "./steps.js";
 import { get_transport, is_abort_error } from "./transport.js";
 import { run_turn } from "./turns.js";
@@ -351,20 +351,6 @@ export async function create_entity_with_profile(type, draft = {}, options = {})
 
   const saved_entity = await entities.upsert(entity);
 
-  const story_id = options.story_id ?? session.active_id ?? null;
-  if (entity_type === "character" && story_id && story_id !== "debug") {
-    try {
-      const story = await stories.get(story_id);
-      const existing_npcs = Array.isArray(story?.npc_ids) ? story.npc_ids : [];
-      const updated_npcs = [...new Set([...existing_npcs, saved_entity.id])];
-      if (updated_npcs.length !== existing_npcs.length) {
-        await stories.update_cast(story_id, updated_npcs);
-      }
-    } catch (err) {
-      console.warn(`[Lifecycle] Failed to register NPC on story ${story_id}:`, err?.message || err);
-    }
-  }
-
   if (options.generate_portrait !== false && entity_type === "character") {
     if (typeof visual_engine?.generate === "function" && typeof window !== "undefined") {
       try {
@@ -413,8 +399,7 @@ export async function generate_user_draft(
     history.push({ role: "user", text: input_text.trim() });
   }
 
-  let full_accumulated = "";
-  let emitted_len = 0;
+  const emit_draft_prose = create_prefill_suppressing_writer({ on_emit: (delta, is_first) => on_token?.(delta, is_first) });
 
   const outcome = await run_generation_step({
     transport,
@@ -424,27 +409,7 @@ export async function generate_user_draft(
     directors_note: "",
     signal,
     onChunk: (chunk) => {
-      full_accumulated += chunk;
-      if (typeof on_token !== "function") return;
-      const close_match = /<\/think\s*>/i.exec(full_accumulated);
-      if (!close_match) {
-        const opened =
-          /<think[\s>]/i.test(full_accumulated) || full_accumulated.trimStart() === "<" || /<t(?:h(?:i(?:n(?:k)?)?)?)?$/i.test(full_accumulated.trimEnd());
-        if (opened) return;
-        const cleaned = full_accumulated.trimStart();
-        const delta = cleaned.slice(emitted_len);
-        if (delta) {
-          on_token(delta, emitted_len === 0);
-          emitted_len = cleaned.length;
-        }
-        return;
-      }
-      const cleaned = full_accumulated.slice(close_match.index + close_match[0].length).trimStart();
-      const delta = cleaned.slice(emitted_len);
-      if (delta) {
-        on_token(delta, emitted_len === 0);
-        emitted_len = cleaned.length;
-      }
+      emit_draft_prose(chunk);
     },
   });
 
@@ -455,7 +420,7 @@ export async function generate_user_draft(
  * Unified story-image capture helper across solo entities and group scene shots.
  *
  * @param {Object} options
- * @param {"ai" | "user" | "fractal" | "npc"} [options.subject="ai"]
+ * @param {"ai" | "user" | "fractal"} [options.subject="ai"]
  * @param {string} [options.prompt=""]
  * @param {string} [options.kind]
  * @param {any} [options.target_entity=null]
@@ -479,8 +444,8 @@ export async function capture_story_image({ subject = "ai", prompt = "", kind = 
     user: session.active_user || app.selected_user,
     fractal: session.active_fractal || app.selected_fractal,
   };
-  const label_map = { ai: "AI", user: "User", fractal: "Fractal", npc: "NPC" };
-  const turn_map = { ai: "AI_TURN", user: "USER_TURN", fractal: "SYSTEM_TURN", npc: "AI_TURN" };
+  const label_map = { ai: "AI", user: "User", fractal: "Fractal" };
+  const turn_map = { ai: "AI_TURN", user: "USER_TURN", fractal: "SYSTEM_TURN" };
 
   const entity = target_entity || entity_map[subject];
   const role_label = entity?.name || label_map[subject] || subject;

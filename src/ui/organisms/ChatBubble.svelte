@@ -73,7 +73,7 @@
   // Only compute director think split when DevMode is actually open
   const director_split = $derived.by(() => {
     if (!app.settings.dev_mode || !think_block) return null;
-    const seed = (meta?.director_staging?.directors_note || meta?.director_staging?.director_note || "").trim();
+    const seed = (meta?.director_staging?.directors_note || "").trim();
     if (!seed) return null;
     const plain = String(parsed.rawThink || meta?.think || "").trimStart();
     if (!plain.startsWith(seed)) return null;
@@ -139,9 +139,8 @@
       type:
         is_user ? "user"
         : is_fractal ? "fractal"
-        : is_npc ? "npc"
         : "ai",
-      surface: is_npc ? "npc" : "storymode",
+      surface: "storymode",
       x: e.clientX,
       y: e.clientY,
     });

@@ -24,7 +24,7 @@ import {
   set_active_session_id,
   update_log_attachment,
 } from "@data";
-import { default_dynamics_for_scope, decompose_story_title, match_speaker_snapshots } from "@simulation";
+import { default_dynamics_for_scope, decompose_story_title, is_empty_narrative_message, match_speaker_snapshots } from "@simulation";
 import { get_signature_color } from "@utils";
 import { execution } from "./execution.svelte.js";
 import { app } from "./interface.svelte.js";
@@ -92,8 +92,6 @@ export class SessionStore {
   active_ai = $state(null);
   /** @type {SimulationEntity | null} */
   active_fractal = $state(null);
-  /** @type {Record<string, any>} */
-  active_npcs = $state({});
 
   /** @type {EntityDynamics | null} */
   #ai_dynamics = $state(null);
@@ -102,14 +100,7 @@ export class SessionStore {
 
   // --- MEMOIZED ENTITY COLLECTIONS ---
   #known_entities = $derived.by(() => {
-    return [
-      this.active_ai,
-      this.active_user,
-      this.active_fractal,
-      ...Object.values(this.active_npcs || {}),
-      ...(app.characters || []),
-      ...(app.fractal_list || []),
-    ].filter(Boolean);
+    return [this.active_ai, this.active_user, this.active_fractal, ...(app.characters || []), ...(app.fractal_list || [])].filter(Boolean);
   });
 
   #display_entities = $derived.by(() => {
@@ -131,12 +122,9 @@ export class SessionStore {
    * @param {string} sender
    * @param {string} [character_name=""]
    */
-  resolve_feed_entity(sender, character_name = "") {
+  resolve_feed_entity(sender) {
     if (sender === "user") return this.active_user || app.selected_user;
     if (sender === "ai") return this.active_ai || app.selected_ai;
-    if (sender === "npc") {
-      return Object.values(this.active_npcs || {}).find((n) => String(n.name) === character_name) || null;
-    }
     if (sender === "fractal") {
       return this.#display_entities.FRACTAL;
     }
@@ -203,6 +191,9 @@ export class SessionStore {
     }
   }
 
+  /**
+   * Resets ephemeral session state for isolated test suites.
+   */
   reset_for_testing() {
     this.#hydrated = false;
     this.#auto_save_suspended = false;
@@ -211,7 +202,6 @@ export class SessionStore {
     this.active_ai = null;
     this.active_user = null;
     this.active_fractal = null;
-    this.active_npcs = {};
     this.round = 0;
     this.turn_type = "USER_TURN";
     this.last_image_beat_round = -1;
@@ -304,9 +294,11 @@ export class SessionStore {
   }
 
   /**
-   * Clears active session state, unlocks execution, and clears the reactive feed.
+   * Clears active session state, aborts any in-flight turn, and clears the reactive feed.
    */
   async clear_active() {
+    execution.interrupt();
+    execution.end_stream();
     this.active_id = null;
     this.active_story = null;
     this.#hydrated = false;
@@ -392,7 +384,9 @@ export class SessionStore {
   async delete_attachment(id, attachment_index) {
     await delete_log_attachment(id, attachment_index, { log_store: this });
     const target = this.feed.find((entry) => String(entry.id) === String(id));
-    if (!target || (!target.text?.trim() && !(target.attachments || []).some((a) => a && a.src != null))) {
+    // Mirror the persistence predicate exactly: a row the DB keeps (telemetry
+    // meta, remaining attachments) must stay in the feed too.
+    if (!target || is_empty_narrative_message(target.text, { attachments: target.attachments, meta: target.meta })) {
       this.remove(id);
     }
   }
@@ -478,14 +472,6 @@ export class SessionStore {
         this.active_fractal.dynamics_baseline = { ...story.entity_snapshots.fractal.dynamics };
       }
 
-      const npc_ids = Array.isArray(story.npc_ids) ? story.npc_ids : [];
-      if (npc_ids.length) {
-        const npc_list = (await Promise.all(npc_ids.map((nid) => entities.get(nid, "character")))).filter(Boolean);
-        this.active_npcs = Object.fromEntries(npc_list.map((n) => [String(n.id), { ...n, presence: "active" }]));
-      } else {
-        this.active_npcs = {};
-      }
-
       if (story.title) {
         const parts = decompose_story_title(story.title, {
           ai: this.active_ai,
@@ -544,9 +530,6 @@ export class SessionStore {
       if (this.active_ai?.id === entity.id) Object.assign(this.active_ai, entity);
       if (this.active_user?.id === entity.id) Object.assign(this.active_user, entity);
       if (this.active_fractal?.id === entity.id) Object.assign(this.active_fractal, entity);
-      if (this.active_npcs[String(entity.id)]) {
-        this.active_npcs[String(entity.id)] = entity;
-      }
     } catch (err) {
       console.error("[Session] Entity save failed:", err);
       throw err;
@@ -571,9 +554,6 @@ export class SessionStore {
       for (const target of new Set([this.active_user, this.active_ai, this.active_fractal])) {
         if (target && target.id === id) Object.assign(target, payload);
       }
-      if (this.active_npcs[String(id)]) {
-        this.active_npcs[String(id)] = { ...this.active_npcs[String(id)], ...payload };
-      }
       if (payload.dynamics) {
         if (this.active_ai && id === this.active_ai.id) {
           this.#ai_dynamics = { ...this.#ai_dynamics, ...payload.dynamics };
@@ -596,12 +576,6 @@ export class SessionStore {
         if (this.active_user?.id === id) this.active_user = null;
       } else if (this.active_fractal?.id === id) {
         this.active_fractal = null;
-      }
-
-      if (this.active_npcs[String(id)]) {
-        const next_npcs = { ...this.active_npcs };
-        delete next_npcs[String(id)];
-        this.active_npcs = next_npcs;
       }
     } catch (err) {
       console.error("[Session] Entity delete failed:", err);

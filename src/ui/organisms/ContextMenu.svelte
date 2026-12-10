@@ -78,20 +78,11 @@
       return items;
     }
 
-    if (surface === "storymode" || surface === "npc") {
+    if (surface === "storymode") {
       const items = [{ label: "Profile", onSelect: () => on_open_profile(entity) }];
       push_portrait(items);
-      if (type === "ai" || type === "fractal" || surface === "npc") push_voice_toggle(items);
+      if (type === "ai" || type === "fractal") push_voice_toggle(items);
       items.push({ separator: true });
-
-      if (surface === "npc") {
-        items.push({
-          label: "Generate NPC Picture",
-          onSelect: fire_capture({ subject: "npc", kind: "story_character", target_entity: entity }),
-          disabled: execution.busy,
-        });
-        return items;
-      }
 
       items.push({
         label: PHOTO_LABELS[type] || PHOTO_LABELS.fractal,

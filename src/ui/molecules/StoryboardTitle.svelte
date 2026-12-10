@@ -63,11 +63,6 @@
     if (is_custom && !draft.trim()) onreset?.();
   }
 
-  /** @param {MouseEvent} e */
-  function handle_edit_click(e) {
-    if (e.detail >= 2) handle_reset();
-  }
-
   /** @param {KeyboardEvent} e */
   function handle_keydown(e) {
     if (e.key === "Enter" || e.key === "Escape") {
@@ -134,7 +129,6 @@
         aria-label="Story Title"
         class="pointer-events-auto inline-block min-w-8 cursor-text outline-none text-shadow-[0_var(--spacing-pixel)_var(--spacing-pixel)_var(--color-black),0_0_var(--spacing-unit)_var(--color-black)]"
         bind:textContent={draft}
-        onclick={handle_edit_click}
         oninput={handle_input}
         onblur={handle_blur}
         onkeydown={handle_keydown}

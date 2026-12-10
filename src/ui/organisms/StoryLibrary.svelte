@@ -31,9 +31,8 @@
 
   async function load_story(id) {
     const story_id = String(id);
+    // set_active already syncs the story and refreshes the feed - no second pass.
     await session.set_active(story_id);
-    await session.sync(story_id);
-    await session.refresh_feed();
     if (session.feed.some((e) => e.meta?.is_epilogue)) execution.lock();
     else execution.unlock();
     await app.load_entities();

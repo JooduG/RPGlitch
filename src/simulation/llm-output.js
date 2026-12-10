@@ -23,7 +23,7 @@
  */
 
 import { DETOX_RULES } from "./detox.js";
-import { match_case, stable_pick } from "@utils";
+import { match_case, stable_pick, strip_mention_handles } from "@utils";
 
 /**
  * Model artifact leading prefixes to strip from prose output.
@@ -180,17 +180,18 @@ export function parse_think_block(raw, start_with = "") {
   }
 
   let text = raw;
+  const text_lower = text.toLowerCase();
 
   // Reconcile startWith prefill if stripped by transport or echoed by the model.
-  if (start_with && !text.includes("<think>")) {
+  if (start_with && !text_lower.includes("<think>")) {
     // If the mock/model returned raw output without any <think> tags, check if it's pure prose/body.
     // Only prepend start_with if the output already looks like it was continuing mid-stream, or close the think tag.
-    if (text.includes("</think>")) {
+    if (text_lower.includes("</think>")) {
       text = `${start_with}${text}`;
     } else {
       text = `${start_with}</think>\n${text}`;
     }
-  } else if (start_with && !text.trimStart().startsWith("<think>")) {
+  } else if (start_with && !text.trimStart().toLowerCase().startsWith("<think>")) {
     text = `${start_with}${text}`;
   }
 
@@ -352,7 +353,7 @@ export function clean_generated_prose(raw_text, custom_rules = null) {
   // 5. Categorical/Superlative Corrections ("That's not just a wound, that's an infection" -> "That's an infection")
   clean_text = clean_text.replace(
     /\b(?:that's|that is|it's|it is)\s+not\s+(?:just\s+)?(?:a\s+|an\s+)?([^,;.]+)[,;]\s*(?:that's|it's|that is|it is)\s+/gi,
-    "That is ",
+    (match) => (/^[A-Z]/.test(match) ? "That is " : "that is "),
   );
 
   // 6. Parenthetical / Clause Antithesis ("not a desire, I tell myself, but a professional appreciation" -> "a professional appreciation")
@@ -370,7 +371,11 @@ export function clean_generated_prose(raw_text, custom_rules = null) {
   // 8. Rhetorical False Contrast ("It's not just a tool - it's a movement" -> "It is a movement.")
   clean_text = clean_text.replace(
     /\b(?:it's|it is)\s+not\s+just\s+(?:a\s+|an\s+)?[^,;.—–]+\s*[,;.—–]\s*(?:it's|it is)\s+(?:a\s+|an\s+)?([^.!?]+)/gi,
-    "It is a $1",
+    (match, rest) => {
+      const lead = /^[A-Z]/.test(match) ? "It is" : "it is";
+      const article = /^[aeiou]/i.test((rest || "").trim()) ? "an" : "a";
+      return `${lead} ${article} ${rest}`;
+    },
   );
 
   // 9. Em-Dash & En-Dash Punctuation Normalizer
@@ -442,8 +447,27 @@ const VISUAL_JSON_NEG_RE = /"negative(?:Prompt|_prompt)"\s*:\s*"((?:[^"\\]|\\.)*
 
 function unescape_visual_json_value(value) {
   return String(value || "")
+    .replace(/\\\\/g, "\u0000")
     .replace(/\\"/g, '"')
-    .replace(/\\n/g, "\n");
+    .replace(/\\n/g, "\n")
+    .replace(/\\u0000/g, "\\");
+}
+
+/**
+ * Extracts the visual prompt + negative prompt out of visualizer JSON
+ * (full blob or decapitated fragment). Returns trimmed strings, "" when absent.
+ * Single home for the salvage previously duplicated in steps.js.
+ * @param {string | null | undefined} source
+ * @returns {{ prompt: string, negative_prompt: string }}
+ */
+export function extract_visual_json_prompts(source) {
+  const text = String(source || "");
+  const prompt_match = VISUAL_JSON_PROMPT_RE.exec(text);
+  const negative_match = VISUAL_JSON_NEG_RE.exec(text);
+  return {
+    prompt: prompt_match?.[1] ? unescape_visual_json_value(prompt_match[1]).trim() : "",
+    negative_prompt: negative_match?.[1] ? unescape_visual_json_value(negative_match[1]).trim() : "",
+  };
 }
 
 /** True when text still carries visualizer JSON structure instead of prose. */
@@ -483,8 +507,7 @@ function rescue_visual_prose(text) {
  * syntax and throw).
  */
 export function sanitize_visual_text(text) {
-  return clean_image_prompts(rescue_visual_prose(text))
-    .replace(/@([A-Za-z0-9_-]+)/g, "$1")
+  return strip_mention_handles(clean_image_prompts(rescue_visual_prose(text)))
     .replace(/[{}[\]]/g, "")
     .replace(/,\s*\./g, ",")
     .replace(/\.\s*,/g, ",")

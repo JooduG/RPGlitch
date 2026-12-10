@@ -7,6 +7,7 @@ import { TEMPORAL_KEYS } from "@definitions";
 import {
   calculate_turn_tempo,
   compile_prompt,
+  extract_visual_json_prompts,
   parse_tagged_fields,
   parse_think_block,
   PURPOSE_CORES,
@@ -243,17 +244,11 @@ export async function run_image_prompt_step({ transport, round = 1, entities = {
     if (clean_body && clean_body !== "{}" && !looks_like_json(clean_body)) {
       candidate_prompt = clean_body;
     } else if (raw || clean_body) {
-      const source = raw || clean_body;
-      const p_match = /"prompt"\s*:\s*"((?:[^"\\]|\\.)*)"/i.exec(source);
-      if (p_match?.[1]) {
-        candidate_prompt = p_match[1].replace(/\\"/g, '"').replace(/\\\\/g, "\\").trim();
-      }
+      const visual = extract_visual_json_prompts(raw || clean_body);
+      if (visual.prompt) candidate_prompt = visual.prompt;
     }
-    const neg_source = clean_body || raw || "";
-    const n_match = /"negative(?:Prompt|_prompt)"\s*:\s*"((?:[^"\\]|\\.)*)"/i.exec(neg_source);
-    if (n_match?.[1]) {
-      candidate_negative = n_match[1].replace(/\\"/g, '"').replace(/\\\\/g, "\\").trim();
-    }
+    const visual_negative = extract_visual_json_prompts(clean_body || raw || "");
+    if (visual_negative.negative_prompt) candidate_negative = visual_negative.negative_prompt;
   }
 
   if (!parsed || !candidate_prompt) {
@@ -295,8 +290,9 @@ export async function run_schema_extraction_step({ transport, input_data = "", t
 
 /**
  * Computes stepped AI and Fractal dynamics without mutating the caller's entity objects.
+ * Single dynamics-application core: turns.js's mutating fallback delegates here.
  */
-function step_round_dynamics(entities, deltas) {
+export function step_round_dynamics(entities, deltas) {
   if (!deltas) return { ai: null, fractal: null };
   const ai_entity = entities?.AI;
   const fractal_entity = entities?.FRACTAL;

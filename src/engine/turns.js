@@ -4,9 +4,8 @@
  * row persistence, image beat triggers, and background Caretaker consolidation.
  */
 
-import { db, normalize_entity } from "@data";
+import { db, normalize_entity, load_story_vectors, upsert_story_vectors } from "@data";
 import { ENTITY_TAXONOMY, TEMPORAL_KEYS } from "@definitions";
-import { load_story_vectors, upsert_story_vectors } from "@data";
 import { Audio, embedder } from "@media";
 import {
   apply_tagged_field_deltas,
@@ -19,12 +18,11 @@ import {
   resolve_image_trigger,
   sanitize_for_embedding,
   select_caretaker_history,
-  step_dynamics,
 } from "@simulation";
 import { app, execution, session } from "@state";
-import { fnv1a_hash } from "@utils";
+import { create_prefill_suppressing_writer, fnv1a_hash } from "@utils";
 import { capture_story_image } from "./lifecycle.js";
-import { continue_generation_step, resolve_continuation_separator, run_memory_consolidation_step, run_round } from "./steps.js";
+import { continue_generation_step, resolve_continuation_separator, run_memory_consolidation_step, run_round, step_round_dynamics } from "./steps.js";
 import { get_transport } from "./transport.js";
 
 let _turn_in_flight = false;
@@ -171,7 +169,7 @@ async function persist_turn_rows({ prose, think, outcome, ai_name, story_id, rou
         type: "DYNAMICS_DELTA",
         deltas: outcome.director_staging.dynamics_deltas,
         ...(levels ? { levels } : {}),
-        director_note: outcome.director_staging.directors_note,
+        directors_note: outcome.director_staging.directors_note,
         camera_note: outcome.director_staging.camera_note,
         thoughts: outcome.director_staging._thought_process || "",
       },
@@ -200,24 +198,16 @@ async function persist_turn_rows({ prose, think, outcome, ai_name, story_id, rou
 
 function apply_dynamics_step(ai_entity, fractal_entity, deltas) {
   if (!deltas) return;
-  const entropy = Number(fractal_entity?.dynamics?.entropy ?? 50);
-
-  if (ai_entity && typeof ai_entity.dynamics === "object") {
-    const next = step_dynamics(ai_entity.dynamics, ai_entity.dynamics_baseline || {}, deltas, { entropy, scope: "character" });
-    ai_entity.dynamics = { ...ai_entity.dynamics, ...next };
-  }
-
-  if (fractal_entity && typeof fractal_entity.dynamics === "object") {
-    const next = step_dynamics(fractal_entity.dynamics, fractal_entity.dynamics_baseline || {}, deltas, { entropy, scope: "fractal" });
-    fractal_entity.dynamics = { ...fractal_entity.dynamics, ...next };
-  }
+  const stepped = step_round_dynamics({ AI: ai_entity, FRACTAL: fractal_entity }, deltas);
+  if (ai_entity && stepped.ai) ai_entity.dynamics = stepped.ai;
+  if (fractal_entity && stepped.fractal) fractal_entity.dynamics = stepped.fractal;
 }
 
 /**
  * Evaluates the automatic image trigger after a turn and spawns a beat
  * without blocking turn completion.
  */
-export async function maybe_spawn_turn_image({ prose, outcome, ai_quadrant, fractal_quadrant, prev_dynamics, turn_round }) {
+async function maybe_spawn_turn_image({ prose, outcome, ai_quadrant, fractal_quadrant, prev_dynamics, turn_round }) {
   if (!prose || !session.active_id) return;
 
   try {
@@ -390,6 +380,16 @@ export async function continue_turn(target_entry, _options = {}) {
 
     const stage_once = create_first_chunk_stager(ai_quadrant);
 
+    const emit_continuation = create_prefill_suppressing_writer({
+      prose: clean_target_prose,
+      think: target_think,
+      strip_think: false,
+      on_emit: (delta) => {
+        stage_once();
+        execution.update_stream(delta);
+      },
+    });
+
     try {
       const outcome = await continue_generation_step({
         transport: get_transport(),
@@ -400,12 +400,7 @@ export async function continue_turn(target_entry, _options = {}) {
         target_think,
         signal: _options.signal,
         onChunk: (chunk) => {
-          if (!chunk) return;
-          if (clean_target_prose && (chunk.includes(clean_target_prose) || (target_think && chunk.includes(target_think)))) {
-            return;
-          }
-          stage_once();
-          execution.update_stream(chunk);
+          emit_continuation(chunk);
         },
       });
 
@@ -435,7 +430,7 @@ export async function continue_turn(target_entry, _options = {}) {
  * Writes back turn dynamics, confirms the round counter, persists entities,
  * and dispatches non-blocking Turn 3 Caretaker consolidation.
  */
-export async function write_back_turn_state({ ai, fractal, user, round, outcome, options = {} } = {}) {
+async function write_back_turn_state({ ai, fractal, user, round, outcome, options = {} } = {}) {
   if (ai?.dynamics) {
     if (session.active_ai) session.active_ai.dynamics = { ...ai.dynamics };
     session.ai_dynamics = { ...ai.dynamics };
@@ -470,7 +465,7 @@ export async function write_back_turn_state({ ai, fractal, user, round, outcome,
  * Runs Turn 3 Caretaker consolidation in the background and commits updated
  * quadrant brackets to active entity state and IndexedDB.
  */
-export async function dispatch_consolidation({ ai, user, fractal, history, round } = {}, transport, signal = null) {
+async function dispatch_consolidation({ ai, user, fractal, history, round } = {}, transport, signal = null) {
   if (signal?.aborted) return;
 
   const entities = { AI: ai ?? session.active_ai, USER: user ?? session.active_user, FRACTAL: fractal ?? session.active_fractal };

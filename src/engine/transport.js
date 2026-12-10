@@ -82,7 +82,7 @@ function normalize_completion_result(res, accumulated) {
   if (typeof res === "string") return res;
   if (res?.text || res?.generatedText) return res.text || res.generatedText;
   if (accumulated) return accumulated;
-  if (res != null && typeof res === "object") return res;
+  if (res != null && typeof res === "object") return String(res);
   return "";
 }
 
@@ -139,7 +139,13 @@ async function run_completion(ai_engine, job, options = {}, gate_signal = null) 
       handle_chunk(chunk);
     },
     onChunk: (chunk) => {
-      if (!token_streamed) handle_chunk(chunk);
+      if (token_streamed) {
+        // The engine mixed onToken with onChunk-only chunks: only genuinely
+        // new content is appended, already-streamed pieces are skipped.
+        const piece = to_piece(chunk);
+        if (!piece || accumulated.includes(piece)) return;
+      }
+      handle_chunk(chunk);
     },
   };
 
@@ -153,7 +159,7 @@ async function run_completion(ai_engine, job, options = {}, gate_signal = null) 
       generation = ai_engine({ instruction, ...gen_options, ...handlers });
     } catch (sync_err) {
       if (!is_clone_error(sync_err)) throw sync_err;
-      generation = ai_engine({ instruction, ...gen_options });
+      generation = ai_engine({ instruction, ...gen_options, ...handlers });
     }
 
     if (effective_signal && generation && typeof generation.stop === "function") {
@@ -166,7 +172,7 @@ async function run_completion(ai_engine, job, options = {}, gate_signal = null) 
       res = await generation;
     } catch (err) {
       if (!is_clone_error(err)) throw err;
-      res = await ai_engine({ instruction, ...gen_options });
+      res = await ai_engine({ instruction, ...gen_options, ...handlers });
     }
     return normalize_completion_result(res, accumulated);
   } finally {
@@ -210,6 +216,10 @@ export function get_transport() {
   return _shared_transport;
 }
 
+/**
+ * Drops the shared gate-backed transport adapter.
+ * Test hook: forces a fresh adapter on the next get_transport() call.
+ */
 export function reset_transport() {
   _shared_transport = null;
 }

@@ -10,6 +10,8 @@
  */
 
 import { PREMADES } from "@definitions";
+import { TEMPORAL_KEYS } from "@definitions";
+import { MENTION_TOKEN_RE } from "@utils";
 import { db } from "./db.js";
 import { normalize_entity } from "./records.js";
 
@@ -32,12 +34,24 @@ export async function seed_premades() {
     await db.transaction("rw", db.entities, async () => {
       const existing_records = await db.entities.toArray();
       const existing_by_id = new Map(existing_records.map((record) => [record.id, record]));
+      // Handles survive the v3->v4 id upgrade (string ids become handles, fresh
+      // UUIDs become ids), so dedupe by handle too: otherwise seeding would
+      // insert a second copy of every premade after the upgrade remapped ids.
+      const existing_handles = new Set(
+        existing_records
+          .map((record) =>
+            String(record.handle ?? record.id ?? "")
+              .trim()
+              .toUpperCase(),
+          )
+          .filter(Boolean),
+      );
 
       const to_put = [];
       for (const premade of PREMADES) {
-        if (!existing_by_id.has(premade.id)) {
-          to_put.push(normalize_entity(premade));
-        }
+        if (existing_by_id.has(premade.id)) continue;
+        if (premade.handle && existing_handles.has(String(premade.handle).trim().toUpperCase())) continue;
+        to_put.push(normalize_entity(premade));
       }
 
       if (to_put.length > 0) {
@@ -115,6 +129,48 @@ async function update_entity(id, changes) {
 async function delete_entity(id) {
   if (!id) return;
   await db.entities.delete(id);
+}
+
+/**
+ * Re-points `@OLD_HANDLE` references to `@NEW_HANDLE` across every entity's
+ * temporal profile data after a handle rename (chat logs stay as history).
+ * Skips the renamed entity itself (`exclude_id`).
+ *
+ * @param {string} prev_handle
+ * @param {string} next_handle
+ * @param {string | number | null} [exclude_id=null]
+ * @returns {Promise<number>} number of touched entity records
+ */
+export async function repoint_entity_handle(prev_handle, next_handle, exclude_id = null) {
+  const from = String(prev_handle || "")
+    .trim()
+    .toUpperCase();
+  const to = String(next_handle || "")
+    .trim()
+    .toUpperCase();
+  if (!from || !to || from === to) return 0;
+  const records = await db.entities.toArray();
+  let touched = 0;
+  for (const record of records) {
+    if (exclude_id != null && String(record.id) === String(exclude_id)) continue;
+    let dirty = false;
+    const next = { ...record };
+    for (const key of TEMPORAL_KEYS) {
+      const value = next[key];
+      if (typeof value !== "string" || !value.includes("@")) continue;
+      const replaced = value.replace(MENTION_TOKEN_RE, (match, token) => (String(token).toUpperCase() === from ? `@${to}` : match));
+      if (replaced !== value) {
+        next[key] = replaced;
+        dirty = true;
+      }
+    }
+    if (dirty) {
+      next.updated_at = Date.now();
+      await db.entities.put(next);
+      touched += 1;
+    }
+  }
+  return touched;
 }
 
 export const entities = { list: list_entities, get: get_entity, upsert: upsert_entity, update: update_entity, delete: delete_entity };

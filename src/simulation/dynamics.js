@@ -72,7 +72,7 @@ export function default_dynamics_for_scope(scope) {
 }
 
 /**
- * Evaluates a declarative dynamics threshold condition (`{ axis: { gt, gte, lt, lte }, or?: [...] }`).
+ * Evaluates a declarative dynamics threshold condition (`{ axis: { gt, lt }, or?: [...] }`).
  * @param {Record<string, number>} dynamics
  * @param {Record<string, any> | null | undefined} condition
  * @returns {boolean}

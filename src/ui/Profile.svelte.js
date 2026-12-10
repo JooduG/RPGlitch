@@ -2,7 +2,7 @@
  * @file src/ui/Profile.svelte.js
  * Reactive controller for entity editing.
  */
-import { normalize_entity as normalize } from "@data";
+import { normalize_entity as normalize, repoint_entity_handle } from "@data";
 import { ENTITY_TAXONOMY, TEMPORAL_KEYS } from "@definitions";
 import { parse_entity_profile } from "@engine";
 import { motion } from "@media";
@@ -24,11 +24,11 @@ export class ProfileState {
   char = $state(null);
 
   _user_mutated = $state(false);
-  _original_id = null;
+  _original_handle = null;
   _pending_swap = null;
 
   /** @type {string | null} */
-  draft_id = $state(null);
+  draft_handle = $state(null);
   /** @type {string | null} */
   draft_name = $state(null);
   identity_error = $state("");
@@ -38,8 +38,8 @@ export class ProfileState {
     this.char = normalize(app.editing_entity || session.active_user);
   }
 
-  get id_valid() {
-    return Boolean(this.char) && this.validate_id(this.char.id).ok;
+  get handle_valid() {
+    return Boolean(this.char) && this.validate_handle(this.char.handle).ok;
   }
 
   get name_valid() {
@@ -47,7 +47,7 @@ export class ProfileState {
   }
 
   get identity_valid() {
-    return this.id_valid && this.name_valid;
+    return this.handle_valid && this.name_valid;
   }
 
   get is_dirty() {
@@ -61,11 +61,12 @@ export class ProfileState {
 
   /**
    * Validates an entity handle against format, reserved role macros, and roster uniqueness.
-   * @param {any} raw_id
+   * The backend `id` (UUID) is immutable; this validates only the visible `@handle`.
+   * @param {any} raw_handle
    * @returns {{ ok: boolean, cleaned: string, error: string }}
    */
-  validate_id(raw_id) {
-    const cleaned = sanitize_entity_id(raw_id);
+  validate_handle(raw_handle) {
+    const cleaned = sanitize_entity_id(raw_handle);
     if (!ENTITY_ID_PATTERN.test(String(cleaned ?? ""))) {
       return { ok: false, cleaned, error: ENTITY_TAXONOMY.id.description };
     }
@@ -73,12 +74,12 @@ export class ProfileState {
       return { ok: false, cleaned, error: `@${cleaned} is a reserved macro token.` };
     }
 
-    const original_upper = String(this._original_id ?? this.char?.id ?? "")
+    const original_upper = String(this._original_handle ?? this.char?.handle ?? "")
       .trim()
       .toUpperCase();
     const roster = [...(Array.isArray(app.characters) ? app.characters : []), ...(Array.isArray(app.fractal_list) ? app.fractal_list : [])];
     const duplicate = roster.some((ent) => {
-      const existing_upper = String(ent?.id || "")
+      const existing_upper = String(ent?.handle || "")
         .trim()
         .toUpperCase();
       return existing_upper === cleaned && existing_upper !== original_upper;
@@ -91,29 +92,29 @@ export class ProfileState {
   }
 
   sync_identity_drafts() {
-    this._original_id = this.char ? String(this.char.id || "") : null;
-    this.draft_id = this.char ? sanitize_entity_id(this.char.id) : "";
+    this._original_handle = this.char ? String(this.char.handle || "") : null;
+    this.draft_handle = this.char ? sanitize_entity_id(this.char.handle) : "";
     this.draft_name = this.char ? String(this.char.name || "") : "";
     this.identity_error = "";
   }
 
   clear_identity_drafts() {
-    this._original_id = null;
-    this.draft_id = null;
+    this._original_handle = null;
+    this.draft_handle = null;
     this.draft_name = null;
     this.identity_error = "";
   }
 
-  commit_draft_id() {
-    if (this.draft_id == null) return true;
-    const { ok, cleaned, error } = this.validate_id(this.draft_id);
-    if (cleaned !== this.draft_id) this.draft_id = cleaned;
+  commit_draft_handle() {
+    if (this.draft_handle == null) return true;
+    const { ok, cleaned, error } = this.validate_handle(this.draft_handle);
+    if (cleaned !== this.draft_handle) this.draft_handle = cleaned;
     if (!ok) {
       this.identity_error = error;
       return false;
     }
-    if (this.char && this.char.id !== cleaned) {
-      this.char.id = cleaned;
+    if (this.char && this.char.handle !== cleaned) {
+      this.char.handle = cleaned;
       this._user_mutated = true;
     }
     this.identity_error = "";
@@ -193,6 +194,13 @@ export class ProfileState {
     this._user_mutated = true;
   }
 
+  set_dynamics_value(axis, value) {
+    if (!this.char || !axis) return;
+    if (!this.char.dynamics || typeof this.char.dynamics !== "object") this.char.dynamics = {};
+    this.char.dynamics[axis] = value;
+    this._user_mutated = true;
+  }
+
   async handle_close(entity_type = "character") {
     if (this.is_packing_up) return false;
     if (this.is_editing) {
@@ -236,13 +244,13 @@ export class ProfileState {
 
   async save(entity_type) {
     if (this.is_saving) return false;
-    if (!this.commit_draft_id()) {
+    if (!this.commit_draft_handle()) {
       this.is_editing = true;
       return false;
     }
     if (!this.commit_draft_name() || !this.identity_valid) {
       if (!this.identity_error) {
-        this.identity_error = !this.id_valid ? ENTITY_TAXONOMY.id.description : "Name is required.";
+        this.identity_error = !this.handle_valid ? ENTITY_TAXONOMY.id.description : "Name is required.";
       }
       this.is_editing = true;
       return false;
@@ -254,24 +262,26 @@ export class ProfileState {
     this.is_saving = true;
 
     try {
-      const prev_id = this._original_id;
-      const next_id = this.char.id;
+      // Backend `id` is immutable: save in place, then re-point `@OLD`
+      // references to `@NEW` across the roster when the handle changed.
+      const prev_handle = this._original_handle;
+      const next_handle = this.char.handle;
 
       await session.save_entity(resolved_type, this.char);
-      if (prev_id && prev_id !== next_id) {
-        await session.delete_entity(resolved_type, prev_id);
+      if (prev_handle && next_handle && prev_handle !== next_handle) {
+        await repoint_entity_handle(prev_handle, next_handle, this.char.id);
       }
 
       await app.load_entities();
 
+      const entity_id = this.char.id;
       const list = resolved_type === "character" ? app.characters : app.fractal_list;
-      const updated = Array.isArray(list) ? list.find((e) => e.id === next_id) : null;
-      const match_id = prev_id || next_id;
+      const updated = Array.isArray(list) ? list.find((e) => e.id === entity_id) : null;
 
       if (resolved_type === "character") {
-        if (app.selected_ai?.id === match_id) app.selected_ai = updated;
-        if (app.selected_user?.id === match_id) app.selected_user = updated;
-      } else if (app.selected_fractal?.id === match_id) {
+        if (app.selected_ai?.id === entity_id) app.selected_ai = updated;
+        if (app.selected_user?.id === entity_id) app.selected_user = updated;
+      } else if (app.selected_fractal?.id === entity_id) {
         app.selected_fractal = updated;
       }
 

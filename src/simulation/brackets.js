@@ -28,12 +28,12 @@
 
 import { LENGTH_THRESHOLDS, EMOTIONAL_WEIGHT } from "@config";
 import { ENTITY_TAXONOMY, TEMPORAL_KEYS } from "@definitions";
-import { collapse_whitespace, create_relational_context, parse_bracket_display_flags, parse_macros } from "@utils";
+import { MENTION_TOKEN_RE, collapse_whitespace, create_relational_context, parse_bracket_display_flags, parse_macros } from "@utils";
 import { strip_cognition_blocks } from "./llm-output.js";
 
 /**
  * Bracket Format: [KEY: VALUE | flags]
- * Flags: | hide, | show, | is_origin, | w: <1-10>
+ * Flags: | hide, | show, | w: <1-10>
  *
  * Invariant: Pipes inside `{Option A | Option B}` alternation scopes are NOT
  * treated as metadata flag separators.
@@ -46,7 +46,7 @@ import { strip_cognition_blocks } from "./llm-output.js";
  * `parse_bracket_entries`.
  *
  * @param {string|null|undefined} text
- * @returns {Array<{ key: string, original_key: string, value: string, visibility: 'show'|'hide', is_origin: boolean, weight: number, status: 'active'|'superseded', raw: string, start_index: number, end_index: number }>}
+ * @returns {Array<{ key: string, original_key: string, value: string, visibility: 'show'|'hide', weight: number, status: 'active'|'superseded', raw: string, start_index: number, end_index: number }>}
  */
 export function parse_tagged_fields(text) {
   if (!text || typeof text !== "string") return [];
@@ -109,7 +109,6 @@ export function parse_tagged_fields(text) {
 
           const value = segments[0] || "";
           let visibility = "show";
-          let is_origin = false;
           let weight = EMOTIONAL_WEIGHT.DEFAULT_WEIGHT;
           let status = "active";
 
@@ -119,8 +118,6 @@ export function parse_tagged_fields(text) {
               visibility = "hide";
             } else if (flag === "show") {
               visibility = "show";
-            } else if (flag === "is_origin" || flag === "origin") {
-              is_origin = true;
             } else if (flag === "superseded") {
               status = "superseded";
             } else if (flag.startsWith("w:") || flag.startsWith("weight:")) {
@@ -131,19 +128,7 @@ export function parse_tagged_fields(text) {
             }
           }
 
-          entries.push({
-            key,
-            original_key,
-            value,
-            visibility,
-            is_origin,
-            weight,
-            status,
-            raw,
-            start_index,
-            end_index: end_index + 1,
-            flags: { weight, visibility, is_origin },
-          });
+          entries.push({ key, original_key, value, visibility, weight, status, raw, start_index, end_index: end_index + 1, flags: { weight, visibility } });
         }
 
         index = end_index + 1;
@@ -312,16 +297,15 @@ function _drop_span(working_text, start_index, end_index) {
 
 /**
  * Reconstructs a normalized `[KEY: value | flags]` string for a parsed entry,
- * preserving origin / weight / hide signals across delta merges.
+ * preserving weight / hide signals across delta merges.
  *
- * @param {{ key: string, value: string, visibility?: string, is_origin?: boolean, weight?: number }} entry
+ * @param {{ key: string, value: string, visibility?: string, weight?: number }} entry
  * @returns {string}
  */
 function _reconstruct_entry(entry) {
   if (!entry) return "";
   const flags = [];
   if (entry.visibility === "hide") flags.push("hide");
-  if (entry.is_origin) flags.push("is_origin");
   if (typeof entry.weight === "number" && !isNaN(entry.weight) && entry.weight !== EMOTIONAL_WEIGHT.DEFAULT_WEIGHT) {
     flags.push(`w: ${entry.weight}`);
   }
@@ -370,7 +354,6 @@ export function apply_tagged_field_deltas(existing_text, delta_text, options = {
     key: entry.key,
     raw: _reconstruct_entry(entry),
     value: entry.value,
-    is_origin: Boolean(entry.is_origin),
     weight: typeof entry.weight === "number" ? entry.weight : EMOTIONAL_WEIGHT.DEFAULT_WEIGHT,
   }));
 
@@ -408,7 +391,6 @@ export function apply_tagged_field_deltas(existing_text, delta_text, options = {
           key: delta_key,
           raw: `[${delta_key}: ${merged}]`,
           value: merged,
-          is_origin: current[existing_index].is_origin || Boolean(delta.is_origin),
           weight: Math.max(current[existing_index].weight, typeof delta.weight === "number" ? delta.weight : EMOTIONAL_WEIGHT.DEFAULT_WEIGHT),
         };
       } else {
@@ -416,7 +398,6 @@ export function apply_tagged_field_deltas(existing_text, delta_text, options = {
           key: delta_key,
           raw: normalized_raw,
           value: delta.value,
-          is_origin: Boolean(delta.is_origin),
           weight: typeof delta.weight === "number" ? delta.weight : EMOTIONAL_WEIGHT.DEFAULT_WEIGHT,
         });
       }
@@ -434,16 +415,15 @@ export function apply_tagged_field_deltas(existing_text, delta_text, options = {
       let final_value = delta.value;
       if (existing_had_hide && !incoming_has_show && !incoming_has_hide) {
         final_value = `${delta.value} | hide`;
-        final_raw = _reconstruct_entry({ key: delta_key, value: final_value, visibility: "hide", is_origin: delta.is_origin, weight: delta.weight });
+        final_raw = _reconstruct_entry({ key: delta_key, value: final_value, visibility: "hide", weight: delta.weight });
       } else if (incoming_has_show) {
         final_value = delta.value.replace(/\|\s*show\b/gi, "").trim();
-        final_raw = _reconstruct_entry({ key: delta_key, value: final_value, visibility: "show", is_origin: delta.is_origin, weight: delta.weight });
+        final_raw = _reconstruct_entry({ key: delta_key, value: final_value, visibility: "show", weight: delta.weight });
       }
       current[existing_index] = {
         key: delta_key,
         raw: final_raw,
         value: final_value,
-        is_origin: current[existing_index].is_origin || Boolean(delta.is_origin),
         weight: typeof delta.weight === "number" ? delta.weight : current[existing_index].weight,
       };
     } else {
@@ -451,26 +431,19 @@ export function apply_tagged_field_deltas(existing_text, delta_text, options = {
         key: delta_key,
         raw: normalized_raw,
         value: delta.value,
-        is_origin: Boolean(delta.is_origin),
         weight: typeof delta.weight === "number" ? delta.weight : EMOTIONAL_WEIGHT.DEFAULT_WEIGHT,
       });
     }
   }
 
-  // Whole-entry eviction when exceeding FIELD_CAP: preserve origin entries and higher weights.
+  // Whole-entry eviction when exceeding FIELD_CAP: evict lowest weights first.
   const join_entries = (entries) => entries.map((entry) => entry.raw).join(", ");
   while (current.length > 1 && join_entries(current).length > LENGTH_THRESHOLDS.FIELD_CAP) {
     let evict_index = -1;
-    let best_origin = true;
     let lowest_weight = Infinity;
     for (let i = 0; i < current.length; i++) {
-      const candidate = current[i];
-      if (!candidate.is_origin && best_origin) {
-        best_origin = false;
-        lowest_weight = candidate.weight;
-        evict_index = i;
-      } else if (candidate.is_origin === best_origin && candidate.weight < lowest_weight) {
-        lowest_weight = candidate.weight;
+      if (current[i].weight < lowest_weight) {
+        lowest_weight = current[i].weight;
         evict_index = i;
       }
     }
@@ -639,7 +612,7 @@ export function extract_entity_relationships(entity, known_entities = [], perspe
     for (const entry of entries) {
       if (!is_visible(entry)) continue;
       const seen_in_entry = new Set();
-      const token_matches = entry.value.matchAll(/(?<!\w)@([A-Za-z0-9_-]+)\b/g);
+      const token_matches = entry.value.matchAll(MENTION_TOKEN_RE);
       for (const match of token_matches) {
         const target = resolve_target_token(match[1]);
         if (!target || seen_in_entry.has(target.key)) continue;
@@ -747,7 +720,7 @@ function _store_parsed_entry(target, k, v) {
 const PSEUDO_JSON_KEY_REGEX = /\b([A-Z][A-Z0-9_]*(?:\s+[A-Z][A-Z0-9_]*)*)\s*:/g;
 
 // ============================================================================
-// [SECTION 3: PSEUDO-JSON & FIELD MERGING]
+// [SECTION 2: PSEUDO-JSON & FIELD MERGING]
 // ============================================================================
 
 /**
@@ -838,7 +811,7 @@ export function has_bracket_bond(entity, target_identifier_or_entity) {
     if (typeof text !== "string" || text.indexOf("@") < 0) continue;
     const entries = parse_tagged_fields(text);
     for (const entry of entries) {
-      const token_matches = entry.value.matchAll(/(?<!\w)@([A-Za-z0-9_-]+)\b/g);
+      const token_matches = entry.value.matchAll(MENTION_TOKEN_RE);
       for (const match of token_matches) {
         const parsed_target = String(match[1] || "")
           .trim()
@@ -854,12 +827,12 @@ export function has_bracket_bond(entity, target_identifier_or_entity) {
 }
 
 // ============================================================================
-// [SECTION 1: CONSTANTS & CLOTHING KEYS]
+// [SECTION 3: CONSTANTS & CLOTHING KEYS]
 // ============================================================================
 
 /**
- * Canonical clothing tag keys - shared across the engine for clothing overrides,
- * visual strip filters, and state mutations.
+ * Canonical clothing tag keys (brackets-internal) for the `[CLOTHING: <clear>]`
+ * atomic purge inside delta merges.
  * @type {ReadonlyArray<string>}
  */
 export const CLOTHING_KEYS = Object.freeze([
@@ -924,7 +897,7 @@ export function parse_relationship_brackets(links_list, force_hidden = false) {
         const key = match ? match[1].trim() : "BOND";
         const raw_val = match ? match[2].trim() : text;
         const { value: parsed_val, is_hidden: flag_hidden } = parse_bracket_display_flags(raw_val);
-        const is_hidden = force_hidden || flag_hidden || /(?:^|\s)\|(?:\s*(?:hide|private)\b)/i.test(raw_val);
+        const is_hidden = force_hidden || flag_hidden;
         const value = parsed_val.replace(/^[→—=>:-]+\s*/, "").trim();
         if (!value) continue;
         const dedupe_key = `${quadrant}:${key.toUpperCase()}:${value}`;

@@ -7,7 +7,7 @@
   import { Button, Icon, Shimmer } from "@atoms";
   import { resolve_image_resolution } from "@simulation";
   import { session } from "@state";
-  import { get_signature_color } from "@utils";
+  import { first_line_error, get_signature_color } from "@utils";
   import { close_regenerate, image_picker, open_image_preview, open_picker, regenerate_image } from "./ImagePreview.svelte.js";
 
   let { id = "", sender = "ai", character_name = "", attachments = [] } = $props();
@@ -108,10 +108,7 @@
           </div>
         </Button>
       {:else if is_failed}
-        {@const raw_err = String(attachment?.metadata?.error || "")
-          .split(/\r?\n/)[0]
-          .replace(/\s+/g, " ")
-          .trim()}
+        {@const raw_err = first_line_error(attachment?.metadata?.error, "")}
         <div
           class="relative flex flex-col items-center justify-center gap-tight overflow-hidden rounded-tight border border-red/50 bg-red/25 p-standard"
           style={container_style}>

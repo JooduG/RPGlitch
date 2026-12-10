@@ -9,4 +9,5 @@ export { default as EntityCard } from "./EntityCard.svelte";
 export { default as ImageBubble } from "./ImageBubble.svelte";
 export { default as ImagePreview } from "./ImagePreview.svelte";
 export { default as RelationalGraph } from "./RelationalGraph.svelte";
+export { default as StoryLibrary } from "./StoryLibrary.svelte";
 export { default as VisualWing } from "./VisualWing.svelte";

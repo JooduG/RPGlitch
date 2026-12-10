@@ -174,6 +174,6 @@ export async function export_story_record(story_id, fallback_story = null, optio
 /**
  * CHANGELOG:
  * - Phase 2: relocated from `src/utils/story-export.js` (no behavior change).
- * - Track 2: Simulation Log Pipeline Harmonization - refactored `format_story_beat` to consume `normalize_history_beat` and `CANONICAL_ROLES` from `history.js`, eliminating duplicated cognition stripping and ad-hoc role handling.
+ * - Track 2: Simulation Log Pipeline Harmonization - refactored `format_story_beat` to consume `normalize_history_beat` from `history.js`, eliminating duplicated cognition stripping and ad-hoc role handling.
  * - 2026-10-03: Image preservation in story markdown exports - format_story_beat now supports attachments with image src URLs and renders markdown images (![prompt](src)), preventing image loss on empty-text fractal rows.
  */

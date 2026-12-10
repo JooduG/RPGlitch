@@ -1,7 +1,8 @@
 /**
  * src/data/records.js
  * ============================================================================
- * 🧬 4-QUADRANT ENTITY RECORDS (pure, no runes, no upward imports)
+ * 🧬 4-QUADRANT ENTITY RECORDS (pure, no runes; depends only on Rank 0
+ * plus pure Rank 1: @config, @definitions, @simulation/dynamics, @utils)
  * ============================================================================
  *
  * Canonical entity normalization, factory, epistemic filtering and export.
@@ -15,9 +16,9 @@
 import { DYNAMICS } from "@config";
 import { ENTITY_TAXONOMY, TEMPORAL_KEYS } from "@definitions";
 import { default_dynamics_for_scope } from "@simulation";
-import { resolve_entity_type, generate_uuid, normalize_relational_brackets } from "@utils";
+import { resolve_entity_type, generate_uuid, normalize_relational_brackets, sanitize_entity_id } from "@utils";
 
-const RESERVED_PROFILE_KEYS = new Set(["profile_picture", "image", "id", "type"]);
+const RESERVED_PROFILE_KEYS = new Set(["profile_picture", "image", "id", "handle", "type"]);
 
 /**
  * Clamps a dynamics number to an integer between 1 and 100.
@@ -61,22 +62,34 @@ function normalize_temporal_field(raw) {
   return normalize_relational_brackets(raw.trim());
 }
 
+const UUID_PATTERN = /^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/;
+
 /**
- * Normalizes an entity ID into a canonical uppercase single-word slug
- * conforming to `ENTITY_TAXONOMY.id.pattern`, falling back to a UUID.
+ * Normalizes the immutable backend entity ID. Valid UUIDs pass through
+ * (uppercased); anything else mints a fresh UUID. IDs are never user-edited.
  *
  * @param {any} raw_id
  * @returns {string}
  */
 function normalize_entity_id(raw_id) {
-  const base = raw_id != null ? String(raw_id).trim().toUpperCase() : "";
-  const sanitized = base
-    .replace(/[^A-Z0-9_-]+/g, "_")
-    .replace(/_+/g, "_")
-    .replace(/^[_-]+|[_-]+$/g, "")
-    .slice(0, ENTITY_TAXONOMY.id.max_length)
-    .replace(/^[_-]+|[_-]+$/g, "");
-  return ENTITY_TAXONOMY.id.pattern.test(sanitized) ? sanitized : generate_uuid().toUpperCase();
+  const canonical = raw_id != null ? String(raw_id).trim().toUpperCase() : "";
+  return UUID_PATTERN.test(canonical) ? canonical : generate_uuid().toUpperCase();
+}
+
+/**
+ * Normalizes the visible, editable `@handle` slug. Falls back to a
+ * name-derived slug, then to "ENTITY" (roster validation flags real dupes).
+ *
+ * @param {any} raw_handle
+ * @param {any} fallback_name
+ * @returns {string}
+ */
+function normalize_entity_handle(raw_handle, fallback_name = "") {
+  for (const candidate of [raw_handle, fallback_name]) {
+    const cleaned = sanitize_entity_id(candidate ?? "");
+    if (cleaned && ENTITY_TAXONOMY.id.pattern.test(cleaned)) return cleaned;
+  }
+  return "ENTITY";
 }
 
 /**
@@ -98,6 +111,7 @@ export function normalize_entity(raw = {}) {
 
   return {
     id: normalize_entity_id(src.id),
+    handle: normalize_entity_handle(src.handle ?? src.id, src.name),
     name: typeof src.name === "string" ? src.name.trim() : "Unnamed",
     type: entity_type,
     summary: typeof src.summary === "string" ? src.summary.trim() : "",
@@ -142,15 +156,17 @@ export function create_entity(type = "character", overrides = {}) {
 }
 
 /**
- * Strips persistence metadata (`id`, `created_at`, `updated_at`) from a normalized
- * entity record for portable JSON export.
+ * Strips volatile persistence metadata (`created_at`, `updated_at`) from a
+ * normalized entity record for portable JSON export. The backend `id` and
+ * readable `handle` travel with the export so a re-import keeps working
+ * references; imports without a valid UUID get a fresh one on normalize.
  *
  * @param {object} entity
- * @returns {object} cloned entity without persistence metadata
+ * @returns {object} cloned entity without volatile persistence metadata
  */
 export function serialize_entity_for_export(entity) {
   const normalized = normalize_entity(entity);
-  const { id: _id, created_at: _created_at, updated_at: _updated_at, ...exportable } = normalized;
+  const { created_at: _created_at, updated_at: _updated_at, ...exportable } = normalized;
   return exportable;
 }
 

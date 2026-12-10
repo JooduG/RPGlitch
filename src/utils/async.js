@@ -224,6 +224,7 @@ export function get_queue_status() {
 
 /**
  * Resets global LLM gate state for isolated test suites.
+ * Test hook: only the test suite calls this; production code never resets the gate.
  */
 export function reset_queue_for_testing() {
   if (active_controller) {

@@ -147,7 +147,7 @@ ${context.input_data}
 
 ### Directives
 - **Faithful Extraction**: Populate every field supported by \`<INPUT>\`; leave unsupported fields \`""\`. Never invent traits or backstory absent from the source.
-- **Bracket & Key Syntax**: ${TEMPORAL_FIELD_SYNTAX} Use alphanumeric \`SNAKE_CASE\` keys only (\`A–Z\`, \`0–9\`, \`_\` — no spaces or hyphens) and never use the \`usr_\` prefix.
+- **Bracket & Key Syntax**: ${TEMPORAL_FIELD_SYNTAX} Use alphanumeric \`SNAKE_CASE\` keys only (\`A–Z\`, \`0–9\`, \`_\` — no spaces or hyphens).
 
 ### Thinking Mode
 Inside <think> (under ~120 words, close </think> before JSON):
@@ -181,7 +181,7 @@ Output **strict JSON** starting with { and ending with }. No prose, comments, or
 - **Delta Only**: Emit only fields that changed, got established, or need cleanup; leave untouched fields \`""\`. Never manufacture an entry when nothing consequential happened.
 - **Consolidation Scope**: Record only \`ROUND\` entries without \`context_only="true"\`. Use \`context_only\` rounds only to avoid writing outdated present state—never record new facts from them.
 - **Silence Is Not Resolution**: Do not drop or reverse an ongoing condition just because it went unmentioned for a turn.${user_agency_line}
-- **Bracket & Key Syntax**: ${TEMPORAL_FIELD_SYNTAX} Use alphanumeric \`SNAKE_CASE\` keys only (\`A–Z\`, \`0–9\`, \`_\` — no spaces or hyphens) and never use the \`usr_\` prefix. Matching keys overwrite old values (e.g. \`[JACKET: soaked]\` replaces \`[JACKET: dry]\`), except \`INVENTORY\` and \`STASH\` which append. Use \`[KEY: none]\` or \`[KEY: cleared]\` to delete a state (\`[CLOTHING: none]\` clears all worn clothing).${cast_line}
+- **Bracket & Key Syntax**: ${TEMPORAL_FIELD_SYNTAX} Use alphanumeric \`SNAKE_CASE\` keys only (\`A–Z\`, \`0–9\`, \`_\` — no spaces or hyphens). Matching keys overwrite old values (e.g. \`[JACKET: soaked]\` replaces \`[JACKET: dry]\`), except \`INVENTORY\` and \`STASH\` which append. Use \`[KEY: none]\` or \`[KEY: cleared]\` to delete a state (\`[CLOTHING: none]\` clears all worn clothing).${cast_line}
 
 ### Thinking Mode
 Inside <think> (under ~120 words, close </think> before JSON):
@@ -340,18 +340,21 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
   const target_type = task_options.target_type || target_entity?.type || (task_options.target_entity_key === "FRACTAL" ? "fractal" : "character");
 
   const resolved_core_key = PURPOSE_CORES[core_key] ? core_key : "CHARACTER";
+  if (resolved_core_key !== core_key) {
+    console.warn(`[Prompts] Unknown prompt core "${core_key}" — falling back to CHARACTER.`);
+  }
   const purpose_core = PURPOSE_CORES[resolved_core_key];
   const see_hidden = purpose_core.see_hidden;
   const identity = resolved_core_key.toLowerCase();
 
   const cast_slugs = [ai, user, fractal]
-    .filter((e) => e && (e.id || e.name))
-    .map(
-      (e) =>
-        `@${String(e.id || e.name)
-          .trim()
-          .toUpperCase()} (${e.name || e.id})`,
-    )
+    .filter((e) => e && (e.handle || e.id || e.name))
+    .map((e) => {
+      const handle = String(e.handle || e.id || e.name)
+        .trim()
+        .toUpperCase();
+      return `@${handle} (${e.name || e.handle || e.id})`;
+    })
     .join(", ");
 
   const core_context = {

@@ -24,7 +24,7 @@
   import { Button, Icon, Label, Toggle, tooltip } from "@atoms";
   import { refine_image_prompt } from "@engine";
   import { visual_engine } from "@media";
-  import { Dropdown, SourceField, TextField } from "@molecules";
+  import { Dropdown, SourceField, TextField, WING_CONTAINER_CLASS } from "@molecules";
   import { fetch_image_prompt_parts, sanitize_visual_text } from "@simulation";
   import { get_signature_label, PALETTE_CSS_VARIABLES } from "@utils";
 
@@ -126,11 +126,7 @@
   }
 </script>
 
-<div
-  role="region"
-  aria-label="Visual settings"
-  class="flex w-full animate-[wing-item-slide-down_var(--motion-elastic)_forwards] flex-col gap-tight rounded-standard bg-frozen/30 p-standard backdrop-blur-mist"
-  style:--color-signature="var(--color-frozen)">
+<div role="region" aria-label="Visual settings" class={WING_CONTAINER_CLASS} style:--color-signature="var(--color-frozen)">
   <Label>Signature Color</Label>
 
   <div class="isolate grid grid-cols-5 gap-tight">

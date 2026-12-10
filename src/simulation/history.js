@@ -324,13 +324,13 @@ export function match_speaker_snapshots(snapshots, name) {
 }
 
 // ============================================================================
-// [SHARED WRITE-GUARD PREDICATES - single home for db.js + sessions write guards]
+// [SHARED WRITE-GUARD PREDICATES - single home for story-library.js + Storymode.svelte write guards]
 // ============================================================================
 
 const TELEMETRY_MESSAGE_TYPES = new Set(["DYNAMICS_DELTA", "STORY_START", "VECTOR_RESOLUTION", "CONTINUUM_FORMATION", "MEMORY_FORMATION"]);
 
 /**
- * Shared telemetry predicate (db.js + sessions write guards).
+ * Shared telemetry predicate (story-library.js + Storymode.svelte write guards).
  * @param {any} meta
  * @returns {boolean}
  */
@@ -339,7 +339,7 @@ export function is_telemetry_meta(meta) {
 }
 
 /**
- * Shared empty-write predicate (db.js + sessions write guards).
+ * Shared empty-write predicate (story-library.js + Storymode.svelte write guards).
  * @param {string} text
  * @param {{ attachments?: any[], meta?: any }} [options={}]
  * @returns {boolean}

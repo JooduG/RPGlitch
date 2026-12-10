@@ -77,7 +77,7 @@
     if (!target?.id || !src) return;
     const clean_url = String(src).trim();
     try {
-      await session.update_entity(slot === "fractal" ? "fractal" : "character", String(target.id), { profile_picture: clean_url, image: clean_url });
+      await session.update_entity(slot === "fractal" ? "fractal" : "character", String(target.id), { profile_picture: clean_url });
     } catch (err) {
       console.error("[ImagePreview] Failed to set profile picture:", err);
     }

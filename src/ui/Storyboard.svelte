@@ -71,9 +71,9 @@
   });
 
   function get_slot_entity(type) {
-    if (type === "ai") return app.selected_ai || session.active_ai;
-    if (type === "fractal") return app.selected_fractal || session.active_fractal;
-    return app.selected_user || session.active_user;
+    if (type === "ai") return session.active_ai || app.selected_ai;
+    if (type === "fractal") return session.active_fractal || app.selected_fractal;
+    return session.active_user || app.selected_user;
   }
 </script>
 

@@ -99,7 +99,6 @@ export const TEMPO_ROUNDS = Object.freeze({
 
 /** Emotional weight multipliers and defaults for episodic memory retrieval and brackets. */
 export const EMOTIONAL_WEIGHT = Object.freeze({
-  ORIGIN_SCORE_MULTIPLIER: 1.5, // Origin protection multiplier boosting author canon and immutable memories
   DEFAULT_WEIGHT: 5, // Default bracketed entry weight when no explicit `w:` flag is present
 });
 

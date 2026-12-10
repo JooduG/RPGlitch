@@ -32,8 +32,8 @@
 
   const active_turn_name = $derived(
     execution.generating_entity?.name ||
-      (active_turn_role === "ai" ? app.selected_ai?.name
-      : active_turn_role === "fractal" ? app.selected_fractal?.name
+      (active_turn_role === "ai" ? session.active_ai?.name || app.selected_ai?.name
+      : active_turn_role === "fractal" ? session.active_fractal?.name || app.selected_fractal?.name
       : ""),
   );
 
@@ -230,7 +230,7 @@
 
   function resolve_sender_name(entry, role) {
     if (entry.character_name) return entry.character_name;
-    if (role === "ai") return app.selected_ai?.name || "";
+    if (role === "ai") return session.active_ai?.name || app.selected_ai?.name || "";
     if (role === "system") return "SYSTEM";
     return "";
   }

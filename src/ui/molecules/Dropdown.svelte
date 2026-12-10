@@ -25,24 +25,9 @@
   } = $props();
 
   const selected_item = $derived(items.find((item) => item.value === value));
-
-  let is_open = $derived.by(() => {
-    void disabled;
-    return false;
-  });
 </script>
 
-<Select.Root
-  type="single"
-  bind:value
-  bind:open={
-    () => !disabled && is_open,
-    (next) => {
-      is_open = !disabled && next;
-    }
-  }
-  onValueChange={(val) => onchange?.(val)}
-  {disabled}>
+<Select.Root type="single" bind:value onValueChange={(val) => onchange?.(val)} {disabled}>
   <Select.Trigger
     {id}
     class={[

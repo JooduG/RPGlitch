@@ -256,20 +256,59 @@ export function resolve_style(explicit_style, app_style, registry = {}, fallback
 }
 
 /**
- * Parses bracket display flags (e.g., `| hide`, `| show`) from a raw bracket value.
+ * Shared `@mention` token matcher: `@HANDLE` (one or more of A–Z, a–z, 0–9, _ or -),
+ * case-insensitive by construction (explicit A–Z + a–z ranges), with boundary
+ * guards on both sides so emails and mid-word @ signs never match.
+ * Single home for the six previous variants (brackets ×2, macros, retrieval ×2,
+ * llm-output strip). The regex carries the `g` flag — only use it with
+ * `String.replace` or `String.matchAll` (both reset/clone), never hold
+ * `exec` state across awaits.
+ * @type {RegExp}
+ */
+export const MENTION_TOKEN_RE = /(?<!\w)@([A-Za-z0-9_-]+)(?![A-Za-z0-9_-])/g;
+
+/**
+ * Strips `@` prefixes from `@HANDLE` tokens, preserving the handle text.
+ * @param {string | null | undefined} text
+ * @returns {string}
+ */
+export function strip_mention_handles(text) {
+  return String(text ?? "").replace(MENTION_TOKEN_RE, "$1");
+}
+
+/**
+ * Parses bracket display flags (e.g., `| hide`, `| show`, `| w:7`) from a raw bracket value.
  * @param {string | null | undefined} raw_val
- * @returns {{ value: string, is_hidden: boolean }}
+ * @returns {{ value: string, is_hidden: boolean, weight: number | null }}
  */
 export function parse_bracket_display_flags(raw_val) {
   if (typeof raw_val !== "string") {
-    return { value: "", is_hidden: false };
+    return { value: "", is_hidden: false, weight: null };
   }
   const is_hidden = /(?:^|\s)\|(?:\s*)(?:hide|private)(?:\b|$)/i.test(raw_val);
+  const weight_match = /(?:^|\s)\|(?:\s*)w\s*:\s*(\d+)(?:\b|$)/i.exec(raw_val);
+  const weight_num = weight_match ? Number(weight_match[1]) : NaN;
+  const weight = Number.isInteger(weight_num) && weight_num >= 1 && weight_num <= 10 ? weight_num : null;
   const value = raw_val
     .replace(/(?:^|\s)\|(?:\s*)(?:hide|private)(?:\b|$)/gi, "")
     .replace(/(?:^|\s)\|(?:\s*)show(?:\b|$)/gi, "")
+    .replace(/(?:^|\s)\|(?:\s*)w\s*:\s*\d+(?:\b|$)/gi, "")
     .trim();
-  return { value, is_hidden };
+  return { value, is_hidden, weight };
+}
+
+/**
+ * Collapses an error to its first line, bounded to `max` chars.
+ * @param {any} err
+ * @param {string} [fallback="Image generation failed. Please try again."]
+ * @param {number} [max=120]
+ * @returns {string}
+ */
+export function first_line_error(err, fallback = "Image generation failed. Please try again.", max = 120) {
+  const raw = typeof err === "string" ? err : err?.message || String(err || "");
+  const first_line = raw.split(/\r?\n/)[0].replace(/\s+/g, " ").trim();
+  if (!first_line) return fallback;
+  return first_line.length > max ? `${first_line.slice(0, max - 3)}...` : first_line;
 }
 
 /**
@@ -371,4 +410,61 @@ export function parse_markdown(text) {
 
     return tokens;
   });
+}
+
+/**
+ * Creates a streaming prefill-echo suppressor shared by the continuation
+ * feed path (turns.js) and the ghostwrite/draft composer path (lifecycle.js).
+ * The model often restates already-shown text before continuing; chunks that
+ * merely echo `prose`/`think` are swallowed. With `strip_think` (default),
+ * `<think>...</think>` cognition is additionally held back and only the
+ * post-`</think>` prose delta is emitted — partial `<think` openers included.
+ * Without it, passing chunks are forwarded verbatim after the echo check.
+ *
+ * @param {{ prose?: string, think?: string, strip_think?: boolean, on_emit?: ((delta: string, is_first: boolean) => void) | null }} [options={}]
+ * @returns {(chunk: string) => string} handler returning the emitted delta ("" when swallowed)
+ */
+export function create_prefill_suppressing_writer({ prose = "", think = "", strip_think = true, on_emit = null } = {}) {
+  const clean_prose = String(prose || "").trim();
+  const clean_think = String(think || "").trim();
+  let full_accumulated = "";
+  let emitted_len = 0;
+
+  return (chunk) => {
+    if (!chunk) return "";
+    if (clean_prose && chunk.includes(clean_prose)) return "";
+    if (clean_think && chunk.includes(clean_think)) return "";
+
+    if (!strip_think) {
+      if (typeof on_emit === "function") on_emit(chunk, emitted_len === 0);
+      emitted_len += chunk.length;
+      return chunk;
+    }
+
+    full_accumulated += chunk;
+    const close_match = /<\/think\s*>/i.exec(full_accumulated);
+    if (!close_match) {
+      const opened =
+        /<think[\s>]/i.test(full_accumulated) || full_accumulated.trimStart() === "<" || /<t(?:h(?:i(?:n(?:k)?)?)?)?$/i.test(full_accumulated.trimEnd());
+      if (opened) return "";
+      const cleaned = full_accumulated.trimStart();
+      const delta = cleaned.slice(emitted_len);
+      if (delta) {
+        const is_first = emitted_len === 0;
+        emitted_len = cleaned.length;
+        if (typeof on_emit === "function") on_emit(delta, is_first);
+        return delta;
+      }
+      return "";
+    }
+    const cleaned = full_accumulated.slice(close_match.index + close_match[0].length).trimStart();
+    const delta = cleaned.slice(emitted_len);
+    if (delta) {
+      const is_first = emitted_len === 0;
+      emitted_len = cleaned.length;
+      if (typeof on_emit === "function") on_emit(delta, is_first);
+      return delta;
+    }
+    return "";
+  };
 }

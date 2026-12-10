@@ -4,18 +4,18 @@
  * for simulation prompts, schema validation, and display segments.
  */
 
-export const ENTITY_ID_MIN_LENGTH = 2;
-export const ENTITY_ID_MAX_LENGTH = 36;
+const ENTITY_ID_MIN_LENGTH = 2;
+const ENTITY_ID_MAX_LENGTH = 36;
 
 /** Anchored uppercase handle regex: 2–36 chars (A–Z, 0–9, _ or -), starting and ending with A–Z or 0–9. */
 export const ENTITY_ID_PATTERN = new RegExp(`^[A-Z0-9][A-Z0-9_-]{${ENTITY_ID_MIN_LENGTH - 2},${ENTITY_ID_MAX_LENGTH - 2}}[A-Z0-9]$`);
 
 /** Reserved perspective/role tokens intercepted by `resolve_role_token` and `match_entity_in_roster`. */
-export const RESERVED_MACRO_TOKENS = Object.freeze(["USER", "CHAR", "AI", "FRACTAL", "TARGET", "SPEAKER", "ME", "OWNER", "LISTENER", "YOU"]);
+const RESERVED_MACRO_TOKENS = Object.freeze(["USER", "CHAR", "AI", "FRACTAL", "TARGET", "SPEAKER", "ME", "OWNER", "LISTENER", "YOU"]);
 
 const RESERVED_MACRO_TOKEN_SET = new Set(RESERVED_MACRO_TOKENS);
 
-const MACRO_TOKEN_REGEX = /(?<!\w)@([A-Z0-9_-]+)(?![A-Z0-9_-])/gi;
+import { MENTION_TOKEN_RE } from "./text.js";
 
 const FALLBACK_LABELS = Object.freeze({ user: "the traveler", you: "the traveler", fractal: "the realm", char: "the companion" });
 
@@ -58,7 +58,7 @@ export function sanitize_entity_id(raw, { trim_trailing = true } = {}) {
  */
 export function normalize_relational_brackets(text) {
   if (typeof text !== "string" || !text.includes("@")) return text || "";
-  return text.replace(/\[[^\]]+\]/g, (bracket) => bracket.replace(MACRO_TOKEN_REGEX, (_, target) => `@${target.toUpperCase()}`));
+  return text.replace(/\[[^\]]+\]/g, (bracket) => bracket.replace(MENTION_TOKEN_RE, (_, target) => `@${target.toUpperCase()}`));
 }
 
 export function create_relational_context({ me = null, you = null, speaker = null, listener = null, owner = null, target = null, witnesses = [] } = {}) {
@@ -123,9 +123,9 @@ function build_macro_state(owner_or_context, entities = {}, context = {}) {
  * @returns {string}
  */
 export function format_entity_handle(entity, fallback_token = "") {
-  for (const candidate of [entity?.id, fallback_token, entity?.name]) {
+  for (const candidate of [entity?.handle, entity?.id, fallback_token, entity?.name]) {
     const cleaned = sanitize_entity_id(candidate);
-    if (cleaned) return `@${cleaned}`;
+    if (cleaned) return "@" + cleaned;
   }
   return "@";
 }
@@ -158,10 +158,20 @@ export function match_entity_in_roster(raw_token, entities = {}, owner = null) {
     const cand_id = String(cand.id || "")
       .trim()
       .toLowerCase();
+    const cand_handle = String(cand.handle || "")
+      .trim()
+      .toLowerCase();
     const cand_name = String(cand.name || "")
       .trim()
       .toLowerCase();
-    return cand_id === token_lc || cand_id === spaced_token || cand_name === token_lc || cand_name === spaced_token;
+    return (
+      cand_id === token_lc ||
+      cand_id === spaced_token ||
+      cand_handle === token_lc ||
+      cand_handle === spaced_token ||
+      cand_name === token_lc ||
+      cand_name === spaced_token
+    );
   });
   if (exact) return exact;
 
@@ -219,7 +229,7 @@ export function parse_macros(text, owner_or_context, entities = {}, context = {}
   if (!text || !entities) return text || "";
   const state = build_macro_state(owner_or_context, entities, context);
 
-  return text.replace(MACRO_TOKEN_REGEX, (match, raw_token) => {
+  return text.replace(MENTION_TOKEN_RE, (match, raw_token) => {
     const { matched, entity, fallback_text } = resolve_role_token(raw_token.toUpperCase(), state);
     if (!matched) return match;
     if (entity?.name) return entity.name;
@@ -234,7 +244,7 @@ export function resolve_display_macro_segments(text, owner, entities = {}, conte
   const source = String(text);
   let last = 0;
 
-  for (const match of source.matchAll(MACRO_TOKEN_REGEX)) {
+  for (const match of source.matchAll(MENTION_TOKEN_RE)) {
     const index = match.index ?? 0;
     if (index > last) {
       segments.push({ text: source.slice(last, index), macro: null, entity: null });

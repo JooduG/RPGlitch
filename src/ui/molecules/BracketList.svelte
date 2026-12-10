@@ -73,7 +73,7 @@
     const out = [];
     for (const item of source) {
       const parsed_flags = parse_bracket_display_flags(String(item.raw ?? ""));
-      const clean_val = parsed_flags.value.replace(/\s*\|\s*w:\s*\d+\b/gi, "").trim();
+      const clean_val = parsed_flags.value;
       if (!clean_val) continue;
       out.push({ key: item.key, value: clean_val, is_hidden: item.force_hidden || parsed_flags.is_hidden, quadrant: item.quadrant });
     }

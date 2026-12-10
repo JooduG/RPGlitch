@@ -47,7 +47,7 @@
           description={dynamic.desc}
           value={Number(profile_state.char?.dynamics?.[dynamic.key]) || 0}
           editable={profile_state.is_editing}
-          onchange={(next) => profile_state.set_field_value(`dynamics.${dynamic.key}`, next)} />
+          onchange={(next) => profile_state.set_dynamics_value(dynamic.key, next)} />
       {/each}
     </div>
   {/if}
