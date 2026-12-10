@@ -1,5 +1,5 @@
 /**
- * @file src/engine/images.js
+ * @file src/engine/scenography.js
  * Story-image orchestration (engine rank): visualizer refinement plus solo
  * and prologue image capture through `@media`'s pure `visual_engine`.
  * Lower layers stay LLM-free; all inference flows from here and `runner`.
@@ -11,7 +11,7 @@ import { VISUAL_STYLES } from "@definitions";
 import { visual_engine } from "@media";
 import { app, execution, session } from "@state";
 import { merge_abort_signals } from "@utils";
-import { run_image_prompt_step } from "./steps.js";
+import { run_image_prompt_step } from "./turns.js";
 import { get_transport, is_abort_error } from "./transport.js";
 
 /**

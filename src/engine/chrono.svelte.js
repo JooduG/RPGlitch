@@ -1,6 +1,6 @@
 /**
- * @file src/engine/runner.svelte.js
- * Unified turn runner: session facade (start/send/retry/continue/stop) plus
+ * @file src/engine/chrono.svelte.js
+ * Unified turn chrono: session facade (start/send/retry/continue/stop) plus
  * stateful turn orchestration (execution, persistence, caretaker) plus
  * opening/closing beats. Single re-entrancy guard, no orphan retry, no
  * escalation timer — the transport gate owns reliability.
@@ -33,7 +33,7 @@ import {
 } from "@simulation";
 import { app, execution, session } from "@state";
 import { create_prefill_suppressing_writer, fnv1a_hash } from "@utils";
-import { capture_prologue_image, capture_story_image } from "./images.js";
+import { capture_prologue_image, capture_story_image } from "./scenography.js";
 import {
   continue_generation_step,
   resolve_continuation_separator,
@@ -41,7 +41,7 @@ import {
   run_memory_consolidation_step,
   run_round,
   step_round_dynamics,
-} from "./steps.js";
+} from "./turns.js";
 import { get_transport, is_abort_error } from "./transport.js";
 
 // ============================================================================
@@ -259,11 +259,11 @@ async function maybe_spawn_turn_image({ prose, outcome, ai_quadrant, fractal_qua
         prompt: combined_prompt,
         background: true,
       }).catch((image_err) => {
-        console.warn("[Runner] Automatic image beat dispatch error:", image_err);
+        console.warn("[Chrono] Automatic image beat dispatch error:", image_err);
       });
     }
   } catch (trigger_err) {
-    console.warn("[Runner] Image trigger evaluation non-fatal warning:", trigger_err);
+    console.warn("[Chrono] Image trigger evaluation non-fatal warning:", trigger_err);
   }
 }
 
@@ -487,7 +487,7 @@ async function write_back_turn_state({ ai, fractal, user, round, outcome, option
   const prose = outcome?.character_turn?.prose || "";
   if (prose.trim() && !options.signal?.aborted) {
     dispatch_consolidation({ ai, user, fractal, round: Number(session.round ?? 0) }, get_transport(), options.signal).catch((err) => {
-      console.warn("[Runner] Caretaker background execution error:", err);
+      console.warn("[Chrono] Caretaker background execution error:", err);
     });
   }
 }
@@ -574,7 +574,7 @@ async function dispatch_consolidation({ ai, user, fractal, history, round } = {}
             },
           });
         } catch (card_err) {
-          console.warn("[Runner] Failed to emit caretaker telemetry card:", card_err);
+          console.warn("[Chrono] Failed to emit caretaker telemetry card:", card_err);
         }
       }
     }
@@ -836,9 +836,9 @@ export class ChronoEngine {
         execution.start_generation("fractal");
         try {
           await generate_opening(story_id, { signal: controller.signal });
-          console.info("[Runner] Prologue generated and opening turn executed.");
+          console.info("[Chrono] Prologue generated and opening turn executed.");
         } catch (e) {
-          console.error("[Runner] Prologue Failed:", e);
+          console.error("[Chrono] Prologue Failed:", e);
           throw e;
         } finally {
           execution.complete();
@@ -852,7 +852,7 @@ export class ChronoEngine {
           app.begin_flight_claimed = false;
         }
       } catch (e) {
-        console.error("[Runner] Start Failed:", e);
+        console.error("[Chrono] Start Failed:", e);
         if (app.view !== "storymode") app.set_view("storymode");
         app.begin_story_pending = false;
         app.suppress_card_transitions = false;
@@ -940,7 +940,7 @@ export class ChronoEngine {
           try {
             await send_user_turn(input, { active_id: session.active_id, log_store: session });
           } catch (db_err) {
-            console.error("[Runner] Database write error during send:", db_err);
+            console.error("[Chrono] Database write error during send:", db_err);
           }
         }
 
@@ -955,9 +955,9 @@ export class ChronoEngine {
           }
         } catch (e) {
           if (is_abort_error(e, controller.signal)) {
-            console.warn("[Runner] Generation aborted by user.");
+            console.warn("[Chrono] Generation aborted by user.");
           } else {
-            console.error("[Runner] Generation Failed:", e);
+            console.error("[Chrono] Generation Failed:", e);
           }
           throw e;
         } finally {
@@ -969,12 +969,12 @@ export class ChronoEngine {
       } catch (err) {
         const error = /** @type {any} */ (err);
         if (is_abort_error(error, controller.signal)) {
-          console.info("[Runner] Generation interrupted cleanly.");
+          console.info("[Chrono] Generation interrupted cleanly.");
           session.round = previous_round;
           return false;
         }
 
-        console.error("[Runner] Time Fracture:", error);
+        console.error("[Chrono] Time Fracture:", error);
         session.round = previous_round;
 
         this.error = error.message || "Unknown Time Fracture";

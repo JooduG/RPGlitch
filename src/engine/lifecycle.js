@@ -1,5 +1,5 @@
 /**
- * @file src/engine/genesis.js
+ * @file src/engine/lifecycle.js
  * Entity birth + import orchestration (engine rank): Caretaker structuring,
  * IndexedDB persistence, and portrait generation. Pure record shapes live
  * in `@data`; all LLM inference stays here in the engine.
@@ -9,7 +9,7 @@ import { apply_profile_to_entity, create_entity, detect_card_format, entities, p
 import { visual_engine } from "@media";
 import { fetch_image_prompt_parts } from "@simulation";
 import { app, session } from "@state";
-import { run_schema_extraction_step } from "./steps.js";
+import { run_schema_extraction_step } from "./turns.js";
 import { get_transport } from "./transport.js";
 
 /**

@@ -8,7 +8,7 @@ import {
   run_planner_step,
   run_round,
   run_schema_extraction_step,
-} from "./steps.js";
+} from "./turns.js";
 
 function create_step_fixtures() {
   const entities = {
@@ -60,7 +60,7 @@ function create_step_fixtures() {
   return { entities, history };
 }
 
-describe("src/engine/steps.js", () => {
+describe("src/engine/turns.js", () => {
   const { entities, history } = create_step_fixtures();
 
   it("resolve_continuation_separator distinguishes terminal punctuation from inline fragments", () => {

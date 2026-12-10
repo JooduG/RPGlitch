@@ -1,5 +1,5 @@
 /**
- * @file src/engine/steps.js
+ * @file src/engine/turns.js
  * Stateless LLM step executors (zero @state imports; transport injected).
  * Slim core: single-attempt JSON steps, no continuation fallback call,
  * inline dynamics clamping, direct visualizer parsed output.

@@ -414,7 +414,7 @@ export function parse_markdown(text) {
 
 /**
  * Creates a streaming prefill-echo suppressor shared by the continuation
- * feed path and the ghostwrite/draft composer path (both in `runner.svelte.js`).
+ * feed path and the ghostwrite/draft composer path (both in `chrono.svelte.js`).
  * The model often restates already-shown text before continuing; chunks that
  * merely echo `prose`/`think` are swallowed. With `strip_think` (default),
  * `<think>...</think>` cognition is additionally held back and only the

@@ -6,7 +6,7 @@
  * ============================================================================
  *
  * Canonical entity normalization, factory, epistemic filtering and export.
- * Birth orchestration lives in `src/engine/genesis.js` (`create_entity_with_profile`);
+ * Birth orchestration lives in `src/engine/lifecycle.js` (`create_entity_with_profile`);
  * profile structuring lives there too (`parse_entity_profile`).
  * Persistence lives in `./db.js` (cabinet), `./entity-repository.js` (entities)
  * and `./story-library.js` (stories + simulation logs).
