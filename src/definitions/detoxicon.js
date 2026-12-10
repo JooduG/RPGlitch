@@ -1,18 +1,19 @@
 /**
- * src/simulation/detox-rules.js
+ * src/definitions/detoxicon.js
  * ============================================================================
- * 📖 PROSE DETOX LEXICON (Rank 1, pure simulation)
+ * 📖 DETOXICON: CLICHÉ DETOX LEXICON (Rank 0 registry)
  * ============================================================================
  *
  * Canonical cliché & AI-slop detox registry (`DETOX_RULES`): frozen ordered
  * array of regex-to-replacement rules (multi-word phrases before single-word
- * fallbacks) consumed by `clean_generated_prose` in `./llm-output.js`
- * and re-exported via `./detox.js` for backward compatibility.
+ * fallbacks) consumed by `clean_generated_prose` in `@simulation`
+ * (`src/simulation/intake-editor.js`) and re-exported via `@simulation`
+ * (`src/simulation/proofreader.js`).
  *
  * Layer & Purity:
- * - Rank 1 pure simulation: stateless, no Svelte runes, no IndexedDB, no DOM.
- * - LEAF module: imports only Rank 0 (`@utils`). No sibling imports, so the
- *   old `detox.js` <-> `llm-output.js` cycle is gone.
+ * - Rank 0 static registry: stateless, no Svelte runes, no IndexedDB, no DOM.
+ * - Imports only Rank 0 (`@utils`). No sibling imports — cycle-free by
+ *   construction.
  * ============================================================================
  */
 

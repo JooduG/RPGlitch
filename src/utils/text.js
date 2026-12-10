@@ -260,7 +260,7 @@ export function resolve_style(explicit_style, app_style, registry = {}, fallback
  * case-insensitive by construction (explicit A–Z + a–z ranges), with boundary
  * guards on both sides so emails and mid-word @ signs never match.
  * Single home for the six previous variants (brackets ×2, macros, retrieval ×2,
- * llm-output strip). The regex carries the `g` flag — only use it with
+ * intake-editor strip). The regex carries the `g` flag — only use it with
  * `String.replace` or `String.matchAll` (both reset/clone), never hold
  * `exec` state across awaits.
  * @type {RegExp}

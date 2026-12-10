@@ -22,14 +22,14 @@
  * Layer & Purity:
  * - Rank 1 pure simulation: stateless, no Svelte runes, no IndexedDB, no DOM.
  * - Imports only Rank 0 (`@config`, `@definitions`, `@utils`) and sibling
- *   `./llm-output.js`.
+ *   `./intake-editor.js`.
  * ============================================================================
  */
 
 import { LENGTH_THRESHOLDS, EMOTIONAL_WEIGHT } from "@config";
 import { ENTITY_TAXONOMY, TEMPORAL_KEYS } from "@definitions";
 import { MENTION_TOKEN_RE, collapse_whitespace, create_relational_context, parse_bracket_display_flags, parse_macros } from "@utils";
-import { strip_cognition_blocks } from "./llm-output.js";
+import { strip_cognition_blocks } from "./intake-editor.js";
 
 /**
  * Bracket Format: [KEY: VALUE | flags]

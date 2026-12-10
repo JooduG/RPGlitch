@@ -19,14 +19,14 @@
  *
  * Layer & Purity:
  * - Rank 1 pure simulation: stateless, no Svelte runes, no IndexedDB, no DOM.
- * - Imports only Rank 0 (`@config`, `@utils`) and sibling `./llm-output.js`.
+ * - Imports only Rank 0 (`@config`, `@utils`) and sibling `./intake-editor.js`.
  * ============================================================================
  */
 
 import { CONTEXT_BUDGET, LENGTH_THRESHOLDS, ROLES, TEMPO_ROUNDS } from "@config";
 import { collapse_whitespace, truncate_at_word } from "@utils";
 import { CARETAKER_ROTATION } from "./dynamics.js";
-import { strip_cognition_blocks } from "./llm-output.js";
+import { strip_cognition_blocks } from "./intake-editor.js";
 
 /**
  * Maps an entry/message role to its human-readable display label used in

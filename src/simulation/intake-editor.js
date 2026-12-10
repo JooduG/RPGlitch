@@ -1,7 +1,7 @@
 /**
- * src/simulation/llm-output.js
+ * src/simulation/intake-editor.js
  * ============================================================================
- * 🧠 LLM OUTPUT SANITIZATION & PROSE SCRUBBING (Rank 1, pure simulation)
+ * 🧠 INTAKE EDITOR: LLM CLEANING & PROSE SCRUBBING (Rank 1, pure simulation)
  * ============================================================================
  *
  * Core Responsibilities:
@@ -11,18 +11,18 @@
  * - Structured JSON recovery (`safe_parse_json`): extracts and repairs JSON
  *   payloads from Director, Caretaker, and Visualizer responses.
  * - Prose detox (`clean_generated_prose`): applies `DETOX_RULES` from
- *   `./detox-rules.js` to scrub AI-isms and cliché phrasing.
+ *   `@definitions` (detoxicon.js) to scrub AI-isms and cliché phrasing.
  * - Visual prompt sanitization (`clean_image_prompts`,
  *   `sanitize_visual_text`): cleans diffusion prompts and enforces safe
  *   text at the Perchance image-generation boundary.
  *
  * Layer & Purity:
  * - Rank 1 pure simulation: stateless, no Svelte runes, no IndexedDB, no DOM.
- * - Imports only Rank 0 (`@definitions`, `@utils`) and sibling `./detox-rules.js`.
+ * - Imports only Rank 0 (`@definitions`, `@utils`). No sibling imports.
  * ============================================================================
  */
 
-import { DETOX_RULES } from "./detox-rules.js";
+import { DETOX_RULES } from "@definitions";
 import { match_case, stable_pick, strip_mention_handles } from "@utils";
 
 /**

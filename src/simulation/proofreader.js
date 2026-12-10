@@ -1,7 +1,7 @@
 /**
- * src/simulation/detox.js
+ * src/simulation/proofreader.js
  * ============================================================================
- * 🎙️ MESSAGE PARSING & DISPLAY (Rank 1, pure simulation)
+ * 🎙️ PROOFREADER: DB→UI MESSAGE RENDERING (Rank 1, pure simulation)
  * ============================================================================
  *
  * Core Responsibilities:
@@ -9,22 +9,21 @@
  *   cognition segments from raw transcript/LLM message strings.
  * - Cognition block HTML formatting (`render_think_html`): renders `<think>`
  *   reasoning blocks into safe display markup.
- * - Backward-compatible re-export of `DETOX_RULES` (lexicon now lives in
- *   `./detox-rules.js`).
+ * - Re-export of `DETOX_RULES` (lexicon lives in `@definitions`, detoxicon.js).
  *
  * Layer & Purity:
  * - Rank 1 pure simulation: stateless, no Svelte runes, no IndexedDB, no DOM.
- * - Imports only Rank 0 (`@utils`) and siblings (`./llm-output.js`,
- *   `./brackets.js`, `./detox-rules.js` re-export only). No cycles.
+ * - Imports only Rank 0 (`@utils`), siblings (`./intake-editor.js`,
+ *   `./brackets.js`), and `@definitions` (`DETOX_RULES` re-export). No cycles.
  * ============================================================================
  */
 
 import { sanitize } from "@utils";
 import MarkdownIt from "markdown-it";
 import { format_tagged_fields } from "./brackets.js";
-import { clean_generated_prose, clean_image_prompts, parse_think_block } from "./llm-output.js";
+import { clean_generated_prose, clean_image_prompts, parse_think_block } from "./intake-editor.js";
 
-export { DETOX_RULES } from "./detox-rules.js";
+export { DETOX_RULES } from "@definitions";
 
 // ============================================================================
 // Prose Rendering & Detox Pipeline

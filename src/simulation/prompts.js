@@ -30,7 +30,7 @@ import { ENTITY_TAXONOMY, TEMPORAL_FIELD_SYNTAX, VISUAL_STYLES } from "@definiti
 import { count_tokens, get_context_window_tokens, get_signature_label, resolve_entity_type } from "@utils";
 import { format_tagged_fields } from "./brackets.js";
 import { evaluate_dynamics_directives } from "./dynamics.js";
-import { clean_generated_prose } from "./llm-output.js";
+import { clean_generated_prose } from "./intake-editor.js";
 import { extract_memory_candidates, select_context_memories } from "./retrieval.js";
 
 // ============================================================================
@@ -578,7 +578,7 @@ export function fetch_image_prompt_parts(entity = {}) {
  * CHANGELOG
  * ----------------------------------------------------------------------------
  * 2026-11-25: Pruned Part 2 XML verifier (moved to test/sim-check), re-homed
- *   visual scrubbers to llm-output.js and resolve_image_trigger to dynamics.js,
+ *   visual scrubbers to intake-editor.js and resolve_image_trigger to dynamics.js,
  *   deleted render_optics_fallback / flatten_aesthetic_map / dead options.
  * 2026-11-17: Phase 2 Rank 1 - consolidated prompt/verifier/optics module.
  */
