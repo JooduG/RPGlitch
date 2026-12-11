@@ -117,7 +117,7 @@
     data-storyboard-title
     aria-label="Story Title"
     class={[
-      "pointer-events-none z-sticky inline-block max-w-[90vw] px-standard text-center font-display font-standard text-balance transition-[background-color,box-shadow] duration-standard focus-within:rounded-tight focus-within:bg-black/20 focus-within:shadow-standard hover:rounded-tight hover:bg-white/5",
+      "pointer-events-none z-sticky inline-block max-w-full px-standard text-center font-display font-standard text-balance transition-[background-color,box-shadow] duration-standard focus-within:rounded-tight focus-within:bg-black/20 focus-within:shadow-standard hover:rounded-tight hover:bg-white/5",
       className,
     ]}>
     {#if is_focused}
