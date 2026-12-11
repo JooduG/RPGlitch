@@ -4,7 +4,6 @@
    * Unified message chassis for headers, narrative prose, thoughts, dormant TTS wires, edits, and prologue/epilogue cards.
    */
   import { Accordion, Avatar, Button, Icon, Typewriter, tooltip } from "@atoms";
-  import { NARRATIVE_STYLES, VISUAL_STYLES } from "@definitions";
   import { Audio, get_cadence_rate, resolve_voice_uri } from "@media";
   import { StoryboardTitle, TextField } from "@molecules";
   import { parse_message, render_think_html } from "@simulation";
@@ -172,35 +171,10 @@
       </div>
     {/if}
     {#if f}
-      {@const narrative_style = f.narrative_style ? (NARRATIVE_STYLES[f.narrative_style] ?? NARRATIVE_STYLES.default) : null}
-      {@const visual_style = f.visual_style ? (VISUAL_STYLES[f.visual_style] ?? VISUAL_STYLES.none) : null}
-      {@const active_tiles = [narrative_style?.id !== "default" ? narrative_style : null, visual_style?.id !== "none" ? visual_style : null].filter(Boolean)}
       <div class="flex min-w-0 grow-2 flex-col gap-tight max-md:min-w-56 md:gap-standard" data-msg-card="fractal">
         <div class="min-h-0 flex-1">
           <EntityCard entity={f} type="fractal" variant="message" onclick={() => app.open_profile(f, "fractal")} />
         </div>
-        {#if active_tiles.length > 0}
-          {@const f_color = get_signature_color(f, "var(--color-gunmetal)")}
-          <div class="pointer-events-none flex w-full shrink-0 justify-center gap-tight md:gap-standard" data-msg-style-badge>
-            {#each active_tiles as tile (tile.name)}
-              <div
-                style:--color-signature={f_color}
-                class="group/badge pointer-events-auto relative flex aspect-square min-w-0 flex-1 transform-gpu items-center justify-center overflow-hidden rounded-tight border border-solid border-signature bg-black/40 shadow-standard transition duration-300 ease-in-out hover:scale-lift hover:brightness-glow">
-                <Avatar src={tile.portrait || ""} alt={tile.name || "Style"} signature_color={f_color} class="rounded-[inherit]" />
-                {#if tile.name}
-                  <div
-                    class="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex min-h-[45%] flex-col items-center justify-end overflow-hidden rounded-b-[inherit] bg-linear-to-t from-black/75 via-black/55 via-45% to-transparent p-tight text-center opacity-0 transition-opacity duration-standard ease-in-out group-hover/badge:opacity-100">
-                    <h5
-                      data-card-text
-                      class="line-clamp-2 w-full text-center wrap-break-word text-(--color-signature,var(--color-frisk)) [text-shadow:0_2px_4px_var(--color-black)]">
-                      {tile.name}
-                    </h5>
-                  </div>
-                {/if}
-              </div>
-            {/each}
-          </div>
-        {/if}
       </div>
     {/if}
     {#if u}

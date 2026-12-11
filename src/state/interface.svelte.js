@@ -52,6 +52,10 @@ export class InterfaceStore {
   selected_user = $state(null);
   /** @type {any | null} */
   selected_fractal = $state(null);
+  /** @type {string | null} - Storyboard-rolled visual style for the next story. */
+  selected_visual_style = $state(null);
+  /** @type {string | null} - Storyboard-rolled narrative style for the next story. */
+  selected_narrative_style = $state(null);
 
   /** True while the begin-story flight into the prologue is pending. */
   begin_story_pending = $state(false);

@@ -117,12 +117,10 @@ export function normalize_entity(raw = {}) {
     summary: typeof src.summary === "string" ? src.summary.trim() : "",
     profile_picture: typeof src.profile_picture === "string" ? src.profile_picture.trim() : "",
     signature_color: typeof src.signature_color === "string" ? src.signature_color.trim() : "",
-    visual_style: typeof src.visual_style === "string" ? src.visual_style.trim() : "none",
     pov:
       entity_type === "fractal" ? "third"
       : src.pov === "third" ? "third"
       : "first",
-    narrative_style: typeof src.narrative_style === "string" ? src.narrative_style.trim() : "cormac_mccarthy",
     tags: Array.isArray(src.tags) ? src.tags.map((t) => String(t).trim()).filter(Boolean) : [],
     voice: typeof src.voice === "object" && src.voice !== null ? { ...src.voice } : { name: "", cadence: "standard" },
     modifiers: {

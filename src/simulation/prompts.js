@@ -27,7 +27,7 @@
 
 import { CONTEXT_BUDGET, DYNAMICS, IMAGE_POLICY, IMAGE_RESOLUTIONS } from "@config";
 import { ENTITY_TAXONOMY, TEMPORAL_FIELD_SYNTAX, VISUAL_STYLES } from "@definitions";
-import { count_tokens, get_context_window_tokens, get_signature_label, resolve_entity_type } from "@utils";
+import { count_tokens, get_context_window_tokens, get_signature_label, resolve_entity_type, resolve_style } from "@utils";
 import { format_tagged_fields } from "./brackets.js";
 import { evaluate_dynamics_directives } from "./dynamics.js";
 import { clean_generated_prose } from "./intake-editor.js";
@@ -589,11 +589,11 @@ export function resolve_image_resolution(item, fallback_mode = "character") {
   return IMAGE_POLICY.RESOLUTIONS[key] || IMAGE_RESOLUTIONS.portrait;
 }
 
-export function fetch_image_prompt_parts(entity = {}) {
+export function fetch_image_prompt_parts(entity = {}, style_key = null) {
   if (!entity) return { prompt: "", negative_prompt: "" };
   const parts = [];
 
-  const style = entity.visual_style ? (VISUAL_STYLES[entity.visual_style] ?? VISUAL_STYLES.none) : null;
+  const style = VISUAL_STYLES[resolve_style(style_key, null, VISUAL_STYLES, "none")] ?? VISUAL_STYLES.none;
   if (style?.positive_prompt) parts.push(style.positive_prompt);
   const negative_prompt = style?.negative_prompt?.trim() || "";
 

@@ -10,7 +10,7 @@ import { normalize_entity } from "@data";
 import { VISUAL_STYLES } from "@definitions";
 import { visual_engine } from "@media";
 import { app, execution, session } from "@state";
-import { merge_abort_signals } from "@utils";
+import { merge_abort_signals, resolve_style } from "@utils";
 import { run_image_prompt_step } from "./turns.js";
 import { get_transport, is_abort_error } from "./transport.js";
 
@@ -21,7 +21,7 @@ import { get_transport, is_abort_error } from "./transport.js";
  * @param {string} text
  * @param {string} [type="character"]
  * @param {object | null} [entity=null]
- * @param {string | null} [explicit_style=null]
+ * @param {string | null} [explicit_style=null] - story-level visual style key
  * @param {AbortSignal | null} [signal=null]
  * @returns {Promise<{ prompt: string, negative_prompt: string }>}
  */
@@ -30,15 +30,7 @@ export async function refine_image_prompt(text, type = "character", entity = nul
     return { prompt: "", negative_prompt: "" };
   }
 
-  let style_key = "none";
-
-  if (explicit_style && explicit_style !== "none" && explicit_style !== "default") {
-    style_key = explicit_style;
-  } else if (entity?.visual_style && entity.visual_style !== "none" && entity.visual_style !== "default") {
-    style_key = entity.visual_style;
-  } else if (session.active_fractal?.visual_style && session.active_fractal.visual_style !== "none" && session.active_fractal.visual_style !== "default") {
-    style_key = session.active_fractal.visual_style;
-  }
+  let style_key = resolve_style(explicit_style, null, VISUAL_STYLES, "none");
 
   const style_def = VISUAL_STYLES[style_key] ?? VISUAL_STYLES.none;
 
@@ -178,7 +170,7 @@ export async function capture_story_image({ subject = "ai", prompt = "", kind = 
 
     let enhanced_negative = "";
     try {
-      const story_style = session.active_fractal?.visual_style || null;
+      const story_style = session.active_story?.visual_style || null;
       const enhanced = await refine_image_prompt(envision_source, subject, entity, story_style, signal);
       if (enhanced?.prompt) refined_prompt = enhanced.prompt;
       if (enhanced?.negative_prompt) enhanced_negative = enhanced.negative_prompt;
@@ -268,7 +260,7 @@ export async function capture_prologue_image(story_id, prologue_text) {
   });
 
   try {
-    const story_style = session.active_fractal?.visual_style || null;
+    const story_style = session.active_story?.visual_style || null;
     const refined = await refine_image_prompt(prologue_text, "story_scene", session.active_fractal, story_style);
     const final_prompt = refined?.prompt?.trim() || "";
     if (!final_prompt) {

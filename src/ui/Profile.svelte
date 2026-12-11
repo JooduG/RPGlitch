@@ -5,9 +5,9 @@
    */
   import { Avatar, Button, Icon, Label, Shimmer, tooltip } from "@atoms";
   import { serialize_character_card, serialize_entity_for_export } from "@data";
-  import { ENTITY_TAXONOMY, NARRATIVE_STYLES, TEMPORAL_FIELD_SYNTAX, TEMPORAL_KEYS, VISUAL_STYLES } from "@definitions";
+  import { ENTITY_TAXONOMY, TEMPORAL_FIELD_SYNTAX, TEMPORAL_KEYS } from "@definitions";
   import { motion } from "@media";
-  import { BracketList, Dialog, Dropdown, MacroText, Modal, TextField } from "@molecules";
+  import { BracketList, Dialog, MacroText, Modal, TextField } from "@molecules";
   import { DevWing, RelationalGraph, VisualWing } from "@organisms"; // AudioWing disabled - saved for later
   import { safe_parse_pseudo_json } from "@simulation";
   import { app, execution, session } from "@state";
@@ -19,7 +19,6 @@
     normalize_comma_spacing,
     resolve_entity_type,
     sanitize_entity_id,
-    to_style_dropdown_items,
   } from "@utils";
   import { fade } from "svelte/transition";
   import { ProfileState } from "./Profile.svelte.js";
@@ -28,8 +27,6 @@
   let { entity_type = "character" } = $props();
 
   const TEMPORAL_FIELDS = new Set(TEMPORAL_KEYS);
-  const AUTHOR_OPTIONS = to_style_dropdown_items(NARRATIVE_STYLES, "default");
-  const VISUAL_STYLE_OPTIONS = to_style_dropdown_items(VISUAL_STYLES, "none");
 
   // --- ORCHESTRATION ---
   const profile_state = new ProfileState();
@@ -84,30 +81,6 @@
     if (app.selected_user?.id === id) return "card-slot-user";
     if (app.selected_fractal?.id === id) return "card-slot-fractal";
     return undefined;
-  });
-
-  const fractal_styles = $derived.by(() => {
-    if (!is_fractal || !profile_state.char) return [];
-    return [
-      {
-        key: "narrative_style",
-        label: "Narrative Style",
-        aria_label: "Select Narrative Style",
-        items: AUTHOR_OPTIONS,
-        is_default: !profile_state.char.narrative_style || profile_state.char.narrative_style === "default",
-        active: NARRATIVE_STYLES[profile_state.char.narrative_style] ?? NARRATIVE_STYLES.default,
-        match_width_mobile: false,
-      },
-      {
-        key: "visual_style",
-        label: "Visual Style (Story Exclusive)",
-        aria_label: "Select Visual Style",
-        items: VISUAL_STYLE_OPTIONS,
-        is_default: !profile_state.char.visual_style || profile_state.char.visual_style === "none",
-        active: VISUAL_STYLES[profile_state.char.visual_style] ?? VISUAL_STYLES.none,
-        match_width_mobile: true,
-      },
-    ];
   });
 
   // --- EFFECTS ---
@@ -355,38 +328,6 @@
             {/if}
             <Avatar {...entity_avatar_props(profile_state.char)} contain={true} landscape={is_fractal} />
           </div>
-
-          {#if is_fractal && !is_mobile}
-            <div class="absolute right-8 -bottom-16 z-30 flex flex-col items-end gap-tight">
-              {#each fractal_styles as style_cfg (style_cfg.key)}
-                {#if profile_state.is_editing || !style_cfg.is_default}
-                  <Dropdown
-                    bind:value={profile_state.char[style_cfg.key]}
-                    items={style_cfg.items}
-                    label={style_cfg.aria_label}
-                    matchWidth={false}
-                    dropdownWidth="w-80"
-                    align="center"
-                    disabled={!profile_state.is_editing}
-                    variant="bare"
-                    class="block cursor-pointer p-0 outline-none data-disabled:cursor-default"
-                    trigger_style="width: 8.5rem; height: 8.5rem;"
-                    onchange={() => profile_state.mark_mutated()}>
-                    {#snippet trigger_content({ selected_item })}
-                      {#if style_cfg.active}
-                        <div
-                          use:tooltip={selected_item?.tooltip}
-                          style:--color-signature={signature_color}
-                          class="pointer-events-auto relative flex size-full transform-gpu items-center justify-center overflow-hidden rounded-tight border border-solid border-signature bg-black/40 shadow-standard transition duration-300 ease-in-out">
-                          <Avatar src={style_cfg.active.portrait || ""} alt={style_cfg.active.name || "Style"} {signature_color} class="rounded-[inherit]" />
-                        </div>
-                      {/if}
-                    {/snippet}
-                  </Dropdown>
-                {/if}
-              {/each}
-            </div>
-          {/if}
         </div>
 
         <!-- Scrollable Body + Sticky Frosted Footer -->
@@ -443,29 +384,6 @@
               </p>
             {/if}
           </header>
-
-          {#if is_fractal && is_mobile}
-            {#each fractal_styles as style_cfg (style_cfg.key)}
-              {#if profile_state.is_editing || !style_cfg.is_default}
-                <div class="mt-tight flex w-full flex-col gap-tight px-standard">
-                  <span class="type-uppercase-label text-frisk/60">{style_cfg.label}</span>
-                  {#if profile_state.is_editing}
-                    <Dropdown
-                      bind:value={profile_state.char[style_cfg.key]}
-                      items={style_cfg.items}
-                      label={style_cfg.aria_label}
-                      matchWidth={style_cfg.match_width_mobile}
-                      class="w-full max-w-sm"
-                      onchange={() => profile_state.mark_mutated()} />
-                  {:else}
-                    <span class="cursor-default type-body text-frisk/80 italic" use:tooltip={`${style_cfg.active.name}: ${style_cfg.active.description}`}>
-                      {style_cfg.active.name}
-                    </span>
-                  {/if}
-                </div>
-              {/if}
-            {/each}
-          {/if}
 
           <div
             data-testid="profile-fragments"

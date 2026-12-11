@@ -90,7 +90,7 @@ export async function create_entity_with_profile(type, draft = {}, options = {})
 
   const saved_entity = await entities.upsert(entity);
 
-  if (options.generate_portrait !== false && entity_type === "character") {
+  if (options.generate_portrait !== false) {
     if (typeof visual_engine?.generate === "function" && typeof window !== "undefined") {
       try {
         const parts = fetch_image_prompt_parts(saved_entity);

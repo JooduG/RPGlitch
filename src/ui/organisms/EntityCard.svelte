@@ -12,8 +12,7 @@
    * @file src/ui/organisms/EntityCard.svelte
    * Unified card component supporting library fan, storyboard slot/panel, and message variants.
    */
-  import { Avatar, Icon, tooltip } from "@atoms";
-  import { NARRATIVE_STYLES, VISUAL_STYLES } from "@definitions";
+  import { Avatar, Icon } from "@atoms";
   import { BracketList, MacroText } from "@molecules";
   import { app, session } from "@state";
   import { entity_avatar_props, get_signature_color } from "@utils";
@@ -249,22 +248,4 @@
       </p>
     {/if}
   </div>
-
-  {#if is_fractal && variant === "panel" && app.view !== "storymode"}
-    {@const narrative_style = entity?.narrative_style ? (NARRATIVE_STYLES[entity.narrative_style] ?? NARRATIVE_STYLES.default) : null}
-    {@const visual_style = entity?.visual_style ? (VISUAL_STYLES[entity.visual_style] ?? VISUAL_STYLES.none) : null}
-    {@const active_tiles = [narrative_style?.id !== "default" ? narrative_style : null, visual_style?.id !== "none" ? visual_style : null].filter(Boolean)}
-    {#if active_tiles.length > 0}
-      <div data-card-badge class="pointer-events-none absolute top-tight left-[clamp(0.25rem,4cqi,0.5rem)] z-20 flex flex-col gap-tight">
-        {#each active_tiles as tile (tile.name)}
-          <div
-            use:tooltip={tile.description}
-            style:--color-signature={signature_color}
-            class="pointer-events-auto relative flex h-[clamp(2rem,18cqi,3rem)] w-[clamp(2rem,18cqi,3rem)] transform-gpu items-center justify-center overflow-hidden rounded-tight border border-solid border-signature bg-black/40 shadow-standard transition duration-300 ease-in-out">
-            <Avatar src={tile.portrait || ""} alt={tile.name || "Style"} {signature_color} class="rounded-[inherit]" />
-          </div>
-        {/each}
-      </div>
-    {/if}
-  {/if}
 </div>

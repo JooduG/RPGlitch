@@ -792,6 +792,8 @@ export async function run_mock(role) {
  * @property {any} ai
  * @property {any} user
  * @property {any} fractal
+ * @property {string | null} [visual_style]
+ * @property {string | null} [narrative_style]
  */
 
 /**
@@ -858,8 +860,8 @@ export class ChronoEngine {
             ai_id: selection.ai.id,
             user_id: selection.user.id,
             fractal_id: selection.fractal.id,
-            visual_style: selection.fractal?.visual_style,
-            narrative_style: selection.fractal?.narrative_style,
+            visual_style: selection.visual_style,
+            narrative_style: selection.narrative_style,
             fractal: selection.fractal,
             story_title,
           },
@@ -1043,7 +1045,13 @@ export class ChronoEngine {
       this.error = "Select all three cast roles (AI, User, Fractal) to begin.";
       return null;
     }
-    await this.start({ ai: app.selected_ai, user: app.selected_user, fractal: app.selected_fractal });
+    await this.start({
+      ai: app.selected_ai,
+      user: app.selected_user,
+      fractal: app.selected_fractal,
+      visual_style: app.selected_visual_style,
+      narrative_style: app.selected_narrative_style,
+    });
     return session.active_id;
   }
 }

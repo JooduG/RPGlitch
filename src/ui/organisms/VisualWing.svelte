@@ -26,6 +26,7 @@
   import { visual_engine } from "@media";
   import { Dropdown, SourceField, TextField, WING_CONTAINER_CLASS } from "@molecules";
   import { fetch_image_prompt_parts, sanitize_visual_text } from "@simulation";
+  import { session } from "@state";
   import { get_signature_label, PALETTE_CSS_VARIABLES } from "@utils";
 
   let { profile_state } = $props();
@@ -54,6 +55,12 @@
   const prompt_value = $derived((profile_state.char?.modifiers?.prompt || "").trim());
   const has_prompt_text = $derived(prompt_value.length > 0 && !prompt_value.startsWith("http") && !prompt_value.startsWith("data:"));
   const is_creative_disabled = $derived(!profile_state.is_editing || is_prompt_busy);
+  const story_visual_style = $derived(session.active_story?.visual_style ?? "none");
+
+  async function handle_style_change(val) {
+    if (!session.active_id || !session.active_story) return;
+    await session.update_entity("story", session.active_id, { visual_style: typeof val === "string" ? val : "none" });
+  }
 
   async function handle_creative_action() {
     if (profile_state.busy_fields.has("visual-prompt")) return;
@@ -61,12 +68,12 @@
 
     try {
       if (!prompt_value) {
-        const { prompt, negative_prompt } = fetch_image_prompt_parts(profile_state.char);
+        const { prompt, negative_prompt } = fetch_image_prompt_parts(profile_state.char, story_visual_style);
         profile_state.char.modifiers.prompt = prompt;
         if (negative_prompt) profile_state.char.modifiers.negative_prompt = negative_prompt;
         profile_state.mark_mutated();
       } else if (has_prompt_text) {
-        const result = await refine_image_prompt(profile_state.char.modifiers.prompt, profile_state.char.type, profile_state.char);
+        const result = await refine_image_prompt(profile_state.char.modifiers.prompt, profile_state.char.type, profile_state.char, story_visual_style);
         if (!result) return;
         const positive = sanitize_visual_text(result.prompt || "").trim();
         const negative = sanitize_visual_text(result.negative_prompt || "").trim();
@@ -159,14 +166,14 @@
   <div class="grid w-full grid-cols-[minmax(0,1fr)_6rem] items-stretch gap-tight">
     <Dropdown
       id="visual-style-select"
-      bind:value={profile_state.char.visual_style}
+      value={session.active_story?.visual_style ?? "none"}
       items={VISUAL_STYLE_OPTIONS}
       label="Select Visual Style"
       matchWidth={false}
       dropdownWidth="w-80"
       align="start"
-      disabled={!profile_state.is_editing}
-      onchange={() => profile_state.mark_mutated()} />
+      disabled={!profile_state.is_editing || !session.active_story}
+      onchange={(val) => handle_style_change(val)} />
 
     <div class="glass-input min-h-12">
       <input

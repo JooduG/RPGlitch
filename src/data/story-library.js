@@ -450,8 +450,8 @@ export async function create_from_selection(selection, deps = {}) {
     selection.fractal_id ? db.entities.get(selection.fractal_id) : null,
   ]);
 
-  const visual_style = selection.visual_style || selection.fractal?.visual_style || fractal_entity?.visual_style;
-  const narrative_style = selection.narrative_style || selection.fractal?.narrative_style || fractal_entity?.narrative_style;
+  const visual_style = selection.visual_style || "none";
+  const narrative_style = selection.narrative_style || "default";
 
   const now = Date.now();
   const id = await db.stories.add({
@@ -464,7 +464,7 @@ export async function create_from_selection(selection, deps = {}) {
     entity_snapshots: {
       ai: ai_entity ? structuredClone(ai_entity) : { dynamics: {} },
       user: user_entity ? structuredClone(user_entity) : { dynamics: {} },
-      fractal: fractal_entity ? structuredClone(fractal_entity) : { dynamics: {}, visual_style, narrative_style },
+      fractal: fractal_entity ? structuredClone(fractal_entity) : { dynamics: {} },
     },
     created_at: now,
     updated_at: now,
