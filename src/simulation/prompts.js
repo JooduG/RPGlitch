@@ -26,10 +26,10 @@
  */
 
 import { CONTEXT_BUDGET, DYNAMICS, IMAGE_POLICY, IMAGE_RESOLUTIONS } from "@config";
-import { ENTITY_TAXONOMY, TEMPORAL_FIELD_SYNTAX, VISUAL_STYLES } from "@definitions";
+import { ENTITY_TAXONOMY, NARRATIVE_STYLES, TEMPORAL_FIELD_SYNTAX, VISUAL_STYLES } from "@definitions";
 import { count_tokens, get_context_window_tokens, get_signature_label, resolve_entity_type, resolve_style } from "@utils";
 import { format_tagged_fields } from "./brackets.js";
-import { evaluate_dynamics_directives } from "./dynamics.js";
+import { evaluate_dynamics_directives, matches_dynamics_condition } from "./dynamics.js";
 import { clean_generated_prose } from "./intake-editor.js";
 import { extract_memory_candidates, scope_memory_id, select_context_memories } from "./retrieval.js";
 
@@ -326,6 +326,48 @@ function render_entity_character(entity, tag_name, is_counterpart, see_hidden, s
 }
 
 /**
+ * Renders the story-level narrative style overlay as a prose-voice block.
+ * Returns "" for the default/unset style so unstyled stories pay zero tokens.
+ * Trigger flourishes fire only when their dynamics condition matches live state.
+ *
+ * @param {string | null | undefined} style_key
+ * @param {Record<string, number> | null | undefined} ai_dynamics
+ * @param {Record<string, number> | null | undefined} fractal_dynamics
+ * @returns {string}
+ */
+function render_narrative_style_block(style_key, ai_dynamics, fractal_dynamics) {
+  const record = typeof style_key === "string" ? NARRATIVE_STYLES[style_key] : null;
+  if (!record || record.id === "default" || record.id === "none") return "";
+  const merged = { ...(fractal_dynamics || {}), ...(ai_dynamics || {}) };
+  const lines = [`  <NARRATIVE_STYLE id="${String(record.id).toUpperCase()}" voice="${record.name || record.id}">`];
+  lines.push(`    Employ the signature storytelling of ${record.name || record.id}. ${(record.description || "").trim()}`.trimEnd());
+  if (Array.isArray(record.keywords) && record.keywords.length > 0) {
+    lines.push(`    Signature elements: ${record.keywords.join(", ")}`);
+  }
+  const motifs = record.motifs && typeof record.motifs === "object" ? Object.values(record.motifs).filter(Boolean) : [];
+  if (motifs.length > 0) {
+    lines.push(`    Motifs: ${motifs.join(" ")}`);
+  }
+  const dna = record.dna || {};
+  const craft = [];
+  if (dna.rhythm) craft.push(`cadence ${dna.rhythm}`);
+  if (dna.sensory) craft.push(`senses ${String(dna.sensory).replace(/\s*>\s*/g, " > ")}`);
+  if (dna.grounding) craft.push(`grounding ${dna.grounding}`);
+  if (dna.internal_ratio != null) craft.push(`interiority ${dna.internal_ratio}`);
+  if (craft.length > 0) {
+    lines.push(`    Craft: ${craft.join("; ")}`);
+  }
+  const flourishes = (Array.isArray(record.triggers) ? record.triggers : [])
+    .filter((t) => t && t.directive && matches_dynamics_condition(merged, t.when))
+    .map((t) => t.directive);
+  if (flourishes.length > 0) {
+    lines.push(`    Live flourishes: ${flourishes.join(" ")}`);
+  }
+  lines.push("  </NARRATIVE_STYLE>");
+  return lines.join("\n");
+}
+
+/**
  * Compiles a prompt using the 7-block Spatial State Spine.
  * Omits empty tags and renders only active entities.
  *
@@ -457,6 +499,14 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
     }
   }
 
+  // --- Block 5b: Story-level narrative style overlay (prose cores only) ---
+  // Default/unset renders "" so unstyled stories pay zero tokens. Director,
+  // Caretaker and Visualizer stay neutral; voice belongs to character prose.
+  let narrative_style_block = "";
+  if (resolved_core_key === "CHARACTER") {
+    narrative_style_block = render_narrative_style_block(task_options.narrative_style, ai?.dynamics, fractal?.dynamics);
+  }
+
   // --- Block 6 & 7: Unified History (<RECENT> guaranteed + <MEMORIES> remainder) + Purpose Core ---
   const recent_entries = Array.isArray(history) ? history : [];
   const round_count = recent_entries.length;
@@ -487,7 +537,9 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
   const task_block = `  <TASK round="${round}" identity="${identity}">\n${purpose_core.task_block(core_context)}\n  </TASK>`;
 
   const limit = Math.floor(get_context_window_tokens() * CONTEXT_BUDGET.IDEAL_MAX_MULTIPLIER);
-  const guaranteed = count_tokens([b1, b2, characters_block, b5_scenario, trajectory_block, recent_block, task_block].filter(Boolean).join("\n\n"));
+  const guaranteed = count_tokens(
+    [b1, b2, characters_block, b5_scenario, trajectory_block, narrative_style_block, recent_block, task_block].filter(Boolean).join("\n\n"),
+  );
   if (guaranteed > limit) {
     console.warn(`[Prompts] Guaranteed context ${guaranteed} exceeds limit ${limit}.`);
   }
@@ -563,7 +615,7 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
     history_block = `  <HISTORY>\n${history_parts.join("\n")}\n  </HISTORY>`;
   }
 
-  const spine_blocks = [b1, b2, characters_block, b5_scenario, trajectory_block, history_block, task_block].filter(Boolean);
+  const spine_blocks = [b1, b2, characters_block, b5_scenario, trajectory_block, narrative_style_block, history_block, task_block].filter(Boolean);
 
   return `${spine_blocks.join("\n\n")}\n</SYSTEM>`;
 }

@@ -330,6 +330,7 @@ export async function run_turn(user_input, _options = {}) {
       round: turn_round,
       entities: entities_for_turn,
       history,
+      narrative_style: session.active_story?.narrative_style ?? null,
       query_vector,
       memory_vectors,
       onChunk: (chunk) => {
@@ -444,6 +445,7 @@ export async function continue_turn(target_entry, _options = {}) {
         history,
         target_prose,
         target_think,
+        narrative_style: session.active_story?.narrative_style ?? null,
         signal: _options.signal,
         onChunk: (chunk) => {
           emit_continuation(chunk);
@@ -664,7 +666,7 @@ export async function generate_opening(story_id, { signal = null } = {}) {
       core: "CHARACTER",
       round: 0,
       entities: { USER: user_quadrant, FRACTAL: fractal_quadrant },
-      task_options: { turn_tempo: 3 },
+      task_options: { turn_tempo: 3, narrative_style: session.active_story?.narrative_style ?? null },
     });
 
     const raw_prologue = await live_transport.stream(prologue_prompt, { role: "fractal", node_id, startWith: "<think>\n", signal });
@@ -706,6 +708,7 @@ export async function generate_closing(story_id, conclusion_status = "CONCLUDED"
       core: "CHARACTER",
       round: (Number(session.round) || 1) + 1,
       entities: { FRACTAL: fractal_quadrant, AI: ai_quadrant, USER: user_quadrant },
+      task_options: { narrative_style: session.active_story?.narrative_style ?? null },
     });
 
     const response = await get_transport().stream(prompt, { role: "fractal", node_id, silent: true });

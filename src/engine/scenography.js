@@ -261,18 +261,26 @@ export async function capture_prologue_image(story_id, prologue_text) {
 
   try {
     const story_style = session.active_story?.visual_style || null;
-    const refined = await refine_image_prompt(prologue_text, "story_scene", session.active_fractal, story_style);
-    const final_prompt = refined?.prompt?.trim() || "";
-    if (!final_prompt) {
-      throw new Error(refined?.error ? `Visualizer prompt refinement failed: ${refined.error}` : "Visualizer prompt refinement failed");
+    let refined = await refine_image_prompt(prologue_text, "story_scene", session.active_fractal, story_style, null);
+    if (!refined?.prompt?.trim()) {
+      console.warn("[Prologue Image] Visualizer came back empty, retrying once before fallback.");
+      refined = await refine_image_prompt(prologue_text, "story_scene", session.active_fractal, story_style, null);
     }
+    // Draft fallback: raw prologue prose beats a failed row. Diffusion takes
+    // free text, so only diffusion itself can still fail from here on.
+    const final_prompt =
+      refined?.prompt?.trim() ||
+      String(prologue_text || "")
+        .trim()
+        .slice(0, 500) ||
+      fractal_name;
     const img_result = await visual_engine.generate(final_prompt, { mode: "story_scene", negative_prompt: refined?.negative_prompt || "" });
-    if (img_result?.image_url && session.active_id === story_id) {
+    if (img_result?.image_url && String(session.active_id) === String(story_id)) {
       await session.update_attachment(prologue_image_id, 0, {
         src: img_result.image_url,
         metadata: { ...(img_result.metadata || {}), prompt: final_prompt, mode: "story_scene", requested_at },
       });
-    } else if (!img_result?.image_url && session.active_id === story_id) {
+    } else if (!img_result?.image_url && String(session.active_id) === String(story_id)) {
       await session.update_attachment(prologue_image_id, 0, {
         src: null,
         metadata: { mode: "story_scene", requested_at, failed: true, error: "Image generation returned no image" },
@@ -281,7 +289,7 @@ export async function capture_prologue_image(story_id, prologue_text) {
     return img_result;
   } catch (img_err) {
     console.warn("[Prologue Image Error]", img_err);
-    if (session.active_id === story_id) {
+    if (String(session.active_id) === String(story_id)) {
       await session.update_attachment(prologue_image_id, 0, {
         src: null,
         metadata: { mode: "story_scene", requested_at, failed: true, error: img_err?.message || "Prologue image generation failed" },

@@ -103,6 +103,7 @@ export async function run_generation_step({
   entities = {},
   history = [],
   directors_note = "",
+  narrative_style = null,
   query_vector = null,
   memory_vectors = null,
   onChunk = null,
@@ -110,7 +111,13 @@ export async function run_generation_step({
 }) {
   const turn_tempo = calculate_turn_tempo(history);
   const is_character = Boolean(entities.AI && entities.AI.type !== "fractal");
-  const prompt = compile_prompt({ core: "CHARACTER", round, entities, history, task_options: { directors_note, turn_tempo, query_vector, memory_vectors } });
+  const prompt = compile_prompt({
+    core: "CHARACTER",
+    round,
+    entities,
+    history,
+    task_options: { directors_note, narrative_style, turn_tempo, query_vector, memory_vectors },
+  });
   const start_with = PURPOSE_CORES.CHARACTER.start_with({ is_character, directors_note });
 
   const raw = await transport.stream(prompt, { onChunk, startWith: start_with, signal, silent: true });
@@ -131,11 +138,12 @@ export async function continue_generation_step({
   history = [],
   target_prose = "",
   target_think = "",
+  narrative_style = null,
   onChunk = null,
   signal = null,
 }) {
   const turn_tempo = 3;
-  const prompt = compile_prompt({ core: "CHARACTER", round, entities, history, task_options: { turn_tempo } });
+  const prompt = compile_prompt({ core: "CHARACTER", round, entities, history, task_options: { turn_tempo, narrative_style } });
 
   const clean_prose = typeof target_prose === "string" ? target_prose.trim() : "";
   const clean_think = typeof target_think === "string" ? target_think.trim() : "";
@@ -260,6 +268,7 @@ export async function run_round({
   round = 1,
   entities = {},
   history = [],
+  narrative_style = null,
   query_vector = null,
   memory_vectors = null,
   onChunk = null,
@@ -279,6 +288,7 @@ export async function run_round({
     entities: character_entities,
     history,
     directors_note: director_staging?.directors_note || "",
+    narrative_style,
     query_vector,
     memory_vectors,
     onChunk,
