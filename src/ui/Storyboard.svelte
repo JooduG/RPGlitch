@@ -108,7 +108,7 @@
   <div
     data-slot-type={app.entities_loaded ? slot.type : undefined}
     data-panel-card={app.entities_loaded ? slot.panel_card : undefined}
-    class={["relative z-10 flex h-full min-h-0 items-center justify-center", slot.extra_class, slot.grid_class, slot.type === "fractal" && "flex-col"]}>
+    class={["relative z-10 flex h-full min-h-0 items-center justify-center", slot.extra_class, slot.grid_class]}>
     {#if !app.entities_loaded}
       <CardSkeleton />
     {:else}
@@ -119,7 +119,8 @@
         role_label={slot.role_label}
         onclick={() => (entity ? app.toggle_profile(true, entity, slot.type) : app.open_card_hand(slot.type))} />
       {#if slot.type === "fractal"}
-        <div class="pointer-events-auto flex shrink-0 items-center justify-center gap-tight">
+        <div
+          class="pointer-events-auto absolute bottom-[calc(var(--spacing-grid-row-unit)*0.5)] left-1/2 z-20 flex -translate-x-1/2 items-center justify-center gap-tight">
           <Dropdown
             id="story-narrative-style"
             value={app.selected_narrative_style}
