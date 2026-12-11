@@ -4,6 +4,7 @@
    * Unified message chassis for headers, narrative prose, thoughts, dormant TTS wires, edits, and prologue/epilogue cards.
    */
   import { Accordion, Avatar, Button, Icon, Typewriter, tooltip } from "@atoms";
+  import { NARRATIVE_STYLES, VISUAL_STYLES } from "@definitions";
   import { Audio, get_cadence_rate, resolve_voice_uri } from "@media";
   import { StoryboardTitle, TextField } from "@molecules";
   import { parse_message, render_think_html } from "@simulation";
@@ -164,6 +165,10 @@
   {@const a = session.active_ai || app.selected_ai}
   {@const f = session.active_fractal || app.selected_fractal}
   {@const u = session.active_user || app.selected_user}
+  {@const story_narrative_key = session.active_story?.narrative_style ?? app.selected_narrative_style ?? "default"}
+  {@const story_visual_key = session.active_story?.visual_style ?? app.selected_visual_style ?? "none"}
+  {@const story_narrative = NARRATIVE_STYLES[story_narrative_key] || NARRATIVE_STYLES.default}
+  {@const story_visual = VISUAL_STYLES[story_visual_key] || VISUAL_STYLES.none}
   <div class="my-tight flex h-character-card-height w-full items-stretch gap-tight max-md:overflow-x-auto md:gap-standard" data-msg-trio>
     {#if a}
       <div class="min-w-0 grow max-md:min-w-28" data-msg-card="ai">
@@ -174,6 +179,24 @@
       <div class="flex min-w-0 grow-2 flex-col gap-tight max-md:min-w-56 md:gap-standard" data-msg-card="fractal">
         <div class="min-h-0 flex-1">
           <EntityCard entity={f} type="fractal" variant="message" onclick={() => app.open_profile(f, "fractal")} />
+        </div>
+        <div class="grid shrink-0 grid-cols-2 gap-tight md:gap-standard" data-msg-styles>
+          <div
+            data-msg-style="narrative"
+            use:tooltip={`${story_narrative.name}: ${story_narrative.description}`}
+            role="img"
+            aria-label={`Narrative style: ${story_narrative.name}`}
+            class="relative flex aspect-square min-h-0 w-full items-center justify-center overflow-hidden rounded-tight border border-solid bg-black/40 shadow-standard">
+            <Avatar src={story_narrative.portrait || ""} alt={story_narrative.name || "Narrative Style"} class="rounded-[inherit]" />
+          </div>
+          <div
+            data-msg-style="visual"
+            use:tooltip={`${story_visual.name}: ${story_visual.description}`}
+            role="img"
+            aria-label={`Visual style: ${story_visual.name}`}
+            class="relative flex aspect-square min-h-0 w-full items-center justify-center overflow-hidden rounded-tight border border-solid bg-black/40 shadow-standard">
+            <Avatar src={story_visual.portrait || ""} alt={story_visual.name || "Visual Style"} class="rounded-[inherit]" />
+          </div>
         </div>
       </div>
     {/if}
