@@ -24,7 +24,7 @@
  */
 
 import { CONTEXT_BUDGET, LENGTH_THRESHOLDS, ROLES, TEMPO_ROUNDS } from "@config";
-import { collapse_whitespace, truncate_at_word } from "@utils";
+import { collapse_whitespace, count_tokens, truncate_at_word } from "@utils";
 import { CARETAKER_ROTATION } from "./dynamics.js";
 import { strip_cognition_blocks } from "./intake-editor.js";
 
@@ -278,19 +278,32 @@ export function reconstruct_history_from_feed(feed = [], cast = {}) {
  * - Entries in the newest `MIN_RECENT_ROUNDS` are marked `context_only: true` (read-only context).
  * - Older entries already stamped by `target` are omitted.
  * - Remaining older entries are returned for consolidation.
+ * - Consolidatable entries are capped to `history_budget_tokens` (oldest-first):
+ *   rows past the budget stay unmarked and drain FIFO on later runs, so a
+ *   stalled cursor can no longer inflate `<RECENT>` past the context window.
  *
  * @param {Array<object>} history
- * @param {{ target: string, current_round: number }} options
+ * @param {{ target: string, current_round: number, history_budget_tokens?: number }} options
  * @returns {Array<object>}
  */
-export function select_caretaker_history(history = [], { target, current_round } = {}) {
+export function select_caretaker_history(history = [], { target, current_round, history_budget_tokens = CONTEXT_BUDGET.CARETAKER_HISTORY_TOKENS } = {}) {
   if (!Array.isArray(history) || history.length === 0) return [];
   const cutoff = Number(current_round) - CONTEXT_BUDGET.MIN_RECENT_ROUNDS;
-  return history.flatMap((h) => {
+  const flagged = history.flatMap((h) => {
     const caretaken = Array.isArray(h?.caretaken) ? h.caretaken : [];
     if (Number(h?.round) > cutoff) return [{ ...h, context_only: true }];
     if (target && caretaken.includes(target)) return [];
     return [h];
+  });
+  const budget = Number(history_budget_tokens);
+  if (!Number.isFinite(budget) || budget <= 0) return flagged;
+  let used = 0;
+  return flagged.filter((h) => {
+    if (h?.context_only) return true;
+    const cost = count_tokens(typeof h?.text === "string" ? h.text : "");
+    if (used + cost > budget) return false;
+    used += cost;
+    return true;
   });
 }
 

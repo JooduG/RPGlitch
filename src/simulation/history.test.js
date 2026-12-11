@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { canonicalize_role, decompose_story_title, filter_narrative_messages, is_empty_narrative_message, is_telemetry_meta } from "./history.js";
+import {
+  canonicalize_role,
+  decompose_story_title,
+  filter_narrative_messages,
+  is_empty_narrative_message,
+  is_telemetry_meta,
+  select_caretaker_history,
+} from "./history.js";
 
 describe("canonicalize_role", () => {
   it("maps model/assistant to ai", () => {
@@ -95,5 +102,53 @@ describe("decompose_story_title", () => {
   it("handles null or empty title gracefully", () => {
     expect(decompose_story_title(null)).toEqual([{ text: "" }]);
     expect(decompose_story_title("")).toEqual([{ text: "" }]);
+  });
+});
+
+const row = (round, text, id) => ({ id, round, role: "user", origin: "Hank", text, caretaken: [] });
+const big = (round, id, n = 335) => row(round, "x".repeat(n), id);
+
+describe("select_caretaker_history backlog cap (bug #6)", () => {
+  it("passes short histories through untouched", () => {
+    const h = [big(1, "a"), big(2, "b"), big(3, "c"), big(4, "d")];
+    const out = select_caretaker_history(h, { target: "AI", current_round: 5 });
+    // cutoff 5-3=2: rounds 3,4 are context; 1,2 eligible (~200 tokens < default 1500).
+    expect(out.filter((r) => !r.context_only).map((r) => r.id)).toEqual(["a", "b"]);
+    expect(out.filter((r) => r.context_only).map((r) => r.id)).toEqual(["c", "d"]);
+  });
+
+  it("caps eligible rows oldest-first by token budget", () => {
+    const h = [];
+    for (let r = 1; r <= 14; r++) h.push(big(r, "id" + r)); // 14 x ~100 tokens
+    const out = select_caretaker_history(h, { target: "AI", current_round: 15, history_budget_tokens: 250 });
+    // cutoff 12: rounds 13,14 context; rounds 1..12 eligible (1200 tokens) -> oldest 2 fit.
+    expect(out.filter((r) => r.context_only).map((r) => r.id)).toEqual(["id13", "id14"]);
+    expect(out.filter((r) => !r.context_only).map((r) => r.id)).toEqual(["id1", "id2"]);
+  });
+
+  it("keeps context_only rows even when the budget is exhausted", () => {
+    const h = [big(1, "old", 700), big(9, "c9"), big(10, "c10")];
+    const out = select_caretaker_history(h, { target: "AI", current_round: 10, history_budget_tokens: 50 });
+    // cutoff 7: rounds 9,10 context; round 1 (~209 tokens) exceeds 50 -> dropped.
+    expect(out.map((r) => r.id).sort()).toEqual(["c10", "c9"]);
+  });
+
+  it("still omits rows already stamped by the target", () => {
+    const h = [{ ...big(1, "a"), caretaken: ["AI"] }, big(2, "b")];
+    const out = select_caretaker_history(h, { target: "AI", current_round: 5 });
+    expect(out.filter((r) => !r.context_only).map((r) => r.id)).toEqual(["b"]);
+  });
+
+  it("treats non-positive budgets as uncapped", () => {
+    const h = [];
+    for (let r = 1; r <= 8; r++) h.push(big(r, "id" + r));
+    for (const b of [0, -5, NaN]) {
+      const out = select_caretaker_history(h, { target: "AI", current_round: 9, history_budget_tokens: b });
+      expect(out.filter((r) => !r.context_only)).toHaveLength(6); // rounds 1..6 eligible (cutoff 6)
+    }
+  });
+
+  it("returns [] for empty input", () => {
+    expect(select_caretaker_history([], { target: "AI", current_round: 5 })).toEqual([]);
   });
 });

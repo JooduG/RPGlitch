@@ -129,6 +129,10 @@ Inside <think> (under ~120 words, close </think> before visible output):
         type === "character" ?
           `\n- **User Agency**: For the User entity, record only explicitly stated actions, intentions, or feelings—never infer unstated inner states.`
         : "";
+      const keys_line =
+        context.target_past_keys ?
+          `\n- **Existing Keys**: "${context.target_name}" already holds these past keys: ${context.target_past_keys}. Reuse them verbatim for matching events — never coin near-duplicates.`
+        : "";
 
       if (context.input_data) {
         return `You are the **Caretaker** structuring raw source material for "${context.target_name}" into canonical profile brackets.
@@ -182,7 +186,7 @@ Output **strict JSON** starting with { and ending with }. No prose, comments, or
 - **Consolidation Scope**: Record only \`ROUND\` entries without \`context_only="true"\`. Use \`context_only\` rounds only to avoid writing outdated present state—never record new facts from them.
 - **Silence Is Not Resolution**: Do not drop or reverse an ongoing condition just because it went unmentioned for a turn.${user_agency_line}
 - **Consequential Trivia**: Record concrete injuries, item gains/losses/transfers, and warnings/threats even when minor — they drive future causality (injuries persist, lost items stay lost). Skip only color commentary and banter.
-- **Key Reuse**: Before coining a new past key, scan the entity's existing keys in its profile above; if the event matches an existing key, reuse it exactly — never create a near-duplicate key for the same event. Record each distinct event ONCE.
+- **Key Reuse**: Before coining a new past key, scan the entity's existing keys in its profile above; if the event matches an existing key, reuse it exactly — never create a near-duplicate key for the same event. Record each distinct event ONCE.${keys_line}
 - **Location Currency**: If the eligible rounds place the entity somewhere different from its recorded [LOCATION], emit the LOCATION update. A stale location is a correctness bug, not noise.
 - **No Upgrading**: Never convert vague, first-person, or ambiguous claims into concrete relations, names, or ownership. If the rounds say "the man who left that key for me," record the concealment — not a grandfather. Record only what the rounds explicitly state.
 - **Bracket & Key Syntax**: ${TEMPORAL_FIELD_SYNTAX} Use alphanumeric \`SNAKE_CASE\` keys only (\`A–Z\`, \`0–9\`, \`_\` — no spaces or hyphens). Matching keys overwrite old values (e.g. \`[JACKET: soaked]\` replaces \`[JACKET: dry]\`), except \`INVENTORY\` and \`STASH\` which append. Use \`[KEY: none]\` or \`[KEY: cleared]\` to delete a state (\`[CLOTHING: none]\` clears all worn clothing).${cast_line}
@@ -299,11 +303,14 @@ function format_dynamics_attrs(dynamics, scope) {
   return attrs ? ` ${attrs}` : "";
 }
 
-function render_entity_character(entity, tag_name, is_counterpart, see_hidden) {
+function render_entity_character(entity, tag_name, is_counterpart, see_hidden, slim = false) {
   const visual_only = see_hidden === "none";
   const pres_phys = format_tagged_fields(entity.present_physical || "", { see_hidden, is_counterpart, visual_only });
-  const eter_phys = format_tagged_fields(entity.eternal_physical || "", { see_hidden, is_counterpart, visual_only });
-  const eter_non = visual_only ? "" : format_tagged_fields(entity.eternal_non_physical || "", { see_hidden, is_counterpart }).trim();
+  // Slim (Caretaker) render: present state + dynamics only. Eternals
+  // (appearance/personality) are dead weight in a consolidation prompt and
+  // grow the guaranteed block past the context window on long stories.
+  const eter_phys = slim || visual_only ? "" : format_tagged_fields(entity.eternal_physical || "", { see_hidden, is_counterpart, visual_only });
+  const eter_non = slim || visual_only ? "" : format_tagged_fields(entity.eternal_non_physical || "", { see_hidden, is_counterpart }).trim();
   const pres_non = visual_only ? "" : format_tagged_fields(entity.present_non_physical || "", { see_hidden, is_counterpart }).trim();
 
   const children = [];
@@ -361,12 +368,32 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
     })
     .join(", ");
 
+  // Caretaker slimming (bug #6): the consolidation prompt only needs present
+  // state + dynamics + the target's existing past keys. Full eternals and the
+  // fractal reality block are dropped so guaranteed context stays small even
+  // on long stories; the key inventory keeps Key Reuse enforceable when the
+  // <MEMORIES> budget is exhausted.
+  const slim_entities = resolved_core_key === "CARETAKER" && !task_options.input_data;
+  let target_past_keys = "";
+  if (slim_entities && target_entity?.past) {
+    try {
+      const formatted_past = format_tagged_fields(target_entity.past, { see_hidden, is_counterpart: target_entity === user }).trim();
+      target_past_keys = extract_memory_candidates(formatted_past)
+        .map((m) => m.key)
+        .filter(Boolean)
+        .join(", ");
+    } catch {
+      target_past_keys = "";
+    }
+  }
+
   const core_context = {
     speaker_name,
     listener_name,
     fractal_name,
     target_name,
     target_type,
+    target_past_keys,
     cast_slugs,
     input_data: task_options.input_data || "",
     pov: ai?.pov || fractal?.pov || "third",
@@ -383,7 +410,7 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
 
   // --- Block 2: Reality (World truths) ---
   let b2 = "";
-  if (fractal) {
+  if (fractal && !slim_entities) {
     const fractal_eternal_phys = format_tagged_fields(fractal.eternal_physical || "", { see_hidden, is_counterpart: false });
     const fractal_eternal_non = format_tagged_fields(fractal.eternal_non_physical || "", { see_hidden, is_counterpart: false });
     const reality_content = [fractal_eternal_non, fractal_eternal_phys].filter(Boolean).join(", ").trim();
@@ -394,8 +421,8 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
 
   // --- Block 3: Main Character & Counterpart ---
   const characters_list = [];
-  if (ai) characters_list.push(render_entity_character(ai, "MAIN_CHARACTER", false, see_hidden));
-  if (user) characters_list.push(render_entity_character(user, "COUNTERPART", true, see_hidden));
+  if (ai) characters_list.push(render_entity_character(ai, "MAIN_CHARACTER", false, see_hidden, slim_entities));
+  if (user) characters_list.push(render_entity_character(user, "COUNTERPART", true, see_hidden, slim_entities));
 
   const characters_block = characters_list.length > 0 ? `  <CHARACTERS>\n${characters_list.join("\n")}\n  </CHARACTERS>` : "";
 

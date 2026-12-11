@@ -17,6 +17,7 @@ import {
   regenerate as regenerate_trailing_turns,
   send as send_user_turn,
 } from "@data";
+import { CONTEXT_BUDGET } from "@config";
 import { ENTITY_TAXONOMY, TEMPORAL_KEYS } from "@definitions";
 import { Audio, embedder } from "@media";
 import {
@@ -521,17 +522,41 @@ async function dispatch_consolidation({ ai, user, fractal, history, round } = {}
   try {
     const target_entity_key = resolve_caretaker_target(session.back_shot_cursor ?? 0);
     const caretaker_history = select_caretaker_history(context_history, { target: target_entity_key, current_round: context_round });
-    const eligible_ids = caretaker_history.filter((h) => !h.context_only && h.id != null).map((h) => h.id);
+    const eligible_in = (rows) => rows.filter((h) => !h.context_only && h.id != null).map((h) => h.id);
+    let used_history = caretaker_history;
+    let eligible_ids = eligible_in(used_history);
     if (eligible_ids.length === 0) return;
 
-    const caretaker_outcome = await run_memory_consolidation_step({
+    let caretaker_outcome = await run_memory_consolidation_step({
       transport,
       round: context_round,
       entities,
-      history: caretaker_history,
+      history: used_history,
       target_entity_key,
       signal,
     });
+
+    if (!caretaker_outcome?.parse_succeeded && !signal?.aborted) {
+      // Single shrink-retry (bug #6): an unparseable response on a long story
+      // usually means truncation ate the format spec — retry once with the
+      // context window plus only the newest eligible rows.
+      const context_only = used_history.filter((h) => h?.context_only);
+      const eligible_rows = used_history.filter((h) => !h?.context_only);
+      const slim_history = [...context_only, ...eligible_rows.slice(-CONTEXT_BUDGET.CARETAKER_RETRY_ELIGIBLE_ROWS)];
+      if (slim_history.length < used_history.length) {
+        console.warn(`[Caretaker] Retrying ${target_entity_key} with slim history (${slim_history.length}/${used_history.length} rows).`);
+        used_history = slim_history;
+        eligible_ids = eligible_in(used_history);
+        caretaker_outcome = await run_memory_consolidation_step({
+          transport,
+          round: context_round,
+          entities,
+          history: used_history,
+          target_entity_key,
+          signal,
+        });
+      }
+    }
 
     if (!caretaker_outcome?.target) return;
 

@@ -107,6 +107,8 @@ export const CONTEXT_BUDGET = Object.freeze({
   FALLBACK_MAX: 8192, // Context window in tokens when Perchance's idealMaxContextTokens is unavailable
   IDEAL_MAX_MULTIPLIER: 0.85, // Safety margin applied to the whole context window
   MIN_RECENT_ROUNDS: 3, // Newest rounds Caretaker never consolidates; always in <RECENT> and editable
+  CARETAKER_HISTORY_TOKENS: 1500, // Token budget for consolidatable (non-context) Caretaker rows, oldest-first; bounds the <RECENT> backlog so a stalled cursor can't spiral the prompt past the context window
+  CARETAKER_RETRY_ELIGIBLE_ROWS: 5, // Newest eligible rows kept for the single shrink-retry after an unparseable Caretaker response
   CHARS_PER_TOKEN: 3.35, // Token estimate when Perchance's tokenizer is unavailable
 });
 
