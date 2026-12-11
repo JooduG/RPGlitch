@@ -1,8 +1,9 @@
 <script>
-  import { CardSkeleton, StoryboardTitle } from "@molecules";
+  import { NARRATIVE_STYLES, VISUAL_STYLES } from "@definitions";
+  import { CardSkeleton, Dropdown, StoryboardTitle } from "@molecules";
   import { CardHand, EntityCard } from "@organisms";
   import { app, session } from "@state";
-  import { get_signature_color, pick_random } from "@utils";
+  import { get_signature_color, pick_random, to_style_dropdown_items } from "@utils";
 
   const PREFIXES = {
     STANDARD: ["The Story of", "The Adventures of", "The Tale of", "The Legend of", "The Saga of", "Chronicles of", "The Journey of"],
@@ -32,6 +33,9 @@
 
   let custom_title = $state("");
   let is_custom = $state(false);
+
+  const NARRATIVE_STYLE_OPTIONS = to_style_dropdown_items(NARRATIVE_STYLES, "default");
+  const VISUAL_STYLE_OPTIONS = to_style_dropdown_items(VISUAL_STYLES, "none");
 
   const rolled_prefixes = $derived.by(() => {
     void app.card_hand.regenerate_count;
@@ -80,7 +84,7 @@
 {#if app.entities_loaded}
   <div
     role="banner"
-    class="pointer-events-none z-sticky col-start-1 col-end-13 row-start-1 row-end-3 flex items-center justify-center self-end md:col-start-2 md:col-end-12 md:row-start-1 md:row-end-4 md:items-stretch md:pb-[calc(var(--spacing-grid-row-unit)*0.5)]">
+    class="pointer-events-none z-sticky col-start-1 col-end-13 row-start-1 row-end-3 flex flex-col items-center justify-center gap-tight self-end md:col-start-2 md:col-end-12 md:row-start-1 md:row-end-4 md:items-stretch md:pb-[calc(var(--spacing-grid-row-unit)*0.5)]">
     <StoryboardTitle
       editable={true}
       {is_custom}
@@ -95,6 +99,22 @@
         custom_title = "";
         app.card_hand.regenerate_count++;
       }} />
+    <div class="pointer-events-auto flex items-center justify-center gap-tight md:self-center">
+      <Dropdown
+        id="story-narrative-style"
+        value={app.selected_narrative_style}
+        items={NARRATIVE_STYLE_OPTIONS}
+        label="Select Narrative Style"
+        matchWidth={true}
+        onchange={(val) => (app.selected_narrative_style = typeof val === "string" ? val : null)} />
+      <Dropdown
+        id="story-visual-style"
+        value={app.selected_visual_style}
+        items={VISUAL_STYLE_OPTIONS}
+        label="Select Visual Style"
+        matchWidth={true}
+        onchange={(val) => (app.selected_visual_style = typeof val === "string" ? val : null)} />
+    </div>
   </div>
 {/if}
 

@@ -5,15 +5,18 @@
    */
   import { Accordion, Backdrop, Button, Icon, ScrollArea, Shimmer, Slider, Toggle, tooltip } from "@atoms";
   import { export_story_record, reset_database, stories } from "@data";
+  import { NARRATIVE_STYLES, VISUAL_STYLES } from "@definitions";
   import { chrono_engine, generate_closing, generate_user_draft } from "@engine";
   import { Audio, pulse, roll, shimmy, stab } from "@media";
-  import { Dialog, TextField } from "@molecules";
+  import { Dialog, Dropdown, TextField } from "@molecules";
   import { app, execution, session } from "@state";
-  import { download_text_file, get_signature_color } from "@utils";
+  import { download_text_file, get_signature_color, to_style_dropdown_items } from "@utils";
   import { tick } from "svelte";
   import StoryLibrary from "./StoryLibrary.svelte";
 
   const PROLOGUE_PHRASES = ["INITIALIZING SIMULATION...", "SETTING THE STAGE...", "ONCE UPON A TIMING...", "WRITING PROLOGUE..."];
+  const NARRATIVE_STYLE_OPTIONS = to_style_dropdown_items(NARRATIVE_STYLES, "default");
+  const VISUAL_STYLE_OPTIONS = to_style_dropdown_items(VISUAL_STYLES, "none");
 
   /** @type {{ on_shuffle?: () => void; on_begin?: () => void; is_shuffling?: boolean }} */
   let { on_shuffle = () => {}, on_begin = () => {}, is_shuffling = false } = $props();
@@ -414,6 +417,20 @@
           {#if app.view === "storyboard"}
             <Accordion label="Storyboard" content_class="flex flex-col gap-standard">
               <TextField is_edit={true} placeholder="Optional Prologue Instructions" bind:value={app.prologue} />
+              <Dropdown
+                id="story-narrative-style"
+                value={app.selected_narrative_style}
+                items={NARRATIVE_STYLE_OPTIONS}
+                label="Select Narrative Style"
+                matchWidth={true}
+                onchange={(val) => (app.selected_narrative_style = typeof val === "string" ? val : null)} />
+              <Dropdown
+                id="story-visual-style"
+                value={app.selected_visual_style}
+                items={VISUAL_STYLE_OPTIONS}
+                label="Select Visual Style"
+                matchWidth={true}
+                onchange={(val) => (app.selected_visual_style = typeof val === "string" ? val : null)} />
             </Accordion>
           {/if}
 
