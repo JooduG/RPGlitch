@@ -212,6 +212,7 @@
         data-card-text
         class={[
           "line-clamp-3 w-full text-center wrap-break-word text-(--color-signature,var(--color-frisk))",
+          is_fractal ? "text-[clamp(0.6rem,4.5cqi,1.75rem)]" : "text-[clamp(0.6rem,9cqi,1.5rem)]",
           is_library ? "[text-shadow:0_1px_3px_var(--color-bg-gradient-1),0_2px_6px_var(--color-bg-gradient-1)]" : "[text-shadow:0_2px_4px_var(--color-black)]",
           is_empty && "text-frisk opacity-60 transition-opacity duration-standard ease-in-out group-hover/card:opacity-100",
         ]}>

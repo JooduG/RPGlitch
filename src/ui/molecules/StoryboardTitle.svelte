@@ -113,7 +113,7 @@
 
 {#if editable}
   <h1
-    style="/* stylelint-disable-line property-disallowed-list */ font-size: clamp(2rem, 5vw, 4rem); margin: 0;"
+    style="/* stylelint-disable-line property-disallowed-list */ font-size: clamp(1.5rem, 6cqi, 5rem); margin: 0;"
     data-storyboard-title
     aria-label="Story Title"
     class={[
