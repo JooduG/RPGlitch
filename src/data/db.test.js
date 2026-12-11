@@ -5,7 +5,7 @@
 
 import { PREMADES } from "@definitions";
 import { beforeEach, describe, expect, it } from "vitest";
-import { clear_story_vectors, db, heal_canonical_story_ids, load_story_vectors, reset_database, upsert_story_vectors } from "./db.js";
+import { clear_story_vectors, db, heal_canonical_story_ids, load_story_vectors, prune_legacy_vectors, reset_database, upsert_story_vectors } from "./db.js";
 import { entities, seed_premades } from "./entity-repository.js";
 
 async function clear_user_tables() {
@@ -101,5 +101,25 @@ describe("seed_premades & entity-repository (v4)", () => {
 
     await clear_story_vectors("s1");
     expect(await load_story_vectors("s1", "Supabase/gte-small:q8:384")).toEqual([]);
+  });
+});
+
+describe("prune_legacy_vectors (owner-scoped cache migration)", () => {
+  beforeEach(async () => {
+    await db.memory_vectors.clear();
+  });
+
+  it("prunes bare-key rows while keeping scoped rows", async () => {
+    await upsert_story_vectors([
+      { memory_id: "EVENT", story_id: "s9", model_key: "m", text_hash: 1, scale: 1, vec_i8: new Int8Array([1]), updated_at: 1 },
+      { memory_id: "AI:EVENT", story_id: "s9", model_key: "m", text_hash: 1, scale: 1, vec_i8: new Int8Array([2]), updated_at: 2 },
+    ]);
+
+    expect(await prune_legacy_vectors("s9", "m")).toBe(1);
+
+    const loaded = await load_story_vectors("s9", "m");
+    expect(loaded.map((r) => r.memory_id)).toEqual(["AI:EVENT"]);
+
+    expect(await prune_legacy_vectors("s9", "m")).toBe(0);
   });
 });

@@ -260,3 +260,37 @@ describe("extract_entity_relationships & has_bracket_bond", () => {
     expect(has_bracket_bond(entity, "orion")).toBe(false);
   });
 });
+
+describe("apply_tagged_field_deltas (exact-duplicate suppression)", () => {
+  it("skips a new key whose value is already recorded verbatim", () => {
+    expect(apply_tagged_field_deltas("[LOSS_OF_TOOL: dropped wrench down a storm drain]", "[SCAVENGING_LOSS: dropped wrench down a storm drain]")).toBe(
+      "[LOSS_OF_TOOL: dropped wrench down a storm drain]",
+    );
+  });
+
+  it("keeps paraphrased restatements for the prompt layer to judge", () => {
+    const out = apply_tagged_field_deltas("[LOSS_OF_TOOL: dropped favorite wrench]", "[SCAVENGING_LOSS: lost favorite wrench in storm drain]");
+    expect(out).toContain("LOSS_OF_TOOL");
+    expect(out).toContain("SCAVENGING_LOSS");
+  });
+
+  it("still overwrites the same key with new content", () => {
+    expect(apply_tagged_field_deltas("[MOOD: sad]", "[MOOD: happy]")).toContain("[MOOD: happy");
+  });
+
+  it("still honors [KEY: none] deletions", () => {
+    expect(apply_tagged_field_deltas("[WRENCH: steel]", "[WRENCH: none]")).not.toContain("WRENCH");
+  });
+
+  it("honors a weight raise on identical text", () => {
+    expect(apply_tagged_field_deltas("[SECRET: ambush | w: 5]", "[RUSE: ambush | w: 9]")).toContain("RUSE");
+  });
+
+  it("skips an identical nested INVENTORY restatement", () => {
+    expect(apply_tagged_field_deltas("[INVENTORY: [BRASS_KEY: tucked]]", "[STASH: [BRASS_KEY: tucked]]")).not.toContain("STASH");
+  });
+
+  it("still applies a hide-flag update on identical text", () => {
+    expect(apply_tagged_field_deltas("[SECRET: ambush]", "[RUSE: ambush | hide]")).toContain("RUSE");
+  });
+});

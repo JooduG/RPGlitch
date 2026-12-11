@@ -378,6 +378,37 @@ export function apply_tagged_field_deltas(existing_text, delta_text, options = {
 
     const normalized_raw = _reconstruct_entry(delta);
 
+    // Exact-duplicate suppression: a delta key whose normalized value AND flag
+    // set are already recorded verbatim elsewhere in the field adds no
+    // information (e.g. a re-stated event under a coined near-duplicate key).
+    // Skip it, unless it raises the entry weight. Flag changes (hide/show)
+    // always apply.
+    const normalize_value = (v) =>
+      collapse_whitespace(
+        String(v || "")
+          .trim()
+          .toLowerCase(),
+      );
+    const flag_signature = (raw) => {
+      const hidden = /\|\s*hide\b/i.test(raw);
+      const shown = /\|\s*show\b/i.test(raw);
+      const weight = /w:\s*(\d+)/i.exec(raw);
+      return `${
+        hidden ? "hide"
+        : shown ? "show"
+        : ""
+      }|${weight ? weight[1] : ""}`;
+    };
+    const normalized_delta_value = normalize_value(delta.value);
+    if (normalized_delta_value) {
+      const incoming_weight = typeof delta.weight === "number" ? delta.weight : EMOTIONAL_WEIGHT.DEFAULT_WEIGHT;
+      const delta_flags = flag_signature(normalized_raw);
+      const already_recorded = current.some(
+        (entry) => normalize_value(entry.value) === normalized_delta_value && flag_signature(entry.raw) === delta_flags && entry.weight >= incoming_weight,
+      );
+      if (already_recorded) continue;
+    }
+
     // Multi-value keys aggregate
     if (multi_keys.has(delta_key) || delta_key.startsWith("@")) {
       const incoming = delta.value

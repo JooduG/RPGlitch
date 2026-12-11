@@ -11,6 +11,7 @@ import {
   db,
   normalize_entity,
   load_story_vectors,
+  prune_legacy_vectors,
   upsert_story_vectors,
   create_from_selection,
   regenerate as regenerate_trailing_turns,
@@ -31,6 +32,7 @@ import {
   resolve_caretaker_target,
   resolve_image_trigger,
   sanitize_for_embedding,
+  scope_memory_id,
   select_caretaker_history,
 } from "@simulation";
 import { app, execution, session } from "@state";
@@ -102,24 +104,30 @@ function schedule_vector_backfill(story_id, entities) {
   for (const e of [entities.AI, entities.USER, entities.FRACTAL]) {
     if (e?.id && e?.name) cast_map[String(e.id).trim().toUpperCase()] = String(e.name);
   }
+  // Owner-tagged candidates: memory keys are scoped per entity slot
+  // (`AI:EVENT` vs `USER:EVENT`) so same-named memories never collide.
+  const tag_owner = (list, owner) => list.map((c) => ({ ...c, owner }));
   const all_candidates = [
-    ...extract_memory_candidates(entities.AI?.past || ""),
-    ...extract_memory_candidates(entities.USER?.past || ""),
-    ...extract_memory_candidates(entities.FRACTAL?.past || ""),
+    ...tag_owner(extract_memory_candidates(entities.AI?.past || ""), "AI"),
+    ...tag_owner(extract_memory_candidates(entities.USER?.past || ""), "USER"),
+    ...tag_owner(extract_memory_candidates(entities.FRACTAL?.past || ""), "FRACTAL"),
   ];
   if (all_candidates.length === 0) return;
 
   Promise.resolve()
     .then(async () => {
       const cached = await load_story_vectors(story_id, model_key);
+      // One-time migration: drop bare-key rows superseded by scoped ids.
+      await prune_legacy_vectors(story_id, model_key);
       const hash_by_id = new Map(cached.map((r) => [r.memory_id, r.text_hash]));
       const stale = [];
       for (const c of all_candidates) {
         const clean = sanitize_for_embedding(c.text, cast_map);
         if (!clean) continue;
         const text_hash = fnv1a_hash(clean);
-        if (hash_by_id.get(c.key) !== text_hash) {
-          stale.push({ key: c.key, clean, text_hash });
+        const scoped_id = scope_memory_id(c.owner, c.key);
+        if (hash_by_id.get(scoped_id) !== text_hash) {
+          stale.push({ key: scoped_id, clean, text_hash });
         }
       }
       if (stale.length === 0) return;

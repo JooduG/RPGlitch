@@ -366,6 +366,8 @@ export function clear_round_checkpoint() {
 
 // ============================================================================
 // 4. MEMORY VECTOR CACHE (Int8-quantized 384-d embeddings, per story)
+// Memory ids are owner-scoped (`SLOT:KEY`, e.g. `AI:EVENT`) so same-named
+// memories from different entities never collide in one story cache.
 // ============================================================================
 //
 // Persists memory embeddings in `db.memory_vectors`, decoupled from the core
@@ -403,4 +405,20 @@ export async function upsert_story_vectors(records) {
 export async function clear_story_vectors(story_id) {
   if (story_id == null || story_id === "" || !db.memory_vectors) return;
   await db.memory_vectors.where("story_id").equals(coerce_numeric_key(story_id)).delete();
+}
+
+/**
+ * Deletes legacy bare-key vector rows superseded by owner-scoped ids.
+ * One-time migration for caches written before per-entity scoping; scoped
+ * rows are untouched. Safe to call on every backfill (no-op when clean).
+ * @param {string | number} story_id
+ * @param {string} model_key
+ * @returns {Promise<number>} deleted row count
+ */
+export async function prune_legacy_vectors(story_id, model_key) {
+  if (story_id == null || story_id === "" || !model_key || !db.memory_vectors) return 0;
+  return await db.memory_vectors
+    .where({ story_id: coerce_numeric_key(story_id), model_key: String(model_key) })
+    .filter((row) => !String(row?.memory_id || "").includes(":"))
+    .delete();
 }

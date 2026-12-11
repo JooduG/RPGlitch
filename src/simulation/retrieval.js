@@ -134,6 +134,21 @@ export function extract_memory_candidates(pastString) {
 }
 
 /**
+ * Scopes a memory key to its owning entity slot (`AI:EVENT` vs `USER:EVENT`).
+ * Bare bracket keys collide across entities sharing one story vector cache;
+ * always scope before cache lookup or backfill upsert.
+ *
+ * @param {string} owner - entity slot (`AI`, `USER`, `FRACTAL`)
+ * @param {string} key - as-written bracket key
+ * @returns {string} scoped cache id (`SLOT:key`)
+ */
+export function scope_memory_id(owner, key) {
+  return `${String(owner || "")
+    .trim()
+    .toUpperCase()}:${String(key || "").trim()}`;
+}
+
+/**
  * Ranks memory candidates using Signal-Gated Weighted RRF (k = 15) across:
  * - `bm25`: lexical BM25 over sanitized prose (gated: bm25 > 0)
  * - `ent`: exact `@ENTITY_ID` handle overlap with `active_entity_ids` (gated: overlap > 0)

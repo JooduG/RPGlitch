@@ -31,7 +31,7 @@ import { count_tokens, get_context_window_tokens, get_signature_label, resolve_e
 import { format_tagged_fields } from "./brackets.js";
 import { evaluate_dynamics_directives } from "./dynamics.js";
 import { clean_generated_prose } from "./intake-editor.js";
-import { extract_memory_candidates, select_context_memories } from "./retrieval.js";
+import { extract_memory_candidates, scope_memory_id, select_context_memories } from "./retrieval.js";
 
 // ============================================================================
 // [PART 1: XML NARRATIVE COMPILATION]
@@ -181,6 +181,10 @@ Output **strict JSON** starting with { and ending with }. No prose, comments, or
 - **Delta Only**: Emit only fields that changed, got established, or need cleanup; leave untouched fields \`""\`. Never manufacture an entry when nothing consequential happened.
 - **Consolidation Scope**: Record only \`ROUND\` entries without \`context_only="true"\`. Use \`context_only\` rounds only to avoid writing outdated present state—never record new facts from them.
 - **Silence Is Not Resolution**: Do not drop or reverse an ongoing condition just because it went unmentioned for a turn.${user_agency_line}
+- **Consequential Trivia**: Record concrete injuries, item gains/losses/transfers, and warnings/threats even when minor — they drive future causality (injuries persist, lost items stay lost). Skip only color commentary and banter.
+- **Key Reuse**: Before coining a new past key, scan the entity's existing keys in its profile above; if the event matches an existing key, reuse it exactly — never create a near-duplicate key for the same event. Record each distinct event ONCE.
+- **Location Currency**: If the eligible rounds place the entity somewhere different from its recorded [LOCATION], emit the LOCATION update. A stale location is a correctness bug, not noise.
+- **No Upgrading**: Never convert vague, first-person, or ambiguous claims into concrete relations, names, or ownership. If the rounds say "the man who left that key for me," record the concealment — not a grandfather. Record only what the rounds explicitly state.
 - **Bracket & Key Syntax**: ${TEMPORAL_FIELD_SYNTAX} Use alphanumeric \`SNAKE_CASE\` keys only (\`A–Z\`, \`0–9\`, \`_\` — no spaces or hyphens). Matching keys overwrite old values (e.g. \`[JACKET: soaked]\` replaces \`[JACKET: dry]\`), except \`INVENTORY\` and \`STASH\` which append. Use \`[KEY: none]\` or \`[KEY: cleared]\` to delete a state (\`[CLOTHING: none]\` clears all worn clothing).${cast_line}
 
 ### Thinking Mode
@@ -467,13 +471,18 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
     const ai_past = format_tagged_fields(ai?.past || "", { see_hidden, is_counterpart: false });
     const user_past = format_tagged_fields(user?.past || "", { see_hidden, is_counterpart: true });
     const fractal_past = format_tagged_fields(fractal?.past || "", { see_hidden, is_counterpart: false });
-    const primary = [...extract_memory_candidates(ai_past), ...extract_memory_candidates(user_past)];
-    const lore = extract_memory_candidates(fractal_past);
+    const primary = [
+      ...extract_memory_candidates(ai_past).map((m) => ({ ...m, owner: "AI" })),
+      ...extract_memory_candidates(user_past).map((m) => ({ ...m, owner: "USER" })),
+    ];
+    const lore = extract_memory_candidates(fractal_past).map((m) => ({ ...m, owner: "FRACTAL" }));
 
     const vector_map = task_options.memory_vectors;
     if (vector_map) {
       const attach_vec = (m) => {
-        const vec = vector_map instanceof Map ? vector_map.get(m.key) : vector_map[m.key];
+        // Owner-scoped cache ids: `AI:EVENT` and `USER:EVENT` are distinct rows.
+        const scoped_id = scope_memory_id(m.owner, m.key);
+        const vec = vector_map instanceof Map ? vector_map.get(scoped_id) : vector_map[scoped_id];
         if (vec) m.vector = vec;
       };
       primary.forEach(attach_vec);

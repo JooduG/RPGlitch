@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dequantize_int8, quantize_int8, rank_memories, sanitize_for_embedding, select_context_memories } from "./retrieval.js";
+import { dequantize_int8, quantize_int8, rank_memories, sanitize_for_embedding, scope_memory_id, select_context_memories } from "./retrieval.js";
 
 describe("sanitize_for_embedding & int8 quantization", () => {
   it("strips bracket/flag syntax and maps @ENTITY_ID handles", () => {
@@ -53,5 +53,23 @@ describe("select_context_memories", () => {
     });
     expect(selected.map((s) => s.id)).toEqual(["p"]);
     expect(total_tokens).toBeLessThanOrEqual(20);
+  });
+});
+
+describe("scope_memory_id (owner-scoped vector cache)", () => {
+  it("scopes cache ids per entity slot", () => {
+    expect(scope_memory_id("AI", "EVENT")).toBe("AI:EVENT");
+    expect(scope_memory_id("user", "EVENT")).toBe("USER:EVENT");
+    expect(scope_memory_id("USER", "EVENT")).not.toBe(scope_memory_id("AI", "EVENT"));
+  });
+
+  it("resolves same-named memories from different entities without collision", () => {
+    const cache = new Map([
+      ["AI:EVENT", [0.1]],
+      ["USER:EVENT", [0.2]],
+    ]);
+    const attach = (m) => cache.get(scope_memory_id(m.owner, m.key));
+    expect(attach({ owner: "AI", key: "EVENT" })).toEqual([0.1]);
+    expect(attach({ owner: "USER", key: "EVENT" })).toEqual([0.2]);
   });
 });
