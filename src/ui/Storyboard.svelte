@@ -130,7 +130,7 @@
             align="center"
             variant="bare"
             class="block cursor-pointer p-0 outline-none data-disabled:cursor-default"
-            trigger_style="width: 8.5rem; height: 8.5rem;"
+            trigger_style="width: var(--spacing-grid-row-unit); height: var(--spacing-grid-row-unit);"
             onchange={(val) => (app.selected_narrative_style = typeof val === "string" ? val : null)}>
             {#snippet trigger_content({ selected_item })}
               {@const active_narrative = (app.selected_narrative_style && NARRATIVE_STYLES[app.selected_narrative_style]) || NARRATIVE_STYLES.default}
@@ -151,7 +151,7 @@
             align="center"
             variant="bare"
             class="block cursor-pointer p-0 outline-none data-disabled:cursor-default"
-            trigger_style="width: 8.5rem; height: 8.5rem;"
+            trigger_style="width: var(--spacing-grid-row-unit); height: var(--spacing-grid-row-unit);"
             onchange={(val) => (app.selected_visual_style = typeof val === "string" ? val : null)}>
             {#snippet trigger_content({ selected_item })}
               {@const active_visual = (app.selected_visual_style && VISUAL_STYLES[app.selected_visual_style]) || VISUAL_STYLES.none}
