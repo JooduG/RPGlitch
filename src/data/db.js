@@ -41,7 +41,6 @@ db.version(1).stores({
   simulation_log: "++id, story_id, role, type, character_name, text, seed, meta, created_at",
   kv_settings: "key",
   sessions: "++id, session_id, timestamp",
-  audio_prefs: "key",
 });
 
 db.version(2).stores({ mutation_ledger: null });
@@ -290,14 +289,7 @@ export async function clear_active_session_id() {
  * @returns {Promise<void>}
  */
 export async function reset_database() {
-  await Promise.all([
-    db.entities.clear(),
-    db.stories.clear(),
-    db.simulation_log.clear(),
-    db.kv_settings.clear(),
-    db.audio_prefs.clear(),
-    db.memory_vectors.clear(),
-  ]);
+  await Promise.all([db.entities.clear(), db.stories.clear(), db.simulation_log.clear(), db.kv_settings.clear(), db.memory_vectors.clear()]);
 }
 
 // ============================================================================
