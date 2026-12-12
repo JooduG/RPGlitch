@@ -140,7 +140,7 @@
               {@const active_narrative = (app.selected_narrative_style && NARRATIVE_STYLES[app.selected_narrative_style]) || NARRATIVE_STYLES.default}
               <div
                 use:tooltip={selected_item?.tooltip || active_narrative.description}
-                class="pointer-events-auto relative flex size-full transform-gpu items-center justify-center overflow-hidden rounded-tight border border-solid border-signature bg-black/40 shadow-standard transition duration-300 ease-in-out">
+                class="pointer-events-auto relative flex size-full transform-gpu items-center justify-center overflow-hidden rounded-tight border border-solid border-signature bg-black/40 opacity-70 shadow-standard transition duration-300 ease-in-out hover:opacity-100">
                 <Avatar src={active_narrative.portrait || ""} alt={active_narrative.name || "Narrative Style"} class="rounded-[inherit]" />
               </div>
             {/snippet}
@@ -161,7 +161,7 @@
               {@const active_visual = (app.selected_visual_style && VISUAL_STYLES[app.selected_visual_style]) || VISUAL_STYLES.none}
               <div
                 use:tooltip={selected_item?.tooltip || active_visual.description}
-                class="pointer-events-auto relative flex size-full transform-gpu items-center justify-center overflow-hidden rounded-tight border border-solid border-signature bg-black/40 shadow-standard transition duration-300 ease-in-out">
+                class="pointer-events-auto relative flex size-full transform-gpu items-center justify-center overflow-hidden rounded-tight border border-solid border-signature bg-black/40 opacity-70 shadow-standard transition duration-300 ease-in-out hover:opacity-100">
                 <Avatar src={active_visual.portrait || ""} alt={active_visual.name || "Visual Style"} class="rounded-[inherit]" />
               </div>
             {/snippet}
