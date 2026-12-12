@@ -151,15 +151,15 @@ db.version(4)
     }
   });
 
-// Schema v5: story-scoped primary key on memory_vectors + remap legacy entity_snapshots.
-db.version(5)
+// Schema v5 -> v6: Dexie/IndexedDB cannot alter an existing store's primary key
+// in-place, so v5 drops the old v3/v4 `memory_vectors` cache table and v6
+// recreates it with the story-scoped `[story_id+memory_id+model_key]` PK
+// while remapping legacy `story.entity_snapshots` IDs.
+db.version(5).stores({ memory_vectors: null });
+
+db.version(6)
   .stores({ memory_vectors: "[story_id+memory_id+model_key], [story_id+model_key], story_id, model_key, text_hash" })
   .upgrade(async (tx) => {
-    try {
-      await tx.table("memory_vectors").clear();
-    } catch {
-      /* memory_vectors may not exist on very old installs; embeddings rebuild lazily */
-    }
     const entities_table = tx.table("entities");
     const all_entities = await entities_table.toArray();
     const handle_to_id = new Map();

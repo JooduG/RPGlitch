@@ -21,7 +21,7 @@ Extends global `GEMINI.md` with RPGlitch's invariant laws, live 6-Rank architect
 - **Framework**: Svelte 5 (**Runes-only**) built with Vite 8 (`vite-plugin-singlefile`) into a single Perchance bundle (`<= 4.00 MB`).
   - **Forbidden**: `export let`, `$:`, `writable()`, `readable()`, `<slot />`, `createEventDispatcher`.
   - **Mandatory**: `$state()`, `$derived()`, `$effect()`, `{@render ...}` snippets, `SvelteSet`. Never read application state from DOM elements; sanitize untrusted HTML via `DOMPurify` (`SANITIZE_NAMED_PROPS: true`).
-- **Persistence**: Dexie.js (`"rpglitch"`, local IndexedDB schema `version(5)`) exclusively; `localStorage` is forbidden.
+- **Persistence**: Dexie.js (`"rpglitch"`, local IndexedDB schema `version(6)`) exclusively; `localStorage` is forbidden.
   - `seed_premades()` must execute inside a single `db.transaction("rw", ...)` in [src/data/entity-repository.js](./src/data/entity-repository.js). Avoid unnecessary schema version bumps during parallel tab coexistence unless explicitly requested.
 - **Audio Protocol**: Initialize `AudioContext` strictly on direct user gesture and call `Audio.destroy()` on unmount / `pagehide`. Master audio state boots silent in memory (`is_muted = true`).
 - **Documentation Topology (Anti-Docs-Folder Law)**: Never create a top-level `docs/` directory or loose design drafts in the root. System specs belong in [README.md](./README.md), visual tokens in [DESIGN.md](./DESIGN.md), security in [SECURITY.md](./SECURITY.md), active sprint deltas in [ROADMAP.md](./ROADMAP.md), release pulses in [CHANGELOG.md](./CHANGELOG.md), and parked feature proposals in [.agents/skills/architect-blueprint/references/](./.agents/skills/architect-blueprint/SKILL.md).

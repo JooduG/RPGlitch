@@ -154,4 +154,28 @@ describe("prune_legacy_vectors (owner-scoped cache migration)", () => {
     const entity = normalize_entity({ id: "11111111-2222-4333-8444-555555555555", name: "Kael" });
     expect(entity.handle).toBe("KAEL");
   });
+
+  it("upgrades an existing v4 memory_vectors store to v6 compound PK without UpgradeError", async () => {
+    const { default: Dexie } = await import("dexie");
+    const name = `rpglitch-upgrade-test-${Date.now()}`;
+    const v4 = new Dexie(name);
+    v4.version(4).stores({ memory_vectors: "[memory_id+model_key], [story_id+model_key], story_id, model_key, text_hash" });
+    await v4.open();
+    await v4
+      .table("memory_vectors")
+      .put({ memory_id: "AI:OLD", story_id: 1, model_key: "m", text_hash: 1, scale: 1, vec_i8: new Int8Array([1]), updated_at: 1 });
+    v4.close();
+
+    const v6 = new Dexie(name);
+    v6.version(4).stores({ memory_vectors: "[memory_id+model_key], [story_id+model_key], story_id, model_key, text_hash" });
+    v6.version(5).stores({ memory_vectors: null });
+    v6.version(6).stores({ memory_vectors: "[story_id+memory_id+model_key], [story_id+model_key], story_id, model_key, text_hash" });
+    await v6.open();
+    await v6
+      .table("memory_vectors")
+      .put({ memory_id: "AI:NEW", story_id: 1, model_key: "m", text_hash: 2, scale: 1, vec_i8: new Int8Array([2]), updated_at: 2 });
+    expect(await v6.table("memory_vectors").toArray()).toHaveLength(1);
+    v6.close();
+    await Dexie.delete(name);
+  });
 });
