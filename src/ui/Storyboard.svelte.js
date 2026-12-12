@@ -170,7 +170,17 @@ export class StoryboardController {
       console.error(`"${locked.name || "Entity"}" is claimed by an active story. End or delete that story first.`);
       return;
     }
-    await chrono_engine.begin_selected_story();
+    const story_id = await chrono_engine.begin_selected_story();
+    // The draft is consumed by the begin: a begun cast belongs to the active
+    // story (see its CONTINUUM in storymode), so the board returns to a
+    // pristine empty state instead of looking ready to re-begin the same cast.
+    if (story_id != null) {
+      app.selected_ai = null;
+      app.selected_user = null;
+      app.selected_fractal = null;
+      app.selected_visual_style = null;
+      app.selected_narrative_style = null;
+    }
     await app.load_entities();
   }
 }

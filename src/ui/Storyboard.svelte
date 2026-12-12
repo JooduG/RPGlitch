@@ -3,7 +3,7 @@
   import { NARRATIVE_STYLES, VISUAL_STYLES } from "@definitions";
   import { CardSkeleton, Dropdown, StoryboardTitle } from "@molecules";
   import { CardHand, EntityCard } from "@organisms";
-  import { app, session } from "@state";
+  import { app } from "@state";
   import { get_signature_color, pick_random, to_style_dropdown_items } from "@utils";
 
   const PREFIXES = {
@@ -76,9 +76,12 @@
   });
 
   function get_slot_entity(type) {
-    if (type === "ai") return session.active_ai || app.selected_ai;
-    if (type === "fractal") return session.active_fractal || app.selected_fractal;
-    return session.active_user || app.selected_user;
+    // Storyboard slots render the next-story draft ONLY. The active story's
+    // cast lives in storymode; showing it here made deployed entities look
+    // like they were still waiting to be picked.
+    if (type === "ai") return app.selected_ai;
+    if (type === "fractal") return app.selected_fractal;
+    return app.selected_user;
   }
 </script>
 
