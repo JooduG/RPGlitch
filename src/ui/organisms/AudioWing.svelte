@@ -2,6 +2,12 @@
   /**
    * @file src/ui/organisms/AudioWing.svelte
    * Entity voice selection and cadence controls wing for Profile.
+   *
+   * KEPT BUT ORPHANED (2026-12-12 voice purge): unmounted, dropped from the
+   * @organisms barrel, and its @media voice deps (VOICE_CADENCES,
+   * resolve_voice_name/uri, get_cadence_rate, Audio.voice) are deleted - so
+   * this file does NOT compile as-is. Rebuild it against whatever replaces
+   * voice before remounting in Profile.
    */
   import { Button, Icon, Label, Slider, tooltip } from "@atoms";
   import { Audio, VOICE_CADENCES, get_cadence_rate, resolve_voice_name, resolve_voice_uri } from "@media";

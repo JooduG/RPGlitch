@@ -50,7 +50,6 @@ import { app } from "./interface.svelte.js";
  * @property {string} future
  * @property {EntityDynamics} dynamics
  * @property {EntityDynamics} [dynamics_baseline]
- * @property {Record<string, any>} [voice]
  * @property {string | null} [profile_picture]
  * @property {string} [signature_color]
  * @property {Record<string, any>} [modifiers]

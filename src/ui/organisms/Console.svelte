@@ -192,7 +192,6 @@
       explicitly_muted = true;
       Audio.volume = 0;
       Audio.is_muted = true;
-      Audio.voice?.stop?.();
     }
   }
 

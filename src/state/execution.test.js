@@ -1,17 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ExecutionStore, execution } from "./execution.svelte.js";
-import { Audio } from "@media";
-
-vi.mock("@media", async (importOriginal) => {
-  const actual = await importOriginal();
-  return {
-    ...actual,
-    Audio: {
-      voice: { apply_stream_role: vi.fn(), queue_stream_sentence: vi.fn(), flush_stream_remainder: vi.fn(), reset_stream: vi.fn(), stop: vi.fn() },
-      is_role_enabled: vi.fn(() => true),
-    },
-  };
-});
 
 describe("ExecutionStore (execution)", () => {
   beforeEach(() => {
@@ -48,30 +36,27 @@ describe("ExecutionStore (execution)", () => {
     expect(execution.busy).toBe(false);
   });
 
-  it("manages stream lifecycle and TTS sentence queueing", () => {
+  it("manages stream lifecycle without voice side effects", () => {
     execution.start_stream("msg-1", "ai");
     expect(execution.stream.active).toBe(true);
-    expect(Audio.voice.apply_stream_role).toHaveBeenCalledWith("ai", "msg-1");
+    expect(execution.stream.node_id).toBe("msg-1");
+    expect(execution.stream.role).toBe("ai");
 
     execution.update_stream("Hello world. ");
     expect(execution.stream.content).toBe("Hello world. ");
-    expect(Audio.voice.queue_stream_sentence).toHaveBeenCalledWith("Hello world. ");
 
     execution.end_stream();
-    expect(Audio.voice.flush_stream_remainder).toHaveBeenCalledWith("Hello world. ");
-    expect(Audio.voice.reset_stream).toHaveBeenCalled();
     expect(execution.stream.active).toBe(false);
     expect(execution.stream.content).toBe("");
     expect(execution.stream.node_id).toBeNull();
   });
 
-  it("interrupts active AbortController and stops voice", () => {
+  it("interrupts active AbortController", () => {
     const mock_abort = vi.fn();
     // @ts-ignore
     execution.stream.abort_controller = { abort: mock_abort };
     execution.interrupt();
     expect(mock_abort).toHaveBeenCalledTimes(1);
-    expect(Audio.voice.stop).toHaveBeenCalledTimes(1);
   });
 
   it("recover() resets locks, aborts stream, and clears loading", () => {

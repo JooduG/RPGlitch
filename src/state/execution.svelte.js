@@ -1,10 +1,8 @@
 /**
  * @file src/state/execution.svelte.js
- * Unified simulation execution state machine, LLM token streaming + TTS bridge,
+ * Unified simulation execution state machine, LLM token streaming
  * and forced recovery (Rank 3, state).
  */
-
-import { Audio } from "@media";
 
 /**
  * @typedef {"idle" | "generating" | "locked"} ExecutionPhase
@@ -91,36 +89,28 @@ export class ExecutionStore {
     this.stream.content = "";
     this.stream.node_id = id;
     this.stream.role = role;
-    Audio.voice.apply_stream_role(role, id);
   }
 
   /**
-   * Appends a streamed chunk and queues completed sentences for TTS.
+   * Appends a streamed chunk.
    * @param {string} chunk
    */
   update_stream(chunk) {
     this.stream.content += chunk;
-    if (Audio.is_role_enabled(this.stream.role)) {
-      Audio.voice.queue_stream_sentence(this.stream.content);
-    }
   }
 
   /**
-   * Concludes the active stream, flushes trailing TTS audio, and resets stream fields.
+   * Concludes the active stream and resets stream fields.
    */
   end_stream() {
-    if (this.stream.active && Audio.is_role_enabled(this.stream.role)) {
-      Audio.voice.flush_stream_remainder(this.stream.content);
-    }
     this.stream.active = false;
     this.stream.content = "";
     this.stream.node_id = null;
     this.stream.role = "ai";
-    Audio.voice.reset_stream();
   }
 
   /**
-   * Aborts the in-flight request via AbortController and stops queued voice speech.
+   * Aborts the in-flight request via AbortController.
    */
   interrupt() {
     if (this.stream.abort_controller) {
@@ -130,12 +120,11 @@ export class ExecutionStore {
         console.error("[ExecutionStore] Failed to abort streaming:", err);
       }
     }
-    Audio.voice.stop();
   }
 
   /**
    * Forcefully recovers execution state from a frozen or hung condition.
-   * Resets all synchronous state fields before aborting in-flight work and stopping voice.
+   * Resets all synchronous state fields before aborting in-flight work.
    * @param {string} reason
    */
   recover(reason) {
@@ -166,8 +155,6 @@ export class ExecutionStore {
         console.error("[ExecutionStore] Failed to abort streaming during recover:", err);
       }
     }
-    Audio.voice.reset_stream();
-    Audio.voice.stop();
   }
 }
 

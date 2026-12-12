@@ -5,7 +5,6 @@
    */
   import { set_tooltip_suppressed } from "@atoms";
   import { capture_story_image, run_mock } from "@engine";
-  import { Audio } from "@media";
   import { app, execution } from "@state";
   import { get_signature_color, on_dismiss_outside } from "@utils";
   import { open_image_preview } from "./ImagePreview.svelte.js";
@@ -53,13 +52,6 @@
 
     const m = entity?.modifiers;
     const portrait_meta = m ? { prompt: m.prompt, negative_prompt: m.negative_prompt, seed: m.last_generated_seed } : null;
-    const push_voice_toggle = (items) => {
-      const role = type === "fractal" ? "fractal" : "ai";
-      const noun = role === "fractal" ? "Fractal Voice" : "AI Voice";
-      const enabled = Boolean(Audio?.is_role_enabled?.(role));
-      items.push({ label: `${enabled ? "Disable" : "Enable"} ${noun}`, active: enabled, onSelect: () => Audio?.toggle_entity_voice?.(role) });
-    };
-
     const push_portrait = (items, label = "Profile Picture", meta = portrait_meta) => {
       if (entity.profile_picture) items.push({ label, onSelect: () => on_open_image({ src: entity.profile_picture, metadata: meta }) });
     };
@@ -73,7 +65,6 @@
     if (surface === "storyboard") {
       const items = [{ label: "Profile", onSelect: () => on_open_profile(entity) }];
       push_portrait(items);
-      if (type === "ai" || type === "fractal") push_voice_toggle(items);
       items.push({ separator: true }, { label: "Swap", onSelect: () => app.open_card_hand(type) });
       return items;
     }
@@ -81,7 +72,6 @@
     if (surface === "storymode") {
       const items = [{ label: "Profile", onSelect: () => on_open_profile(entity) }];
       push_portrait(items);
-      if (type === "ai" || type === "fractal") push_voice_toggle(items);
       items.push({ separator: true });
 
       items.push({

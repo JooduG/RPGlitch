@@ -122,7 +122,6 @@ export function normalize_entity(raw = {}) {
       : src.pov === "third" ? "third"
       : "first",
     tags: Array.isArray(src.tags) ? src.tags.map((t) => String(t).trim()).filter(Boolean) : [],
-    voice: typeof src.voice === "object" && src.voice !== null ? { ...src.voice } : { name: "", cadence: "standard" },
     modifiers: {
       prompt: typeof raw_modifiers.prompt === "string" ? raw_modifiers.prompt : "",
       negative_prompt: typeof raw_modifiers.negative_prompt === "string" ? raw_modifiers.negative_prompt : "",

@@ -12,7 +12,7 @@ export { default as TextField } from "./TextField.svelte";
 export { default as UndoToast } from "./UndoToast.svelte";
 
 /**
- * Shared profile-wing container class (AudioWing + VisualWing).
+ * Shared profile-wing container class (VisualWing; AudioWing orphaned, see its header).
  * DevWing intentionally uses `gap-standard` instead — do not unify it here.
  */
 export const WING_CONTAINER_CLASS =

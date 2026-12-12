@@ -5,7 +5,7 @@
    */
   import { Accordion, Avatar, Button, Icon, Typewriter, tooltip } from "@atoms";
   import { NARRATIVE_STYLES, VISUAL_STYLES } from "@definitions";
-  import { Audio, get_cadence_rate, resolve_voice_uri } from "@media";
+
   import { StoryboardTitle, TextField } from "@molecules";
   import { parse_message, render_think_html } from "@simulation";
   import { app, execution, session } from "@state";
@@ -43,14 +43,6 @@
   const is_npc = $derived(sender === "npc");
   const is_fractal = $derived(sender === "fractal");
   const is_bookend = $derived(Boolean(meta?.is_prologue || meta?.is_epilogue));
-
-  const speak_role = $derived(
-    is_user ? "user"
-    : is_fractal ? "fractal"
-    : "ai",
-  );
-  const voice_audible = $derived(Boolean(Audio.is_role_enabled(speak_role)));
-  const is_speaking_this = $derived(Boolean(Audio.voice.is_speaking && Audio.voice.active_message_id === id));
 
   const entity = $derived(session.resolve_feed_entity(sender, character_name));
 
@@ -114,20 +106,6 @@
     } catch (e) {
       console.error("Failed to copy text:", e);
     }
-  }
-
-  function handle_speak() {
-    if (!clean_markdown || !Audio.voice || !Audio.is_role_enabled(speak_role)) return;
-    Audio.voice.active_message_id = id;
-    if (entity?.voice) {
-      Audio.voice.selected_voice = resolve_voice_uri(entity.voice.name || entity.voice.uri);
-      const dyn_val =
-        is_user ? 50
-        : is_ai || is_npc ? (entity.dynamics?.intensity ?? 50)
-        : (entity.dynamics?.velocity ?? 50);
-      Audio.voice.rate = get_cadence_rate(entity.voice.cadence, dyn_val);
-    }
-    Audio.voice.speak(clean_markdown, true, true);
   }
 
   function handle_badge_contextmenu(e) {
@@ -270,14 +248,6 @@
               {#if is_ai}
                 {@render HeaderBtn("play", "Continue", on_continue, execution.busy)}
                 {@render HeaderBtn("refresh", "Regenerate", on_regenerate, execution.busy)}
-              {/if}
-              {#if is_speaking_this}
-                {@render HeaderBtn(Audio.voice.is_paused ? "play" : "pause", Audio.voice.is_paused ? "Resume Audio" : "Pause Audio", () =>
-                  Audio.voice.toggle_pause(),
-                )}
-                {@render HeaderBtn("stop", "Interrupt Audio", () => Audio.voice.stop())}
-              {:else}
-                {@render HeaderBtn("volume", "Read Message", handle_speak, !clean_markdown || !voice_audible)}
               {/if}
               {@render HeaderBtn("edit", is_locked ? "Locked: already consolidated" : "Edit", on_edit, is_locked)}
               {@render HeaderBtn("copy", "Copy", handle_copy)}

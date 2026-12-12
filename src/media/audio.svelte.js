@@ -6,9 +6,6 @@
  * and Web Speech API fallback speech engine.
  */
 
-import { VOICE } from "@config";
-import { strip_cognition_blocks } from "@simulation";
-
 // ============================================================================
 // [SECTION 1: HARDWARE AUDIOCONTEXT & MASTER GAIN]
 // ============================================================================
@@ -318,315 +315,21 @@ function schedule_sfx(context, master_gain, type, volume) {
   }
 }
 
-// ============================================================================
-// [SECTION 3: VOICE HELPERS & CADENCES]
-// ============================================================================
-
-/** Labeled cadence picker list (view over VOICE.RATES) */
-export const VOICE_CADENCES = Object.freeze(
-  Object.entries(VOICE.RATES).map(([id, rate]) => Object.freeze({ id, label: id.charAt(0).toUpperCase() + id.slice(1), rate })),
-);
-
-/**
- * Maps a speaker role onto a per-role voice-flag key (`"ai"`, `"user"`, `"fractal"`).
- * `"npc"` and `"model"` fold into `"ai"`; `"system"` and falsy values return `null`.
- * @param {string | null | undefined} role
- * @returns {"ai" | "user" | "fractal" | null}
- */
-export function voice_role_key(role) {
-  if (!role) return null;
-  const normalized_string = String(role).trim().toLowerCase();
-  if (normalized_string === "system") return null;
-  if (normalized_string.includes("user")) return "user";
-  if (normalized_string.includes("fractal")) return "fractal";
-  if (normalized_string.includes("npc") || normalized_string.includes("ai") || normalized_string.includes("character") || normalized_string === "model") {
-    return "ai";
-  }
-  return null;
-}
-
-export function resolve_voice_uri(name_or_uri) {
-  if (!name_or_uri) return "default";
-  return String(name_or_uri).trim();
-}
-
-export function resolve_voice_name(name_or_uri) {
-  if (!name_or_uri) return "Standard Voice";
-  return String(name_or_uri).trim();
-}
-
-export function get_cadence_rate(cadence, dynamics_value = 50) {
-  const base_rate = VOICE.RATES[cadence] || 1.0;
-  if (dynamics_value === undefined || dynamics_value === null || isNaN(Number(dynamics_value))) {
-    return base_rate;
-  }
-  const sanitized_dynamics = Math.max(0, Math.min(100, Number(dynamics_value)));
-  const offset = (sanitized_dynamics - 50) * VOICE.SHAPING.DYNAMICS_OFFSET;
-  return Math.max(VOICE.SHAPING.MIN_RATE, Math.min(VOICE.SHAPING.MAX_RATE, base_rate + offset));
-}
-
-// ============================================================================
-// [SECTION 4: WEB SPEECH API FALLBACK ENGINE]
-// ============================================================================
-
-class VoiceEngine {
-  // Silent boot: master TTS gate off until the user enables a voice.
-  enabled = $state(false);
-  selected_voice = "default";
-  rate = 1.0;
-  volume = $state(1.0);
-  is_speaking = $state(false);
-  is_paused = $state(false);
-  active_message_id = $state(null);
-
-  // Per-role TTS switches. $state so context-menu labels re-render on toggle
-  // (a plain object froze the label at its initial value forever).
-  // Per-role TTS switches, all off at boot (opt-in per role; enabling any
-  // role flips the master gate on via set_entity_voice).
-  entity_voice = $state({ ai: false, user: false, fractal: false });
-
-  // Browser speech-synthesis voices, loaded async (empty until the engine
-  // publishes them). $state so the AudioWing dropdown populates when ready.
-  voices = $state([]);
-
-  // Native SpeechSynthesisVoice objects parallel to `voices` (same order).
-  // utterance.voice REQUIRES a native voice - the mapped plain objects in
-  // `voices` throw "Failed to convert value to 'SpeechSynthesisVoice'".
-  #native_voices = [];
-
-  // Streaming TTS buffer: sentences already spoken, keyed off role+message.
-  _stream_role = null;
-  _stream_emitted_length = 0;
-
-  /**
-   * Per-role TTS gate (mirrors AudioEngine.is_role_enabled over this
-   * engine's own switches). Lives here because the streaming methods run
-   * on the VoiceEngine instance - AudioEngine.is_role_enabled is not in
-   * scope as `this` on this class.
-   */
-  is_role_enabled(role) {
-    const norm = voice_role_key(role);
-    if (!norm) return false;
-    return this.enabled && Boolean(this.entity_voice[norm]);
-  }
-
-  #speech_synth = typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis : null;
-
-  constructor() {
-    this.load_voices();
-  }
-
-  /**
-   * (Re)loads the browser voice list. getVoices() is often empty on first
-   * call, so this also arms the voiceschanged event for the late arrival.
-   */
-  load_voices() {
-    const synth = this.#speech_synth;
-    if (!synth || typeof synth.getVoices !== "function") return [];
-    try {
-      const list = synth.getVoices() || [];
-      if (list.length > 0 && list.length !== this.voices.length) {
-        this.#native_voices = list;
-        this.voices = list.map((v) => ({ name: v.name, uri: v.voiceURI || v.name, lang: v.lang || "", local: !!v.localService }));
-      }
-    } catch {
-      /* voice listing is best-effort */
-    }
-    try {
-      if (typeof synth.addEventListener === "function" && !synth.__rpglitch_voices_armed) {
-        synth.__rpglitch_voices_armed = true;
-        synth.addEventListener("voiceschanged", () => this.load_voices());
-      }
-    } catch {
-      /* older engines without addEventListener */
-    }
-    return this.voices;
-  }
-
-  /**
-   * Speaks a short sample line with the given voice (AudioWing preview).
-   * Bypasses role gates - the user explicitly asked to hear this voice.
-   */
-  preview(name_or_uri, rate = 1.0) {
-    const previous = this.selected_voice;
-    const previous_rate = this.rate;
-    this.selected_voice = resolve_voice_uri(name_or_uri) || previous;
-    this.rate = Number(rate) || previous_rate;
-    try {
-      this.speak("The glitch remembers your voice.", true, true);
-    } finally {
-      this.selected_voice = previous;
-      this.rate = previous_rate;
-    }
-  }
-
-  set_volume(vol) {
-    this.volume = Math.max(0, Math.min(1, Number(vol)));
-    current_master_volume = this.volume;
-    sync_master_gain();
-  }
-
-  /**
-   * Positional speak signature: speak(text, should_clear_queue = true, force = false).
-   */
-  speak(text, should_clear_queue = true, force = false) {
-    if (!text) return;
-    if (!this.enabled && !force) return;
-
-    const was_busy = Boolean(this.#speech_synth?.speaking || this.#speech_synth?.pending);
-    if (should_clear_queue) {
-      this.stop();
-    }
-
-    if (!this.#speech_synth) return;
-
-    const clean_text = strip_cognition_blocks(text)
-      .replace(/[*_#`~]/g, "")
-      .replace(/\[\[(.*?)\]\]/g, "$1")
-      .replace(/<[^>]*>/g, "")
-      .trim();
-
-    if (!clean_text) return;
-
-    const utterance = new SpeechSynthesisUtterance(clean_text);
-    utterance.volume = this.volume;
-    utterance.rate = this.rate;
-    const voice = this.#pick_voice(this.selected_voice);
-    if (voice) utterance.voice = voice;
-
-    utterance.onstart = () => {
-      this.is_speaking = true;
-      this.is_paused = false;
-    };
-    utterance.onend = () => {
-      this.is_speaking = false;
-      this.is_paused = false;
-    };
-    utterance.onerror = () => {
-      this.is_speaking = false;
-      this.is_paused = false;
-    };
-
-    // Chromium drops a new utterance queued synchronously in the same tick as cancel().
-    if (should_clear_queue && was_busy) {
-      setTimeout(() => this.#speech_synth?.speak(utterance), 20);
-    } else {
-      this.#speech_synth.speak(utterance);
-    }
-  }
-
-  stop() {
-    if (this.#speech_synth) {
-      this.#speech_synth.cancel();
-    }
-    this.is_speaking = false;
-    this.is_paused = false;
-    this.reset_stream();
-  }
-
-  pause() {
-    if (this.#speech_synth) {
-      this.#speech_synth.pause();
-    }
-    this.is_paused = true;
-  }
-
-  resume() {
-    if (this.#speech_synth) {
-      this.#speech_synth.resume();
-    }
-    this.is_paused = false;
-  }
-
-  toggle_pause() {
-    if (!this.#speech_synth) return;
-    if (this.#speech_synth.paused || this.is_paused) {
-      this.resume();
-    } else {
-      this.pause();
-    }
-  }
-
-  destroy() {
-    this.stop();
-  }
-
-  /**
-   * Matches a stored voice id (name or uri) against the loaded browser list.
-   * @param {string} name_or_uri
-   * @returns {SpeechSynthesisVoice|null} Private method - no test seam needed.
-   */
-  #pick_voice(name_or_uri) {
-    if (!name_or_uri || name_or_uri === "default" || this.#native_voices.length === 0) return null;
-    const key = String(name_or_uri).trim().toLowerCase();
-    return this.#native_voices.find((v) => (v.name || "").toLowerCase() === key || (v.voiceURI || "").toLowerCase() === key) || null;
-  }
-
-  /**
-   * Streaming TTS: arms the sentence buffer for a live generation. Called by
-   * the streaming store when a turn starts speaking.
-   */
-  apply_stream_role(role, id = null) {
-    this._stream_role = role || null;
-    this._stream_emitted_length = 0;
-    this.active_message_id = id;
-  }
-
-  /**
-   * Streaming TTS: speaks newly completed sentences from the growing content.
-   * Partial trailing sentences stay buffered until they (or flush) complete.
-   */
-  queue_stream_sentence(content) {
-    if (!content || typeof content !== "string") return;
-    if (!this.is_role_enabled(this._stream_role)) return;
-    const fresh = content.slice(this._stream_emitted_length);
-    const sentences = fresh.match(/[^.!?]+[.!?]+["']?/g);
-    if (!sentences || sentences.length === 0) return;
-    const last = sentences[sentences.length - 1];
-    this._stream_emitted_length += fresh.indexOf(last) + last.length;
-    const spoken = sentences.join(" ");
-    if (spoken.trim()) {
-      this.speak(spoken, false, false);
-    }
-  }
-
-  /**
-   * Streaming TTS: speaks whatever trailing fragment remains at turn end.
-   */
-  flush_stream_remainder(content) {
-    if (!content || typeof content !== "string") return;
-    if (!this.is_role_enabled(this._stream_role)) {
-      this.reset_stream();
-      return;
-    }
-    const tail = content.slice(this._stream_emitted_length).trim();
-    this.reset_stream();
-    if (tail) {
-      this.speak(tail, false, false);
-    }
-  }
-
-  /** Streaming TTS: clears the sentence buffer without speaking. */
-  reset_stream() {
-    this._stream_role = null;
-    this._stream_emitted_length = 0;
-  }
-}
-
-// ============================================================================
-// [SECTION 5: AUDIO SINGLETON FACADE]
+// [SECTION 3: AUDIO SINGLETON FACADE]
 // ============================================================================
 
 class AudioEngine {
-  voice = new VoiceEngine();
   notifications_enabled = $state(false);
+  #volume_value = $state(1.0);
 
   get volume() {
-    return this.voice.volume;
+    return this.#volume_value;
   }
 
   set volume(vol) {
-    this.voice.set_volume(vol);
+    this.#volume_value = Math.max(0, Math.min(1, Number(vol)));
+    current_master_volume = this.#volume_value;
+    sync_master_gain();
   }
 
   get is_muted() {
@@ -636,32 +339,6 @@ class AudioEngine {
   set is_muted(val) {
     is_muted = Boolean(val);
     sync_master_gain();
-  }
-
-  get voice_enabled() {
-    return this.voice.enabled;
-  }
-
-  set voice_enabled(val) {
-    this.voice.enabled = Boolean(val);
-  }
-
-  get entity_voice() {
-    return this.voice.entity_voice;
-  }
-
-  is_role_enabled(role) {
-    return this.voice.is_role_enabled(role);
-  }
-
-  toggle_entity_voice(role) {
-    const norm = voice_role_key(role);
-    if (!norm) return false;
-    const next = !this.voice.entity_voice[norm];
-    if (next) this.voice_enabled = true;
-    this.voice.entity_voice[norm] = next;
-    if (!next) this.voice.stop();
-    return next;
   }
 
   play(sound_key) {
@@ -674,7 +351,6 @@ class AudioEngine {
   }
 
   destroy() {
-    this.voice.destroy();
     close_audio_context();
   }
 }

@@ -1,4 +1,5 @@
-export { default as AudioWing } from "./AudioWing.svelte";
+// AudioWing kept as an orphaned file (voice UI, unmounted) — re-export when its
+// purged @media voice deps are rebuilt. See AudioWing.svelte header note.
 export { default as CardHand } from "./CardHand.svelte";
 export { default as ChatBubble } from "./ChatBubble.svelte";
 export { default as Console } from "./Console.svelte";

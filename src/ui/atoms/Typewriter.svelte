@@ -8,7 +8,7 @@
    * @file src/ui/atoms/Typewriter.svelte
    * HTML-tag-safe typewriter reveal atom.
    */
-  import { Audio, motion } from "@media";
+  import { motion } from "@media";
   import { sanitize } from "@utils";
   import { untrack } from "svelte";
 
@@ -99,8 +99,7 @@
       : remaining > 50 ? 0.08
       : remaining < 15 ? 0.01
       : 0.02;
-    const voice_rate_factor = Audio?.voice?.enabled && Audio.voice.is_speaking ? Audio.voice.rate : 1.0;
-    return base_speed * motion.intensity * voice_rate_factor;
+    return base_speed * motion.intensity;
   });
 
   // Plain snapshots read inside rAF (avoids extra $state allocations and derived_inert warnings)

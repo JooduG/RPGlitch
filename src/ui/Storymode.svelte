@@ -2,7 +2,7 @@
   import { Button, ScrollArea } from "@atoms";
   import { TIMING_MS } from "@config";
   import { chrono_engine } from "@engine";
-  import { Audio, clear_card_location, item_in, motion, update_card_scrub } from "@media";
+  import { clear_card_location, item_in, motion, update_card_scrub } from "@media";
   import { CardSkeleton, Dialog, UndoToast } from "@molecules";
   import { ChatBubble, DevBubble, ImageBubble } from "@organisms";
   import { canonicalize_role, is_telemetry_meta } from "@simulation";
@@ -203,7 +203,6 @@
     if (id == null) return;
     delete_target_id = null;
 
-    if (Audio?.voice?.active_message_id === id) Audio.voice.stop();
     if (pending_deletes[id]) clearTimeout(pending_deletes[id].timer);
 
     const timer = setTimeout(async () => {
