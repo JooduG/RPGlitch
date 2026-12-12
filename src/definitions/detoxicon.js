@@ -11,13 +11,10 @@
  * (`src/simulation/proofreader.js`).
  *
  * Layer & Purity:
- * - Rank 0 static registry: stateless, no Svelte runes, no IndexedDB, no DOM.
- * - Imports only Rank 0 (`@utils`). No sibling imports — cycle-free by
- *   construction.
+ * - Rank 0 static registry: stateless, data-only, no Svelte runes, no IndexedDB,
+ *   no DOM, no `@utils` imports, zero inline callbacks.
  * ============================================================================
  */
-
-import { match_case } from "@utils";
 
 // ============================================================================
 // 1. Declarative Rule Builder Primitives
@@ -27,25 +24,25 @@ import { match_case } from "@utils";
  * Creates a standard prose detox rule.
  *
  * @param {RegExp} pattern - Regular expression to match cliché or trope terms.
- * @param {Record<string, string[]>|string[]|Function} replacement_pool - Replacement array, conjugation map, or callback.
+ * @param {Record<string, string[]>|string[]|string} replacement_pool - Replacement string, array, or conjugation map.
  * @param {Object} [options] - Additional matching and formatting options.
  * @param {boolean} [options.keep_prefix] - Whether to preserve the matched prefix.
  * @param {boolean} [options.keep_suffix] - Whether to preserve the matched suffix.
- * @returns {{ pattern: RegExp, replace: Record<string, string[]>|string[]|Function, keep_prefix?: boolean, keep_suffix?: boolean }}
+ * @returns {{ pattern: RegExp, replace: Record<string, string[]>|string[]|string, keep_prefix?: boolean, keep_suffix?: boolean }}
  */
 function create_detox_rule(pattern, replacement_pool, options = {}) {
   return { pattern, replace: replacement_pool, ...options };
 }
 
 /**
- * Creates an anti-AI rule mapping exact lowercase word forms to plain replacements.
+ * Creates a pure data rule mapping exact lowercase word forms to plain replacements.
  *
  * @param {RegExp} pattern
  * @param {Record<string, string>} forms
- * @returns {{ pattern: RegExp, replace: (match: string) => string }}
+ * @returns {{ pattern: RegExp, forms: Readonly<Record<string, string>> }}
  */
 function map_word_forms(pattern, forms) {
-  return { pattern, replace: (match) => match_case(match, forms[match.toLowerCase()]) };
+  return { pattern, forms: Object.freeze(forms) };
 }
 // ============================================================================
 // 2. Unified Prose Detox & Anti-AI Rules Registry
@@ -365,15 +362,7 @@ export const DETOX_RULES = Object.freeze([
 
   create_detox_rule(/\bfor\s+the\s+first\s+time\s+in\s+(?:his|her|their|my)\s+life\b/gi, ["finally", "suddenly", "for once", "for once in a long time"]),
 
-  create_detox_rule(
-    /\b(a\s+)?pang\s+of\s+(guilt|fear|desire|longing|regret|jealousy|panic|hunger|sorrow)\b/gi,
-    (match, article = "", emotion = "", ...rest_parameters) => {
-      const offset = rest_parameters[rest_parameters.length - 2];
-      const nouns = ["knot", "wave", "stab", "twinge"];
-      const noun = nouns[Math.abs(offset) % nouns.length];
-      return match_case(match, `${article}${noun} of ${emotion}`);
-    },
-  ),
+  create_detox_rule(/\bpang(?=\s+of\s+(?:guilt|fear|desire|longing|regret|jealousy|panic|hunger|sorrow)\b)/gi, ["knot", "wave", "stab", "twinge"]),
 
   create_detox_rule(/\byou(?:'re| are)\s+playing\s+with\s+fire\b/gi, [
     "you're pushing your luck",
@@ -412,40 +401,34 @@ export const DETOX_RULES = Object.freeze([
   // Anti-AI Clarity & Vocabulary Markers
   // --------------------------------------------------------------------------
   map_word_forms(/\butiliz(e|ed|es|ing)\b/gi, { utilize: "use", utilized: "used", utilizes: "uses", utilizing: "using" }),
-  { pattern: /\bin\s+order\s+to\b/gi, replace: (match) => match_case(match, "to") },
-  { pattern: /\bdue\s+to\s+the\s+fact\s+that\b/gi, replace: (match) => match_case(match, "because") },
-  { pattern: /\bserves\s+as\b/gi, replace: (match) => match_case(match, "is") },
+  create_detox_rule(/\bin\s+order\s+to\b/gi, "to"),
+  create_detox_rule(/\bdue\s+to\s+the\s+fact\s+that\b/gi, "because"),
+  create_detox_rule(/\bserves\s+as\b/gi, "is"),
   map_word_forms(/\bcommenc(e|ed|es|ing)\b/gi, { commence: "start", commenced: "started", commences: "starts", commencing: "starting" }),
   map_word_forms(/\bascertain(ed|s|ing)?\b/gi, { ascertain: "find out", ascertained: "found out", ascertains: "finds out", ascertaining: "finding out" }),
   map_word_forms(/\bendeavor(ed|s|ing)?\b/gi, { endeavor: "attempt", endeavored: "attempted", endeavors: "attempts", endeavoring: "attempting" }),
-  {
-    pattern: /\bdelv(e|ed|es|ing)(?:\s+into)?\b/gi,
-    replace: (match) => {
-      const lower = match.toLowerCase();
-      if (lower.startsWith("delving")) return match_case(match, "digging into");
-      if (lower.startsWith("delved")) return match_case(match, "dug into");
-      if (lower.startsWith("delves")) return match_case(match, "digs into");
-      return match_case(match, "dig into");
-    },
-  },
-  { pattern: /\btapestries\b/gi, replace: (match) => match_case(match, "weaves") },
-  { pattern: /\brealm(s)?\b/gi, replace: (match) => (match.toLowerCase() === "realm" ? match_case(match, "domain") : match_case(match, "domains")) },
-  { pattern: /\bparadigm(s)?\b/gi, replace: (match) => (match.toLowerCase() === "paradigm" ? match_case(match, "model") : match_case(match, "models")) },
+  create_detox_rule(/\bdelving(?:\s+into)?\b/gi, "digging into"),
+  create_detox_rule(/\bdelved(?:\s+into)?\b/gi, "dug into"),
+  create_detox_rule(/\bdelves(?:\s+into)?\b/gi, "digs into"),
+  create_detox_rule(/\bdelve(?:\s+into)?\b/gi, "dig into"),
+  create_detox_rule(/\btapestries\b/gi, "weaves"),
+  map_word_forms(/\brealm(s)?\b/gi, { realm: "domain", realms: "domains" }),
+  map_word_forms(/\bparadigm(s)?\b/gi, { paradigm: "model", paradigms: "models" }),
   map_word_forms(/\bembark(ed|s|ing)?\b/gi, { embark: "start", embarked: "started", embarks: "starts", embarking: "starting" }),
-  { pattern: /\bbeacon(s)?\b/gi, replace: (match) => (match.toLowerCase() === "beacon" ? match_case(match, "signal") : match_case(match, "signals")) },
-  { pattern: /\brobust\b/gi, replace: (match) => match_case(match, "solid") },
-  { pattern: /\bcomprehensive\b/gi, replace: (match) => match_case(match, "thorough") },
-  { pattern: /\ba\s+cutting-edge\b/gi, replace: (match) => match_case(match, "an advanced") },
-  { pattern: /\bcutting-edge\b/gi, replace: (match) => match_case(match, "advanced") },
+  map_word_forms(/\bbeacon(s)?\b/gi, { beacon: "signal", beacons: "signals" }),
+  create_detox_rule(/\brobust\b/gi, "solid"),
+  create_detox_rule(/\bcomprehensive\b/gi, "thorough"),
+  create_detox_rule(/\ba\s+cutting-edge\b/gi, "an advanced"),
+  create_detox_rule(/\bcutting-edge\b/gi, "advanced"),
   map_word_forms(/\bleverag(e|ed|es|ing)\b/gi, { leverage: "use", leveraged: "used", leverages: "uses", leveraging: "using" }),
-  { pattern: /\bpivotal\b/gi, replace: (match) => match_case(match, "key") },
-  { pattern: /\bgame-changing\b/gi, replace: (match) => match_case(match, "turning point") },
-  { pattern: /\bwatershed\s+moment\b/gi, replace: (match) => match_case(match, "turning point") },
-  { pattern: /\bdeep\s+dive\b/gi, replace: (match) => match_case(match, "close look") },
-  { pattern: /\bintricate\b/gi, replace: (match) => match_case(match, "complex") },
-  { pattern: /\bcomplexities\b/gi, replace: (match) => match_case(match, "details") },
-  { pattern: /\bintricacies\b/gi, replace: (match) => match_case(match, "details") },
-  { pattern: /\bactionable\b/gi, replace: (match) => match_case(match, "practical") },
-  { pattern: /\s*\bat\s+its\s+core\b(?=\s*[,;.!?]|\s*$)/gi, replace: () => "" },
-  { pattern: /\bat\s+its\s+core\b\s*/gi, replace: () => "" },
+  create_detox_rule(/\bpivotal\b/gi, "key"),
+  create_detox_rule(/\bgame-changing\b/gi, "turning point"),
+  create_detox_rule(/\bwatershed\s+moment\b/gi, "turning point"),
+  create_detox_rule(/\bdeep\s+dive\b/gi, "close look"),
+  create_detox_rule(/\bintricate\b/gi, "complex"),
+  create_detox_rule(/\bcomplexities\b/gi, "details"),
+  create_detox_rule(/\bintricacies\b/gi, "details"),
+  create_detox_rule(/\bactionable\b/gi, "practical"),
+  create_detox_rule(/\s*\bat\s+its\s+core\b(?=\s*[,;.!?]|\s*$)/gi, ""),
+  create_detox_rule(/\bat\s+its\s+core\b\s*/gi, ""),
 ]);

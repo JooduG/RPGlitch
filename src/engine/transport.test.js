@@ -241,5 +241,29 @@ describe("src/engine/transport.js", () => {
         if (saved_text2 !== undefined) window.generateText = saved_text2;
       }
     });
+
+    it("rejects hung provider promises on abort or timeout", async () => {
+      const original_gen = window.generate_text;
+      const stop_spy = vi.fn();
+      window.generate_text = vi.fn(() => {
+        const p = new Promise(() => {});
+        p.stop = stop_spy;
+        return p;
+      });
+
+      try {
+        const stream_fn = create_live_stream_fn();
+        const controller = new AbortController();
+        const abort_pending = stream_fn("hang", { signal: controller.signal, timeout_ms: 5000 });
+        await new Promise((r) => setTimeout(r, 10));
+        controller.abort();
+        await expect(abort_pending).rejects.toThrow(/aborted/i);
+        expect(stop_spy).toHaveBeenCalled();
+
+        await expect(stream_fn("hang", { timeout_ms: 20 })).rejects.toThrow(/timed out/i);
+      } finally {
+        window.generate_text = original_gen;
+      }
+    });
   });
 });

@@ -440,15 +440,13 @@ export function apply_tagged_field_deltas(existing_text, delta_text, options = {
     const existing_index = current.findIndex((entry) => entry.key === delta_key);
     if (existing_index !== -1) {
       const existing_had_hide = /\|\s*hide\b/i.test(current[existing_index].raw);
-      const incoming_has_show = /\|\s*show\b/i.test(normalized_raw);
-      const incoming_has_hide = /\|\s*hide\b/i.test(normalized_raw);
+      const incoming_has_show = /\|\s*show\b/i.test(delta.raw || "");
+      const incoming_has_hide = delta.visibility === "hide" || /\|\s*hide\b/i.test(delta.raw || "");
       let final_raw = normalized_raw;
-      let final_value = delta.value;
+      const final_value = delta.value;
       if (existing_had_hide && !incoming_has_show && !incoming_has_hide) {
-        final_value = `${delta.value} | hide`;
         final_raw = _reconstruct_entry({ key: delta_key, value: final_value, visibility: "hide", weight: delta.weight });
       } else if (incoming_has_show) {
-        final_value = delta.value.replace(/\|\s*show\b/gi, "").trim();
         final_raw = _reconstruct_entry({ key: delta_key, value: final_value, visibility: "show", weight: delta.weight });
       }
       current[existing_index] = {
@@ -566,9 +564,11 @@ export function extract_entity_relationships(entity, known_entities = [], perspe
       if (clean) slug_to_entity.set(clean, { id: clean, name: item.trim() });
     } else if (item && typeof item === "object") {
       const id_slug = item.id ? String(item.id).trim().toUpperCase() : null;
+      const handle_slug = item.handle ? String(item.handle).trim().toUpperCase() : null;
       const name_slug = item.name ? String(item.name).trim().toUpperCase() : null;
-      const entity_meta = { id: item.id || item.name || "", name: item.name || item.id || "" };
+      const entity_meta = { id: item.id || item.handle || item.name || "", handle: item.handle || "", name: item.name || item.handle || item.id || "" };
       if (id_slug) slug_to_entity.set(id_slug, entity_meta);
+      if (handle_slug) slug_to_entity.set(handle_slug, entity_meta);
       if (name_slug) slug_to_entity.set(name_slug, entity_meta);
     }
   }

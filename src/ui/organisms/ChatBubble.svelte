@@ -164,7 +164,7 @@
             use:tooltip={`${story_narrative.name}: ${story_narrative.description}`}
             role="img"
             aria-label={`Narrative style: ${story_narrative.name}`}
-            class="relative flex aspect-square min-h-0 w-full items-center justify-center overflow-hidden rounded-tight border border-solid bg-black/40 shadow-standard">
+            class="relative flex aspect-square min-h-0 w-full items-center justify-center overflow-hidden rounded-tight border border-solid border-signature bg-black/40 shadow-standard">
             <Avatar src={story_narrative.portrait || ""} alt={story_narrative.name || "Narrative Style"} class="rounded-[inherit]" />
           </div>
           <div
@@ -172,7 +172,7 @@
             use:tooltip={`${story_visual.name}: ${story_visual.description}`}
             role="img"
             aria-label={`Visual style: ${story_visual.name}`}
-            class="relative flex aspect-square min-h-0 w-full items-center justify-center overflow-hidden rounded-tight border border-solid bg-black/40 shadow-standard">
+            class="relative flex aspect-square min-h-0 w-full items-center justify-center overflow-hidden rounded-tight border border-solid border-signature bg-black/40 shadow-standard">
             <Avatar src={story_visual.portrait || ""} alt={story_visual.name || "Visual Style"} class="rounded-[inherit]" />
           </div>
         </div>
@@ -246,8 +246,8 @@
               {@render HeaderBtn("close", "Cancel", on_cancel)}
             {:else}
               {#if is_ai}
-                {@render HeaderBtn("play", "Continue", on_continue, execution.busy)}
-                {@render HeaderBtn("refresh", "Regenerate", on_regenerate, execution.busy)}
+                {@render HeaderBtn("play", is_locked ? "Locked: already consolidated" : "Continue", on_continue, execution.busy || is_locked)}
+                {@render HeaderBtn("refresh", is_locked ? "Locked: already consolidated" : "Regenerate", on_regenerate, execution.busy || is_locked)}
               {/if}
               {@render HeaderBtn("edit", is_locked ? "Locked: already consolidated" : "Edit", on_edit, is_locked)}
               {@render HeaderBtn("copy", "Copy", handle_copy)}

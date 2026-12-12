@@ -103,7 +103,8 @@ function schedule_vector_backfill(story_id, entities) {
   const model_key = embedder.get_model_key();
   const cast_map = {};
   for (const e of [entities.AI, entities.USER, entities.FRACTAL]) {
-    if (e?.id && e?.name) cast_map[String(e.id).trim().toUpperCase()] = String(e.name);
+    const slug = e?.handle || e?.id;
+    if (slug && e?.name) cast_map[String(slug).trim().toUpperCase()] = String(e.name);
   }
   // Owner-tagged candidates: memory keys are scoped per entity slot
   // (`AI:EVENT` vs `USER:EVENT`) so same-named memories never collide.
@@ -437,39 +438,36 @@ export async function continue_turn(target_entry, _options = {}) {
       },
     });
 
-    try {
-      const outcome = await continue_generation_step({
-        transport: get_transport(),
-        round: target_entry.round || session.round,
-        entities: { AI: ai_quadrant, USER: user_quadrant, FRACTAL: fractal_quadrant },
-        history,
-        target_prose,
-        target_think,
-        narrative_style: session.active_story?.narrative_style ?? null,
-        signal: _options.signal,
-        onChunk: (chunk) => {
-          emit_continuation(chunk);
-        },
-      });
+    const outcome = await continue_generation_step({
+      transport: get_transport(),
+      round: target_entry.round || session.round,
+      entities: { AI: ai_quadrant, USER: user_quadrant, FRACTAL: fractal_quadrant },
+      history,
+      target_prose,
+      target_think,
+      narrative_style: session.active_story?.narrative_style ?? null,
+      signal: _options.signal,
+      onChunk: (chunk) => {
+        emit_continuation(chunk);
+      },
+    });
 
-      stage_once();
+    stage_once();
 
-      const fused_prose = clean_generated_prose(outcome?.prose || target_prose || "");
-      const fused_think = outcome?.think || target_think;
+    const fused_prose = clean_generated_prose(outcome?.prose || target_prose || "");
+    const fused_think = outcome?.think || target_think;
 
-      await session.edit_entry(target_entry.id, fused_prose, { think: fused_think });
-      const entry = feed.find((e) => String(e.id) === String(target_entry.id));
-      if (entry) {
-        entry.meta = entry.meta || {};
-        entry.meta.think = fused_think;
-      }
-
-      Audio?.play?.("notification");
-      return outcome;
-    } finally {
-      end_turn_scope();
+    await session.edit_entry(target_entry.id, fused_prose, { think: fused_think });
+    const entry = feed.find((e) => String(e.id) === String(target_entry.id));
+    if (entry) {
+      entry.meta = entry.meta || {};
+      entry.meta.think = fused_think;
     }
+
+    Audio?.play?.("notification");
+    return outcome;
   } finally {
+    end_turn_scope();
     execution.end_stream();
   }
 }
@@ -515,6 +513,7 @@ async function write_back_turn_state({ ai, fractal, user, round, outcome, option
  */
 async function dispatch_consolidation({ ai, user, fractal, history, round } = {}, transport, signal = null) {
   if (signal?.aborted) return;
+  const dispatched_story_id = session.active_id;
 
   const entities = { AI: ai ?? session.active_ai, USER: user ?? session.active_user, FRACTAL: fractal ?? session.active_fractal };
   const context_history =
@@ -567,6 +566,10 @@ async function dispatch_consolidation({ ai, user, fractal, history, round } = {}
         raw_length: caretaker_outcome.raw?.length || 0,
         raw_preview: caretaker_outcome.raw?.slice(0, 120) || "",
       });
+      return;
+    }
+
+    if (dispatched_story_id != null && String(session.active_id) !== String(dispatched_story_id)) {
       return;
     }
 
@@ -676,7 +679,7 @@ export async function generate_opening(story_id, { signal = null } = {}) {
     await session.edit_entry(node_id, prologue_text, { think: prologue_think });
 
     // Prologue image runs fire-and-forget so a diffusion failure never fails the opening turn.
-    capture_prologue_image(story_id, prologue_text).catch(() => {});
+    capture_prologue_image(story_id, prologue_text, { signal }).catch(() => {});
 
     return await run_turn("", { is_opening_turn: true, signal });
   } catch (e) {
@@ -697,6 +700,8 @@ export async function generate_opening(story_id, { signal = null } = {}) {
  * @returns {Promise<string | null>}
  */
 export async function generate_closing(story_id, conclusion_status = "CONCLUDED") {
+  if (execution.busy) return null;
+  begin_turn_scope();
   const node_id = typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `msg-${Date.now()}`;
   const fractal_quadrant = normalize_entity(session.active_fractal || {});
   const ai_quadrant = normalize_entity(session.active_ai || {});
@@ -724,9 +729,10 @@ export async function generate_closing(story_id, conclusion_status = "CONCLUDED"
       });
     }
 
-    execution.lock();
     return prose;
   } finally {
+    end_turn_scope();
+    execution.unlock();
     execution.end_stream();
   }
 }
@@ -927,10 +933,12 @@ export class ChronoEngine {
    */
   async retry() {
     this.error = null;
-    if (execution.busy) return;
+    if (execution.busy || !session.active_id) return;
     try {
-      await regenerate_trailing_turns({ active_id: session.active_id, log_store: session });
-      await this.advance_turn(null, { is_retry: true });
+      await this.#with_stream_lock(async (controller) => {
+        await regenerate_trailing_turns({ active_id: session.active_id, log_store: session });
+        await this.#run_advance_turn(null, { is_retry: true }, controller);
+      });
     } catch (e) {
       this.error = /** @type {Error} */ (e).message;
     }
@@ -942,24 +950,24 @@ export class ChronoEngine {
    */
   async continue(target_id = null) {
     this.error = null;
-    if (execution.busy) return;
+    if (execution.busy || !session.active_id) return;
     try {
-      if (!session.feed?.length) {
-        await session.refresh_feed();
-      }
-
-      if (target_id) {
-        const feed = session.feed || [];
-        const target_entry = feed.find((e) => String(e.id) === String(target_id));
-        if (target_entry) {
-          await this.#with_stream_lock(async (controller) => {
-            await continue_turn(target_entry, { signal: controller.signal });
-          });
-          return;
+      await this.#with_stream_lock(async (controller) => {
+        if (!session.feed?.length) {
+          await session.refresh_feed();
         }
-      }
 
-      await this.advance_turn(null, { is_continue: true });
+        if (target_id) {
+          const feed = session.feed || [];
+          const target_entry = feed.find((e) => String(e.id) === String(target_id));
+          if (target_entry) {
+            await continue_turn(target_entry, { signal: controller.signal });
+            return;
+          }
+        }
+
+        await this.#run_advance_turn(null, { is_continue: true }, controller);
+      });
     } catch (e) {
       this.error = /** @type {Error} */ (e).message;
     }
@@ -974,58 +982,62 @@ export class ChronoEngine {
    */
   async advance_turn(input, options = {}) {
     this.error = null;
-    const story_id = session.active_id;
-    if (!story_id) return;
+    if (execution.busy || !session.active_id) return;
 
-    return this.#with_stream_lock(async (controller) => {
-      const previous_round = Number(session.round || 0);
+    return this.#with_stream_lock((controller) => this.#run_advance_turn(input, options, controller));
+  }
 
-      try {
-        if (input) {
-          try {
-            await send_user_turn(input, { active_id: session.active_id, log_store: session });
-          } catch (db_err) {
-            console.error("[Chrono] Database write error during send:", db_err);
-          }
-        }
+  async #run_advance_turn(input, options, controller) {
+    const previous_round = Number(session.round || 0);
+    let user_persisted = false;
 
-        execution.start_generation("system");
-        execution.generating_entity = { type: "system", name: "Director", avatar: null, color: "var(--color-frozen)" };
+    try {
+      if (input) {
         try {
-          await run_turn(input || "", { signal: controller.signal, is_retry: options.is_retry, is_continue: options.is_continue });
-          try {
-            console.info(build_turn_summary(session.feed || [], session.round));
-          } catch {
-            /* Telemetry logging must never break turn progression */
-          }
-        } catch (e) {
-          if (is_abort_error(e, controller.signal)) {
-            console.warn("[Chrono] Generation aborted by user.");
-          } else {
-            console.error("[Chrono] Generation Failed:", e);
-          }
-          throw e;
-        } finally {
-          execution.complete();
-          execution.end_stream();
+          await send_user_turn(input, { active_id: session.active_id, log_store: session });
+          user_persisted = true;
+        } catch (db_err) {
+          console.error("[Chrono] Database write error during send:", db_err);
         }
-
-        return true;
-      } catch (err) {
-        const error = /** @type {any} */ (err);
-        if (is_abort_error(error, controller.signal)) {
-          console.info("[Chrono] Generation interrupted cleanly.");
-          session.round = previous_round;
-          return false;
-        }
-
-        console.error("[Chrono] Time Fracture:", error);
-        session.round = previous_round;
-
-        this.error = error.message || "Unknown Time Fracture";
-        session.add({ id: `err-${Date.now()}`, role: "system", text: `Simulation Error: ${error.message || "Unknown Time Fracture"}`, timestamp: Date.now() });
       }
-    });
+
+      execution.start_generation("system");
+      execution.generating_entity = { type: "system", name: "Director", avatar: null, color: "var(--color-frozen)" };
+      try {
+        await run_turn(input || "", { signal: controller.signal, is_retry: options.is_retry, is_continue: options.is_continue });
+        try {
+          console.info(build_turn_summary(session.feed || [], session.round));
+        } catch {
+          /* Telemetry logging must never break turn progression */
+        }
+      } catch (e) {
+        if (is_abort_error(e, controller.signal)) {
+          console.warn("[Chrono] Generation aborted by user.");
+        } else {
+          console.error("[Chrono] Generation Failed:", e);
+        }
+        throw e;
+      } finally {
+        execution.complete();
+        execution.end_stream();
+      }
+
+      return true;
+    } catch (err) {
+      const error = /** @type {any} */ (err);
+      if (is_abort_error(error, controller.signal)) {
+        console.info("[Chrono] Generation interrupted cleanly.");
+        session.round = previous_round;
+        return user_persisted;
+      }
+
+      console.error("[Chrono] Time Fracture:", error);
+      session.round = previous_round;
+
+      this.error = error.message || "Unknown Time Fracture";
+      session.add({ id: `err-${Date.now()}`, role: "system", text: `Simulation Error: ${error.message || "Unknown Time Fracture"}`, timestamp: Date.now() });
+      return user_persisted;
+    }
   }
 
   /**

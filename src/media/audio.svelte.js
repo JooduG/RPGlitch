@@ -1,9 +1,8 @@
 /**
  * @file src/media/audio.svelte.js
- * 🔊 SENSORY CORTEX - PROCEDURAL AUDIO SYNTHESIZER & SPEECH ENGINE
+ * 🔊 SENSORY CORTEX - PROCEDURAL AUDIO SYNTHESIZER
  *
- * pure Web Audio procedural SFX synthesizer, lazy AudioContext management,
- * and Web Speech API fallback speech engine.
+ * Pure Web Audio procedural SFX synthesizer and lazy AudioContext management.
  */
 
 // ============================================================================
@@ -23,6 +22,7 @@ const DEFAULT_NOTIFICATION_SOUND = "https://user.uploads.dev/file/50dc061d6ed643
 let cached_notification_buffer = null;
 /** @type {Promise<AudioBuffer | null> | null} */
 let pending_notification_fetch = null;
+let notification_fetch_failed_until = 0;
 
 /**
  * Lazily initializes and returns the shared hardware AudioContext.
@@ -104,13 +104,11 @@ export function play_sfx(type, options = {}) {
 
   const volume = Math.max(0, Math.min(1, Number(options.volume ?? 1.0)));
 
-  if (context.state === "suspended" && typeof context.resume === "function") {
-    context
-      .resume()
-      .then(() => {
-        if (!is_muted) schedule_sfx(context, master_gain, type, volume);
-      })
-      .catch(() => {});
+  if (context.state === "closed") return;
+
+  if (context.state === "suspended") {
+    // Trigger gesture-resume without queuing suspended SFX bursts.
+    if (typeof context.resume === "function") context.resume().catch(() => {});
     return;
   }
 
@@ -235,7 +233,7 @@ function schedule_sfx(context, master_gain, type, volume) {
 
     case "notification": {
       const play_buffer = (buffer) => {
-        if (is_muted) return;
+        if (is_muted || context.state === "closed") return;
         const source = context.createBufferSource();
         source.buffer = buffer;
         const gain = context.createGain();
@@ -247,7 +245,7 @@ function schedule_sfx(context, master_gain, type, volume) {
       };
 
       const play_procedural_fallback = () => {
-        if (is_muted) return;
+        if (is_muted || context.state === "closed") return;
         const t = context.currentTime;
         const osc = context.createOscillator();
         const gain = context.createGain();
@@ -270,7 +268,7 @@ function schedule_sfx(context, master_gain, type, volume) {
         break;
       }
 
-      if (typeof fetch !== "function" || typeof context.decodeAudioData !== "function") {
+      if (typeof fetch !== "function" || typeof context.decodeAudioData !== "function" || Date.now() < notification_fetch_failed_until) {
         play_procedural_fallback();
         break;
       }
@@ -281,18 +279,22 @@ function schedule_sfx(context, master_gain, type, volume) {
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             return res.arrayBuffer();
           })
-          .then((buf) => context.decodeAudioData(buf))
+          .then((buf) => (context.state === "closed" ? null : context.decodeAudioData(buf)))
           .then((decoded) => {
-            cached_notification_buffer = decoded;
+            if (decoded) cached_notification_buffer = decoded;
             return decoded;
           })
-          .catch(() => null)
+          .catch(() => {
+            notification_fetch_failed_until = Date.now() + 60_000;
+            return null;
+          })
           .finally(() => {
             pending_notification_fetch = null;
           });
       }
 
       pending_notification_fetch.then((decoded) => {
+        if (context.state === "closed") return;
         if (decoded) play_buffer(decoded);
         else play_procedural_fallback();
       });

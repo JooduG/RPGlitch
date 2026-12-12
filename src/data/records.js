@@ -87,7 +87,7 @@ function normalize_entity_id(raw_id) {
 function normalize_entity_handle(raw_handle, fallback_name = "") {
   for (const candidate of [raw_handle, fallback_name]) {
     const cleaned = sanitize_entity_id(candidate ?? "");
-    if (cleaned && ENTITY_TAXONOMY.id.pattern.test(cleaned)) return cleaned;
+    if (cleaned && !UUID_PATTERN.test(cleaned) && ENTITY_TAXONOMY.id.pattern.test(cleaned)) return cleaned;
   }
   return "ENTITY";
 }

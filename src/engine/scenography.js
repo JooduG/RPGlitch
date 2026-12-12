@@ -94,6 +94,7 @@ export async function refine_image_prompt(text, type = "character", entity = nul
 
     return { prompt, negative_prompt };
   } catch (err) {
+    if (is_abort_error(err, signal)) throw err;
     return { prompt: type === "story_scene" ? "" : text.trim(), negative_prompt: style_def?.negative_prompt || "", error: err?.message || String(err) };
   }
 }
@@ -247,7 +248,8 @@ export async function capture_story_image({ subject = "ai", prompt = "", kind = 
  * @param {string} prologue_text
  * @returns {Promise<any>}
  */
-export async function capture_prologue_image(story_id, prologue_text) {
+export async function capture_prologue_image(story_id, prologue_text, { signal = null } = {}) {
+  if (signal?.aborted) return null;
   const prologue_image_id = `prologue-img-${Date.now()}`;
   const requested_at = Date.now();
   const fractal_name = session.active_fractal?.name || "Fractal Entity";
@@ -261,11 +263,12 @@ export async function capture_prologue_image(story_id, prologue_text) {
 
   try {
     const story_style = session.active_story?.visual_style || null;
-    let refined = await refine_image_prompt(prologue_text, "story_scene", session.active_fractal, story_style, null);
-    if (!refined?.prompt?.trim()) {
+    let refined = await refine_image_prompt(prologue_text, "story_scene", session.active_fractal, story_style, signal);
+    if (!refined?.prompt?.trim() && !signal?.aborted) {
       console.warn("[Prologue Image] Visualizer came back empty, retrying once before fallback.");
-      refined = await refine_image_prompt(prologue_text, "story_scene", session.active_fractal, story_style, null);
+      refined = await refine_image_prompt(prologue_text, "story_scene", session.active_fractal, story_style, signal);
     }
+    if (signal?.aborted) return null;
     // Draft fallback: raw prologue prose beats a failed row. Diffusion takes
     // free text, so only diffusion itself can still fail from here on.
     const final_prompt =
@@ -274,7 +277,7 @@ export async function capture_prologue_image(story_id, prologue_text) {
         .trim()
         .slice(0, 500) ||
       fractal_name;
-    const img_result = await visual_engine.generate(final_prompt, { mode: "story_scene", negative_prompt: refined?.negative_prompt || "" });
+    const img_result = await visual_engine.generate(final_prompt, { mode: "story_scene", negative_prompt: refined?.negative_prompt || "", signal });
     if (img_result?.image_url && String(session.active_id) === String(story_id)) {
       await session.update_attachment(prologue_image_id, 0, {
         src: img_result.image_url,

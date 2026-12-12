@@ -100,7 +100,8 @@ db.version(4)
         const canonical = old_id.trim().toUpperCase();
         id_map.set(old_id, canonical);
         id_map.set(canonical, canonical);
-        const handle = clean_handle(record.handle ?? old_id ?? record.name) || "ENTITY";
+        const raw_handle = record.handle != null && !UUID_PATTERN.test(String(record.handle).trim().toUpperCase()) ? record.handle : "";
+        const handle = clean_handle(raw_handle) || clean_handle(record.name) || "ENTITY";
         if (record.id !== canonical || record.handle !== handle) {
           await entities_table.delete(record.id);
           await entities_table.put({ ...record, id: canonical, handle });
@@ -150,6 +151,54 @@ db.version(4)
     }
   });
 
+// Schema v5: story-scoped primary key on memory_vectors + remap legacy entity_snapshots.
+db.version(5)
+  .stores({ memory_vectors: "[story_id+memory_id+model_key], [story_id+model_key], story_id, model_key, text_hash" })
+  .upgrade(async (tx) => {
+    try {
+      await tx.table("memory_vectors").clear();
+    } catch {
+      /* memory_vectors may not exist on very old installs; embeddings rebuild lazily */
+    }
+    const entities_table = tx.table("entities");
+    const all_entities = await entities_table.toArray();
+    const handle_to_id = new Map();
+    for (const entity of all_entities) {
+      if (entity?.handle && entity?.id) {
+        handle_to_id.set(String(entity.handle).trim().toUpperCase(), entity.id);
+      }
+    }
+    const stories_table = tx.table("stories");
+    const all_stories = await stories_table.toArray();
+    for (const story of all_stories) {
+      if (!story?.entity_snapshots || typeof story.entity_snapshots !== "object") continue;
+      let dirty = false;
+      const next_snapshots = { ...story.entity_snapshots };
+      for (const [slot, id_key] of [
+        ["ai", "ai_id"],
+        ["user", "user_id"],
+        ["fractal", "fractal_id"],
+      ]) {
+        const snap = next_snapshots[slot];
+        if (!snap || typeof snap !== "object") continue;
+        const target_id =
+          story[id_key] ??
+          handle_to_id.get(
+            String(snap.id || "")
+              .trim()
+              .toUpperCase(),
+          );
+        if (target_id && snap.id !== target_id) {
+          next_snapshots[slot] = { ...snap, id: target_id };
+          dirty = true;
+        }
+      }
+      if (dirty) {
+        await stories_table.update(story.id, { entity_snapshots: next_snapshots, updated_at: Date.now() });
+      }
+    }
+  });
+
 // One-time shape heal (flag-gated, version-independent): rewrites string
 // `story_id` refs stored by older builds to their canonical numeric form so
 // numeric-only queries keep seeing pre-update rows. Runs once ever per
@@ -167,6 +216,18 @@ export async function heal_canonical_story_ids() {
     let fixed = 0;
     for (const table_name of ["simulation_log", "memory_vectors"]) {
       try {
+        if (table_name === "memory_vectors") {
+          const rows = await db.memory_vectors.toArray();
+          for (const row of rows) {
+            const value = row?.story_id;
+            if (typeof value === "string" && value.trim() !== "" && !Number.isNaN(Number(value))) {
+              await db.memory_vectors.delete([row.story_id, row.memory_id, row.model_key]);
+              await db.memory_vectors.put({ ...row, story_id: Number(value) });
+              fixed += 1;
+            }
+          }
+          continue;
+        }
         await db
           .table(table_name)
           .toCollection()
@@ -296,63 +357,106 @@ export async function reset_database() {
 // 3. ROUND CHECKPOINT (in-flight round survival across reloads)
 // ============================================================================
 //
-// Remembers only the in-memory round counter so a reload during an in-flight
-// turn doesn't walk the round back. Everything else is derived from durable
-// state: the active story pointer lives in `kv_settings` above and the round
-// lives on the story row. RAM first, `sessionStorage` second. No story id,
-// no phase, no cross-storage fallbacks.
+// Remembers the in-memory round counter (scoped to story_id when known) so a
+// reload during an in-flight turn doesn't walk the round back. RAM first,
+// `sessionStorage` second, `window.name` fallback for sandboxed iframes.
 
 /** Storage key for the round checkpoint in sessionStorage. */
 const ROUND_CHECKPOINT_KEY = "rpglitch.round_checkpoint";
+const WINDOW_NAME_PREFIX = "__rpglitch_cp__:";
 
-/** @type {number | null} */
-let _in_memory_round = null;
+/** @type {{ story_id: string | null, round: number } | null} */
+let _in_memory_checkpoint = null;
 
-/**
- * Stashes the current round; applied on next sync only when it runs ahead of
- * the persisted story row (i.e. a turn was in-flight during reload).
- * @param {number | null | undefined} round
- */
-export function save_round_checkpoint(round) {
-  const value = Number(round);
-  if (!Number.isFinite(value)) return;
-  _in_memory_round = value;
-  try {
-    if (typeof window !== "undefined" && window.sessionStorage) {
-      window.sessionStorage.setItem(ROUND_CHECKPOINT_KEY, String(value));
-    }
-  } catch {
-    /* Storage disabled or restricted sandbox — RAM copy still applies this session */
+function parse_checkpoint_payload(raw) {
+  if (raw == null || raw === "") return null;
+  const trimmed = String(raw).trim();
+  if (/^\d+$/.test(trimmed)) {
+    return { story_id: null, round: Number(trimmed) };
   }
-}
-
-/**
- * Reads the stashed round, or null when absent or corrupt.
- * @returns {number | null}
- */
-export function load_round_checkpoint() {
-  if (_in_memory_round != null) return _in_memory_round;
   try {
-    const raw = typeof window !== "undefined" ? window.sessionStorage?.getItem(ROUND_CHECKPOINT_KEY) : null;
-    if (raw == null || raw === "") return null;
-    const value = Number(raw);
-    return Number.isFinite(value) ? value : null;
+    const parsed = JSON.parse(trimmed);
+    const round = Number(parsed?.round);
+    if (!Number.isFinite(round)) return null;
+    return { story_id: parsed?.story_id != null ? String(parsed.story_id) : null, round };
   } catch {
     return null;
   }
 }
 
 /**
+ * Stashes the current round; applied on next sync only when it runs ahead of
+ * the persisted story row (i.e. a turn was in-flight during reload).
+ * @param {number | null | undefined} round
+ * @param {string | number | null} [story_id=null]
+ */
+export function save_round_checkpoint(round, story_id = null) {
+  const value = Number(round);
+  if (!Number.isFinite(value)) return;
+  const payload = { story_id: story_id != null ? String(story_id) : null, round: value };
+  _in_memory_checkpoint = payload;
+  const serialized = JSON.stringify(payload);
+  try {
+    if (typeof window !== "undefined" && window.sessionStorage) {
+      window.sessionStorage.setItem(ROUND_CHECKPOINT_KEY, serialized);
+      return;
+    }
+  } catch {
+    /* Storage disabled or restricted sandbox — fall through to window.name */
+  }
+  try {
+    if (typeof window !== "undefined") {
+      window.name = `${WINDOW_NAME_PREFIX}${serialized}`;
+    }
+  } catch {
+    /* Restricted sandbox — RAM copy still applies this session */
+  }
+}
+
+/**
+ * Reads the stashed round for `story_id` (if provided), or null when absent,
+ * corrupt, or belonging to another story.
+ * @param {string | number | null} [story_id=null]
+ * @returns {number | null}
+ */
+export function load_round_checkpoint(story_id = null) {
+  let payload = _in_memory_checkpoint;
+  if (!payload && typeof window !== "undefined") {
+    try {
+      const raw = window.sessionStorage?.getItem(ROUND_CHECKPOINT_KEY);
+      payload = parse_checkpoint_payload(raw);
+    } catch {
+      payload = null;
+    }
+    if (!payload && typeof window.name === "string" && window.name.startsWith(WINDOW_NAME_PREFIX)) {
+      payload = parse_checkpoint_payload(window.name.slice(WINDOW_NAME_PREFIX.length));
+    }
+  }
+  if (!payload || !Number.isFinite(payload.round)) return null;
+  if (story_id != null && payload.story_id != null && String(payload.story_id) !== String(story_id)) {
+    return null;
+  }
+  return payload.round;
+}
+
+/**
  * Clears the stashed round after a successful session restoration.
  */
 export function clear_round_checkpoint() {
-  _in_memory_round = null;
+  _in_memory_checkpoint = null;
   try {
     if (typeof window !== "undefined" && window.sessionStorage) {
       window.sessionStorage.removeItem(ROUND_CHECKPOINT_KEY);
     }
   } catch {
     /* Storage removal error */
+  }
+  try {
+    if (typeof window !== "undefined" && typeof window.name === "string" && window.name.startsWith(WINDOW_NAME_PREFIX)) {
+      window.name = "";
+    }
+  } catch {
+    /* Restricted sandbox */
   }
 }
 

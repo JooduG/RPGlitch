@@ -86,4 +86,15 @@ describe("caretaker slim rendering (bug #6)", () => {
     }
     expect(out).toContain("[KEY: none]");
   });
+
+  it("keeps eternal_physical for VISUALIZER and hides FRACTAL | hide secrets from CHARACTER", () => {
+    const ai = { id: "UUID-1", handle: "LYRA", name: "Lyra", eternal_physical: "[EYES: amber]", present_physical: "[POSE: alert]" };
+    const fractal = { id: "UUID-2", handle: "TARTARUS", name: "Tartarus", eternal_non_physical: "[SECRET_VAULT: hidden key | hide]" };
+
+    const visualizer = compile_prompt({ core: "VISUALIZER", round: 1, entities: { AI: ai, FRACTAL: fractal }, history: [] });
+    expect(visualizer).toContain("EYES: amber");
+
+    const character = compile_prompt({ core: "CHARACTER", round: 1, entities: { AI: ai, FRACTAL: fractal }, history: [] });
+    expect(character).not.toContain("SECRET_VAULT");
+  });
 });

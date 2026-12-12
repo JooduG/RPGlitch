@@ -21,7 +21,7 @@ Extends global `GEMINI.md` with RPGlitch's invariant laws, live 6-Rank architect
 - **Framework**: Svelte 5 (**Runes-only**) built with Vite 8 (`vite-plugin-singlefile`) into a single Perchance bundle (`<= 4.00 MB`).
   - **Forbidden**: `export let`, `$:`, `writable()`, `readable()`, `<slot />`, `createEventDispatcher`.
   - **Mandatory**: `$state()`, `$derived()`, `$effect()`, `{@render ...}` snippets, `SvelteSet`. Never read application state from DOM elements; sanitize untrusted HTML via `DOMPurify` (`SANITIZE_NAMED_PROPS: true`).
-- **Persistence**: Dexie.js (`"rpglitch"`, local IndexedDB schema `version(2)`) exclusively; `localStorage` is forbidden.
+- **Persistence**: Dexie.js (`"rpglitch"`, local IndexedDB schema `version(5)`) exclusively; `localStorage` is forbidden.
   - `seed_premades()` must execute inside a single `db.transaction("rw", ...)` in [src/data/entity-repository.js](./src/data/entity-repository.js). Avoid unnecessary schema version bumps during parallel tab coexistence unless explicitly requested.
 - **Audio Protocol**: Initialize `AudioContext` strictly on direct user gesture and call `Audio.destroy()` on unmount / `pagehide`. Master audio state boots silent in memory (`is_muted = true`).
 - **Documentation Topology (Anti-Docs-Folder Law)**: Never create a top-level `docs/` directory or loose design drafts in the root. System specs belong in [README.md](./README.md), visual tokens in [DESIGN.md](./DESIGN.md), security in [SECURITY.md](./SECURITY.md), active sprint deltas in [ROADMAP.md](./ROADMAP.md), release pulses in [CHANGELOG.md](./CHANGELOG.md), and parked feature proposals in [.agents/skills/architect-blueprint/references/](./.agents/skills/architect-blueprint/SKILL.md).
@@ -35,10 +35,10 @@ Enforced by [graphit.architecture.json](./graphit.architecture.json) (`npm run a
 - **Rank Topology (Strictly Downward)**:
   1. `src/main.js`, `src/App.svelte` (Shell)
   2. `src/ui/*` (`@ui` views) -> `src/ui/organisms/` (`@organisms`) -> `src/ui/molecules/` (`@molecules`, stateless presentation/input widgets; domain-aware but decoupled from `@state`/`@engine`/`@data`) -> `src/ui/atoms/` (`@atoms`, domain-agnostic leaves restricted to `@config`, `@utils`, `@media`) (Rank 5)
-  3. `src/engine/` (`@engine`: `chrono.svelte.js`, `lifecycle.js`, `steps.js`, `transport.js`, `turns.js`, `watchdog.js`) (Rank 4)
+  3. `src/engine/` (`@engine`: `chrono.svelte.js`, `lifecycle.js`, `scenography.js`, `transport.js`, `turns.js`) (Rank 4)
   4. `src/state/` (`@state`: `session.svelte.js`, `execution.svelte.js`, `interface.svelte.js`) (Rank 3)
   5. `src/data/` (`@data`) & `src/media/` (`@media`) - mutually isolated peer leaves (Rank 2)
-  6. `src/simulation/` (`@simulation`: `brackets.js`, `detox.js`, `dynamics.js`, `history.js`, `llm-output.js`, `prompts.js`, `retrieval.js`) (Rank 1)
+  6. `src/simulation/` (`@simulation`: `brackets.js`, `dynamics.js`, `history.js`, `intake-editor.js`, `prompts.js`, `proofreader.js`, `retrieval.js`) (Rank 1)
   7. `src/definitions/` (`@definitions`, strictly data-only: zero exported functions, zero inline callbacks, null-prototype frozen lookup maps `Object.freeze(Object.assign(Object.create(null), { ... }))`, allowed to import only `@config`) & `src/utils/` (`@utils`) (Rank 0) -> `src/config.js` (`@config`, zero-dependency leaf)
 - **Cross-Folder Barrel Mandate**: Use module alias barrels (`@atoms`, `@data`, `@engine`, `@media`, `@molecules`, `@organisms`, `@simulation`, `@state`, `@ui`, `@utils`) for **all** cross-folder imports; use relative `./file.js` strictly inside the same folder (**no self-barrel `@<own-folder>` imports**). Keep `tsconfig.json` (`baseUrl` + `paths` matching `vite.config.js`) in sync so `graph-it` resolves all `@alias` edges. Re-export public symbols cleanly through `index.js` and target barrels in unit test mocks.
 - **Prompt Sovereign & Zero Downward LLM Leaks**:
@@ -57,7 +57,7 @@ Enforced by [graphit.architecture.json](./graphit.architecture.json) (`npm run a
 - **Turn Execution & Streaming**: `execution` in [src/state/execution.svelte.js](./src/state/execution.svelte.js) (`phase`, `role`, `busy`, `loading`, `stream`, `recover`).
 - **UI Navigation, Settings & Staging**: `app` in [src/state/interface.svelte.js](./src/state/interface.svelte.js) (`view`, `profile_open`, `settings`, `selected_*`); image lightbox state lives in [src/ui/organisms/ImagePreview.svelte.js](./src/ui/organisms/ImagePreview.svelte.js) (`image_preview`).
 - **Audio Engine**: [src/media/audio.svelte.js](./src/media/audio.svelte.js) (`Audio`).
-- **Simulation & Entity Taxonomy**: Canonical entity metadata (`id`, `name`, `summary`, `pov`), flat 6-key temporal schema (`eternal_physical`, `eternal_non_physical`, `present_physical`, `present_non_physical`, `future`, `past` with `temporal_quadrant`, `substance`, `floor`, `merge`), `TEMPORAL_KEYS`, and `TEMPORAL_FIELD_SYNTAX` live in [src/definitions/entity-taxonomy.js](./src/definitions/entity-taxonomy.js). Detailed 3-turn heartbeat and prose detox rules ([src/simulation/detox.js](./src/simulation/detox.js)) live in [README.md](./README.md) and [.agents/skills/simulation/SKILL.md](./.agents/skills/simulation/SKILL.md); `usr_` memories carry `is_origin` (`1.5x` relevance multiplier).
+- **Simulation & Entity Taxonomy**: Canonical entity metadata (`id`, `name`, `summary`, `pov`), flat 6-key temporal schema (`eternal_physical`, `eternal_non_physical`, `present_physical`, `present_non_physical`, `future`, `past` with `temporal_quadrant`, `substance`, `floor`, `merge`), `TEMPORAL_KEYS`, and `TEMPORAL_FIELD_SYNTAX` live in [src/definitions/entity-taxonomy.js](./src/definitions/entity-taxonomy.js). Detailed 3-turn heartbeat and prose detox rules ([src/definitions/detoxicon.js](./src/definitions/detoxicon.js), [src/simulation/intake-editor.js](./src/simulation/intake-editor.js)) live in [README.md](./README.md) and [.agents/skills/simulation/SKILL.md](./.agents/skills/simulation/SKILL.md); `usr_` memories carry `is_origin` (`1.5x` relevance multiplier).
 
 ---
 

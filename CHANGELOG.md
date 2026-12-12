@@ -15,6 +15,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Post-Audit Bugfixes & Architecture Cleanup (`src/definitions/detoxicon.js`, `src/data/db.js`, `src/simulation/`, `src/media/`, `src/engine/`, `src/ui/`, `src/utils/text.js`)**:
+  - Moved word-form mapping callbacks out of `src/definitions/detoxicon.js` into `src/simulation/intake-editor.js` (`[rank0-definitions-pure]`), removed unused `VOICE` (`src/config.js`) and `extract_visual_json_prompts`, fixed `EntityCard.svelte` raw typography (`audit:design:typography`), and cleaned up `AudioWing.svelte`, `Profile.svelte`, `ChatBubble.svelte`, `Storyboard.svelte`, and `ImageBubble.svelte`.
+  - Bumped Dexie to `version(5)` with story-scoped `[story_id+memory_id+model_key]` `memory_vectors`, remapped `story.entity_snapshots` IDs, prevented UUID-as-handle fallbacks in `db.js`/`records.js`, wrapped `repoint_entity_handle` in a transaction, and restored `{ story_id, round }` + `window.name` fallback on `round_checkpoint`.
+  - Restored `VISUALIZER` `eternal_physical`, plugged the `FRACTAL` `| hide` Epistemic Wall leak to `CHARACTER`, wired `e.handle` into retrieval and `extract_entity_relationships`, fixed `| show` / doubled `| hide` in `brackets.js`, and fixed RRF uncached boost, cosine floor (`0.25`), and shared corpus ranking in `retrieval.js`.
+  - Hardened `transport.js` with abort/timeout `Promise.race`, fixed `chrono.svelte.js` (`continue_turn` lock, Caretaker `story_id` guard, `retry`/`continue` TOCTOU, `send` return value, `generate_closing` lock), rethrew `AbortError` in `scenography.js`, fixed `embedder.js` `recycle()`/`embed_query()`, removed cold-boot `Audio.init()`, and fixed `create_prefill_suppressing_writer`.
+  - Synced `GEMINI.md` links/module lists and reconciled `DESIGN.md` typography table weights/sizes.
+
 - **Playtest Log Audit Fixes (`src/simulation/llm-output.js`, `src/engine/steps.js`, `src/simulation/prompts.js`, `src/engine/lifecycle.js`, `src/simulation/detox.js`)**:
   - Restricted `clean_generated_prose` `"not X; she Y"` rule to clause/sentence-initial `"not"` and returned `""` from `rescue_visual_prose` on truncated visual JSON.
   - Guarded `run_image_prompt_step` against accepting truncated JSON fragments as `candidate_prompt`.

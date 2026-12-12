@@ -4,6 +4,7 @@
  * priority-gated streaming, and abort detection.
  */
 
+import { TIMING_MS } from "@config";
 import { sanitize_llm } from "@simulation";
 import { execution } from "@state";
 import { enqueue_llm_job, merge_abort_signals, resolve_perchance_plugin } from "@utils";
@@ -121,7 +122,39 @@ async function run_completion(ai_engine, job, options = {}, gate_signal = null) 
       else effective_signal.addEventListener("abort", () => stop_generation(generation), { once: true });
     }
 
-    const res = await generation;
+    const timeout_ms = Number.isFinite(options.timeout_ms) && options.timeout_ms > 0 ? options.timeout_ms : TIMING_MS.CEILING;
+    let timeout_id = null;
+    let on_abort = null;
+    const guards = [
+      new Promise((_, reject) => {
+        timeout_id = setTimeout(() => {
+          stop_generation(generation);
+          reject(new Error(`LLM generation timed out after ${timeout_ms}ms.`));
+        }, timeout_ms);
+      }),
+    ];
+    if (effective_signal) {
+      guards.push(
+        new Promise((_, reject) => {
+          on_abort = () => {
+            stop_generation(generation);
+            const err = new Error("Stream aborted by user.");
+            err.name = "AbortError";
+            reject(err);
+          };
+          if (effective_signal.aborted) on_abort();
+          else effective_signal.addEventListener("abort", on_abort, { once: true });
+        }),
+      );
+    }
+
+    let res;
+    try {
+      res = await Promise.race([Promise.resolve(generation), ...guards]);
+    } finally {
+      if (timeout_id !== null) clearTimeout(timeout_id);
+      if (on_abort && effective_signal) effective_signal.removeEventListener("abort", on_abort);
+    }
     if (typeof res === "string") return res;
     if (res?.text || res?.generatedText) return res.text || res.generatedText;
     if (accumulated) return accumulated;

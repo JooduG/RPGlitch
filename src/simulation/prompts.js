@@ -311,7 +311,7 @@ function render_entity_character(entity, tag_name, is_counterpart, see_hidden, s
   // Slim (Caretaker) render: present state + dynamics only. Eternals
   // (appearance/personality) are dead weight in a consolidation prompt and
   // grow the guaranteed block past the context window on long stories.
-  const eter_phys = slim || visual_only ? "" : format_tagged_fields(entity.eternal_physical || "", { see_hidden, is_counterpart, visual_only });
+  const eter_phys = slim ? "" : format_tagged_fields(entity.eternal_physical || "", { see_hidden, is_counterpart, visual_only });
   const eter_non = slim || visual_only ? "" : format_tagged_fields(entity.eternal_non_physical || "", { see_hidden, is_counterpart }).trim();
   const pres_non = visual_only ? "" : format_tagged_fields(entity.present_non_physical || "", { see_hidden, is_counterpart }).trim();
 
@@ -452,11 +452,13 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
   // --- Block 1: Byte-Identical System & Protocols ---
   const b1 = render_block_1_system();
 
+  const is_fractal_counterpart = see_hidden === "own";
+
   // --- Block 2: Reality (World truths) ---
   let b2 = "";
   if (fractal && !slim_entities) {
-    const fractal_eternal_phys = format_tagged_fields(fractal.eternal_physical || "", { see_hidden, is_counterpart: false });
-    const fractal_eternal_non = format_tagged_fields(fractal.eternal_non_physical || "", { see_hidden, is_counterpart: false });
+    const fractal_eternal_phys = format_tagged_fields(fractal.eternal_physical || "", { see_hidden, is_counterpart: is_fractal_counterpart });
+    const fractal_eternal_non = format_tagged_fields(fractal.eternal_non_physical || "", { see_hidden, is_counterpart: is_fractal_counterpart });
     const reality_content = [fractal_eternal_non, fractal_eternal_phys].filter(Boolean).join(", ").trim();
     if (reality_content) {
       b2 = `  <REALITY>${reality_content}</REALITY>`;
@@ -475,7 +477,7 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
   if (fractal) {
     const attr_str = format_dynamics_attrs(fractal.dynamics, "fractal");
     const fractal_present = `${fractal.present_physical || ""} ${fractal.present_non_physical || ""}`.trim();
-    const clean_present = format_tagged_fields(fractal_present, { see_hidden, is_counterpart: false }).trim();
+    const clean_present = format_tagged_fields(fractal_present, { see_hidden, is_counterpart: is_fractal_counterpart }).trim();
 
     if (clean_present || attr_str) {
       b5_scenario = `  <SCENARIO id="${fractal.id || "FRACTAL"}" name="${fractal.name || "World"}"${attr_str}>${clean_present}</SCENARIO>`;
@@ -494,7 +496,7 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
   if (see_hidden !== "none") {
     const traj_items = [fractal?.future, ai?.future]
       .filter(Boolean)
-      .map((s) => format_tagged_fields(s, { see_hidden, is_counterpart: false }).trim())
+      .map((s) => format_tagged_fields(s, { see_hidden, is_counterpart: is_fractal_counterpart }).trim())
       .filter(Boolean);
     if (traj_items.length > 0) {
       trajectory_block = `  <TRAJECTORY>\n    ${traj_items.join(", ")}\n  </TRAJECTORY>`;
@@ -551,7 +553,7 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
   if (see_hidden !== "none" && memory_tokens > 0) {
     const ai_past = format_tagged_fields(ai?.past || "", { see_hidden, is_counterpart: false });
     const user_past = format_tagged_fields(user?.past || "", { see_hidden, is_counterpart: true });
-    const fractal_past = format_tagged_fields(fractal?.past || "", { see_hidden, is_counterpart: false });
+    const fractal_past = format_tagged_fields(fractal?.past || "", { see_hidden, is_counterpart: is_fractal_counterpart });
     const primary = [
       ...extract_memory_candidates(ai_past).map((m) => ({ ...m, owner: "AI" })),
       ...extract_memory_candidates(user_past).map((m) => ({ ...m, owner: "USER" })),
@@ -576,10 +578,13 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
         .map((h) => h?.text || "")
         .filter(Boolean)
         .join(" ");
-      const active_entity_ids = [ai?.id, user?.id, fractal?.id].filter(Boolean).map((id) => String(id).trim().toUpperCase());
+      const active_entity_ids = [ai?.handle || ai?.id, user?.handle || user?.id, fractal?.handle || fractal?.id]
+        .filter(Boolean)
+        .map((id) => String(id).trim().toUpperCase());
       const cast_map = {};
       for (const e of [ai, user, fractal]) {
-        if (e?.id && e?.name) cast_map[String(e.id).trim().toUpperCase()] = String(e.name);
+        const slug = e?.handle || e?.id;
+        if (slug && e?.name) cast_map[String(slug).trim().toUpperCase()] = String(e.name);
       }
 
       resolved_memories = select_context_memories({

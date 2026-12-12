@@ -428,40 +428,54 @@ export function create_prefill_suppressing_writer({ prose = "", think = "", stri
   const clean_prose = String(prose || "").trim();
   const clean_think = String(think || "").trim();
   let full_accumulated = "";
-  let emitted_len = 0;
+  let pre_think_emitted_len = 0;
+  let post_think_emitted_len = 0;
+  let has_emitted_any = false;
 
   return (chunk) => {
     if (!chunk) return "";
-    if (clean_prose && chunk.includes(clean_prose)) return "";
-    if (clean_think && chunk.includes(clean_think)) return "";
 
-    if (!strip_think) {
-      if (typeof on_emit === "function") on_emit(chunk, emitted_len === 0);
-      emitted_len += chunk.length;
-      return chunk;
+    let out_chunk = chunk;
+    if (!has_emitted_any) {
+      if (clean_think && out_chunk.trimStart().startsWith(clean_think)) {
+        out_chunk = out_chunk.trimStart().slice(clean_think.length).trimStart();
+      }
+      if (clean_prose && out_chunk.trimStart().startsWith(clean_prose)) {
+        out_chunk = out_chunk.trimStart().slice(clean_prose.length).trimStart();
+      }
+      if (!out_chunk) return "";
     }
 
-    full_accumulated += chunk;
+    if (!strip_think) {
+      const is_first = !has_emitted_any;
+      has_emitted_any = true;
+      if (typeof on_emit === "function") on_emit(out_chunk, is_first);
+      return out_chunk;
+    }
+
+    full_accumulated += out_chunk;
     const close_match = /<\/think\s*>/i.exec(full_accumulated);
     if (!close_match) {
       const opened =
         /<think[\s>]/i.test(full_accumulated) || full_accumulated.trimStart() === "<" || /<t(?:h(?:i(?:n(?:k)?)?)?)?$/i.test(full_accumulated.trimEnd());
       if (opened) return "";
       const cleaned = full_accumulated.trimStart();
-      const delta = cleaned.slice(emitted_len);
+      const delta = cleaned.slice(pre_think_emitted_len);
       if (delta) {
-        const is_first = emitted_len === 0;
-        emitted_len = cleaned.length;
+        const is_first = !has_emitted_any;
+        has_emitted_any = true;
+        pre_think_emitted_len = cleaned.length;
         if (typeof on_emit === "function") on_emit(delta, is_first);
         return delta;
       }
       return "";
     }
     const cleaned = full_accumulated.slice(close_match.index + close_match[0].length).trimStart();
-    const delta = cleaned.slice(emitted_len);
+    const delta = cleaned.slice(post_think_emitted_len);
     if (delta) {
-      const is_first = emitted_len === 0;
-      emitted_len = cleaned.length;
+      const is_first = !has_emitted_any;
+      has_emitted_any = true;
+      post_think_emitted_len = cleaned.length;
       if (typeof on_emit === "function") on_emit(delta, is_first);
       return delta;
     }

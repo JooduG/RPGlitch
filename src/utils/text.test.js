@@ -5,6 +5,7 @@ import {
   collapse_whitespace,
   compute_initials,
   count_tokens,
+  create_prefill_suppressing_writer,
   escape_xml,
   format_datetime,
   format_key_as_label,
@@ -325,5 +326,17 @@ describe("parse_markdown", () => {
     // @ts-ignore
     const result = parse_markdown(12345);
     expect(result).toEqual([[{ type: "text", content: "12345" }]]);
+  });
+});
+
+describe("create_prefill_suppressing_writer", () => {
+  it("strips leading prefill echo without dropping subsequent matching substrings or post-</think> chars", () => {
+    const writer = create_prefill_suppressing_writer({ prose: "Yes.", strip_think: false });
+    expect(writer("Yes. And then")).toBe("And then");
+    expect(writer("Yes. Indeed.")).toBe("Yes. Indeed.");
+
+    const think_writer = create_prefill_suppressing_writer({ strip_think: true });
+    expect(think_writer("Hello ")).toBe("Hello ");
+    expect(think_writer("<think>thought</think>World!")).toBe("World!");
   });
 });

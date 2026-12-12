@@ -100,8 +100,11 @@ export async function create_entity_with_profile(type, draft = {}, options = {})
           .generate(portrait_prompt, { mode: "small_square", negative_prompt: portrait_negative })
           .then(async (image_result) => {
             if (image_result?.image_url && saved_entity.id) {
-              await entities.update(saved_entity.id, { profile_picture: image_result.image_url });
-              await session.update_entity?.("character", saved_entity.id, { profile_picture: image_result.image_url });
+              if (typeof session.update_entity === "function") {
+                await session.update_entity(entity_type, saved_entity.id, { profile_picture: image_result.image_url });
+              } else {
+                await entities.update(saved_entity.id, { profile_picture: image_result.image_url });
+              }
             }
           });
         if (portrait_promise && typeof portrait_promise.catch === "function") {

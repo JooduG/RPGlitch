@@ -648,6 +648,8 @@
       </article>
 
       <!-- Wing Container stays in DOM to animate exit -->
+      <!-- svelte-ignore a11y_click_events_have_key_events -->
+      <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
       <aside
         data-wings-container
         bind:this={wings_ref}
@@ -670,14 +672,14 @@
           <div class={WING_CARD_CLASS} transition:fade={{ duration: 250 }}>
             <VisualWing {profile_state} />
           </div>
-          <div
-            class={[WING_CARD_CLASS, "flex flex-col gap-standard max-md:max-h-[65dvh] max-md:scrollbar-none max-md:overflow-y-auto max-md:pb-standard"]}
-            transition:fade={{ duration: 250 }}>
-            <!-- AudioWing disabled - saved for later: <AudioWing {profile_state} /> -->
-            {#if app.settings.dev_mode}
+          {#if app.settings.dev_mode}
+            <div
+              class={[WING_CARD_CLASS, "flex flex-col gap-standard max-md:max-h-[65dvh] max-md:scrollbar-none max-md:overflow-y-auto max-md:pb-standard"]}
+              transition:fade={{ duration: 250 }}>
+              <!-- AudioWing disabled - saved for later: <AudioWing {profile_state} /> -->
               <DevWing {profile_state} />
-            {/if}
-          </div>
+            </div>
+          {/if}
         {:else if app.settings.dev_mode}
           <div class={WING_CARD_CLASS}>
             <DevWing {profile_state} />

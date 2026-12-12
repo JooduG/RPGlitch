@@ -28,7 +28,7 @@ import { match_case, stable_pick, strip_mention_handles } from "@utils";
 /**
  * Model artifact leading prefixes to strip from prose output.
  */
-const MODEL_ARTIFACT_PATTERNS = [/^Mattis\b(?:\.\s*Archetypes:[^\n]*\n*|\.|:|\s)*/i];
+const MODEL_ARTIFACT_PATTERNS = [/^Mattis\.\s*Archetypes:[^\n]*\n*/i];
 
 // ============================================================================
 // [COGNITION & SANITIZATION UTILITIES]
@@ -184,11 +184,9 @@ export function parse_think_block(raw, start_with = "") {
 
   // Reconcile startWith prefill if stripped by transport or echoed by the model.
   if (start_with && !text_lower.includes("<think>")) {
-    // If the mock/model returned raw output without any <think> tags, check if it's pure prose/body.
-    // Only prepend start_with if the output already looks like it was continuing mid-stream, or close the think tag.
     if (text_lower.includes("</think>")) {
       text = `${start_with}${text}`;
-    } else {
+    } else if (start_with.toLowerCase().includes("<think>")) {
       text = `${start_with}</think>\n${text}`;
     }
   } else if (start_with && !text.trimStart().toLowerCase().startsWith("<think>")) {
@@ -316,6 +314,10 @@ export function clean_generated_prose(raw_text, custom_rules = null) {
   for (const rule_item of rules_to_run) {
     clean_text = clean_text.replace(rule_item.pattern, (match, p1, ...args) => {
       const offset = args[args.length - 2];
+      if (rule_item.forms) {
+        const mapped = rule_item.forms[match.toLowerCase()];
+        return mapped !== undefined ? match_case(match, mapped) : match;
+      }
       if (typeof rule_item.replace === "function") {
         return rule_item.replace(match, p1, ...args);
       }
@@ -371,12 +373,14 @@ export function clean_generated_prose(raw_text, custom_rules = null) {
   );
 
   // 6. Parenthetical / Clause Antithesis ("not a desire, I tell myself, but a professional appreciation" -> "a professional appreciation")
-  clean_text = clean_text.replace(
-    /\bnot\s+(?:a\s+|an\s+)?([a-z0-9_-]+)[,;]\s*(?:(?:I|he|she|we|they)\s+(?:tell|tells|told|remind|reminds|reminded|say|says|said)\s+(?:myself|himself|herself|themselves)[,;]\s*)?but\s+(?:a\s+|an\s+)?/gi,
-    (match) => {
-      // Preserve leading capitalization if original matched sentence start
-      return /^[A-Z]/.test(match) ? "A " : "a ";
-    },
+  clean_text = apply_outside_quotes(clean_text, (segment) =>
+    segment.replace(
+      /\bnot\s+(?:a\s+|an\s+)?([a-z0-9_-]+)[,;]\s*(?:(?:I|he|she|we|they)\s+(?:tell|tells|told|remind|reminds|reminded|say|says|said)\s+(?:myself|himself|herself|themselves)[,;]\s*)?but\s+(a\s+|an\s+)?/gi,
+      (match, _negated, article) => {
+        if (!article) return "";
+        return /^[A-Z]/.test(match) ? match_case(match[0], article) : article.toLowerCase();
+      },
+    ),
   );
 
   // 7. Dangling Significance Participial Clause (", underscoring/highlighting/cementing/serving as ...")
@@ -469,23 +473,6 @@ function unescape_visual_json_value(value) {
     .replace(/\\n/g, "\n")
     .split(String.fromCharCode(0))
     .join("\\");
-}
-
-/**
- * Extracts the visual prompt + negative prompt out of visualizer JSON
- * (full blob or decapitated fragment). Returns trimmed strings, "" when absent.
- * Single home for the salvage previously duplicated in steps.js.
- * @param {string | null | undefined} source
- * @returns {{ prompt: string, negative_prompt: string }}
- */
-export function extract_visual_json_prompts(source) {
-  const text = String(source || "");
-  const prompt_match = VISUAL_JSON_PROMPT_RE.exec(text);
-  const negative_match = VISUAL_JSON_NEG_RE.exec(text);
-  return {
-    prompt: prompt_match?.[1] ? unescape_visual_json_value(prompt_match[1]).trim() : "",
-    negative_prompt: negative_match?.[1] ? unescape_visual_json_value(negative_match[1]).trim() : "",
-  };
 }
 
 /** True when text still carries visualizer JSON structure instead of prose. */

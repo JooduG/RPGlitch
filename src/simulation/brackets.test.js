@@ -293,4 +293,12 @@ describe("apply_tagged_field_deltas (exact-duplicate suppression)", () => {
   it("still applies a hide-flag update on identical text", () => {
     expect(apply_tagged_field_deltas("[SECRET: ambush]", "[RUSE: ambush | hide]")).toContain("RUSE");
   });
+
+  it("preserves a single | hide without doubling and unhides on | show", () => {
+    const preserved = apply_tagged_field_deltas("[SECRET: old | hide]", "[SECRET: updated]");
+    expect(preserved).toBe("[SECRET: updated | hide]");
+
+    const shown = apply_tagged_field_deltas("[SECRET: old | hide]", "[SECRET: revealed | show]");
+    expect(shown).toBe("[SECRET: revealed]");
+  });
 });

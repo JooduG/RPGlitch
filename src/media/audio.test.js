@@ -34,5 +34,7 @@ describe("Audio SFX interface", () => {
     expect(() => Audio.play("notification")).not.toThrow();
 
     expect(() => Audio.destroy()).not.toThrow();
+    expect(() => play_sfx("click")).not.toThrow();
+    expect(() => play_sfx("notification")).not.toThrow();
   });
 });

@@ -149,28 +149,30 @@ export async function repoint_entity_handle(prev_handle, next_handle, exclude_id
     .trim()
     .toUpperCase();
   if (!from || !to || from === to) return 0;
-  const records = await db.entities.toArray();
-  let touched = 0;
-  for (const record of records) {
-    if (exclude_id != null && String(record.id) === String(exclude_id)) continue;
-    let dirty = false;
-    const next = { ...record };
-    for (const key of TEMPORAL_KEYS) {
-      const value = next[key];
-      if (typeof value !== "string" || !value.includes("@")) continue;
-      const replaced = value.replace(MENTION_TOKEN_RE, (match, token) => (String(token).toUpperCase() === from ? `@${to}` : match));
-      if (replaced !== value) {
-        next[key] = replaced;
-        dirty = true;
+  return await db.transaction("rw", db.entities, async () => {
+    const records = await db.entities.toArray();
+    let touched = 0;
+    for (const record of records) {
+      if (exclude_id != null && String(record.id) === String(exclude_id)) continue;
+      let dirty = false;
+      const next = { ...record };
+      for (const key of TEMPORAL_KEYS) {
+        const value = next[key];
+        if (typeof value !== "string" || !value.includes("@")) continue;
+        const replaced = value.replace(MENTION_TOKEN_RE, (match, token) => (String(token).toUpperCase() === from ? `@${to}` : match));
+        if (replaced !== value) {
+          next[key] = replaced;
+          dirty = true;
+        }
+      }
+      if (dirty) {
+        next.updated_at = Date.now();
+        await db.entities.put(next);
+        touched += 1;
       }
     }
-    if (dirty) {
-      next.updated_at = Date.now();
-      await db.entities.put(next);
-      touched += 1;
-    }
-  }
-  return touched;
+    return touched;
+  });
 }
 
 export const entities = { list: list_entities, get: get_entity, upsert: upsert_entity, update: update_entity, delete: delete_entity };

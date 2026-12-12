@@ -224,7 +224,7 @@ export function rank_memories(candidates, query_or_options = null) {
   }
 
   const dense_eligible = raw_cosines.map((c) => {
-    if (c === null) return false;
+    if (c === null || c < 0.25) return false;
     if (cos_std > 1e-6) return (c - cos_mean) / cos_std > 0.75;
     return c > 0.5;
   });
@@ -256,14 +256,12 @@ export function rank_memories(candidates, query_or_options = null) {
     dense_eligible,
   );
 
-  // 4. Signal-Gated Weighted RRF (k = 15)
+  // 4. Signal-Gated Weighted RRF (k = 15, fixed channel weights)
   const scored = candidates.map((item, i) => {
-    const has_dense = raw_cosines[i] !== null;
-    const active_weight_sum = CHANNEL_WEIGHTS.bm25 + CHANNEL_WEIGHTS.ent + (has_dense ? CHANNEL_WEIGHTS.dense : 0);
     let rrf = 0;
-    if (bm25_ranks[i] > 0) rrf += CHANNEL_WEIGHTS.bm25 / active_weight_sum / (RRF_K + bm25_ranks[i]);
-    if (ent_ranks[i] > 0) rrf += CHANNEL_WEIGHTS.ent / active_weight_sum / (RRF_K + ent_ranks[i]);
-    if (dense_ranks[i] > 0) rrf += CHANNEL_WEIGHTS.dense / active_weight_sum / (RRF_K + dense_ranks[i]);
+    if (bm25_ranks[i] > 0) rrf += CHANNEL_WEIGHTS.bm25 / (RRF_K + bm25_ranks[i]);
+    if (ent_ranks[i] > 0) rrf += CHANNEL_WEIGHTS.ent / (RRF_K + ent_ranks[i]);
+    if (dense_ranks[i] > 0) rrf += CHANNEL_WEIGHTS.dense / (RRF_K + dense_ranks[i]);
 
     return { item, score: rrf, length: (item.text || "").length };
   });
@@ -300,8 +298,10 @@ export function select_context_memories({
   total_budget_tokens = null,
 }) {
   const rank_opts = { query_text, query_vector, active_entity_ids, cast_map };
-  const ranked_primary = rank_memories(primary_memories, rank_opts);
-  const ranked_lore = rank_memories(lore_memories, rank_opts);
+  const primary_set = new Set(primary_memories);
+  const ranked_all = rank_memories([...primary_memories, ...lore_memories], rank_opts);
+  const ranked_primary = ranked_all.filter((entry) => primary_set.has(entry.item));
+  const ranked_lore = ranked_all.filter((entry) => !primary_set.has(entry.item));
 
   const use_tokens = total_budget_tokens !== null && total_budget_tokens !== undefined;
   const max_budget = use_tokens ? Math.max(0, total_budget_tokens) : Math.max(0, total_budget_characters);

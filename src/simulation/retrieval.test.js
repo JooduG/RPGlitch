@@ -72,4 +72,14 @@ describe("scope_memory_id (owner-scoped vector cache)", () => {
     expect(attach({ owner: "AI", key: "EVENT" })).toEqual([0.1]);
     expect(attach({ owner: "USER", key: "EVENT" })).toEqual([0.2]);
   });
+
+  it("does not boost uncached memories above cached ones or pass low-cosine 2-item pools", async () => {
+    const { rank_memories } = await import("./retrieval.js");
+    const cached = { key: "A", text: "lantern gate", vector: [1, 0] };
+    const uncached = { key: "B", text: "lantern gate" };
+    const ranked = rank_memories([cached, uncached], { query_text: "lantern", query_vector: [0.1, 0.99] });
+    expect(ranked[0].item.key).toBe("A");
+    expect(ranked[0].score).toBeLessThan(0.02);
+    expect(ranked[1].score).toBeLessThan(ranked[0].score);
+  });
 });

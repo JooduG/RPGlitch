@@ -126,7 +126,7 @@
           class="pointer-events-auto absolute bottom-[calc(var(--spacing-grid-row-unit)*0.5)] left-1/2 z-20 flex -translate-x-1/2 items-center justify-center gap-tight">
           <Dropdown
             id="story-narrative-style"
-            value={app.selected_narrative_style}
+            value={app.selected_narrative_style ?? "default"}
             items={NARRATIVE_STYLE_OPTIONS}
             label="Select Narrative Style"
             matchWidth={false}
@@ -140,14 +140,14 @@
               {@const active_narrative = (app.selected_narrative_style && NARRATIVE_STYLES[app.selected_narrative_style]) || NARRATIVE_STYLES.default}
               <div
                 use:tooltip={selected_item?.tooltip || active_narrative.description}
-                class="pointer-events-auto relative flex size-full transform-gpu items-center justify-center overflow-hidden rounded-tight border border-solid bg-black/40 shadow-standard transition duration-300 ease-in-out">
+                class="pointer-events-auto relative flex size-full transform-gpu items-center justify-center overflow-hidden rounded-tight border border-solid border-signature bg-black/40 shadow-standard transition duration-300 ease-in-out">
                 <Avatar src={active_narrative.portrait || ""} alt={active_narrative.name || "Narrative Style"} class="rounded-[inherit]" />
               </div>
             {/snippet}
           </Dropdown>
           <Dropdown
             id="story-visual-style"
-            value={app.selected_visual_style}
+            value={app.selected_visual_style ?? "none"}
             items={VISUAL_STYLE_OPTIONS}
             label="Select Visual Style"
             matchWidth={false}
@@ -161,7 +161,7 @@
               {@const active_visual = (app.selected_visual_style && VISUAL_STYLES[app.selected_visual_style]) || VISUAL_STYLES.none}
               <div
                 use:tooltip={selected_item?.tooltip || active_visual.description}
-                class="pointer-events-auto relative flex size-full transform-gpu items-center justify-center overflow-hidden rounded-tight border border-solid bg-black/40 shadow-standard transition duration-300 ease-in-out">
+                class="pointer-events-auto relative flex size-full transform-gpu items-center justify-center overflow-hidden rounded-tight border border-solid border-signature bg-black/40 shadow-standard transition duration-300 ease-in-out">
                 <Avatar src={active_visual.portrait || ""} alt={active_visual.name || "Visual Style"} class="rounded-[inherit]" />
               </div>
             {/snippet}

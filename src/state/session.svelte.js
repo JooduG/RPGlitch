@@ -421,7 +421,7 @@ export class SessionStore {
       }
 
       if (story.round != null) this.round = story.round;
-      const round_override = load_round_checkpoint();
+      const round_override = load_round_checkpoint(active_id);
       if (typeof round_override === "number" && round_override > (story.round ?? 0)) {
         this.round = round_override;
       }

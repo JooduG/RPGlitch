@@ -108,6 +108,11 @@ export function create_embedder_worker(options = {}) {
 
   function recycle() {
     revoke_url();
+    for (const [id, entry] of pending) {
+      clearTimeout(entry.timer);
+      entry.reject(new Error("Embedder worker recycled"));
+      pending.delete(id);
+    }
     if (worker) {
       worker.terminate();
       worker = null;
@@ -214,7 +219,11 @@ export function create_embedder_worker(options = {}) {
   }
 
   async function embed_query(text, timeout_ms = 100) {
-    if (!ready || !text || typeof text !== "string") return null;
+    if (!text || typeof text !== "string") return null;
+    if (!ready) {
+      if (status === "idle") init().catch(() => {});
+      return null;
+    }
     try {
       const res = await call("embed", { texts: [text] }, timeout_ms);
       inference_count += 1;

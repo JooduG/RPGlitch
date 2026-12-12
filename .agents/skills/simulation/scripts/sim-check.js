@@ -34,7 +34,7 @@ import {
   run_memory_consolidation_step,
   run_planner_step,
   run_schema_extraction_step,
-} from "../../../../src/engine/steps.js";
+} from "../../../../src/engine/turns.js";
 import { resolve_caretaker_target } from "../../../../src/simulation/dynamics.js";
 
 export const LIVE_CORES = Object.freeze(["DIRECTOR", "CHARACTER", "CARETAKER", "VISUALIZER"]);
@@ -232,7 +232,7 @@ export function run_memory_stress() {
     { id: "usr_secret_weapon", text: "[CONCEALED: poison phial | hide]", vector: null, is_origin: true },
   );
   const query = new Array(384).fill(0.1);
-  const ranked = rank_memories(candidates, query);
+  const ranked = rank_memories(candidates, { query_text: "sworn blood oath" });
   if (ranked.length !== candidates.length) problems.push("sieve dropped candidates during ranking");
   if (!ranked[0] || ranked[0].item.is_origin !== true) problems.push("origin protection did not float an origin memory first");
   const query_text = candidates.map((c) => c.text).join(" ");

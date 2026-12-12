@@ -5,8 +5,20 @@
 
 import { PREMADES } from "@definitions";
 import { beforeEach, describe, expect, it } from "vitest";
-import { clear_story_vectors, db, heal_canonical_story_ids, load_story_vectors, prune_legacy_vectors, reset_database, upsert_story_vectors } from "./db.js";
+import {
+  clear_round_checkpoint,
+  clear_story_vectors,
+  db,
+  heal_canonical_story_ids,
+  load_round_checkpoint,
+  load_story_vectors,
+  prune_legacy_vectors,
+  reset_database,
+  save_round_checkpoint,
+  upsert_story_vectors,
+} from "./db.js";
 import { entities, seed_premades } from "./entity-repository.js";
+import { normalize_entity } from "./records.js";
 
 async function clear_user_tables() {
   await Promise.all([db.entities.clear(), db.stories.clear(), db.simulation_log.clear(), db.kv_settings.clear(), db.memory_vectors.clear()]);
@@ -121,5 +133,25 @@ describe("prune_legacy_vectors (owner-scoped cache migration)", () => {
     expect(loaded.map((r) => r.memory_id)).toEqual(["AI:EVENT"]);
 
     expect(await prune_legacy_vectors("s9", "m")).toBe(0);
+  });
+
+  it("isolates memory_vectors across stories with identical memory_id", async () => {
+    await upsert_story_vectors([
+      { memory_id: "AI:FIRST", story_id: 1, model_key: "m", text_hash: 1, scale: 1, vec_i8: new Int8Array([1]), updated_at: 1 },
+      { memory_id: "AI:FIRST", story_id: 2, model_key: "m", text_hash: 2, scale: 1, vec_i8: new Int8Array([2]), updated_at: 2 },
+    ]);
+
+    expect(await load_story_vectors(1, "m")).toHaveLength(1);
+    expect(await load_story_vectors(2, "m")).toHaveLength(1);
+  });
+
+  it("scopes round_checkpoint to story_id and avoids UUID handle fallback", () => {
+    save_round_checkpoint(7, "42");
+    expect(load_round_checkpoint("42")).toBe(7);
+    expect(load_round_checkpoint("99")).toBeNull();
+    clear_round_checkpoint();
+
+    const entity = normalize_entity({ id: "11111111-2222-4333-8444-555555555555", name: "Kael" });
+    expect(entity.handle).toBe("KAEL");
   });
 });
