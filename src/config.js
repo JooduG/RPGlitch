@@ -132,11 +132,24 @@ export const IMAGE_POLICY = Object.freeze({
     story_character: IMAGE_RESOLUTIONS.portrait,
     story_entities: IMAGE_RESOLUTIONS.square,
   }),
-  DISPLACEMENT_THRESHOLD: 50, // Cumulative cross-axis delta sum tripping an automatic scene image
+  DISPLACEMENT_THRESHOLD: 30, // Cumulative cross-axis delta sum tripping an automatic scene image (drive-3 replay: typical rounds displace 5-16, near-misses 24-25 stay quiet, the breach spike at 32 fires; the 3-round cooldown still caps loud stories)
   MAX_PENDING_IMAGES: 5, // Max queued + unresolved image beats before eviction (queue) / skip (spawn)
   UPLOAD: Object.freeze({
     MAX_IMAGE_SIZE_BYTES: 25 * 1024 * 1024, // 25 MB default maximum permissible image upload size
     ALLOWED_IMAGE_MIME_TYPES: Object.freeze(["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"]),
+  }),
+});
+
+/**
+ * Voice domain (single home; audio.js VOICE_CADENCES is a view over RATES):
+ * base speech-rate multipliers by cadence id and dynamics rate shaping.
+ */
+export const VOICE = Object.freeze({
+  RATES: Object.freeze({ drawl: 0.85, measured: 0.95, standard: 1.0, brisk: 1.1, rapid: 1.2 }),
+  SHAPING: Object.freeze({
+    DYNAMICS_OFFSET: 0.001, // Per-point rate bend per dynamics unit away from neutral 50
+    MIN_RATE: 0.5, // Hard floor on the shaped speech rate
+    MAX_RATE: 2.0, // Hard ceiling on the shaped speech rate
   }),
 });
 

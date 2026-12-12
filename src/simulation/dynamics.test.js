@@ -94,4 +94,28 @@ describe("resolve_image_trigger", () => {
     expect(vetoed.active).toBe(true);
     expect(vetoed.tier).toBe("story_scene");
   });
+
+  it("fires on a retuned-threshold spike (drive-3 breach replay: displacement 32)", () => {
+    const result = resolve_image_trigger({
+      snapshot: { ai: { dynamics: { chaos: 70, intensity: 66 } }, fractal: { dynamics: { velocity: 58, entropy: 64 } } },
+      prev_dynamics: { ai: { chaos: 58, intensity: 56 }, fractal: { velocity: 53, entropy: 59 } },
+      director_data: {},
+      turn_round: 28,
+      last_image_beat_round: -1,
+    });
+    expect(result.active).toBe(true);
+    expect(result.next_image_beat_round).toBe(28);
+  });
+
+  it("stays silent on near-miss displacement (drive-3 rounds 19/32: displacement 24)", () => {
+    const result = resolve_image_trigger({
+      snapshot: { ai: { dynamics: { chaos: 70 } }, fractal: { dynamics: { velocity: 54 } } },
+      prev_dynamics: { ai: { chaos: 50 }, fractal: { velocity: 50 } },
+      director_data: {},
+      turn_round: 19,
+      last_image_beat_round: -1,
+    });
+    expect(result.active).toBe(false);
+    expect(result.next_image_beat_round).toBeNull();
+  });
 });

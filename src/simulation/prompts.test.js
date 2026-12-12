@@ -72,4 +72,18 @@ describe("caretaker slim rendering (bug #6)", () => {
     });
     expect(out).not.toContain("Existing Keys");
   });
+
+  it("carries the disposal + promise directives (drive-3 nits)", () => {
+    const out = compile_prompt({
+      core: "CARETAKER",
+      round: 10,
+      entities: { AI: entity(), USER: entity({ id: "E2", handle: "YOU" }), FRACTAL: fractal() },
+      history: hist,
+      task_options: { target_entity_key: "USER" },
+    });
+    for (const directive of ["Consequential Trivia", "Key Reuse", "Location Currency", "No Upgrading", "Disposal Currency", "Promise Currency"]) {
+      expect(out).toContain(directive);
+    }
+    expect(out).toContain("[KEY: none]");
+  });
 });

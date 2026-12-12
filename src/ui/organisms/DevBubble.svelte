@@ -4,7 +4,7 @@
    * DEVMODE system telemetry card (STORY_START, DYNAMICS_DELTA,
    * CONTINUUM_FORMATION, MEMORY_FORMATION, VECTOR_RESOLUTION).
    */
-  import { DYNAMICS } from "@config";
+  import { DYNAMICS, IMAGE_POLICY } from "@config";
   import { format_tagged_fields, parse_tagged_fields as parse_bracket_entries, parse_message } from "@simulation";
   import { safe_html } from "@utils";
 
@@ -165,7 +165,7 @@
         {:else}
           {#if meta.trigger_image === true}
             {@const disp = meta.image_signals?.displacement || 0}
-            {@const disp_thresh = meta.image_signals?.displacement_threshold || 50}
+            {@const disp_thresh = meta.image_signals?.displacement_threshold || IMAGE_POLICY.DISPLACEMENT_THRESHOLD}
             <div class="flex flex-wrap items-center gap-tight rounded-sharp border border-signature/20 bg-black/40 px-3 py-tight type-data">
               <span class="size-1.5 animate-pulse rounded-full bg-signature shadow-glow"></span>
               <span class="type-uppercase-label text-signature">Trigger Image</span>
