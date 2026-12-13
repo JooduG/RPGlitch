@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - **Motion Skill Review & UI Duration Token Alignment (`src/App.svelte`, `src/ui/`, `.agents/skills/motion/`)**:
   - Migrated hardcoded Tailwind duration classes (`duration-150`, `duration-200`, `duration-300`, `duration-500`) across `src/App.svelte` and `src/ui/` (`atoms`, `molecules`, `organisms`, `Profile.svelte`, `Storymode.svelte`) to canonical `DESIGN.md` tokens (`duration-fast`, `duration-standard`, `duration-slow`).
+  - Smoothed `Profile.svelte` ↔ `VisualWing` / `DevWing` open/close transitions via Lane 1 CSS Grid track morphing (`md:grid-cols-[3fr_6fr_0fr_0fr_3fr]` ↔ `md:grid-cols-[1fr_6fr_1fr_3fr_1fr]`, `duration-slow ease-drawer`) and gated wing `transition:fade` on `motion.is_reduced`.
   - Applied EGM review fixes to `.agents/skills/motion/` (`Rank 2` layer label, `--spring-*-standard` token names, `motion.is_reduced` guard in `Tooltip.svelte` recipe, `@utils` resolver signatures, and removal of non-exported clone helpers from `SKILL.md`).
 
 - **Post-Audit Bugfixes & Architecture Cleanup (`src/definitions/detoxicon.js`, `src/data/db.js`, `src/simulation/`, `src/media/`, `src/engine/`, `src/ui/`, `src/utils/text.js`)**:

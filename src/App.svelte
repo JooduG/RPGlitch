@@ -112,7 +112,7 @@
   <!-- Persistent Stage Grid -->
   <div
     class={[
-      "fixed inset-0 z-sticky m-auto grid w-grid-width overflow-hidden text-white transition-opacity duration-standard",
+      "fixed inset-0 z-sticky m-auto grid w-grid-width overflow-hidden text-white transition-[opacity,width,height] duration-slow ease-drawer",
       is_storymode ?
         "h-dvh grid-cols-2 grid-rows-[min-content_16rem_1fr_min-content] md:h-grid-height md:grid-cols-12 md:grid-rows-12"
       : "h-grid-height grid-cols-12 grid-rows-12",

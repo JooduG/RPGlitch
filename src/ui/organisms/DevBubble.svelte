@@ -149,7 +149,7 @@
 {#if app.settings.dev_mode}
   <div class="relative flex w-full justify-center p-standard transition duration-fast" data-testid="dev-bubble">
     <div
-      class="group glass-panel relative flex w-[calc(var(--spacing-grid-column-unit)*6)] min-w-0 flex-col overflow-hidden rounded-sharp"
+      class="group glass-panel relative flex w-[calc(var(--spacing-grid-column-unit)*6)] min-w-0 flex-col overflow-hidden rounded-sharp transition-[width] duration-slow ease-drawer"
       style:--color-signature="var(--color-dev)">
       {#if telemetry_card_label}
         <div class="flex min-h-10 items-center gap-tight border-b border-white/10 px-standard py-tight type-uppercase-label text-signature">

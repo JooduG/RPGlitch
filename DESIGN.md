@@ -48,78 +48,98 @@ rounded:
   radius-tight: "{spacing.spacing-tight}"
   radius-standard: "{spacing.spacing-standard}"
 spacing:
-  spacing-character-card-height: calc(var(--spacing-grid-row-unit) * 5)
-  spacing-character-card-width: calc(var(--spacing-grid-column-unit) * 2)
-  spacing-fractal-card-height: calc(var(--spacing-grid-row-unit) * 4)
-  spacing-fractal-card-width: calc(var(--spacing-grid-column-unit) * 4)
-  spacing-grid-column-unit: calc(var(--spacing-grid-width) / 12)
-  spacing-grid-height-max: min(clamp(25rem, calc(1.618 * 100vw), 100dvh), 100dvh)
-  spacing-grid-height: clamp(20rem, 100dvh, var(--spacing-grid-height-max))
-  spacing-grid-row-unit: calc(var(--spacing-grid-height) / 12)
-  spacing-grid-width-max: min(clamp(50rem, calc(1.618 * 100dvh), 100vw), 100vw)
-  spacing-grid-width: clamp(20rem, 100vw, var(--spacing-grid-width-max))
-  spacing-icon-medium: calc(var(--spacing-unit) * 8)
-  spacing-icon-small: calc(var(--spacing-unit) * 4)
-  spacing-kinetic-shimmy-offset: "{spacing.spacing-pixel}"
-  spacing-kinetic-shimmy-y: calc(var(--spacing-pixel) / 2)
-  spacing-kinetic-stab-distance: "{spacing.spacing-unit}"
+  # Base Scale (smallest -> largest)
   spacing-pixel: 1px
-  spacing-standard: calc(var(--spacing-unit) * 4)
-  spacing-tight: calc(var(--spacing-unit) * 2)
   spacing-unit: 0.25rem
+  spacing-tight: calc(var(--spacing-unit) * 2)
+  spacing-standard: calc(var(--spacing-unit) * 4)
+
+  # Kinetic Offsets
+  spacing-kinetic-shimmy-y: calc(var(--spacing-pixel) / 2)
+  spacing-kinetic-shimmy-offset: "{spacing.spacing-pixel}"
+  spacing-kinetic-stab-distance: "{spacing.spacing-unit}"
+
+  # Grid System
+  spacing-grid-row-unit: calc(var(--spacing-grid-height) / 12)
+  spacing-grid-column-unit: calc(var(--spacing-grid-width) / 12)
+  spacing-grid-width: clamp(20rem, 100vw, var(--spacing-grid-width-max))
+  spacing-grid-width-max: min(clamp(50rem, calc(1.618 * 100dvh), 100vw), 100vw)
+  spacing-grid-height: clamp(20rem, 100dvh, var(--spacing-grid-height-max))
+  spacing-grid-height-max: min(clamp(25rem, calc(1.618 * 100vw), 100dvh), 100dvh)
+
+  # Icons & Cards
+  spacing-icon-small: calc(var(--spacing-unit) * 4)
+  spacing-icon-medium: calc(var(--spacing-unit) * 8)
+  spacing-character-card-width: calc(var(--spacing-grid-column-unit) * 2)
+  spacing-character-card-height: calc(var(--spacing-grid-row-unit) * 5)
+  spacing-fractal-card-width: calc(var(--spacing-grid-column-unit) * 4)
+  spacing-fractal-card-height: calc(var(--spacing-grid-row-unit) * 4)
 theme:
-  animate-blink: blink var(--transition-duration-slow) step-end infinite
-  animate-progress-indeterminate: progress-indeterminate var(--transition-duration-slow) var(--ease-in-out) infinite
-  animate-pulse: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite
-  animate-shimmer-sweep: shimmer-sweep 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite
-  blur-frost: 2.5rem
-  blur-haze: "{spacing.spacing-tight}"
-  blur-mist: "{spacing.spacing-standard}"
-  brightness-dim: "0.9"
-  brightness-glow: "1.1"
-  brightness-muted: "0.3"
-  drop-shadow-standard: 0 3px 4px oklch(from var(--color-chalk) l c h / var(--opacity-muted))
-  ease-drawer: cubic-bezier(0.32, 0.72, 0, 1)
-  ease-in-out: cubic-bezier(0.77, 0, 0.175, 1)
+  # Motion — Durations (fastest -> slowest)
+  transition-duration-fast: calc(var(--transition-duration-standard) * 0.5)
+  transition-duration-standard: 300ms
+  transition-duration-slow: calc(var(--transition-duration-standard) * 2)
+  transition-duration-ambient: calc(var(--transition-duration-standard) * 6)
+
+  # Motion — Easings & Shorthands
   ease-out: cubic-bezier(0.23, 1, 0.32, 1)
-  font-weight-bold: 700
-  font-weight-standard: 400
-  inset-shadow-standard: inset 0 var(--spacing-pixel) var(--spacing-pixel) oklch(from var(--color-white) l c h / var(--opacity-ghost))
+  ease-in-out: cubic-bezier(0.77, 0, 0.175, 1)
+  ease-drawer: cubic-bezier(0.32, 0.72, 0, 1)
   motion-dissolve: opacity var(--transition-duration-fast) var(--ease-out)
   motion-elastic: var(--transition-duration-standard) var(--ease-drawer)
-  noise-url: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")
-  opacity-ghost: "0.1"
-  opacity-muted: "0.6"
-  opacity-solid: "1"
-  opacity-whisper: "0.3"
+
+  # Motion — Scales, Springs & Keyframe Animations
+  scale-sink: "0.97"
   scale-lift: "1.02"
   scale-pulse: "1.05"
-  scale-sink: "0.97"
-  shadow-ambient: 0 0 calc(var(--spacing-unit) * 5) var(--color-chalk)
-  shadow-standard: 0 var(--spacing-unit) 0 oklch(from var(--color-chalk) l c h / var(--opacity-whisper))
-  shadow-whisper: 0 var(--spacing-pixel) var(--spacing-pixel) oklch(from var(--color-chalk) l c h / var(--opacity-ghost))
-  spring-damping-standard: "0.8"
   spring-stiffness-standard: "0.15"
-  state-fill-end: 100%
-  state-fill-start: 0%
-  text-small: 0.875rem
-  text-small--line-height: calc(1.25 / 0.875)
-  text-shadow-standard: 0 var(--spacing-pixel) var(--spacing-tight) oklch(from var(--color-chalk) l c h / var(--opacity-muted))
-  text-standard: 1rem
-  text-standard--line-height: calc(1.5 / 1)
+  spring-damping-standard: "0.8"
+  animate-blink: blink var(--transition-duration-slow) step-end infinite
+  animate-progress-indeterminate: progress-indeterminate var(--transition-duration-slow) var(--ease-in-out) infinite
+  animate-pulse: pulse var(--transition-duration-ambient) cubic-bezier(0.4, 0, 0.6, 1) infinite
+  animate-shimmer-sweep: shimmer-sweep var(--transition-duration-ambient) cubic-bezier(0.4, 0, 0.2, 1) infinite
+
+  # Typography (smallest -> largest)
   text-whisper: 0.75rem
   text-whisper--line-height: calc(1 / 0.75)
-  transition-duration-ambient: 2000ms
-  transition-duration-fast: 150ms
-  transition-duration-slow: 500ms
-  transition-duration-standard: 300ms
-  z-index-max: "999"
-  z-index-modal: "400"
+  text-small: 0.875rem
+  text-small--line-height: calc(1.25 / 0.875)
+  text-standard: 1rem
+  text-standard--line-height: calc(1.5 / 1)
+  font-weight-standard: 400
+  font-weight-bold: 700
+
+  # Elevation, Blur & Atmosphere (lightest -> heaviest)
+  blur-haze: "{spacing.spacing-tight}"
+  blur-mist: "{spacing.spacing-standard}"
+  blur-frost: 2.5rem
+  shadow-whisper: 0 var(--spacing-pixel) var(--spacing-pixel) oklch(from var(--color-chalk) l c h / var(--opacity-ghost))
+  shadow-standard: 0 var(--spacing-unit) 0 oklch(from var(--color-chalk) l c h / var(--opacity-whisper))
+  shadow-ambient: 0 0 calc(var(--spacing-unit) * 5) var(--color-chalk)
+  drop-shadow-standard: 0 3px 4px oklch(from var(--color-chalk) l c h / var(--opacity-muted))
+  inset-shadow-standard: inset 0 var(--spacing-pixel) var(--spacing-pixel) oklch(from var(--color-white) l c h / var(--opacity-ghost))
+  text-shadow-standard: 0 var(--spacing-pixel) var(--spacing-tight) oklch(from var(--color-chalk) l c h / var(--opacity-muted))
+  noise-url: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")
+
+  # Opacity, Brightness & Fill (lowest -> highest)
+  opacity-ghost: "0.1"
+  opacity-whisper: "0.3"
+  opacity-muted: "0.6"
+  opacity-solid: "1"
+  brightness-muted: "0.3"
+  brightness-dim: "0.9"
+  brightness-glow: "1.1"
+  state-fill-start: 0%
+  state-fill-end: 100%
+
+  # Z-Index (lowest -> highest)
+  z-index-sticky: "100"
   z-index-overlay: "200"
   z-index-popover: "300"
-  z-index-sticky: "100"
-  z-index-toast: "600"
+  z-index-modal: "400"
   z-index-tooltip: "500"
+  z-index-toast: "600"
+  z-index-max: "999"
 ---
 
 # RPGlitch Design System

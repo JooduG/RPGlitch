@@ -224,7 +224,7 @@
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
     <div
       data-active={is_extended}
-      class="group glass-panel pointer-events-auto relative flex w-[calc(var(--spacing-grid-column-unit)*5)] min-w-0 flex-col rounded-standard transition duration-standard ease-out outline-none"
+      class="group glass-panel pointer-events-auto relative flex w-[calc(var(--spacing-grid-column-unit)*5)] min-w-0 flex-col rounded-standard transition-[width,color,background-color,border-color,opacity,transform] duration-slow ease-drawer outline-none"
       style:--color-signature={signature_color}
       tabindex="0"
       onclick={handle_message_click}

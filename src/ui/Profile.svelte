@@ -293,10 +293,10 @@
     }}>
     <div
       class={[
-        "pointer-events-none m-auto grid w-grid-width grid-cols-12 transition-[grid-template-rows,transform,opacity] duration-standard",
+        "pointer-events-none m-auto grid w-grid-width grid-cols-12 transition-[width,height,grid-template-columns,grid-template-rows,transform,opacity] duration-slow ease-drawer",
         has_wings ?
-          "h-auto grid-rows-[auto_auto] gap-y-standard pb-standard md:my-auto md:h-dvh md:grid-rows-1 md:gap-y-0 md:pb-0"
-        : "h-dvh grid-rows-1 md:my-auto",
+          "h-auto grid-rows-[auto_auto] gap-y-standard pb-standard md:my-auto md:h-dvh md:grid-cols-[1fr_6fr_1fr_3fr_1fr] md:grid-rows-1 md:gap-y-0 md:pb-0"
+        : "h-dvh grid-rows-1 md:my-auto md:grid-cols-[3fr_6fr_0fr_0fr_3fr]",
       ]}
       data-mobile={is_mobile}
       role="presentation">
@@ -304,8 +304,7 @@
         bind:this={card_ref}
         class={[
           "pointer-events-auto relative z-10 flex overflow-hidden border border-solid border-signature/30 bg-[color-mix(in_oklch,var(--color-signature)_1%,oklch(from_var(--color-chalk)_l_c_h/var(--opacity-muted)))] backdrop-blur-mist transition-[grid-template-columns,grid-template-rows,transform,opacity] duration-standard",
-          "col-span-full h-full flex-col rounded-none md:row-start-1 md:my-auto md:h-[90dvh] md:rounded-standard",
-          has_wings ? "md:col-[2/8]" : "md:col-[4/10]",
+          "col-span-full h-full flex-col rounded-none md:col-start-2 md:col-end-3 md:row-start-1 md:my-auto md:h-[90dvh] md:rounded-standard",
           !is_fractal && "md:flex-row",
         ]}
         style:--color-signature={signature_color}
@@ -665,17 +664,17 @@
         }}
         class={[
           "relative isolate z-0 flex scrollbar-none gap-standard [&::-webkit-scrollbar]:hidden",
-          has_wings ? "pointer-events-auto" : "pointer-events-none",
-          "col-span-full w-full flex-row items-start overflow-x-auto px-standard md:col-[9/12] md:row-start-1 md:min-h-0 md:flex-col md:items-center md:justify-center-safe md:overflow-x-visible md:overflow-y-auto md:px-0",
+          has_wings ? "pointer-events-auto md:overflow-x-visible md:overflow-y-auto" : "pointer-events-none md:overflow-hidden",
+          "col-span-full w-full flex-row items-start overflow-x-auto px-standard md:col-start-4 md:col-end-5 md:row-start-1 md:min-h-0 md:min-w-0 md:flex-col md:items-center md:justify-center-safe md:px-0",
         ]}>
         {#if profile_state.is_editing}
-          <div class={WING_CARD_CLASS} transition:fade={{ duration: 250 }}>
+          <div class={WING_CARD_CLASS} transition:fade={{ duration: motion.is_reduced ? 0 : 250 }}>
             <VisualWing {profile_state} />
           </div>
           {#if app.settings.dev_mode}
             <div
               class={[WING_CARD_CLASS, "flex flex-col gap-standard max-md:max-h-[65dvh] max-md:scrollbar-none max-md:overflow-y-auto max-md:pb-standard"]}
-              transition:fade={{ duration: 250 }}>
+              transition:fade={{ duration: motion.is_reduced ? 0 : 250 }}>
               <!-- AudioWing disabled - saved for later: <AudioWing {profile_state} /> -->
               <DevWing {profile_state} />
             </div>
