@@ -129,7 +129,7 @@
         "pointer-events-none relative z-sticky flex justify-center",
         is_storymode ?
           "inset-auto col-span-full row-4 h-auto items-center md:col-start-1 md:col-end-13 md:row-start-12 md:h-grid-row-unit md:items-start md:self-stretch"
-        : "inset-auto col-start-1 col-end-13 row-start-12 h-full items-end md:col-start-2 md:col-end-12 md:row-start-11 md:h-grid-row-unit md:items-center md:self-stretch",
+        : "inset-auto col-start-1 col-end-13 row-start-12 h-full items-end md:col-start-2 md:col-end-12 md:row-start-11 md:h-grid-row-unit md:items-start md:self-stretch",
       ]}>
       {#if app.entities_loaded}
         <Console on_shuffle={() => storyboard.shuffle()} on_begin={() => storyboard.begin()} is_shuffling={storyboard.is_shuffling} />

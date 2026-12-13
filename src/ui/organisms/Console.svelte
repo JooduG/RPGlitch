@@ -450,7 +450,7 @@
 {/snippet}
 
 <!-- Main Console Chassis -->
-<div class="pointer-events-none relative z-sticky flex w-full items-center justify-center">
+<div class="pointer-events-none relative z-sticky flex w-full items-center justify-center md:min-h-[calc(var(--spacing-grid-row-unit)*0.5)]">
   <div
     class={[
       "pointer-events-auto z-sticky flex flex-col bg-frozen/30 shadow-ambient backdrop-blur-mist transition-[height,min-height,max-height,width,max-width] duration-500 ease-in-out md:max-h-[calc(var(--spacing-grid-row-unit)*9)]",

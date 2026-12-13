@@ -93,3 +93,9 @@
 - **Trigger**: Scoping `::view-transition-group(...)`, `::view-transition-old(...)`, or `::view-transition-new(...)` to a root state class (e.g. `:root.is-swapping-card`, `:root.is-profile-opening-*`).
 - **Wrong Behavior**: Leaving a space between `:root.<class>` and `::view-transition-*` (`:root.is-swapping-card ::view-transition-old(...)`), which parses as a descendant combinator and never matches.
 - **Correct Behavior**: Attach `::view-transition-*` directly to `:root.<class>` with zero space (`:root.is-swapping-card::view-transition-old(...)`).
+
+## Pitfall 16: Toggling `position: absolute` <-> `relative` on a Collapsing Drawer/Console (Occurrences: 1)
+
+- **Trigger**: A bottom-anchored panel or console (`Console.svelte`) that expands upward (`absolute bottom-0`) and collapses via CSS Grid (`grid-rows-[1fr]` -> `grid-rows-[0fr]`).
+- **Wrong Behavior**: Switching back to `position: relative` on frame 0 when `panel_open` turns `false` teleports the still-tall collapsing panel downward off-screen before the collapse transition finishes.
+- **Correct Behavior**: Keep `md:absolute md:bottom-0` in both open and closed states inside a `relative` wrapper with explicit `min-height` (and `items-start` on the grid cell when top-edge alignment is desired) so `bottom: 0` never snaps during collapse.

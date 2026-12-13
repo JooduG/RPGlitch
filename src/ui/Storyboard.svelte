@@ -121,57 +121,56 @@
         {entity}
         role_label={slot.role_label}
         onclick={() => (entity ? app.toggle_profile(true, entity, slot.type) : app.open_card_hand(slot.type))} />
-      {#if slot.type === "fractal"}
-        <div
-          class="pointer-events-auto absolute bottom-[calc(var(--spacing-grid-row-unit)*0.5)] left-1/2 z-20 flex -translate-x-1/2 items-center justify-center gap-tight">
-          <Dropdown
-            id="story-narrative-style"
-            value={app.selected_narrative_style ?? "default"}
-            items={NARRATIVE_STYLE_OPTIONS}
-            label="Select Narrative Style"
-            matchWidth={false}
-            dropdownWidth="w-80"
-            align="center"
-            variant="bare"
-            class="block cursor-pointer p-0 outline-none data-disabled:cursor-default"
-            trigger_style="width: var(--spacing-grid-row-unit); height: var(--spacing-grid-row-unit);"
-            onchange={(val) => (app.selected_narrative_style = typeof val === "string" ? val : null)}>
-            {#snippet trigger_content({ selected_item })}
-              {@const active_narrative = (app.selected_narrative_style && NARRATIVE_STYLES[app.selected_narrative_style]) || NARRATIVE_STYLES.default}
-              <div
-                use:tooltip={selected_item?.tooltip || active_narrative.description}
-                class="pointer-events-auto relative flex size-full transform-gpu items-center justify-center overflow-hidden rounded-tight border border-solid border-signature bg-black/40 opacity-70 shadow-standard transition duration-300 ease-in-out hover:opacity-100">
-                <Avatar src={active_narrative.portrait || ""} alt={active_narrative.name || "Narrative Style"} class="rounded-[inherit]" />
-              </div>
-            {/snippet}
-          </Dropdown>
-          <Dropdown
-            id="story-visual-style"
-            value={app.selected_visual_style ?? "none"}
-            items={VISUAL_STYLE_OPTIONS}
-            label="Select Visual Style"
-            matchWidth={false}
-            dropdownWidth="w-80"
-            align="center"
-            variant="bare"
-            class="block cursor-pointer p-0 outline-none data-disabled:cursor-default"
-            trigger_style="width: var(--spacing-grid-row-unit); height: var(--spacing-grid-row-unit);"
-            onchange={(val) => (app.selected_visual_style = typeof val === "string" ? val : null)}>
-            {#snippet trigger_content({ selected_item })}
-              {@const active_visual = (app.selected_visual_style && VISUAL_STYLES[app.selected_visual_style]) || VISUAL_STYLES.none}
-              <div
-                use:tooltip={selected_item?.tooltip || active_visual.description}
-                class="pointer-events-auto relative flex size-full transform-gpu items-center justify-center overflow-hidden rounded-tight border border-solid border-signature bg-black/40 opacity-70 shadow-standard transition duration-300 ease-in-out hover:opacity-100">
-                <Avatar src={active_visual.portrait || ""} alt={active_visual.name || "Visual Style"} class="rounded-[inherit]" />
-              </div>
-            {/snippet}
-          </Dropdown>
-        </div>
-      {/if}
     {/if}
   </div>
 {/each}
 
 {#if app.entities_loaded}
+  <div
+    class="pointer-events-none z-20 col-start-1 col-end-13 row-start-12 flex items-center justify-center gap-tight md:col-start-4 md:col-end-10 md:row-start-9 md:row-end-11 md:gap-standard">
+    <Dropdown
+      id="story-narrative-style"
+      value={app.selected_narrative_style ?? "default"}
+      items={NARRATIVE_STYLE_OPTIONS}
+      label="Select Narrative Style"
+      matchWidth={false}
+      dropdownWidth="w-80"
+      align="center"
+      variant="bare"
+      class="group/trigger pointer-events-auto block cursor-pointer p-0 outline-none data-disabled:cursor-default"
+      trigger_style="min-width: var(--spacing-grid-row-unit); min-height: var(--spacing-grid-row-unit); aspect-ratio: 1 / 1;"
+      onchange={(val) => (app.selected_narrative_style = typeof val === "string" ? val : null)}>
+      {#snippet trigger_content({ selected_item })}
+        {@const active_narrative = (app.selected_narrative_style && NARRATIVE_STYLES[app.selected_narrative_style]) || NARRATIVE_STYLES.default}
+        <div
+          use:tooltip={selected_item?.tooltip || active_narrative.description}
+          class="pointer-events-auto relative flex aspect-square size-full transform-gpu items-center justify-center overflow-hidden rounded-tight border border-solid border-gunmetal bg-black/40 opacity-70 shadow-standard transition-[transform,opacity,border-color,box-shadow,filter] duration-fast ease-out group-data-[state=open]/trigger:scale-lift group-data-[state=open]/trigger:border-white/40 group-data-[state=open]/trigger:opacity-100 hover:scale-lift hover:border-white/25 hover:opacity-100 hover:brightness-110 active:scale-sink">
+          <Avatar src={active_narrative.portrait || ""} alt={active_narrative.name || "Narrative Style"} class="rounded-[inherit]" />
+        </div>
+      {/snippet}
+    </Dropdown>
+    <Dropdown
+      id="story-visual-style"
+      value={app.selected_visual_style ?? "none"}
+      items={VISUAL_STYLE_OPTIONS}
+      label="Select Visual Style"
+      matchWidth={false}
+      dropdownWidth="w-80"
+      align="center"
+      variant="bare"
+      class="group/trigger pointer-events-auto block cursor-pointer p-0 outline-none data-disabled:cursor-default"
+      trigger_style="min-width: var(--spacing-grid-row-unit); min-height: var(--spacing-grid-row-unit); aspect-ratio: 1 / 1;"
+      onchange={(val) => (app.selected_visual_style = typeof val === "string" ? val : null)}>
+      {#snippet trigger_content({ selected_item })}
+        {@const active_visual = (app.selected_visual_style && VISUAL_STYLES[app.selected_visual_style]) || VISUAL_STYLES.none}
+        <div
+          use:tooltip={selected_item?.tooltip || active_visual.description}
+          class="pointer-events-auto relative flex aspect-square size-full transform-gpu items-center justify-center overflow-hidden rounded-tight border border-solid border-gunmetal bg-black/40 opacity-70 shadow-standard transition-[transform,opacity,border-color,box-shadow,filter] duration-fast ease-out group-data-[state=open]/trigger:scale-lift group-data-[state=open]/trigger:border-white/40 group-data-[state=open]/trigger:opacity-100 hover:scale-lift hover:border-white/25 hover:opacity-100 hover:brightness-110 active:scale-sink">
+          <Avatar src={active_visual.portrait || ""} alt={active_visual.name || "Visual Style"} class="rounded-[inherit]" />
+        </div>
+      {/snippet}
+    </Dropdown>
+  </div>
+
   <CardHand is_open={app.card_hand.open} card_hand_type={app.card_hand.type} />
 {/if}
