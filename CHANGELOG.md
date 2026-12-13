@@ -15,6 +15,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Motion Skill Review & UI Duration Token Alignment (`src/App.svelte`, `src/ui/`, `.agents/skills/motion/`)**:
+  - Migrated hardcoded Tailwind duration classes (`duration-150`, `duration-200`, `duration-300`, `duration-500`) across `src/App.svelte` and `src/ui/` (`atoms`, `molecules`, `organisms`, `Profile.svelte`, `Storymode.svelte`) to canonical `DESIGN.md` tokens (`duration-fast`, `duration-standard`, `duration-slow`).
+  - Applied EGM review fixes to `.agents/skills/motion/` (`Rank 2` layer label, `--spring-*-standard` token names, `motion.is_reduced` guard in `Tooltip.svelte` recipe, `@utils` resolver signatures, and removal of non-exported clone helpers from `SKILL.md`).
+
 - **Post-Audit Bugfixes & Architecture Cleanup (`src/definitions/detoxicon.js`, `src/data/db.js`, `src/simulation/`, `src/media/`, `src/engine/`, `src/ui/`, `src/utils/text.js`)**:
   - Moved word-form mapping callbacks out of `src/definitions/detoxicon.js` into `src/simulation/intake-editor.js` (`[rank0-definitions-pure]`), removed unused `VOICE` (`src/config.js`) and `extract_visual_json_prompts`, fixed `EntityCard.svelte` raw typography (`audit:design:typography`), and cleaned up `AudioWing.svelte`, `Profile.svelte`, `ChatBubble.svelte`, `Storyboard.svelte`, and `ImageBubble.svelte`.
   - Bumped Dexie to `version(6)` (via `version(5)` `memory_vectors: null` drop) with story-scoped `[story_id+memory_id+model_key]` `memory_vectors`, remapped `story.entity_snapshots` IDs, prevented UUID-as-handle fallbacks in `db.js`/`records.js`, wrapped `repoint_entity_handle` in a transaction, and restored `{ story_id, round }` + `window.name` fallback on `round_checkpoint`.

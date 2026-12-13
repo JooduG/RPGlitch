@@ -23,10 +23,10 @@
   <ScrollArea.Scrollbar
     orientation="vertical"
     class={[
-      "flex w-2 touch-none bg-chalk/40 p-px backdrop-blur-haze transition-colors duration-150 select-none",
+      "flex w-2 touch-none bg-chalk/40 p-px backdrop-blur-haze transition-colors duration-fast select-none",
       fixed_scrollbar ? "fixed! top-0 right-0 bottom-0 z-max h-dvh" : "z-20",
     ]}>
-    <ScrollArea.Thumb class="relative flex-1 rounded-tight bg-gunmetal opacity-30 transition-opacity duration-150 hover:opacity-100" />
+    <ScrollArea.Thumb class="relative flex-1 rounded-tight bg-gunmetal opacity-30 transition-opacity duration-fast hover:opacity-100" />
   </ScrollArea.Scrollbar>
 
   <ScrollArea.Corner />

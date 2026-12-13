@@ -196,7 +196,7 @@
     oncontextmenu={handle_badge_contextmenu}
     style:--color-signature={signature_color}
     class={[
-      "pointer-events-auto absolute top-1/2 isolate z-10 m-0 aspect-3/4 w-grid-column-unit -translate-y-1/2 transform-[translateZ(0)] cursor-pointer overflow-hidden rounded-tight border border-solid border-signature bg-black/60 p-0 shadow-ambient transition duration-300 ease-out select-none hover:scale-lift hover:border-signature hover:shadow-[0_0_calc(var(--spacing-unit)*4)_color-mix(in_oklch,var(--color-signature)_20%,transparent)] focus-visible:outline-none",
+      "pointer-events-auto absolute top-1/2 isolate z-10 m-0 aspect-3/4 w-grid-column-unit -translate-y-1/2 transform-[translateZ(0)] cursor-pointer overflow-hidden rounded-tight border border-solid border-signature bg-black/60 p-0 shadow-ambient transition duration-standard ease-out select-none hover:scale-lift hover:border-signature hover:shadow-[0_0_calc(var(--spacing-unit)*4)_color-mix(in_oklch,var(--color-signature)_20%,transparent)] focus-visible:outline-none",
       side === "right" ? "right-[calc(var(--spacing-grid-column-unit)*0.5)]" : "left-[calc(var(--spacing-grid-column-unit)*0.5)]",
     ]}
     aria-label={aria_label}>
@@ -210,7 +210,7 @@
 {#if (sender !== "system" || app.settings.dev_mode) && (has_display_text || think_block || busy || is_editing || is_bookend)}
   <div
     class={[
-      "pointer-events-none relative flex w-full items-start p-standard transition duration-200",
+      "pointer-events-none relative flex w-full items-start p-standard transition duration-fast",
       is_user ? "justify-end pr-[calc(var(--spacing-grid-column-unit)*2)]"
       : is_ai || is_npc ? "justify-start pl-[calc(var(--spacing-grid-column-unit)*2)]"
       : "justify-center",
@@ -224,7 +224,7 @@
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
     <div
       data-active={is_extended}
-      class="group glass-panel pointer-events-auto relative flex w-[calc(var(--spacing-grid-column-unit)*5)] min-w-0 flex-col rounded-standard transition duration-300 ease-out outline-none"
+      class="group glass-panel pointer-events-auto relative flex w-[calc(var(--spacing-grid-column-unit)*5)] min-w-0 flex-col rounded-standard transition duration-standard ease-out outline-none"
       style:--color-signature={signature_color}
       tabindex="0"
       onclick={handle_message_click}

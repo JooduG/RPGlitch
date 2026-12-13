@@ -38,7 +38,7 @@
 
 - **Trigger**: Implementing Spring-driven actions (`roll`), rapidly re-hovered WAAPI actions (`pulse`, `shimmy`, `stab`), pairing `setTimeout` fallbacks with `animationend`/`transitionend`, or launching rapid Storyboard -> Prologue transitions (`fly_storyboard_cards_into_prologue`).
 - **Wrong Behavior**: Spawning `$effect.root` without invoking its disposer in `destroy()`, letting hover triggers clash with active return animations, setting a fallback `setTimeout` `<= CSS_DURATION` (cutting off the final animation frames), treating synchronous `fly_card_out` (`returns void`) as awaitable, or launching overlapping fixed-clone prologue transfers.
-- **Correct Behavior**: Invoke the `cleanup_effect` disposer in `destroy()`, cancel active WAAPI handles before launching replacements, set fallback `setTimeout` delays strictly `> CSS_DURATION` (e.g., `CSS_DURATION + 50ms`), serialize prologue transfers with `_begin_flight_running`, and avoid awaiting `fly_card_out`.
+- **Correct Behavior**: Invoke the `cleanup_effect` disposer in `destroy()`, cancel active WAAPI handles before launching replacements, set fallback `setTimeout` delays strictly `> CSS_DURATION` (e.g., `CSS_DURATION + 50ms`), rely on `fly_storyboard_cards_into_prologue()`'s automatic internal `_begin_flight_running` guard (non-exported) to serialize prologue transfers, and avoid awaiting `fly_card_out`.
 
 ## Pitfall 7: Overlay-to-Overlay Handoff Collisions (Card-Hand -> Modal) (Occurrences: 1)
 

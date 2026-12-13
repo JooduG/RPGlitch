@@ -51,7 +51,7 @@
       </span>
       <Icon
         name="chevron_down"
-        class="size-4 shrink-0 opacity-60 transition-transform duration-150 ease-in-out group-data-[state=open]/trigger:rotate-180 group-data-[state=open]/trigger:opacity-100" />
+        class="size-4 shrink-0 opacity-60 transition-transform duration-fast ease-in-out group-data-[state=open]/trigger:rotate-180 group-data-[state=open]/trigger:opacity-100" />
     {/if}
   </Select.Trigger>
 

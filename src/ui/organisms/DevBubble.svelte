@@ -147,7 +147,7 @@
 {/snippet}
 
 {#if app.settings.dev_mode}
-  <div class="relative flex w-full justify-center p-standard transition duration-200" data-testid="dev-bubble">
+  <div class="relative flex w-full justify-center p-standard transition duration-fast" data-testid="dev-bubble">
     <div
       class="group glass-panel relative flex w-[calc(var(--spacing-grid-column-unit)*6)] min-w-0 flex-col overflow-hidden rounded-sharp"
       style:--color-signature="var(--color-dev)">

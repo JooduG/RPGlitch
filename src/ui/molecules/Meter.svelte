@@ -47,7 +47,7 @@
   use:tooltip={description || null}
   data-editable={editable}>
   {#if label}
-    <Label class="meter-label z-10 mb-tight w-auto flex-none justify-center font-mono text-dev transition-[filter,opacity] duration-150 ease-in-out">
+    <Label class="meter-label z-10 mb-tight w-auto flex-none justify-center font-mono text-dev transition-[filter,opacity] duration-fast ease-in-out">
       {label}
     </Label>
   {/if}

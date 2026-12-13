@@ -293,7 +293,7 @@
     }}>
     <div
       class={[
-        "pointer-events-none m-auto grid w-grid-width grid-cols-12 transition-[grid-template-rows,transform,opacity] duration-300",
+        "pointer-events-none m-auto grid w-grid-width grid-cols-12 transition-[grid-template-rows,transform,opacity] duration-standard",
         has_wings ?
           "h-auto grid-rows-[auto_auto] gap-y-standard pb-standard md:my-auto md:h-dvh md:grid-rows-1 md:gap-y-0 md:pb-0"
         : "h-dvh grid-rows-1 md:my-auto",
@@ -303,7 +303,7 @@
       <article
         bind:this={card_ref}
         class={[
-          "pointer-events-auto relative z-10 flex overflow-hidden border border-solid border-signature/30 bg-[color-mix(in_oklch,var(--color-signature)_1%,oklch(from_var(--color-chalk)_l_c_h/var(--opacity-muted)))] backdrop-blur-mist transition-[grid-template-columns,grid-template-rows,transform,opacity] duration-300",
+          "pointer-events-auto relative z-10 flex overflow-hidden border border-solid border-signature/30 bg-[color-mix(in_oklch,var(--color-signature)_1%,oklch(from_var(--color-chalk)_l_c_h/var(--opacity-muted)))] backdrop-blur-mist transition-[grid-template-columns,grid-template-rows,transform,opacity] duration-standard",
           "col-span-full h-full flex-col rounded-none md:row-start-1 md:my-auto md:h-[90dvh] md:rounded-standard",
           has_wings ? "md:col-[2/8]" : "md:col-[4/10]",
           !is_fractal && "md:flex-row",
@@ -313,13 +313,13 @@
         <!-- Portrait / Banner -->
         <div
           class={[
-            "relative top-0 z-20 flex shrink-0 items-stretch transition-[transform,opacity] duration-300",
+            "relative top-0 z-20 flex shrink-0 items-stretch transition-[transform,opacity] duration-standard",
             "h-48 w-full items-center justify-center md:items-stretch",
             is_fractal ? "md:h-12 md:min-h-64 md:w-full" : "md:h-full md:w-character-card-width",
           ]}>
           <div
             class={[
-              "relative flex h-full w-full items-center justify-center overflow-hidden border-solid border-signature/30 transition-[border-radius] duration-300",
+              "relative flex h-full w-full items-center justify-center overflow-hidden border-solid border-signature/30 transition-[border-radius] duration-standard",
               "rounded-tight border-(--spacing-pixel) md:border-0",
               is_fractal ? "md:rounded-none md:rounded-t-standard md:border-b" : "md:rounded-none md:rounded-l-standard",
             ]}>
@@ -451,7 +451,7 @@
                             disabled={profile_state.busy_fields.has(field.key) || !profile_state.get_safe_value(field.key)}
                             onclick={() => profile_state.enhance(field.key, profile_state.get_safe_value(field.key))}
                             class={[
-                              "text-white/70 transition duration-200 hover:text-white",
+                              "text-white/70 transition duration-fast hover:text-white",
                               profile_state.active_field?.key === field.key ? "opacity-100" : "opacity-0 group-data-[expanded=true]/textfield:opacity-100",
                             ]}>
                             <Icon name="teardrop-fill-up" class="size-icon-small" />

@@ -64,7 +64,7 @@
       handler(e);
     }}
     class={[
-      "size-7 rounded-tight border border-signature/30 bg-signature/20 p-1 text-frisk backdrop-blur-haze transition-colors duration-200",
+      "size-7 rounded-tight border border-signature/30 bg-signature/20 p-1 text-frisk backdrop-blur-haze transition-colors duration-fast",
       danger ? "hover:border-red/50 hover:bg-red/25 hover:text-red" : "hover:border-signature/60 hover:bg-signature/40 hover:text-frisk",
     ]}>
     <Icon name={icon} class="size-4" />
@@ -123,7 +123,7 @@
   {#if onrename || onexport || ondelete}
     <div
       class={[
-        "pointer-events-auto relative z-20 flex shrink-0 items-center gap-tight transition-opacity duration-150",
+        "pointer-events-auto relative z-20 flex shrink-0 items-center gap-tight transition-opacity duration-fast",
         is_editing_title ? "opacity-100" : "opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100",
       ]}>
       {#if onrename && !is_editing_title}
@@ -141,7 +141,7 @@
   <div
     aria-hidden="true"
     class={[
-      "pointer-events-none absolute top-0 right-0 bottom-0 z-0 w-7/10 rounded-[inherit] mask-[linear-gradient(to_left,black_0%,black_20%,transparent_100%)] bg-cover bg-center opacity-15 transition-[width,opacity] duration-150 ease-in-out group-hover:w-4/5 group-hover:opacity-30",
+      "pointer-events-none absolute top-0 right-0 bottom-0 z-0 w-7/10 rounded-[inherit] mask-[linear-gradient(to_left,black_0%,black_20%,transparent_100%)] bg-cover bg-center opacity-15 transition-[width,opacity] duration-fast ease-in-out group-hover:w-4/5 group-hover:opacity-30",
       active && "w-4/5 opacity-30",
     ]}
     style:background-image={story.fractal_profile_picture ? `url(${story.fractal_profile_picture})` : undefined}

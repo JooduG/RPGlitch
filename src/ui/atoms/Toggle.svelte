@@ -11,7 +11,7 @@
 
 <div
   class={[
-    "group/toggle relative inline-flex min-w-0 cursor-pointer items-center gap-standard transition-opacity duration-300 ease-in-out select-none",
+    "group/toggle relative inline-flex min-w-0 cursor-pointer items-center gap-standard transition-opacity duration-standard ease-in-out select-none",
     disabled && "cursor-default! opacity-30",
     className,
   ]}

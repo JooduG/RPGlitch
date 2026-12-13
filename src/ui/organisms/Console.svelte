@@ -369,12 +369,15 @@
 
 {#snippet control_panel()}
   <div
-    class={["grid min-h-0 w-full overflow-hidden transition-[grid-template-rows] duration-500 ease-in-out", panel_open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"]}
+    class={[
+      "grid min-h-0 w-full overflow-hidden transition-[grid-template-rows] duration-slow ease-in-out",
+      panel_open ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
+    ]}
     inert={!panel_open}>
     <div
       class={[
         "mx-auto flex min-h-0 w-full flex-col overflow-hidden transition-opacity md:w-[calc(var(--spacing-grid-column-unit)*5-2rem)]",
-        panel_open ? "opacity-100 delay-300 duration-200" : "opacity-0 delay-0 duration-150",
+        panel_open ? "opacity-100 delay-300 duration-fast" : "opacity-0 delay-0 duration-fast",
       ]}>
       <ScrollArea class="min-h-0 w-full">
         <div class="flex w-full flex-col gap-tight px-tight pb-standard" style:--color-signature="var(--color-frozen)">
@@ -453,7 +456,7 @@
 <div class="pointer-events-none relative z-sticky flex w-full items-center justify-center md:min-h-[calc(var(--spacing-grid-row-unit)*0.5)]">
   <div
     class={[
-      "pointer-events-auto z-sticky flex flex-col bg-frozen/30 shadow-ambient backdrop-blur-mist transition-[height,min-height,max-height,width,max-width] duration-500 ease-in-out md:max-h-[calc(var(--spacing-grid-row-unit)*9)]",
+      "pointer-events-auto z-sticky flex flex-col bg-frozen/30 shadow-ambient backdrop-blur-mist transition-[height,min-height,max-height,width,max-width] duration-slow ease-in-out md:max-h-[calc(var(--spacing-grid-row-unit)*9)]",
       panel_open ?
         "absolute bottom-0 w-full justify-end rounded-none p-standard md:w-[calc(var(--spacing-grid-column-unit)*5)] md:rounded-[calc(var(--spacing-grid-row-unit)*0.5)]"
       : [
@@ -475,7 +478,7 @@
       {@render control_panel()}
     {/if}
 
-    <div class={["flex w-full items-center justify-between gap-tight transition-colors duration-300", panel_open && "pt-tight"]}>
+    <div class={["flex w-full items-center justify-between gap-tight transition-colors duration-standard", panel_open && "pt-tight"]}>
       {#if app.view === "storyboard"}
         {@render storyboard_bar()}
       {:else if story_locked}

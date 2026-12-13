@@ -165,7 +165,7 @@
   <div
     role="group"
     aria-label={is_image_mode ? "Drop an image to set the portrait" : "Drop a file here"}
-    class={["rounded-tight transition duration-200", is_dragging && "ring-2 ring-signature/70", dropzone_disabled && "pointer-events-none opacity-60"]}
+    class={["rounded-tight transition duration-fast", is_dragging && "ring-2 ring-signature/70", dropzone_disabled && "pointer-events-none opacity-60"]}
     ondragover={(e) => {
       if (dropzone_disabled) return;
       e.preventDefault();

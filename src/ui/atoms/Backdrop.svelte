@@ -44,7 +44,7 @@
     if (e.target === e.currentTarget && pointer_down_target === e.currentTarget) onclick?.(e);
   }}
   transition:backdrop_transition>
-  <div class="pointer-events-none flex min-h-full w-full items-center justify-center p-standard [&>*:not(.pointer-events-none)]:pointer-events-auto">
+  <div class="pointer-events-none flex min-h-full w-full items-center justify-center [&>*:not(.pointer-events-none)]:pointer-events-auto">
     {@render children?.()}
   </div>
 </div>

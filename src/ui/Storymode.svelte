@@ -261,7 +261,7 @@
         {#if pending_deletes[entry.id]}
           <div
             class={[
-              "relative flex w-full p-standard transition duration-200",
+              "relative flex w-full p-standard transition duration-fast",
               entry.role === "user" ? "justify-end pr-grid-column-unit" : "justify-start pl-grid-column-unit",
             ]}
             in:item_in={{ duration: 200 }}>

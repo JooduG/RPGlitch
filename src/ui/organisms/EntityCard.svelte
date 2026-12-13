@@ -178,7 +178,7 @@
   }}>
   <div
     class={[
-      "pointer-events-auto relative h-full w-full overflow-hidden rounded-[inherit] transition-opacity duration-300 ease-in-out [&_.avatar-wrapper]:h-full [&_.avatar-wrapper]:w-full [&_.avatar-wrapper]:object-cover [&_.profile-picture]:h-full [&_.profile-picture]:w-full [&_.profile-picture]:object-cover [&_img]:h-full [&_img]:w-full [&_img]:object-cover",
+      "pointer-events-auto relative h-full w-full overflow-hidden rounded-[inherit] transition-opacity duration-standard ease-in-out [&_.avatar-wrapper]:h-full [&_.avatar-wrapper]:w-full [&_.avatar-wrapper]:object-cover [&_.profile-picture]:h-full [&_.profile-picture]:w-full [&_.profile-picture]:object-cover [&_img]:h-full [&_img]:w-full [&_img]:object-cover",
       disabled ? "opacity-20 grayscale filter"
       : incoming_only ? "opacity-muted grayscale"
       : is_empty ? ["flex flex-col items-center justify-center gap-standard text-frisk opacity-35 group-hover/card:opacity-80", is_library ? "pb-5" : "pb-10"]
@@ -193,7 +193,7 @@
 
   <div
     class={[
-      "pointer-events-none absolute right-0 bottom-0 left-0 z-10 flex h-auto flex-col items-center justify-end overflow-hidden rounded-b-[inherit] text-center transition-opacity duration-300 ease-in-out",
+      "pointer-events-none absolute right-0 bottom-0 left-0 z-10 flex h-auto flex-col items-center justify-end overflow-hidden rounded-b-[inherit] text-center transition-opacity duration-standard ease-in-out",
       !(has_brackets || incoming_only) && "bg-linear-to-t from-black/75 via-black/55 via-45% to-transparent",
       app.view === "storymode" && !is_library ? "opacity-0 group-hover/card:opacity-100" : "opacity-100",
       is_library ?

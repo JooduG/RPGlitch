@@ -43,7 +43,7 @@ Organisms and views import `<Tooltip>` (`@atoms`) and `<Dropdown>` (`@molecules`
   {#snippet child({ wrapperProps, props, open })}
     {#if open}
       <div {...wrapperProps}>
-        <div {...props} transition:scale={{ duration: 150, start: 0.95, opacity: 0 }} class="origin-(--transform-origin)">
+        <div {...props} transition:scale={{ duration: motion.is_reduced ? 0 : 150, start: 0.95, opacity: 0 }} class="origin-(--transform-origin)">
           <!-- Tooltip content -->
         </div>
       </div>
@@ -136,19 +136,21 @@ if (!motion.is_reduced && old_card_node && deck_rect) {
   fly_card_out(old_card_node, deck_rect, { duration_ms: 300, tilt_deg: -8 });
 }
 
-// Storyboard -> Prologue transfer (checks motion.is_reduced and serializes via _begin_flight_running)
+// Storyboard -> Prologue transfer (checks motion.is_reduced and automatically serializes via internal non-exported _begin_flight_running guard)
 const assets = capture_storyboard_flight();
 // ...switch view & flushSync()...
 await fly_storyboard_cards_into_prologue(assets, destination_rects);
 
-// Zero-argument prologue card visibility helpers
+// Zero-argument prologue card visibility helpers:
+// update_card_scrub(): no-ops while _begin_flight_running is active; otherwise shows message cards/badge/title, hides panel cards/badge, and resets title state.
+// clear_card_location(): restores visibility on all [data-card-root], badge, and [data-msg-title] elements and resets title state.
 update_card_scrub();
 clear_card_location();
 ```
 
 ## 7. Token Resolution & Damped `Spring` (`svelte/motion`)
 
-Resolve `DESIGN.md` spring tokens inside `src/media/` with `@utils`, set `node.dataset.kinetic = "true"`, and pair Svelte `Spring` with `$effect.root` teardown in `destroy()` (`roll()` pattern):
+Resolve `DESIGN.md` spring tokens inside `src/media/` with `@utils` (`resolve_ms(value, fallback = 0, context = null)`, `resolve_number(value, fallback = 0, context = null)`, `resolve_string(value, fallback = "", context = null)`), set `node.dataset.kinetic = "true"`, and pair Svelte `Spring` with `$effect.root` teardown in `destroy()` (`roll()` pattern):
 
 ```javascript
 import { Spring } from "svelte/motion";
@@ -162,8 +164,8 @@ export function spin_action(node) {
 
   node.dataset.kinetic = "true";
   const angle_spring = new Spring(0, {
-    stiffness: resolve_number("--spring-stiffness-default", 0.15, node),
-    damping: resolve_number("--spring-damping-default", 0.8, node),
+    stiffness: resolve_number("--spring-stiffness-standard", 0.15, node),
+    damping: resolve_number("--spring-damping-standard", 0.8, node),
   });
 
   const cleanup_effect = $effect.root(() => {

@@ -249,7 +249,7 @@
         <Button
           variant="bare"
           class={[
-            "group relative shrink-0 origin-bottom rounded-sharp bg-[oklch(0.955_0.015_85)] pt-tight pb-10 shadow-ambient transition duration-300 ease-out",
+            "group relative shrink-0 origin-bottom rounded-sharp bg-[oklch(0.955_0.015_85)] pt-tight pb-10 shadow-ambient transition duration-standard ease-out",
             card_width_class,
             image_picker.selected_index === i ? "scale-105 cursor-default ring-2 ring-green/60"
             : image_picker.selected_index !== null ? "scale-95 cursor-default opacity-40"
@@ -278,7 +278,7 @@
         <span class="type-uppercase-label text-frisk/60">Choose One or</span>
         <Button
           variant="bare"
-          class="flex items-center gap-tight rounded-tight bg-white/10 px-standard py-tight font-bold text-white transition-colors duration-200 hover:bg-white/20"
+          class="flex items-center gap-tight rounded-tight bg-white/10 px-standard py-tight font-bold text-white transition-colors duration-fast hover:bg-white/20"
           onclick={handle_picker_regenerate}>
           <Icon name="refresh" class="size-4 stroke-[1.5]" />
           <span class="type-uppercase-label">Discard & Regenerate</span>

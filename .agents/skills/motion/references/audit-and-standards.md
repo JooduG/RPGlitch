@@ -8,7 +8,7 @@ Measurable animation principles, canonical tokens, reduced-motion architecture, 
 | :-- | :-- |
 | **Durations** | `--transition-duration-fast: 150ms` (`duration-fast`), `--transition-duration-standard: 300ms` (`duration-standard`), `--transition-duration-slow: 500ms` (`duration-slow`), `--transition-duration-ambient: 2000ms` (`duration-ambient`) |
 | **Easings & Shorthands** | `--ease-out: cubic-bezier(0.23, 1, 0.32, 1)`, `--ease-in-out: cubic-bezier(0.77, 0, 0.175, 1)`, `--ease-drawer: cubic-bezier(0.32, 0.72, 0, 1)`, `--motion-dissolve`, `--motion-elastic` |
-| **Scales & Springs** | `--scale-lift: 1.02`, `--scale-pulse: 1.05`, `--scale-sink: 0.97`, `--spring-stiffness-default: 0.15`, `--spring-damping-default: 0.8` |
+| **Scales & Springs** | `--scale-lift: 1.02`, `--scale-pulse: 1.05`, `--scale-sink: 0.97`, `--spring-stiffness-standard: 0.15`, `--spring-damping-standard: 0.8` |
 | **Kinetic Spacing** | `--spacing-kinetic-shimmy-offset` (`1px`), `--spacing-kinetic-shimmy-y` (`0.5px`), `--spacing-kinetic-stab-distance` (`0.25rem`) |
 | **Keyframes & T4 Utilities** | `noise-breathing`, `fade-in`, `wing-item-slide-down`, `undo-countdown-shrink`, `card-swap-decay`, `card-swap-ascent`, `profile-flip-out`, `profile-flip-in`, `@utility message--prologue`, `@utility prologue-awaiting-flight` |
 | **View-Transition Slots** | `card-slot-ai`, `card-slot-user`, `card-slot-fractal`, `entity-morph-fractal`, `unified-console`; root classes `is-switching-view`, `is-swapping-card`, `is-profile-opening-${type}`, `is-profile-closing-${type}` |
@@ -23,7 +23,7 @@ Before adding or keeping motion, apply the decision test:
 - **Animate when** motion clarifies spatial origin (`origin-(--transform-origin)`), bridges identity across views (`view-transition-name`), confirms physical press (`active:scale-sink`), or transfers card state (`Storyboard` <-> `Storymode` / `EntityCard`).
 - **Spot missing motion** on abrupt dialog pops, teleporting entity swaps lacking View Transition slots, height snaps lacking CSS Grid collapse, or unresponsive controls missing tactile press feedback.
 - **Cut motion immediately** on high-frequency typing, keyboard repeat shortcuts, live LLM token streaming (`Turn 2`), and continuous desktop hover transforms in themes (`audit-design.js` `THEME_HOVER_TRANSFORM`).
-- **Strictly damped physics**: Settle smoothly with zero bounce (`--ease-drawer`, `--ease-out`, `--ease-in-out`, `--spring-damping-default: 0.8`). Zero underdamped spring overshoot in RPGlitch UI.
+- **Strictly damped physics**: Settle smoothly with zero bounce (`--ease-drawer`, `--ease-out`, `--ease-in-out`, `--spring-damping-standard: 0.8`). Zero underdamped spring overshoot in RPGlitch UI.
 
 ### Documented RPGlitch Exceptions
 

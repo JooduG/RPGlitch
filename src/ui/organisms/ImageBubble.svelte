@@ -137,7 +137,7 @@
       {:else if src && !image_picker.isRegenerating(regenerate_key)}
         <Button
           variant="bare"
-          class="mx-auto block w-fit overflow-hidden rounded-tight border border-signature/30 bg-chalk/50 transition-[filter] duration-200 hover:brightness-110"
+          class="mx-auto block w-fit overflow-hidden rounded-tight border border-signature/30 bg-chalk/50 transition-[filter] duration-fast hover:brightness-110"
           onclick={() => open_image_preview(preview_options)}
           aria-label="View Attachment">
           <img {src} alt="Attachment {attach_idx + 1}" class="mx-auto max-h-120 w-auto max-w-full cursor-zoom-in rounded-tight object-contain" />
