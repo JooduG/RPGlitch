@@ -9,7 +9,7 @@
  *   `filter_narrative_messages`): maps raw log rows into clean dialogue/scene
  *   beats and filters out telemetry/ephemeral entries.
  * - Transcript reconstruction & summaries (`reconstruct_history_from_feed`,
- *   `build_turn_summary`, `calculate_turn_tempo`): rebuilds prompt-ready
+ *   `calculate_turn_tempo`): rebuilds prompt-ready
  *   history windows and derives turn pacing tempo.
  * - Speaker & title utilities (`match_speaker_snapshots`,
  *   `decompose_story_title`): resolves cast snapshots and splits story titles.
@@ -23,7 +23,7 @@
  * ============================================================================
  */
 
-import { CONTEXT_BUDGET, LENGTH_THRESHOLDS, ROLES, TEMPO_ROUNDS } from "@config";
+import { CONTEXT_BUDGET, LENGTH_THRESHOLDS, ROLES } from "@config";
 import { collapse_whitespace, count_tokens, truncate_at_word } from "@utils";
 import { CARETAKER_ROTATION } from "./dynamics.js";
 import { strip_cognition_blocks } from "./intake-editor.js";
@@ -206,25 +206,6 @@ export function calculate_turn_tempo(history = []) {
   if (len < LENGTH_THRESHOLDS.SMALL) return 2;
   if (len < LENGTH_THRESHOLDS.EXPANSIVE) return 3;
   return 4;
-}
-
-/**
- * Builds a brief human-readable turn summary from the recent feed tail.
- *
- * @param {any[]} feed - Recent feed array
- * @param {number} round - Current round index
- * @returns {string}
- */
-export function build_turn_summary(feed, round) {
-  const tail = (feed || []).slice(-TEMPO_ROUNDS.SLOW);
-  const counts = {};
-  for (const m of tail) {
-    if (!m || m.role === "system") continue;
-    const role = m.role;
-    counts[role] = (counts[role] || 0) + 1;
-  }
-  const parts = Object.entries(counts).map(([r, n]) => `${r}×${n}`);
-  return `Turn ${round} complete - ${parts.length ? parts.join(", ") : "no messages recorded"}.`;
 }
 
 /**

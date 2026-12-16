@@ -1,25 +1,272 @@
-# Architecture rules (BYO)
+# Architecture rules (BYO) — 6-Rank Layer Hierarchy
 rules:
-  - name: utils-no-engine
+  # Rank 0: src/config.js (zero-dependency leaf)
+  - name: config-no-utils
     type: forbid_import_from_path
-    from: "src/utils/**"
+    from: "src/config.js"
+    forbid: "src/utils/**"
+    severity: error
+  - name: config-no-definitions
+    type: forbid_import_from_path
+    from: "src/config.js"
+    forbid: "src/definitions/**"
+    severity: error
+  - name: config-no-simulation
+    type: forbid_import_from_path
+    from: "src/config.js"
+    forbid: "src/simulation/**"
+    severity: error
+  - name: config-no-data
+    type: forbid_import_from_path
+    from: "src/config.js"
+    forbid: "src/data/**"
+    severity: error
+  - name: config-no-media
+    type: forbid_import_from_path
+    from: "src/config.js"
+    forbid: "src/media/**"
+    severity: error
+  - name: config-no-state
+    type: forbid_import_from_path
+    from: "src/config.js"
+    forbid: "src/state/**"
+    severity: error
+  - name: config-no-engine
+    type: forbid_import_from_path
+    from: "src/config.js"
     forbid: "src/engine/**"
     severity: error
+  - name: config-no-ui
+    type: forbid_import_from_path
+    from: "src/config.js"
+    forbid: "src/ui/**"
+    severity: error
 
+  # Rank 0: @utils
+  - name: utils-no-definitions
+    type: forbid_import_from_path
+    from: "src/utils/**"
+    forbid: "src/definitions/**"
+    severity: error
+  - name: utils-no-simulation
+    type: forbid_import_from_path
+    from: "src/utils/**"
+    forbid: "src/simulation/**"
+    severity: error
+  - name: utils-no-data
+    type: forbid_import_from_path
+    from: "src/utils/**"
+    forbid: "src/data/**"
+    severity: error
+  - name: utils-no-media
+    type: forbid_import_from_path
+    from: "src/utils/**"
+    forbid: "src/media/**"
+    severity: error
   - name: utils-no-state
     type: forbid_import_from_path
     from: "src/utils/**"
     forbid: "src/state/**"
     severity: error
+  - name: utils-no-engine
+    type: forbid_import_from_path
+    from: "src/utils/**"
+    forbid: "src/engine/**"
+    severity: error
+  - name: utils-no-ui
+    type: forbid_import_from_path
+    from: "src/utils/**"
+    forbid: "src/ui/**"
+    severity: error
 
+  # Rank 0: @definitions
+  - name: definitions-no-utils
+    type: forbid_import_from_path
+    from: "src/definitions/**"
+    forbid: "src/utils/**"
+    severity: error
+  - name: definitions-no-simulation
+    type: forbid_import_from_path
+    from: "src/definitions/**"
+    forbid: "src/simulation/**"
+    severity: error
+  - name: definitions-no-data
+    type: forbid_import_from_path
+    from: "src/definitions/**"
+    forbid: "src/data/**"
+    severity: error
+  - name: definitions-no-media
+    type: forbid_import_from_path
+    from: "src/definitions/**"
+    forbid: "src/media/**"
+    severity: error
+  - name: definitions-no-state
+    type: forbid_import_from_path
+    from: "src/definitions/**"
+    forbid: "src/state/**"
+    severity: error
   - name: definitions-no-engine
     type: forbid_import_from_path
     from: "src/definitions/**"
     forbid: "src/engine/**"
     severity: error
-
-  - name: definitions-no-state
+  - name: definitions-no-ui
     type: forbid_import_from_path
     from: "src/definitions/**"
+    forbid: "src/ui/**"
+    severity: error
+
+  # Rank 1: @simulation
+  - name: simulation-no-data
+    type: forbid_import_from_path
+    from: "src/simulation/**"
+    forbid: "src/data/**"
+    severity: error
+  - name: simulation-no-media
+    type: forbid_import_from_path
+    from: "src/simulation/**"
+    forbid: "src/media/**"
+    severity: error
+  - name: simulation-no-state
+    type: forbid_import_from_path
+    from: "src/simulation/**"
     forbid: "src/state/**"
+    severity: error
+  - name: simulation-no-engine
+    type: forbid_import_from_path
+    from: "src/simulation/**"
+    forbid: "src/engine/**"
+    severity: error
+  - name: simulation-no-ui
+    type: forbid_import_from_path
+    from: "src/simulation/**"
+    forbid: "src/ui/**"
+    severity: error
+
+  # Rank 2: @data & @media (mutually isolated)
+  - name: data-no-media
+    type: forbid_import_from_path
+    from: "src/data/**"
+    forbid: "src/media/**"
+    severity: error
+  - name: data-no-state
+    type: forbid_import_from_path
+    from: "src/data/**"
+    forbid: "src/state/**"
+    severity: error
+  - name: data-no-engine
+    type: forbid_import_from_path
+    from: "src/data/**"
+    forbid: "src/engine/**"
+    severity: error
+  - name: data-no-ui
+    type: forbid_import_from_path
+    from: "src/data/**"
+    forbid: "src/ui/**"
+    severity: error
+  - name: media-no-data
+    type: forbid_import_from_path
+    from: "src/media/**"
+    forbid: "src/data/**"
+    severity: error
+  - name: media-no-state
+    type: forbid_import_from_path
+    from: "src/media/**"
+    forbid: "src/state/**"
+    severity: error
+  - name: media-no-engine
+    type: forbid_import_from_path
+    from: "src/media/**"
+    forbid: "src/engine/**"
+    severity: error
+  - name: media-no-ui
+    type: forbid_import_from_path
+    from: "src/media/**"
+    forbid: "src/ui/**"
+    severity: error
+
+  # Rank 3: @state
+  - name: state-no-engine
+    type: forbid_import_from_path
+    from: "src/state/**"
+    forbid: "src/engine/**"
+    severity: error
+  - name: state-no-ui
+    type: forbid_import_from_path
+    from: "src/state/**"
+    forbid: "src/ui/**"
+    severity: error
+
+  # Rank 4: @engine
+  - name: engine-no-ui
+    type: forbid_import_from_path
+    from: "src/engine/**"
+    forbid: "src/ui/**"
+    severity: error
+
+  # Rank 5: @atoms & @molecules
+  - name: atoms-no-definitions
+    type: forbid_import_from_path
+    from: "src/ui/atoms/**"
+    forbid: "src/definitions/**"
+    severity: error
+  - name: atoms-no-simulation
+    type: forbid_import_from_path
+    from: "src/ui/atoms/**"
+    forbid: "src/simulation/**"
+    severity: error
+  - name: atoms-no-data
+    type: forbid_import_from_path
+    from: "src/ui/atoms/**"
+    forbid: "src/data/**"
+    severity: error
+  - name: atoms-no-state
+    type: forbid_import_from_path
+    from: "src/ui/atoms/**"
+    forbid: "src/state/**"
+    severity: error
+  - name: atoms-no-engine
+    type: forbid_import_from_path
+    from: "src/ui/atoms/**"
+    forbid: "src/engine/**"
+    severity: error
+  - name: atoms-no-molecules
+    type: forbid_import_from_path
+    from: "src/ui/atoms/**"
+    forbid: "src/ui/molecules/**"
+    severity: error
+  - name: atoms-no-organisms
+    type: forbid_import_from_path
+    from: "src/ui/atoms/**"
+    forbid: "src/ui/organisms/**"
+    severity: error
+  - name: molecules-no-definitions
+    type: forbid_import_from_path
+    from: "src/ui/molecules/**"
+    forbid: "src/definitions/**"
+    severity: error
+  - name: molecules-no-simulation
+    type: forbid_import_from_path
+    from: "src/ui/molecules/**"
+    forbid: "src/simulation/**"
+    severity: error
+  - name: molecules-no-data
+    type: forbid_import_from_path
+    from: "src/ui/molecules/**"
+    forbid: "src/data/**"
+    severity: error
+  - name: molecules-no-state
+    type: forbid_import_from_path
+    from: "src/ui/molecules/**"
+    forbid: "src/state/**"
+    severity: error
+  - name: molecules-no-engine
+    type: forbid_import_from_path
+    from: "src/ui/molecules/**"
+    forbid: "src/engine/**"
+    severity: error
+  - name: molecules-no-organisms
+    type: forbid_import_from_path
+    from: "src/ui/molecules/**"
+    forbid: "src/ui/organisms/**"
     severity: error

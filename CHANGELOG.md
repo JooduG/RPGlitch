@@ -15,9 +15,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Layer Boundary Migration (`graph-it` → `.aislop/rules.yml`)**:
+  - Ported the 6-Rank layer boundary rules to `.aislop/rules.yml` (`forbid_import_from_path`), uninstalled `@magic5644/graph-it-live`, removed `audit:layers` and `audit:dead-code` (`scan-dead-code.js`) from `package.json` and `.agents/skills/housekeeping/scripts/audit.js`, and updated `GEMINI.md`.
+
 - **NPC & Group-Cast Removal (`src/config.js`, `src/simulation/history.js`, `src/data/story-library.js`, `src/ui/organisms/ChatBubble.svelte`, `src/state/`, `scribbles.md`, `GEMINI.md`)**:
   - Removed `ROLES.npc` (`src/config.js`), `NPCS` snapshot matching (`match_speaker_snapshots` in `src/simulation/history.js`), `db.entities` NPC fallback scan (`resolve_log_entity_id` in `src/data/story-library.js`), `is_npc` styling/avatar guards (`src/ui/organisms/ChatBubble.svelte`), and `"npc"`/`NPCS` JSDoc types (`src/state/execution.svelte.js`, `src/state/session.svelte.js`).
-  - Removed the secondary-NPC macro test (`src/utils/macros.test.js`), reworded `Tier 2` overflow comment (`src/simulation/retrieval.js`), pruned `active_npcs` from `GEMINI.md`, and updated `scribbles.md` (re-scoped to **Strict POV Isolation** for the core trio and removed **Caretaker Active-Cast Scope Lockdown**).
+  - Removed the secondary-NPC macro test (`src/utils/macros.test.js`), reworded `Tier 2` overflow comment (`src/simulation/retrieval.js`), removed orphaned `build_turn_summary` (`src/simulation/history.js`), reworded `group scene shots` → `trio scene shots` (`src/engine/scenography.js`), pruned `active_npcs` from `GEMINI.md`, and updated `scribbles.md` (re-scoped to **Strict POV Isolation** for the core trio and removed **Caretaker Active-Cast Scope Lockdown**).
 
 - **Motion Skill Review & UI Duration Token Alignment (`src/App.svelte`, `src/ui/`, `.agents/skills/motion/`)**:
   - Migrated hardcoded Tailwind duration classes (`duration-150`, `duration-200`, `duration-300`, `duration-500`) across `src/App.svelte` and `src/ui/` (`atoms`, `molecules`, `organisms`, `Profile.svelte`, `Storymode.svelte`) to canonical `DESIGN.md` tokens (`duration-fast`, `duration-standard`, `duration-slow`).

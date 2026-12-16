@@ -30,7 +30,7 @@ Extends global `GEMINI.md` with RPGlitch's invariant laws, live 6-Rank architect
 
 ## Live 6-Rank Layer Hierarchy & Import Laws
 
-Enforced by [graphit.architecture.json](./graphit.architecture.json) (`npm run audit:layers`):
+Enforced by [.aislop/rules.yml](./.aislop/rules.yml) (`npm run audit:aislop`):
 
 - **Rank Topology (Strictly Downward)**:
   1. `src/main.js`, `src/App.svelte` (Shell)

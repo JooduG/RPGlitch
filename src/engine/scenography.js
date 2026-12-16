@@ -100,7 +100,7 @@ export async function refine_image_prompt(text, type = "character", entity = nul
 }
 
 /**
- * Unified story-image capture helper across solo entities and group scene shots.
+ * Unified story-image capture helper across solo entities and trio scene shots.
  *
  * @param {Object} options
  * @param {"ai" | "user" | "fractal"} [options.subject="ai"]
