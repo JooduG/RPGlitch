@@ -16,8 +16,20 @@ const MODEL_FILENAME = "embeddinggemma-2-text-270m.litertlm";
 const MODEL_URL =
   "https://huggingface.co/litert-community/embeddinggemma-2-text-270m-litert-lm/resolve/9be6e8b90982095dc05c2bd162e4b954ee4dbac7/embeddinggemma-2-text-270m.litertlm";
 const MODEL_KEY = "embeddinggemma-2-text-270m:gpu";
+const EXPECTED_MODEL_BYTES = 164626432;
 const MIN_FREE_STORAGE_BYTES = 250 * 1024 * 1024;
 const OPFS_DIR_NAME = "ml-models";
+
+async function evict_opfs_model() {
+  try {
+    const root = await navigator.storage.getDirectory();
+    const dir = await root.getDirectoryHandle(OPFS_DIR_NAME);
+    await dir.removeEntry(MODEL_FILENAME).catch(() => {});
+    await dir.removeEntry(`${MODEL_FILENAME}.tmp`).catch(() => {});
+  } catch {
+    /* Best-effort cache eviction */
+  }
+}
 
 async function probe_webgpu_and_opfs() {
   if (typeof navigator === "undefined") return { ok: false, reason: "Navigator unavailable" };
@@ -56,14 +68,19 @@ async function probe_webgpu_and_opfs() {
 async function load_or_fetch_opfs_model(on_progress) {
   const root = await navigator.storage.getDirectory();
   const dir = await root.getDirectoryHandle(OPFS_DIR_NAME, { create: true });
+  const tmp_name = `${MODEL_FILENAME}.tmp`;
+
+  // Sweep any orphaned .tmp left by a crashed mid-download
+  await dir.removeEntry(tmp_name).catch(() => {});
 
   try {
     const existing_handle = await dir.getFileHandle(MODEL_FILENAME);
     const existing_file = await existing_handle.getFile();
-    if (existing_file.size > 0) {
+    if (existing_file.size === EXPECTED_MODEL_BYTES) {
       on_progress?.(existing_file.size, existing_file.size);
       return existing_file;
     }
+    await dir.removeEntry(MODEL_FILENAME).catch(() => {});
   } catch {
     /* Cache miss; stream from CDN */
   }
@@ -73,8 +90,7 @@ async function load_or_fetch_opfs_model(on_progress) {
     throw new Error(`Model fetch failed (${res.status})`);
   }
 
-  const total = Number(res.headers.get("content-length") ?? 0);
-  const tmp_name = `${MODEL_FILENAME}.tmp`;
+  const total = Number(res.headers.get("content-length") ?? EXPECTED_MODEL_BYTES);
   const tmp_handle = await dir.getFileHandle(tmp_name, { create: true });
   const writable = await tmp_handle.createWritable();
   const reader = res.body.getReader();
@@ -89,6 +105,9 @@ async function load_or_fetch_opfs_model(on_progress) {
       on_progress?.(loaded, total);
     }
     await writable.close();
+    if (loaded !== EXPECTED_MODEL_BYTES) {
+      throw new Error(`Model download incomplete (${loaded}/${EXPECTED_MODEL_BYTES} bytes)`);
+    }
   } catch (err) {
     await writable.abort().catch(() => {});
     await dir.removeEntry(tmp_name).catch(() => {});
@@ -109,8 +128,10 @@ async function load_or_fetch_opfs_model(on_progress) {
   return final_handle.getFile();
 }
 
-function l2_normalize(vec) {
-  const arr = vec instanceof Float32Array ? vec : new Float32Array(vec);
+function l2_normalize(result) {
+  const raw = result && typeof result === "object" && "embedding" in result ? result.embedding : result;
+  if (!raw || !raw.length) return null;
+  const arr = raw instanceof Float32Array ? raw : new Float32Array(raw);
   let sum = 0;
   for (let i = 0; i < arr.length; i++) sum += arr[i] * arr[i];
   const norm = Math.sqrt(sum);
@@ -184,6 +205,7 @@ export function create_embedder_worker(options = {}) {
         return true;
       } catch (err) {
         await recycle();
+        await evict_opfs_model();
         status = "degraded";
         last_error = String(err?.message || err || "WebGPU embedder initialization failed");
         console.warn("[Embedder] Tier 1 degraded to Tier 0:", last_error);
@@ -202,8 +224,9 @@ export function create_embedder_worker(options = {}) {
       return await enqueue(async () => {
         const results = [];
         for (const text of texts) {
-          const vec = await engine.computeEmbedding(String(text));
-          results.push(l2_normalize(vec));
+          const vec = l2_normalize(await engine.computeEmbedding(String(text)));
+          if (!vec) return null;
+          results.push(vec);
         }
         return results;
       });

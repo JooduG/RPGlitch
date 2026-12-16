@@ -16,8 +16,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## `[Unreleased]`
 
 - **WebGPU + OPFS Embedder Upgrade (`src/media/embedder.svelte.js`, `src/App.svelte`, `src/ui/organisms/Console.svelte`, `src/ui/organisms/DevWing.svelte`, `src/engine/chrono.svelte.js`)**:
-  - Replaced the single-threaded `@huggingface/transformers` WASM worker with `@litert-lm/core@0.20.1` (`EmbeddingEngine`) running `embeddinggemma-2-text-270m.litertlm` on WebGPU (`Backend.GPU`) with recoverable OPFS weight caching (`ml-models/`) and clean Tier 0 BM25 degradation.
-  - Added background boot warm-up and `pagehide` teardown in `App.svelte`, restored the Storyboard `ProgressBar` in `Console.svelte` while `embedder.status === "warming"`, removed `setInterval` polling in `DevWing.svelte`, and bumped `embed_query` timeout to `250ms` in `chrono.svelte.js`.
+  - Replaced the single-threaded `@huggingface/transformers` WASM worker with `@litert-lm/core@0.20.1` (`EmbeddingEngine`) running `embeddinggemma-2-text-270m.litertlm` on WebGPU (`Backend.GPU`, unwrapping `computeEmbedding().embedding`) with recoverable OPFS weight caching (`ml-models/`) and clean Tier 0 BM25 degradation.
+  - Added background boot warm-up (`onMount`) and `pagehide` teardown in `App.svelte`, restored the Storyboard `ProgressBar` in `Console.svelte` while `embedder.status === "warming"` (monotonic `0–90%` OPFS download, `95%` runtime/shader compile, `100%` ready), added OPFS cache self-healing (`EXPECTED_MODEL_BYTES = 164626432`, orphaned `.tmp` sweep, and eviction on init failure), removed `setInterval` polling in `DevWing.svelte`, and bumped `embed_query` timeout to `250ms` in `chrono.svelte.js`.
 
 - **Layer Boundary Migration (`graph-it` → `.aislop/rules.yml`)**:
   - Ported the 6-Rank layer boundary rules to `.aislop/rules.yml` (`forbid_import_from_path`), uninstalled `@magic5644/graph-it-live`, removed `audit:layers` and `audit:dead-code` (`scan-dead-code.js`) from `package.json` and `.agents/skills/housekeeping/scripts/audit.js`, and updated `GEMINI.md`.

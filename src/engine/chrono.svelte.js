@@ -116,7 +116,7 @@ function schedule_vector_backfill(story_id, entities) {
       const cached = await load_story_vectors(story_id, model_key);
       // One-time migration: drop bare-key rows superseded by scoped ids.
       await prune_legacy_vectors(story_id, model_key);
-      const hash_by_id = new Map(cached.map((r) => [r.memory_id, r.text_hash]));
+      const hash_by_id = new Map(cached.filter((r) => r.vec_i8?.length > 0).map((r) => [r.memory_id, r.text_hash]));
       const stale = [];
       for (const c of all_candidates) {
         const clean = sanitize_for_embedding(c.text, cast_map);
