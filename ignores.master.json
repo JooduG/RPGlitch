@@ -35,7 +35,6 @@
     "**/test-results/**",
     "**/yarn.lock",
     "**/tmp/**",
-    "**/.graph-it/**",
     "**/.prettiercache",
     "**/.stylelintcache"
   ],
@@ -81,8 +80,7 @@
       "**/src/**/index.js": true,
       "**/Thumbs.db": true,
       "**/yarn.lock": true,
-      "**/.graph-it/**": true,
-      "**/graphit.architecture.json": true
+      "**/.aislop/**": true
     }
   }
 }

@@ -5,9 +5,6 @@
   "[svelte]": {
     "editor.defaultFormatter": "svelte.svelte-vscode"
   },
-  "[xml]": {
-    "editor.defaultFormatter": "redhat.vscode-xml"
-  },
   "editor.codeActionsOnSave": {
     "source.fixAll.eslint": "explicit",
     "source.fixAll.stylelint": "explicit"
@@ -25,7 +22,7 @@
     "*.svelte.js": "$(capture).test.js, $(capture).svelte.test.js",
     "App.svelte": "main.js, main.test.js, index.html, *.pjs, config.js",
     "ignores.master.json": "*ignore",
-    "package.json": "graphit.architecture.json, package-lock.json, .npmrc, .prettierrc*, .markdownlint*.mjs, eslint.config.*, *cache, stylelint.config.*, svelte.config.*, vite.config.*, vitest.config.*, tsconfig.json, types.d.ts, *.code-workspace",
+    "package.json": "graphit.architecture.json, package-lock.json, .npmrc, .prettierrc*, .markdownlint*.mjs, eslint.config.*, *cache, stylelint.config.*, svelte.config.*, vite.config.*, vitest.config.*, tsconfig.json, types.d.ts, *.code-workspace, skills-lock.json",
     "README.md": "CHANGELOG.md, DESIGN.md, GEMINI.md, ROADMAP.md, SECURITY.md"
   },
   "files.encoding": "utf8",
@@ -38,8 +35,7 @@
     "**/src/**/index.js": true,
     "**/Thumbs.db": true,
     "**/yarn.lock": true,
-    "**/.graph-it/**": true,
-    "**/graphit.architecture.json": true
+    "**/.aislop/**": true
   },
   "files.insertFinalNewline": true,
   "files.trimFinalNewlines": true,
@@ -52,7 +48,6 @@
   },
   "javascript.preferences.autoImportFileExcludePatterns": [
     "**/.agents/**",
-    "**/.gemini/**",
     "**/tmp/**"
   ],
   "markdown.preview.fontFamily": "'Inter', system-ui, -apple-system, sans-serif",
@@ -79,13 +74,12 @@
   ],
   "search.exclude": {
     "**/.agents/**": true,
-    "**/.gemini/**": true,
     "**/.git/**": true,
     "**/coverage/**": true,
     "**/dist/**": true,
     "**/node_modules/**": true,
     "**/package-lock.json": true,
-    "**/tmp/archive/**": true
+    "**/archive/**": true
   },
   "stylelint.validate": [
     "css",
@@ -93,8 +87,6 @@
   ],
   "typescript.preferences.autoImportFileExcludePatterns": [
     "**/.agents/**",
-    "**/.gemini/**",
     "**/tmp/**"
-  ],
-  "graph-it-live.branchWatch.enabled": true
+  ]
 }

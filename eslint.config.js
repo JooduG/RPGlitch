@@ -50,7 +50,6 @@ export default defineConfig([
       "**/test-results/**",
       "**/yarn.lock",
       "**/tmp/**",
-      "**/.graph-it/**",
       "**/.prettiercache",
       "**/.stylelintcache"
     ],
