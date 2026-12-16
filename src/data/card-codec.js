@@ -10,9 +10,7 @@
  * ============================================================================
  */
 
-// ============================================================================
 // 1. FORMAT DETECTION
-// ============================================================================
 
 /**
  * Detects the format of a parsed import payload.
@@ -56,9 +54,7 @@ export function detect_card_format(payload_json) {
   return "unknown";
 }
 
-// ============================================================================
 // 2. DECODE - Card Payloads -> Flat Profile Shape
-// ============================================================================
 
 /**
  * Converts a standard Character Card V2/V3 payload into a flat profile shape.
@@ -171,9 +167,7 @@ export function extract_card_from_png(binary_buffer) {
   return null;
 }
 
-// ============================================================================
 // 3. ENCODE - Entities -> Card Payloads
-// ============================================================================
 
 /**
  * Serializes an RPGlitch entity into a standard Character Card V2 payload.

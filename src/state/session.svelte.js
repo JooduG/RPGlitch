@@ -74,7 +74,7 @@ import { app } from "./interface.svelte.js";
  */
 
 export class SessionStore {
-  // --- ACTIVE SESSION & CHRONOLOGY ---
+  // ACTIVE SESSION & CHRONOLOGY
   /** @type {string | number | null} */
   active_id = $state(null);
   /** @type {Record<string, any> | null} */
@@ -84,7 +84,7 @@ export class SessionStore {
   last_image_beat_round = $state(-1);
   back_shot_cursor = $state(0);
 
-  // --- ACTIVE CAST & STORY DYNAMICS ---
+  // ACTIVE CAST & STORY DYNAMICS
   /** @type {SimulationEntity | null} */
   active_user = $state(null);
   /** @type {SimulationEntity | null} */
@@ -97,7 +97,7 @@ export class SessionStore {
   /** @type {EntityDynamics | null} */
   #fractal_dynamics = $state(null);
 
-  // --- MEMOIZED ENTITY COLLECTIONS ---
+  // MEMOIZED ENTITY COLLECTIONS
   #known_entities = $derived.by(() => {
     return [this.active_ai, this.active_user, this.active_fractal, ...(app.characters || []), ...(app.fractal_list || [])].filter(Boolean);
   });
@@ -130,7 +130,7 @@ export class SessionStore {
     return null;
   }
 
-  // --- REACTIVE SIMULATION FEED ---
+  // REACTIVE SIMULATION FEED
   /** @type {LogEntry[]} */
   feed = $state([]);
   /** @type {Set<string | number>} */
@@ -138,7 +138,7 @@ export class SessionStore {
   /** @type {string | number | null} */
   #last_story_id = null;
 
-  // --- AUTO-SAVE LIFECYCLE ---
+  // AUTO-SAVE LIFECYCLE
   /** @type {(() => void) | null} */
   #effects_cleanup = null;
   #hydrated = $state(false);
@@ -212,9 +212,7 @@ export class SessionStore {
     this.#id_set.clear();
   }
 
-  // ==========================================================================
   // [FEED NOTIFICATION SINK & CACHE]
-  // ==========================================================================
 
   /**
    * Synchronizes in-memory feed with persistence for the given story.
@@ -277,9 +275,7 @@ export class SessionStore {
     }
   }
 
-  // ==========================================================================
   // [SESSION POINTER & STORY LIFECYCLE]
-  // ==========================================================================
 
   /**
    * Sets the active session ID, persists it, syncs cast/dynamics, and refreshes feed.
@@ -307,9 +303,7 @@ export class SessionStore {
     this.#id_set.clear();
   }
 
-  // ==========================================================================
   // [LOG & TURN MESSAGE CRUD]
-  // ==========================================================================
 
   /**
    * @param {string} text
@@ -390,9 +384,7 @@ export class SessionStore {
     }
   }
 
-  // ==========================================================================
   // [DATABASE SYNCHRONIZATION & ENTITY PERSISTENCE]
-  // ==========================================================================
 
   /**
    * Hydrates active cast, story chronology, dynamics, and title from IndexedDB.

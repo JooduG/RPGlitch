@@ -25,9 +25,7 @@ import { clean_generated_prose, clean_image_prompts, parse_think_block } from ".
 
 export { DETOX_RULES } from "@definitions";
 
-// ============================================================================
 // Prose Rendering & Detox Pipeline
-// ============================================================================
 
 const markdown = new MarkdownIt({ html: false, breaks: true, linkify: true });
 

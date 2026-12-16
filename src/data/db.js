@@ -279,9 +279,7 @@ db.on("versionchange", () => {
   }
 });
 
-// ============================================================================
 // 1. STORY KEY CANONICALIZATION
-// ============================================================================
 //
 // Story ids are NUMBERS at rest (`stories.++id` auto-increment). Anything
 // arriving as a numeric string (URLs, kv pointer, session state) is coerced
@@ -300,9 +298,7 @@ export function coerce_numeric_key(id) {
   return id;
 }
 
-// ============================================================================
 // 2. SESSION TRACKING & KV SETTINGS
-// ============================================================================
 
 /**
  * Retrieves the currently active session ID pointer.
@@ -353,9 +349,7 @@ export async function reset_database() {
   await Promise.all([db.entities.clear(), db.stories.clear(), db.simulation_log.clear(), db.kv_settings.clear(), db.memory_vectors.clear()]);
 }
 
-// ============================================================================
 // 3. ROUND CHECKPOINT (in-flight round survival across reloads)
-// ============================================================================
 //
 // Remembers the in-memory round counter (scoped to story_id when known) so a
 // reload during an in-flight turn doesn't walk the round back. RAM first,
@@ -460,11 +454,9 @@ export function clear_round_checkpoint() {
   }
 }
 
-// ============================================================================
 // 4. MEMORY VECTOR CACHE (Int8-quantized 384-d embeddings, per story)
 // Memory ids are owner-scoped (`SLOT:KEY`, e.g. `AI:EVENT`) so same-named
 // memories from different entities never collide in one story cache.
-// ============================================================================
 //
 // Persists memory embeddings in `db.memory_vectors`, decoupled from the core
 // `entities` and `simulation_log` tables. Story ids are canonicalized to

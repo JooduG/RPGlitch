@@ -8,9 +8,7 @@ import { describe, expect, it } from "vitest";
 import { claimed_entity_lock, deck_geometry, StoryboardController, storyboard } from "./Storyboard.svelte.js";
 import { compute_initials } from "@utils";
 
-// ---------------------------------------------------------------------------------------------
 // HELPER LOGIC TESTS
-// ---------------------------------------------------------------------------------------------
 
 describe("compute_initials", () => {
   it("skips common name prefixes using the default stop list", () => {
@@ -83,9 +81,7 @@ describe("claimed_entity_lock", () => {
   });
 });
 
-// ---------------------------------------------------------------------------------------------
 // STORYBOARD CONTROLLER REACTIVITY TESTS
-// ---------------------------------------------------------------------------------------------
 
 describe("StoryboardController", () => {
   it("initializes with default non-shuffling, non-flight state", () => {

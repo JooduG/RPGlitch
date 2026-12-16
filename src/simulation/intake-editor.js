@@ -30,9 +30,7 @@ import { match_case, stable_pick, strip_mention_handles } from "@utils";
  */
 const MODEL_ARTIFACT_PATTERNS = [/^Mattis\.\s*Archetypes:[^\n]*\n*/i];
 
-// ============================================================================
 // [COGNITION & SANITIZATION UTILITIES]
-// ============================================================================
 
 /**
  * Strips cognition blocks (`<thinking>...</thinking>`), leaked <DYNAMICS> state blocks,
@@ -233,9 +231,7 @@ export function parse_think_block(raw, start_with = "") {
   return { think: think_string || "", prose: cleaned_content, content: cleaned_content };
 }
 
-// ============================================================================
 // [PROSE DETOX ENGINE]
-// ============================================================================
 
 /**
  * Selects an appropriate replacement token matching suffix conjugation and casing.
@@ -328,9 +324,7 @@ export function clean_generated_prose(raw_text, custom_rules = null) {
     });
   }
 
-  // --------------------------------------------------------------------------
   // Structural Pattern Detox (Sentence-Level AI Formulas)
-  // --------------------------------------------------------------------------
 
   // 1. Denial-then-Affirmation Formula ("X didn't just Y, it Z'd" -> "X Z'd")
   clean_text = clean_text.replace(
@@ -445,9 +439,7 @@ export function clean_generated_prose(raw_text, custom_rules = null) {
   return clean_text;
 }
 
-// ============================================================================
 // [VISUAL PROMPT SCRUBBING]
-// ============================================================================
 
 /**
  * Removes <image_prompt> tags, <image> tags, and Markdown images from text.

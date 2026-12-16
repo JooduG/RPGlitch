@@ -13,9 +13,7 @@
 import { is_empty_narrative_message, is_telemetry_meta, match_speaker_snapshots } from "@simulation";
 import { clear_story_vectors, coerce_numeric_key, db, require_active } from "./db.js";
 
-// ============================================================================
 // 1. STORY CRUD & CAST MANAGEMENT
-// ============================================================================
 
 /**
  * Lists all stories with associated fractal summary metadata.
@@ -123,9 +121,7 @@ async function delete_story(id) {
 
 export const stories = { list: list_stories, get: get_story, update: update_story, active_entity_ids, conclude: conclude_story, delete: delete_story };
 
-// ============================================================================
 // 2. SPEAKER & ROUND RESOLUTION
-// ============================================================================
 
 /**
  * Reads a trio/cast snapshot tolerant to lowercase AND uppercase keys.
@@ -209,9 +205,7 @@ async function resolve_story_round(story_id) {
   }
 }
 
-// ============================================================================
 // 3. SIMULATION LOG CRUD
-// ============================================================================
 
 /**
  * Resolves a simulation log entry by exact ID or metadata reference,
@@ -431,9 +425,7 @@ export async function delete_log_attachment(id, attachment_index, env = null) {
   env?.log_store?.update?.(id, { attachments: plain_entry.attachments });
 }
 
-// ============================================================================
 // 4. STORY SESSION CREATION & TURN WRITERS
-// ============================================================================
 
 /**
  * Creates a new story record from a character/fractal storyboard selection,

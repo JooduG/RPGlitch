@@ -35,7 +35,7 @@ export class InterfaceStore {
   #active_story_title_parts = null;
   #profile_transition_seq = 0;
 
-  // --- NAVIGATION & MODAL STATE ---
+  // NAVIGATION & MODAL STATE
   /** @type {'storyboard' | 'storymode'} */
   view = $state("storyboard");
   control_panel_open = $state(false);
@@ -45,7 +45,7 @@ export class InterfaceStore {
   transition_target_id = $state(null);
   viewport = $state({ mobile: false, is_touch: false });
 
-  // --- STORYBOARD ENTITY SELECTION STATE ---
+  // STORYBOARD ENTITY SELECTION STATE
   /** @type {any | null} */
   selected_ai = $state(null);
   /** @type {any | null} */
@@ -79,7 +79,7 @@ export class InterfaceStore {
   /** @type {CardHandState} */
   card_hand = $state({ open: false, type: null, regenerate_count: 0 });
 
-  // --- NARRATIVE CONFIG & SHELL SIGNALS ---
+  // NARRATIVE CONFIG & SHELL SIGNALS
   prologue = $state("");
   story_title = $state("");
   story_title_parts = $state([]);

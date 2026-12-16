@@ -5,9 +5,7 @@
  * Pure Web Audio procedural SFX synthesizer and lazy AudioContext management.
  */
 
-// ============================================================================
 // [SECTION 1: HARDWARE AUDIOCONTEXT & MASTER GAIN]
-// ============================================================================
 
 /** @type {AudioContext | null} */
 let shared_audio_context = null;
@@ -86,9 +84,7 @@ if (typeof document !== "undefined") {
   ["click", "touchstart", "keydown"].forEach((evt) => document.addEventListener(evt, unlock_listener, { once: true }));
 }
 
-// ============================================================================
 // [SECTION 2: PROCEDURAL SFX SYNTHESIS]
-// ============================================================================
 
 /**
  * Plays a procedurally synthesized sound effect.
@@ -318,7 +314,6 @@ function schedule_sfx(context, master_gain, type, volume) {
 }
 
 // [SECTION 3: AUDIO SINGLETON FACADE]
-// ============================================================================
 
 class AudioEngine {
   notifications_enabled = $state(false);

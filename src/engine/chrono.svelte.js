@@ -49,14 +49,12 @@ import {
 } from "./turns.js";
 import { get_transport, is_abort_error } from "./transport.js";
 
-// ============================================================================
 // 1. Single turn guard
-// ============================================================================
 
 let _turn_in_flight = false;
 
 /**
- * Resets the turn re-entrancy guard. Used by abort recovery and test beforeEach
+ * Resets the turn re-entrancy guard during abort recovery and test beforeEach
  * hooks so a failed turn never wedges subsequent turns.
  */
 export function reset_turn_scope() {
@@ -72,9 +70,7 @@ function end_turn_scope() {
   _turn_in_flight = false;
 }
 
-// ============================================================================
 // 2. Turn context + persistence helpers
-// ============================================================================
 
 function clone_entity_for_turn(source) {
   const normalized = normalize_entity(source || {});
@@ -283,9 +279,7 @@ async function maybe_spawn_turn_image({ prose, outcome, ai_quadrant, fractal_qua
   }
 }
 
-// ============================================================================
 // 3. Turn executors
-// ============================================================================
 
 /**
  * Executes a simulation turn against the active session and execution stores.
@@ -630,9 +624,7 @@ async function dispatch_consolidation({ ai, user, fractal, history, round } = {}
   }
 }
 
-// ============================================================================
 // 4. Opening / closing beats
-// ============================================================================
 
 /**
  * Executes the Turn 0 Fractal prologue and opening AI character turn.
@@ -792,9 +784,7 @@ export async function run_mock(role) {
   }
 }
 
-// ============================================================================
 // 5. Session facade
-// ============================================================================
 
 /**
  * @typedef {Object} StorySelection

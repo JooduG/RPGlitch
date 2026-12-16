@@ -534,9 +534,7 @@ function _merge_aggregate_value(existing_value, incoming_items) {
   return list.join(", ");
 }
 
-// ============================================================================
 // 📜 RELATIONAL CONSTELLATION HARVESTING
-// ============================================================================
 
 /**
  * Harvests all entity-referencing relationship brackets across an entity's 6 quadrant fields.
@@ -662,9 +660,7 @@ export function extract_entity_relationships(entity, known_entities = [], perspe
   return relationships;
 }
 
-// ============================================================================
 // [SECTION 1: CONSTANTS & TOKEN SETS]
-// ============================================================================
 
 /**
  * Universal atomic-clearing tokens - emitting `[KEY: one of these]` deletes KEY
@@ -750,9 +746,7 @@ function _store_parsed_entry(target, k, v) {
 }
 const PSEUDO_JSON_KEY_REGEX = /\b([A-Z][A-Z0-9_]*(?:\s+[A-Z][A-Z0-9_]*)*)\s*:/g;
 
-// ============================================================================
 // [SECTION 2: PSEUDO-JSON & FIELD MERGING]
-// ============================================================================
 
 /**
  * High-fidelity parser that extracts pseudo-JSON configurations.
@@ -857,9 +851,7 @@ export function has_bracket_bond(entity, target_identifier_or_entity) {
   return false;
 }
 
-// ============================================================================
 // [SECTION 3: CONSTANTS & CLOTHING KEYS]
-// ============================================================================
 
 /**
  * Canonical clothing tag keys (brackets-internal) for the `[CLOTHING: <clear>]`
@@ -896,9 +888,7 @@ export const CLOTHING_KEYS = Object.freeze([
   "GEAR",
 ]);
 
-// ============================================================================
 // [SECTION 4: RELATIONAL VECTOR CODECS]
-// ============================================================================
 
 /**
  * Parses structured relationship links across quadrants into unified bracket items.

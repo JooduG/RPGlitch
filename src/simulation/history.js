@@ -336,9 +336,7 @@ export function match_speaker_snapshots(snapshots, name) {
   return null;
 }
 
-// ============================================================================
 // [SHARED WRITE-GUARD PREDICATES - single home for story-library.js + Storymode.svelte write guards]
-// ============================================================================
 
 const TELEMETRY_MESSAGE_TYPES = new Set(["DYNAMICS_DELTA", "STORY_START", "VECTOR_RESOLUTION", "CONTINUUM_FORMATION", "MEMORY_FORMATION"]);
 

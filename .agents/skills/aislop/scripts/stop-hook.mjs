@@ -29,7 +29,7 @@ function run() {
 
   const result = spawnSync(
     "aislop",
-    ["scan", "--changes", "--json", "--ignore", "eslint/no-undef,ai-slop/narrative-comment"],
+    ["scan", "--changes", "--json", "--ignore", "eslint/no-undef"],
     {
       cwd: repo_root,
       encoding: "utf8",

@@ -7,9 +7,7 @@ import type { Table } from "dexie";
 import Dexie from "dexie";
 
 declare global {
-  // =========================================================================
   // [1] UTILITIES & COMMON TYPES
-  // =========================================================================
 
   /** Common JSON-compatible map */
   type JsonMap = Record<string, unknown>;
@@ -46,9 +44,7 @@ declare global {
     enhance_profile: (entity_type: string) => Promise<void>;
   }
 
-  // =========================================================================
   // [2] RUNTIME CONTEXT (PERCHANCE GLOBALS)
-  // =========================================================================
 
   /** Interface for text-to-image options */
   interface T2IOptions {
@@ -85,9 +81,7 @@ declare global {
   function fetch_web(url: string, options?: JsonMap): Promise<unknown>;
   function pluginFetchWeb(url: string, options?: JsonMap): Promise<unknown>;
 
-  // =========================================================================
   // [3] SECURITY & SANITIZATION KERNEL
-  // =========================================================================
 
   interface PurifyKernel {
     sanitize: (input: string, config?: JsonMap) => string;
@@ -95,9 +89,7 @@ declare global {
 
   const DOMPurify: PurifyKernel;
 
-  // =========================================================================
   // [4] HOST INTEGRATION (WINDOW)
-  // =========================================================================
 
   interface Window {
     webkitAudioContext: typeof AudioContext;
@@ -114,9 +106,7 @@ declare global {
   }
 }
 
-// =========================================================================
 // [5] DATABASE SCHEMA (DEXIE V2)
-// =========================================================================
 
 declare module "dexie" {
   interface Dexie {

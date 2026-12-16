@@ -33,9 +33,7 @@ import { evaluate_dynamics_directives, matches_dynamics_condition } from "./dyna
 import { clean_generated_prose } from "./intake-editor.js";
 import { extract_memory_candidates, scope_memory_id, select_context_memories } from "./retrieval.js";
 
-// ============================================================================
 // [PART 1: XML NARRATIVE COMPILATION]
-// ============================================================================
 
 /**
  * Co-located Purpose Core Definitions.
@@ -449,12 +447,12 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
     round,
   };
 
-  // --- Block 1: Byte-Identical System & Protocols ---
+  // Block 1: Byte-Identical System & Protocols
   const b1 = render_block_1_system();
 
   const is_fractal_counterpart = see_hidden === "own";
 
-  // --- Block 2: Reality (World truths) ---
+  // Block 2: Reality (World truths)
   let b2 = "";
   if (fractal && !slim_entities) {
     const fractal_eternal_phys = format_tagged_fields(fractal.eternal_physical || "", { see_hidden, is_counterpart: is_fractal_counterpart });
@@ -465,14 +463,14 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
     }
   }
 
-  // --- Block 3: Main Character & Counterpart ---
+  // Block 3: Main Character & Counterpart
   const characters_list = [];
   if (ai) characters_list.push(render_entity_character(ai, "MAIN_CHARACTER", false, see_hidden, slim_entities));
   if (user) characters_list.push(render_entity_character(user, "COUNTERPART", true, see_hidden, slim_entities));
 
   const characters_block = characters_list.length > 0 ? `  <CHARACTERS>\n${characters_list.join("\n")}\n  </CHARACTERS>` : "";
 
-  // --- Block 4: Scenario Presence + live dynamics directives ---
+  // Block 4: Scenario Presence + live dynamics directives
   let b5_scenario = "";
   if (fractal) {
     const attr_str = format_dynamics_attrs(fractal.dynamics, "fractal");
@@ -491,7 +489,7 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
     b5_scenario = b5_scenario ? `${b5_scenario}\n${directives_block}` : directives_block;
   }
 
-  // --- Block 5: Unified Trajectory ---
+  // Block 5: Unified Trajectory
   let trajectory_block = "";
   if (see_hidden !== "none") {
     const traj_items = [fractal?.future, ai?.future]
@@ -503,7 +501,7 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
     }
   }
 
-  // --- Block 5b: Story-level narrative style overlay (prose cores only) ---
+  // Block 5b: Story-level narrative style overlay (prose cores only)
   // Default/unset renders "" so unstyled stories pay zero tokens. Director,
   // Caretaker and Visualizer stay neutral; voice belongs to character prose.
   let narrative_style_block = "";
@@ -511,7 +509,7 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
     narrative_style_block = render_narrative_style_block(task_options.narrative_style, ai?.dynamics, fractal?.dynamics);
   }
 
-  // --- Block 6 & 7: Unified History (<RECENT> guaranteed + <MEMORIES> remainder) + Purpose Core ---
+  // Block 6 & 7: Unified History (<RECENT> guaranteed + <MEMORIES> remainder) + Purpose Core
   const recent_entries = Array.isArray(history) ? history : [];
   const round_count = recent_entries.length;
   const rendered_recent = recent_entries
@@ -627,9 +625,7 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
   return `${spine_blocks.join("\n\n")}\n</SYSTEM>`;
 }
 
-// ============================================================================
 // [PART 2: IMAGE & DIFFUSION PROMPTING]
-// ============================================================================
 
 /**
  * Resolves standard resolution dimensions from an entity/item or fallback mode.

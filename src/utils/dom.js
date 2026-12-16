@@ -7,9 +7,7 @@
 import { sanitize_to_fragment } from "./html.js";
 import { TOKENS } from "./tokens.js";
 
-// ============================================================================
 // 1. Boot Hardening & Theme Hydration
-// ============================================================================
 
 const RESIZE_OBSERVER_LOOP_PATTERN = "ResizeObserver loop";
 const PERCHANCE_FRAME_ERROR_PATTERNS = ["Symbol", "numActualScriptLines"];
@@ -157,9 +155,7 @@ export function resolve_perchance_plugin(plugin_name) {
   return null;
 }
 
-// ============================================================================
 // 2. CSS Token Computed Resolvers
-// ============================================================================
 
 /**
  * Walks upward from `context` resolving a CSS custom property without injecting DOM nodes.
@@ -348,9 +344,7 @@ export function resolve_string(value, fallback = "", context = null) {
   return var_result !== undefined ? var_result : raw || fallback;
 }
 
-// ============================================================================
 // 3. View Transitions & Blob Downloads
-// ============================================================================
 
 /**
  * Triggers a browser download of a Blob or string payload.
@@ -434,9 +428,7 @@ export function guarded_transition(callback, options = {}) {
   return done_promise;
 }
 
-// ============================================================================
 // 4. Svelte DOM Actions
-// ============================================================================
 
 /**
  * Injects DOMPurify-sanitized HTML fragments into `node` without `innerHTML`.

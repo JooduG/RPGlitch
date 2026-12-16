@@ -12,9 +12,7 @@
  * Nothing in §3 may be referenced by §1/§2 (evaluation order depends on it).
  */
 
-// =============================================================================
 // [SECTION 1: PLATFORM TIME & PATIENCE - no dependencies]
-// =============================================================================
 
 /**
  * Standard latency tiers (ms) for network probes, timeouts, and watchdog evaluation.
@@ -42,9 +40,7 @@ export const PATIENCE_POLICY = Object.freeze({
  */
 export const LLM_PRIORITY = Object.freeze({ FOREGROUND: 10, BACKGROUND: 1 });
 
-// =============================================================================
 // [SECTION 2: CANONICAL DOMAIN HOMES - every number and shared vocabulary lives here exactly once]
-// =============================================================================
 
 // ── 1. Directorial Staging & Dynamic Equilibrium ─────────────────────────────
 /**

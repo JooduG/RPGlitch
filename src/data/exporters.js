@@ -23,9 +23,7 @@ import { format_datetime } from "@utils";
 import { coerce_numeric_key, db } from "./db.js";
 import { load_log } from "./story-library.js";
 
-// ============================================================================
 // [SECTION 1: JSDOC SCHEMAS]
-// ============================================================================
 
 /**
  * @typedef {Object} StoryExportOptions
@@ -42,9 +40,7 @@ import { load_log } from "./story-library.js";
  * @property {boolean} [is_concluded] - Flag indicating conclusion.
  */
 
-// ============================================================================
 // [SECTION 2: BEAT FORMATTING ENGINE]
-// ============================================================================
 
 /**
  * Formats a raw simulation-log entry into a clean markdown beat. Returns null for empty entries.
@@ -90,9 +86,7 @@ function format_story_beat(entry, options = {}) {
   return `**${label}:** ${beat.text.replace(/\n+/g, " ")}`;
 }
 
-// ============================================================================
 // [SECTION 3: DOCUMENT COMPILATION ENGINE]
-// ============================================================================
 
 /**
  * Compiles a story record and its simulation-log entries into a clean markdown document.
@@ -132,9 +126,7 @@ function export_story_markdown(story = {}, entries = [], options = {}) {
   return lines.join("\n").trim() + "\n";
 }
 
-// ============================================================================
 // [SECTION 4: EXPORT FILENAME BUILDER]
-// ============================================================================
 
 /**
  * Builds a standardized download filename for story exports (`story-{slug}-{YYYY-MM-DD}.md`).

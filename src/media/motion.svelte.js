@@ -12,9 +12,7 @@ import { clamp, resolve_ms, resolve_number, resolve_string } from "@utils";
 import { quartOut } from "svelte/easing";
 import { Spring } from "svelte/motion";
 
-// =============================================================================
 // [SECTION 1: GLOBAL MOTION STATE & ACCESSIBILITY]
-// =============================================================================
 
 const media_query = typeof window !== "undefined" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
 
@@ -42,9 +40,7 @@ export const motion = $state({
   },
 });
 
-// =============================================================================
 // [SECTION 2: KINETIC HOVER & SPRING PRIMITIVES]
-// =============================================================================
 
 /**
  * Helper to find appropriate animation target
@@ -279,9 +275,7 @@ export function stab(node) {
 }
 stab.is_kinetic = true;
 
-// =============================================================================
 // [SECTION 3: SHARED ENTER/EXIT TRANSITIONS]
-// =============================================================================
 
 const RISE_DISTANCE = 10;
 const SETTLE_SCALE = 0.97;
@@ -323,9 +317,7 @@ export function item_in(_node, { duration = 300 } = {}) {
   return { duration: d, easing: quartOut, css: (t) => `opacity: ${t}; transform: translateY(${(1 - t) * RISE_DISTANCE}px);` };
 }
 
-// =============================================================================
 // [SECTION 4: CLONE-BASED PHYSICAL CARD FLIGHT ENGINE]
-// =============================================================================
 
 const GLIDE_EASE = "cubic-bezier(0.25, 1, 0.5, 1)";
 const PICKUP_EASE = "cubic-bezier(0.3, 0.9, 0.4, 1)";
@@ -422,9 +414,7 @@ function dissolve_clone(clone, duration_ms, transform) {
   setTimeout(() => clone.remove(), duration_ms + 40);
 }
 
-// -----------------------------------------------------------------------------
 // FLIGHT TRANSITIONS
-// -----------------------------------------------------------------------------
 
 /**
  * Carries a clone of `source_el` from `from_rect` to `to_rect` (pickup lift →

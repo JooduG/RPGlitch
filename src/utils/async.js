@@ -6,9 +6,7 @@
 
 import { LLM_PRIORITY, PATIENCE_POLICY, TIMING_MS } from "@config";
 
-// ============================================================================
 // 1. Bounded Worker Queue
-// ============================================================================
 
 /** @type {Readonly<{ cleared: true }>} */
 const CLEARED_RESULT = Object.freeze({ cleared: true });
@@ -103,9 +101,7 @@ export function create_job_queue(options = {}) {
   };
 }
 
-// ============================================================================
 // 2. Global LLM Priority Gate
-// ============================================================================
 
 /** Foreground turns outrank background consolidation/optics jobs. */
 // (LLM_PRIORITY lives in @config)
@@ -238,9 +234,7 @@ export function reset_queue_for_testing() {
   sequence = 0;
 }
 
-// ============================================================================
 // 3. Abort Signals, Exponential Backoff & Circuit Breaker
-// ============================================================================
 
 /**
  * Merges two optional `AbortSignal` instances into a single signal.

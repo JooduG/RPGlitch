@@ -318,7 +318,7 @@ export function select_context_memories({
   let current_tokens = 0;
   let tier1_count = 0;
 
-  // --- TIER 1: Guaranteed Floor Allocation for Primary Participants ---
+  // TIER 1: Guaranteed Floor Allocation for Primary Participants
   const remaining_primary = [];
   for (const entry of ranked_primary) {
     const cost = item_cost(entry);
@@ -333,7 +333,7 @@ export function select_context_memories({
     }
   }
 
-  // --- TIER 2: Universal Gravity-Weighted Overflow Pool ---
+  // TIER 2: Universal Gravity-Weighted Overflow Pool
   const overflow_pool = [...remaining_primary, ...ranked_lore].sort((a, b) => b.score - a.score);
 
   let tier2_count = 0;
