@@ -11,7 +11,7 @@
   import { app, execution, session } from "@state";
   import { Console, Profile, Storyboard, storyboard, Storymode } from "@ui";
   import { get_signature_color } from "@utils";
-  import { tick } from "svelte";
+  import { onMount, tick } from "svelte";
   import { fade } from "svelte/transition";
 
   const is_storymode = $derived(app.view === "storymode");
@@ -24,7 +24,7 @@
   });
 
   // Warm embedder in background on boot; suspend AudioContexts + embedder on unmount and pagehide
-  $effect(() => {
+  onMount(() => {
     embedder.init().catch(() => {});
     const handle_page_hide = () => {
       Audio.destroy();
