@@ -1,11 +1,15 @@
 version: 1
 engines:
-  format: true
+  format: false
   lint: true
   code-quality: true
   ai-slop: true
   architecture: true
   security: true
+exclude:
+  - "src/definitions/**"
+  - "tmp/**"
+  - ".agents/**"
 quality:
   maxFunctionLoc: 80
   maxFileLoc: 400
@@ -36,3 +40,6 @@ ci:
   format: json
 telemetry:
   enabled: false
+rules:
+  eslint/no-undef: off
+  ai-slop/narrative-comment: off

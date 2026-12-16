@@ -1,14 +1,25 @@
 # Architecture rules (BYO)
-# Uncomment and customize to enforce your project's conventions.
-#
-# rules:
-#   - name: no-axios
-#     type: forbid_import
-#     match: "axios"
-#     severity: error
-#
-#   - name: controller-no-db
-#     type: forbid_import_from_path
-#     from: "src/controllers/**"
-#     forbid: "src/db/**"
-#     severity: error
+rules:
+  - name: utils-no-engine
+    type: forbid_import_from_path
+    from: "src/utils/**"
+    forbid: "src/engine/**"
+    severity: error
+
+  - name: utils-no-state
+    type: forbid_import_from_path
+    from: "src/utils/**"
+    forbid: "src/state/**"
+    severity: error
+
+  - name: definitions-no-engine
+    type: forbid_import_from_path
+    from: "src/definitions/**"
+    forbid: "src/engine/**"
+    severity: error
+
+  - name: definitions-no-state
+    type: forbid_import_from_path
+    from: "src/definitions/**"
+    forbid: "src/state/**"
+    severity: error

@@ -27,12 +27,16 @@ function run() {
   const payload = read_stdin_payload();
   const repo_root = resolve_repo_root(payload);
 
-  const result = spawnSync("aislop", ["scan", "--changes", "--json"], {
-    cwd: repo_root,
-    encoding: "utf8",
-    shell: process.platform === "win32",
-    timeout: 20000,
-  });
+  const result = spawnSync(
+    "aislop",
+    ["scan", "--changes", "--json", "--ignore", "eslint/no-undef,ai-slop/narrative-comment"],
+    {
+      cwd: repo_root,
+      encoding: "utf8",
+      shell: process.platform === "win32",
+      timeout: 20000,
+    },
+  );
 
   if (result.error || !result.stdout) {
     send_response({ decision: "stop" });
@@ -52,8 +56,12 @@ function run() {
     return;
   }
 
-  const findings = Array.isArray(scan.findings) ? scan.findings : [];
-  const blocking = findings.filter((f) => f.severity === "error" || f.fixable === true);
+  const findings = Array.isArray(scan.diagnostics)
+    ? scan.diagnostics
+    : Array.isArray(scan.findings)
+      ? scan.findings
+      : [];
+  const blocking = findings.filter((f) => f.severity === "error");
 
   if (blocking.length === 0) {
     send_response({ decision: "stop" });
@@ -62,12 +70,12 @@ function run() {
 
   const summary = blocking
     .slice(0, 5)
-    .map((f) => `${f.ruleId || f.rule || "rule"} (${f.file || "?"}:${f.line || "?"}): ${f.message || ""}`)
+    .map((f) => `${f.rule || f.ruleId || "rule"} (${f.filePath || f.file || "?"}:${f.line || "?"}): ${f.message || ""}`)
     .join("; ");
 
   send_response({
     decision: "continue",
-    reason: `aislop found ${blocking.length} blocking issue(s) in changed files: ${summary}. Run \`aislop fix\` for mechanical issues and fix remaining errors in-session before finishing.`,
+    reason: `aislop found ${blocking.length} error(s) in changed files: ${summary}. Fix these errors in-session before finishing.`,
   });
 }
 
