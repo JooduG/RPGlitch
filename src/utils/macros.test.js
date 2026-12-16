@@ -30,11 +30,6 @@ describe("Universal @ENTITY Macro Engine", () => {
       expect(parse_macros("{me} speaks to {you}.", user, entities)).toBe("{me} speaks to {you}.");
     });
 
-    it("resolves @ME and @YOU from secondary NPC perspective without stealing companion identity", () => {
-      const npc = { id: "npc_rust", name: "Rust", type: "character" };
-      expect(parse_macros("@ME speaks to @YOU.", npc, entities)).toBe("Rust speaks to Alice.");
-    });
-
     it("resolves diegetic fallbacks when entities are absent", () => {
       expect(parse_macros("@CHAR observes @USER.", null, {})).toBe("the companion observes the traveler.");
     });

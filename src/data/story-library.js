@@ -138,12 +138,11 @@ function read_trio_snapshot(snapshots, role_key) {
 
 /**
  * Resolves a log speaker to its canonical entity id at creation:
- * explicit ids win; otherwise `character_name` matches the trio (+ NPC cast
- * when snapshots carry them, else a story-fallback scan), falling back to
- * role-keyed trio ids.
+ * explicit ids win; otherwise `character_name` matches the trio,
+ * falling back to role-keyed trio ids.
  * @param {string} role
  * @param {string} character_name
- * @param {{ AI?: any, USER?: any, FRACTAL?: any, ai?: any, user?: any, fractal?: any, NPCS?: any } | null} [snapshots=null]
+ * @param {{ AI?: any, USER?: any, FRACTAL?: any, ai?: any, user?: any, fractal?: any } | null} [snapshots=null]
  * @param {string|number|null} [story_id=null]
  * @returns {Promise<string|null>}
  */
@@ -159,17 +158,6 @@ export async function resolve_log_entity_id(role, character_name, snapshots = nu
     try {
       const story = await db.stories.get(coerce_numeric_key(story_id));
       trio = story?.entity_snapshots ?? null;
-      if (key && (!trio || !match_speaker_snapshots({ ...trio, NPCS: [] }, key))) {
-        const npc_match = await db.entities
-          .filter(
-            (entity) =>
-              String(entity?.name || "")
-                .toLowerCase()
-                .trim() === key,
-          )
-          .first();
-        if (npc_match?.id) return String(npc_match.id);
-      }
     } catch {
       /* DB fallback is best-effort; fall through to null */
     }
@@ -245,7 +233,7 @@ async function find_log_entry(id, feed = null) {
  * @param {string|number|null} [options.story_id=null]
  * @param {number|null} [options.round=null]
  * @param {string|null} [options.entity_id=null]
- * @param {{ AI?: any, USER?: any, FRACTAL?: any, NPCS?: any } | null} [options.snapshots=null]
+ * @param {{ AI?: any, USER?: any, FRACTAL?: any } | null} [options.snapshots=null]
  * @param {{ log_store?: any } | null} [env=null]
  * @returns {Promise<Record<string, any>>}
  */

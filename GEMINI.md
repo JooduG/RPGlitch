@@ -53,7 +53,7 @@ Enforced by [graphit.architecture.json](./graphit.architecture.json) (`npm run a
 
 ## State Ownership & Simulation Reference
 
-- **Active Session, Cast & Feed**: `session` in [src/state/session.svelte.js](./src/state/session.svelte.js) (`active_user`, `active_ai`, `active_fractal`, `active_npcs`, `ai_dynamics`, `fractal_dynamics`, `round`, `feed`). Assign nullable dynamics via store setters rather than `Object.assign`.
+- **Active Session, Cast & Feed**: `session` in [src/state/session.svelte.js](./src/state/session.svelte.js) (`active_user`, `active_ai`, `active_fractal`, `ai_dynamics`, `fractal_dynamics`, `round`, `feed`). Assign nullable dynamics via store setters rather than `Object.assign`.
 - **Turn Execution & Streaming**: `execution` in [src/state/execution.svelte.js](./src/state/execution.svelte.js) (`phase`, `role`, `busy`, `loading`, `stream`, `recover`).
 - **UI Navigation, Settings & Staging**: `app` in [src/state/interface.svelte.js](./src/state/interface.svelte.js) (`view`, `profile_open`, `settings`, `selected_*`); image lightbox state lives in [src/ui/organisms/ImagePreview.svelte.js](./src/ui/organisms/ImagePreview.svelte.js) (`image_preview`).
 - **Audio Engine**: [src/media/audio.svelte.js](./src/media/audio.svelte.js) (`Audio`).

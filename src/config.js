@@ -140,7 +140,6 @@ export const IMAGE_POLICY = Object.freeze({
 export const ROLES = Object.freeze({
   user: Object.freeze(["user", "user_persona"]),
   ai: Object.freeze(["ai", "ai_character", "model", "assistant"]),
-  npc: Object.freeze(["npc"]),
   fractal: Object.freeze(["fractal", "prologue", "epilogue", "narrator"]),
   system: Object.freeze(["system", "telemetry"]),
 });

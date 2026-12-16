@@ -15,6 +15,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **NPC & Group-Cast Removal (`src/config.js`, `src/simulation/history.js`, `src/data/story-library.js`, `src/ui/organisms/ChatBubble.svelte`, `src/state/`, `scribbles.md`, `GEMINI.md`)**:
+  - Removed `ROLES.npc` (`src/config.js`), `NPCS` snapshot matching (`match_speaker_snapshots` in `src/simulation/history.js`), `db.entities` NPC fallback scan (`resolve_log_entity_id` in `src/data/story-library.js`), `is_npc` styling/avatar guards (`src/ui/organisms/ChatBubble.svelte`), and `"npc"`/`NPCS` JSDoc types (`src/state/execution.svelte.js`, `src/state/session.svelte.js`).
+  - Removed the secondary-NPC macro test (`src/utils/macros.test.js`), reworded `Tier 2` overflow comment (`src/simulation/retrieval.js`), pruned `active_npcs` from `GEMINI.md`, and updated `scribbles.md` (re-scoped to **Strict POV Isolation** for the core trio and removed **Caretaker Active-Cast Scope Lockdown**).
+
 - **Motion Skill Review & UI Duration Token Alignment (`src/App.svelte`, `src/ui/`, `.agents/skills/motion/`)**:
   - Migrated hardcoded Tailwind duration classes (`duration-150`, `duration-200`, `duration-300`, `duration-500`) across `src/App.svelte` and `src/ui/` (`atoms`, `molecules`, `organisms`, `Profile.svelte`, `Storymode.svelte`) to canonical `DESIGN.md` tokens (`duration-fast`, `duration-standard`, `duration-slow`).
   - Smoothed `Profile.svelte` ↔ `VisualWing` / `DevWing` open/close transitions via Lane 1 CSS Grid track morphing (`md:grid-cols-[3fr_6fr_0fr_0fr_3fr]` ↔ `md:grid-cols-[1fr_6fr_1fr_3fr_1fr]`, `duration-slow ease-drawer`) and gated wing `transition:fade` on `motion.is_reduced`.

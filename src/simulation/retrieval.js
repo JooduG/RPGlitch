@@ -272,7 +272,7 @@ export function rank_memories(candidates, query_or_options = null) {
 /**
  * Two-Tier context-memory allocation (supports native token budgeting or character budgeting):
  * - Tier 1: Guaranteed per-entity floor for primary participants.
- * - Tier 2: Universal gravity-weighted overflow pool for secondary cast and world lore.
+ * - Tier 2: Universal gravity-weighted overflow pool for world lore and trio overflow.
  *
  * @param {object} params
  * @param {Array<any>} params.primary_memories

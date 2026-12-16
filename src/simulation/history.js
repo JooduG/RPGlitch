@@ -45,7 +45,7 @@ function role_display_label(role) {
  * Resolves any raw role string to its canonical Sovereign RPGlitch role.
  *
  * @param {string|null|undefined} role
- * @returns {"user" | "ai" | "npc" | "fractal" | "system" | string}
+ * @returns {"user" | "ai" | "fractal" | "system" | string}
  */
 export function canonicalize_role(role) {
   const normalized = String(role || "")
@@ -308,11 +308,11 @@ export function select_caretaker_history(history = [], { target, current_round, 
 }
 
 /**
- * Matches a speaker name against snapshot entities (trio + NPC cast, case-insensitive).
- * Accepts both UPPERCASE (`AI`/`USER`/`FRACTAL`/`NPCS`) and lowercase
- * (`ai`/`user`/`fractal`/`npcs`) snapshot key shapes.
+ * Matches a speaker name against snapshot entities (trio, case-insensitive).
+ * Accepts both UPPERCASE (`AI`/`USER`/`FRACTAL`) and lowercase
+ * (`ai`/`user`/`fractal`) snapshot key shapes.
  * Single shared core for log-time stamping and feed-time stamping.
- * @param {{ AI?: any, USER?: any, FRACTAL?: any, NPCS?: any, ai?: any, user?: any, fractal?: any, npcs?: any } | null} [snapshots]
+ * @param {{ AI?: any, USER?: any, FRACTAL?: any, ai?: any, user?: any, fractal?: any } | null} [snapshots]
  * @param {string} name - speaker display name (normalized internally)
  * @returns {string|null} canonical entity id
  */
@@ -324,14 +324,6 @@ export function match_speaker_snapshots(snapshots, name) {
   const trio = [snapshots.AI ?? snapshots.ai, snapshots.USER ?? snapshots.user, snapshots.FRACTAL ?? snapshots.fractal];
   for (const candidate of trio) {
     if (candidate?.name && String(candidate.name).toLowerCase().trim() === key && candidate?.id) return String(candidate.id);
-  }
-  const npcs = snapshots.NPCS ?? snapshots.npcs;
-  const npc_list =
-    Array.isArray(npcs) ? npcs
-    : npcs && typeof npcs === "object" ? Object.values(npcs)
-    : [];
-  for (const npc of npc_list) {
-    if (npc?.name && String(npc.name).toLowerCase().trim() === key && npc?.id) return String(npc.id);
   }
   return null;
 }

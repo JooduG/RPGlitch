@@ -9,12 +9,12 @@
  */
 
 /**
- * @typedef {"ai" | "system" | "fractal" | "user" | "npc" | string | null} TurnRole
+ * @typedef {"ai" | "system" | "fractal" | "user" | string | null} TurnRole
  */
 
 /**
  * @typedef {Object} GeneratingEntity
- * @property {"ai" | "fractal" | "user" | "npc" | "system" | null} [type]
+ * @property {"ai" | "fractal" | "user" | "system" | null} [type]
  * @property {string | null} [name]
  * @property {string | null} [avatar]
  * @property {string | null} [color]

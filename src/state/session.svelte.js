@@ -236,7 +236,7 @@ export class SessionStore {
    * Appends a log entry to the reactive feed if not already present.
    * Implements `log_store.add` for `@data/session.js`.
    * @param {LogEntry} entry
-   * @param {{ AI?: any, USER?: any, FRACTAL?: any, NPCS?: any } | null} [snapshots=null]
+   * @param {{ AI?: any, USER?: any, FRACTAL?: any } | null} [snapshots=null]
    */
   add(entry, snapshots = null) {
     if (entry.id != null && this.#id_set.has(entry.id)) return;

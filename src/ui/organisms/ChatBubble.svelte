@@ -40,7 +40,6 @@
 
   const is_user = $derived(sender === "user");
   const is_ai = $derived(sender === "ai");
-  const is_npc = $derived(sender === "npc");
   const is_fractal = $derived(sender === "fractal");
   const is_bookend = $derived(Boolean(meta?.is_prologue || meta?.is_epilogue));
 
@@ -212,10 +211,10 @@
     class={[
       "pointer-events-none relative flex w-full items-start p-standard transition duration-fast",
       is_user ? "justify-end pr-[calc(var(--spacing-grid-column-unit)*2)]"
-      : is_ai || is_npc ? "justify-start pl-[calc(var(--spacing-grid-column-unit)*2)]"
+      : is_ai ? "justify-start pl-[calc(var(--spacing-grid-column-unit)*2)]"
       : "justify-center",
     ]}>
-    {#if (is_ai || is_npc || is_fractal) && entity && !is_bookend}
+    {#if (is_ai || is_fractal) && entity && !is_bookend}
       {@render speaker_gutter("left", `${is_fractal ? "Fractal" : "Character"} Menu`)}
     {/if}
 
