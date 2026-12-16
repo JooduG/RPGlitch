@@ -266,7 +266,7 @@ function _drop_span(working_text, start_index, end_index) {
   }
 
   // Trailing spaces before a newline start → drop them ("Line one ⏎" not "Line one ⏎").
-  if (/[ \t]+$/.test(kept_before) && /^\n/.test(kept_after)) {
+  if (/[ \t]+$/.test(kept_before) && kept_after.startsWith('\n')) {
     kept_before = kept_before.replace(/[ \t]+$/, "");
   }
 

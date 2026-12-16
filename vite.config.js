@@ -13,7 +13,6 @@ function designTokenSync() {
     name: "design-token-sync",
     buildStart() {
       try {
-        console.log("🎨 Syncing design tokens...");
         execSync("node ./.agents/skills/design/scripts/sync-css.js", { stdio: "inherit" });
       } catch (err) {
         console.error("❌ Design token sync failed:", err.message);
@@ -22,7 +21,6 @@ function designTokenSync() {
     hotUpdate({ file }) {
       if (file.endsWith("DESIGN.md")) {
         try {
-          console.log("🎨 DESIGN.md changed, resyncing tokens...");
           execSync("node ./.agents/skills/design/scripts/sync-css.js", { stdio: "inherit" });
         } catch (err) {
           console.error("❌ Design token sync failed:", err.message);
@@ -93,7 +91,6 @@ function perchanceBase64Vault() {
           });
 
           fs.writeFileSync(targetOutput, html, "utf8");
-          console.log("🛡️ [Vault Complete] Inline assets wrapped securely in Base64 protection.");
         }
       } catch (err) {
         console.error("❌ Vault processing breakdown:", err.message);

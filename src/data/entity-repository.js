@@ -9,8 +9,7 @@
  * ============================================================================
  */
 
-import { PREMADES } from "@definitions";
-import { TEMPORAL_KEYS } from "@definitions";
+import { PREMADES, TEMPORAL_KEYS } from "@definitions";
 import { MENTION_TOKEN_RE } from "@utils";
 import { db } from "./db.js";
 import { normalize_entity } from "./records.js";

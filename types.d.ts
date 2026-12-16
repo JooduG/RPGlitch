@@ -3,8 +3,7 @@
  * 🛸 RPGlitch: Global Type Definitions
  */
 
-import type { Table } from "dexie";
-import Dexie from "dexie";
+import Dexie, { type Table } from "dexie";
 
 declare global {
   // [1] UTILITIES & COMMON TYPES
