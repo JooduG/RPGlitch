@@ -170,10 +170,10 @@ export function create_embedder_worker(options = {}) {
 
       try {
         const model_file = await load_or_fetch_opfs_model((loaded, total) => {
-          progress = total > 0 ? Math.min(100, Math.round((loaded / total) * 100)) : null;
+          progress = total > 0 ? Math.min(90, Math.round((loaded / total) * 90)) : null;
           options.on_progress?.({ loaded, total });
         });
-        progress = null; // Indeterminate while compiling WebGPU shaders
+        progress = 95; // Runtime import + WebGPU shader compilation
 
         const { Backend, EmbeddingEngine } = await import(/* @vite-ignore */ LITERT_CORE_URL);
         engine = await EmbeddingEngine.create({ model: model_file, backend: Backend.GPU, maxInputLength: 512 });
