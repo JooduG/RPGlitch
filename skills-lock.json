@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "aislop": {
+      "commit": "460941d55fcc47b4db38ef62550c9296d96a949f",
+      "computedHash": "3113c809caad54c98d9c26a394914616d8b8dd6076ed9b9b04dfce991003b4f3",
+      "skillPath": "skills/aislop/SKILL.md",
+      "source": "scanaislop/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
