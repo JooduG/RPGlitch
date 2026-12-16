@@ -11,19 +11,6 @@
 
   let { profile_state } = $props();
 
-  let embedder_status = $state(embedder.get_status());
-  let embedder_error = $state(embedder.get_last_error());
-
-  $effect(() => {
-    embedder_status = embedder.get_status();
-    embedder_error = embedder.get_last_error();
-    const timer = setInterval(() => {
-      embedder_status = embedder.get_status();
-      embedder_error = embedder.get_last_error();
-    }, 1000);
-    return () => clearInterval(timer);
-  });
-
   const active_dynamics = $derived.by(() => {
     const dynamics = profile_state.char?.dynamics;
     if (!dynamics) return [];
@@ -61,7 +48,11 @@
   <div class="flex flex-col gap-tight">
     <div class="flex justify-between gap-standard">
       <span class="type-uppercase-label text-signature opacity-60">Embeddings:</span>
-      <span class="type-data text-frisk" title={embedder_error || ""}>{embedder_status}{embedder_error ? ` (${embedder_error})` : ""}</span>
+      <span class="type-data text-frisk" title={embedder.last_error || ""}>
+        {embedder.status}{embedder.status === "warming" && embedder.progress != null ? ` (${embedder.progress}%)` : ""}{embedder.last_error ?
+          ` (${embedder.last_error})`
+        : ""}
+      </span>
     </div>
     <div class="flex justify-between gap-standard">
       <span class="type-uppercase-label text-signature opacity-60">Born:</span>

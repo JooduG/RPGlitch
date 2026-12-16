@@ -5,7 +5,7 @@
    * Console mounts once here while Storyboard and Storymode swap inside the persistent 12-column root grid.
    */
   import { LayoutGrid, Tooltip, unpin_tooltip } from "@atoms";
-  import { Audio, capture_storyboard_flight, fly_storyboard_cards_into_prologue, motion } from "@media";
+  import { Audio, capture_storyboard_flight, embedder, fly_storyboard_cards_into_prologue, motion } from "@media";
   import { ContextMenu, EntityCard, ImagePreview } from "@organisms";
   import { parse_think_block } from "@simulation";
   import { app, execution, session } from "@state";
@@ -23,13 +23,18 @@
     if (execution.stream.active) motion.intensity = 1.0;
   });
 
-  // Suspend AudioContexts on unmount and pagehide
+  // Warm embedder in background on boot; suspend AudioContexts + embedder on unmount and pagehide
   $effect(() => {
-    const handle_page_hide = () => Audio.destroy();
+    embedder.init().catch(() => {});
+    const handle_page_hide = () => {
+      Audio.destroy();
+      embedder.recycle();
+    };
     window.addEventListener("pagehide", handle_page_hide);
     return () => {
       window.removeEventListener("pagehide", handle_page_hide);
       Audio.destroy();
+      embedder.recycle();
     };
   });
 

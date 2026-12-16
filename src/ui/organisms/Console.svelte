@@ -3,10 +3,10 @@
    * @file src/ui/organisms/Console.svelte
    * Persistent glass pill console: storyboard bar, storymode composer, settings control panel, and story conclusion controls.
    */
-  import { Accordion, Backdrop, Button, Icon, ScrollArea, Shimmer, Slider, Toggle, tooltip } from "@atoms";
+  import { Accordion, Backdrop, Button, Icon, ProgressBar, ScrollArea, Shimmer, Slider, Toggle, tooltip } from "@atoms";
   import { export_story_record, reset_database, stories } from "@data";
   import { chrono_engine, generate_closing, generate_user_draft } from "@engine";
-  import { Audio, pulse, roll, shimmy, stab } from "@media";
+  import { Audio, embedder, pulse, roll, shimmy, stab } from "@media";
   import { Dialog, TextField } from "@molecules";
   import { app, execution, session } from "@state";
   import { download_blob, get_signature_color } from "@utils";
@@ -282,24 +282,28 @@
 {#snippet storyboard_bar()}
   {@render settings_gear()}
 
-  <Button
-    class="group touch-target-coarse flex-1"
-    data-ready={ready_to_begin}
-    variant="invisible"
-    busy={!ready_to_begin || execution.loading}
-    disabled={panel_open}
-    onclick={handle_primary_storyboard_click}
-    actions={[pulse]}>
-    <h6
-      class={[
-        "whitespace-nowrap transition duration-standard",
-        ready_to_begin ?
-          "text-green [text-shadow:0_0_0.5rem_color-mix(in_oklch,var(--color-green)_25%,transparent)] group-hover:scale-105 group-hover:brightness-125"
-        : "text-frisk/80",
-      ]}>
-      {label_text}
-    </h6>
-  </Button>
+  {#if !has_active_story && embedder.status === "warming"}
+    <ProgressBar value={embedder.progress} class="flex-1" />
+  {:else}
+    <Button
+      class="group touch-target-coarse flex-1"
+      data-ready={ready_to_begin}
+      variant="invisible"
+      busy={!ready_to_begin || execution.loading}
+      disabled={panel_open}
+      onclick={handle_primary_storyboard_click}
+      actions={[pulse]}>
+      <h6
+        class={[
+          "whitespace-nowrap transition duration-standard",
+          ready_to_begin ?
+            "text-green [text-shadow:0_0_0.5rem_color-mix(in_oklch,var(--color-green)_25%,transparent)] group-hover:scale-105 group-hover:brightness-125"
+          : "text-frisk/80",
+        ]}>
+        {label_text}
+      </h6>
+    </Button>
+  {/if}
 
   <Button
     flank={true}
