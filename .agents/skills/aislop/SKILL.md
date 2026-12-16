@@ -5,6 +5,8 @@ description: Code-quality gate and coding guardrail for AI coding agents. Always
 
 # aislop — agent skill
 
+> Read [PITFALLS.md](./PITFALLS.md) before modifying `.aislop/config.yml`, `stop-hook.mjs`, or running `aislop fix`.
+
 [aislop](https://github.com/scanaislop/aislop) is a deterministic, open-source CLI that scans across six engines, grades 0–100, and catches 50+ rules across 12 language targets (Scala in beta): swallowed exceptions, hallucinated imports, silent recovery, narrative comments, `as any` casts, oversized functions, SQL injection, eval, hardcoded secrets, and architecture drift.
 
 **If you follow this skill, you don't ship slop.** It does two jobs:
