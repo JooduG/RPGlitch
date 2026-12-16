@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   download_json_file,
-  download_text_file,
+  download_blob,
   ensure_theme_tokens,
   guarded_transition,
   resolve_ms,
@@ -120,7 +120,7 @@ describe("guarded_transition & downloads", () => {
     globalThis.URL.revokeObjectURL = vi.fn();
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
 
-    expect(download_text_file("story.txt", "Chapter 1")).toBe(true);
+    expect(download_blob("story.txt", "Chapter 1", "text/plain;charset=utf-8")).toBe(true);
     expect(download_json_file("data.json", { id: "test", val: 42 })).toBe(true);
     expect(globalThis.URL.createObjectURL).toHaveBeenCalledTimes(2);
     vi.restoreAllMocks();

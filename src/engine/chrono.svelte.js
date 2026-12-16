@@ -22,7 +22,6 @@ import { ENTITY_TAXONOMY, TEMPORAL_KEYS } from "@definitions";
 import { Audio, embedder } from "@media";
 import {
   apply_tagged_field_deltas,
-  build_turn_summary,
   clean_generated_prose,
   compile_prompt,
   dequantize_int8,
@@ -195,7 +194,7 @@ async function persist_turn_rows({ prose, think, outcome, ai_name, story_id, rou
   // <RECENT> few-shots, which prompts.js also re-detoxes) stay cliché-free.
   prose = clean_generated_prose(prose);
 
-  const levels = dynamics_ai || dynamics_fractal ? { ...(dynamics_ai || {}), ...(dynamics_fractal || {}) } : undefined;
+  const levels = dynamics_ai || dynamics_fractal ? { ...dynamics_ai, ...dynamics_fractal } : undefined;
 
   let logged_delta = null;
   if (outcome.director_staging?.dynamics_deltas) {
@@ -313,8 +312,8 @@ export async function run_turn(user_input, _options = {}) {
   execution.start_stream(message_node_id, "ai");
   const stage_once = create_first_chunk_stager(ai_quadrant);
 
-  const prev_ai_dynamics = { ...(ai_quadrant.dynamics || {}) };
-  const prev_fractal_dynamics = { ...(fractal_quadrant.dynamics || {}) };
+  const prev_ai_dynamics = { ...ai_quadrant.dynamics };
+  const prev_fractal_dynamics = { ...fractal_quadrant.dynamics };
 
   try {
     const entities_for_turn = { AI: ai_quadrant, USER: user_quadrant, FRACTAL: fractal_quadrant };
@@ -995,11 +994,6 @@ export class ChronoEngine {
       execution.generating_entity = { type: "system", name: "Director", avatar: null, color: "var(--color-frozen)" };
       try {
         await run_turn(input || "", { signal: controller.signal, is_retry: options.is_retry, is_continue: options.is_continue });
-        try {
-          console.info(build_turn_summary(session.feed || [], session.round));
-        } catch {
-          /* Telemetry logging must never break turn progression */
-        }
       } catch (e) {
         if (is_abort_error(e, controller.signal)) {
           console.warn("[Chrono] Generation aborted by user.");

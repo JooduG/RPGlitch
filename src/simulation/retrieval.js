@@ -236,7 +236,7 @@ export function rank_memories(candidates, query_or_options = null) {
       if (eligible_mask[i]) indices.push(i);
     }
     indices.sort((a, b) => scores[b] - scores[a]);
-    const ranks = new Array(scores.length).fill(0);
+    const ranks = Array.from({ length: scores.length }, () => 0);
     indices.forEach((idx, pos) => {
       ranks[idx] = pos + 1;
     });

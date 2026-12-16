@@ -197,7 +197,7 @@ export async function capture_story_image({ subject = "ai", prompt = "", kind = 
       if (result?.image_url) {
         await session.update_attachment(placeholder_entry.id, attach_idx, {
           src: result.image_url,
-          metadata: { mode: target_mode, ...(result.metadata || {}), prompt: refined_prompt },
+          metadata: { mode: target_mode, ...result.metadata, prompt: refined_prompt },
         });
       } else {
         await session.update_attachment(placeholder_entry.id, attach_idx, {
@@ -281,7 +281,7 @@ export async function capture_prologue_image(story_id, prologue_text, { signal =
     if (img_result?.image_url && String(session.active_id) === String(story_id)) {
       await session.update_attachment(prologue_image_id, 0, {
         src: img_result.image_url,
-        metadata: { ...(img_result.metadata || {}), prompt: final_prompt, mode: "story_scene", requested_at },
+        metadata: { ...img_result.metadata, prompt: final_prompt, mode: "story_scene", requested_at },
       });
     } else if (!img_result?.image_url && String(session.active_id) === String(story_id)) {
       await session.update_attachment(prologue_image_id, 0, {

@@ -27,16 +27,12 @@ function run() {
   const payload = read_stdin_payload();
   const repo_root = resolve_repo_root(payload);
 
-  const result = spawnSync(
-    "aislop",
-    ["scan", "--changes", "--json", "--ignore", "eslint/no-undef"],
-    {
-      cwd: repo_root,
-      encoding: "utf8",
-      shell: process.platform === "win32",
-      timeout: 20000,
-    },
-  );
+  const result = spawnSync("aislop", ["scan", "--changes", "--json", "--ignore", "eslint/no-undef"], {
+    cwd: repo_root,
+    encoding: "utf8",
+    shell: process.platform === "win32",
+    timeout: 20000,
+  });
 
   if (result.error || !result.stdout) {
     send_response({ decision: "stop" });
@@ -56,11 +52,10 @@ function run() {
     return;
   }
 
-  const findings = Array.isArray(scan.diagnostics)
-    ? scan.diagnostics
-    : Array.isArray(scan.findings)
-      ? scan.findings
-      : [];
+  const findings =
+    Array.isArray(scan.diagnostics) ? scan.diagnostics
+    : Array.isArray(scan.findings) ? scan.findings
+    : [];
   const blocking = findings.filter((f) => f.severity === "error");
 
   if (blocking.length === 0) {

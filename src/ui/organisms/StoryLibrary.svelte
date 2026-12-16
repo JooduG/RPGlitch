@@ -8,7 +8,7 @@
   import { item_in } from "@media";
   import { Dialog, StoryCard } from "@molecules";
   import { app, execution, session } from "@state";
-  import { download_text_file } from "@utils";
+  import { download_blob } from "@utils";
 
   let story_cache = $state([]);
   let pending_delete = $state(null);
@@ -54,7 +54,7 @@
   async function export_story(story) {
     try {
       const { markdown, filename } = await export_story_record(story.id, story);
-      download_text_file(filename, markdown, "text/markdown;charset=utf-8");
+      download_blob(filename, markdown, "text/markdown;charset=utf-8");
     } catch (err) {
       console.error(`Export failed: ${err.message}`, err);
     }

@@ -156,7 +156,7 @@ function build_story_export_filename(story = {}, date = new Date()) {
 export async function export_story_record(story_id, fallback_story = null, options = {}) {
   const coerced_id = coerce_numeric_key(story_id);
   const row = await db.stories.get(coerced_id);
-  const story = { ...(row || {}), ...(fallback_story || {}) };
+  const story = { ...row, ...fallback_story };
   const entries = await load_log(story_id);
   const markdown = export_story_markdown(story, entries, options);
   const filename = build_story_export_filename(story);

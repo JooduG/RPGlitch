@@ -353,7 +353,7 @@ export function resolve_string(value, fallback = "", context = null) {
  * @param {string} [mime="application/octet-stream"]
  * @returns {boolean}
  */
-function download_blob(filename, content, mime = "application/octet-stream") {
+export function download_blob(filename, content, mime = "application/octet-stream") {
   if (typeof document === "undefined") return false;
   const blob = content instanceof Blob ? content : new Blob([content], { type: mime });
   const url = URL.createObjectURL(blob);
@@ -376,7 +376,6 @@ function download_blob(filename, content, mime = "application/octet-stream") {
  * @param {string} [mime="text/plain;charset=utf-8"]
  * @returns {boolean}
  */
-export const download_text_file = (filename, text, mime = "text/plain;charset=utf-8") => download_blob(filename, text, mime);
 
 /**
  * Downloads a JSON-serializable value as an indented `.json` file.

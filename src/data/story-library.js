@@ -342,7 +342,7 @@ export async function edit_log_entry(id, new_text, meta_patch = null, env = null
   const key = entry ? entry.id : coerce_numeric_key(id);
   const changes = { text: new_text };
   if (meta_patch && typeof meta_patch === "object") {
-    changes.meta = { ...(entry?.meta || {}), ...meta_patch };
+    changes.meta = { ...entry?.meta, ...meta_patch };
   }
   await db.simulation_log.update(key, changes);
   env?.log_store?.update?.(id, meta_patch && typeof meta_patch === "object" ? { text: new_text, meta: changes.meta } : { text: new_text });
@@ -369,7 +369,7 @@ export async function mark_caretaken(ids, entity_key, env = null) {
       if (!row) continue;
       const existing = Array.isArray(row.meta?.caretaken) ? row.meta.caretaken : [];
       if (existing.includes(key_name)) continue;
-      const next_meta = { ...(row.meta || {}), caretaken: [...existing, key_name] };
+      const next_meta = { ...row.meta, caretaken: [...existing, key_name] };
       await db.simulation_log.update(key, { meta: next_meta });
       updates.push({ id: raw_id, meta: next_meta });
     }

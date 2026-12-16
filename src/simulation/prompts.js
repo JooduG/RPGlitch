@@ -338,7 +338,7 @@ function render_entity_character(entity, tag_name, is_counterpart, see_hidden, s
 function render_narrative_style_block(style_key, ai_dynamics, fractal_dynamics) {
   const record = typeof style_key === "string" ? NARRATIVE_STYLES[style_key] : null;
   if (!record || record.id === "default" || record.id === "none") return "";
-  const merged = { ...(fractal_dynamics || {}), ...(ai_dynamics || {}) };
+  const merged = { ...fractal_dynamics, ...ai_dynamics };
   const lines = [`  <NARRATIVE_STYLE id="${String(record.id).toUpperCase()}" voice="${record.name || record.id}">`];
   lines.push(`    Employ the signature storytelling of ${record.name || record.id}. ${(record.description || "").trim()}`.trimEnd());
   if (Array.isArray(record.keywords) && record.keywords.length > 0) {

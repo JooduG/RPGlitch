@@ -140,7 +140,11 @@ export function create_embedder_worker(options = {}) {
       const entry = pending.get(data.id);
       if (!entry) return;
       pending.delete(data.id);
-      data.ok ? entry.resolve(data.data) : entry.reject(new Error(data.error));
+      if (data.ok) {
+        entry.resolve(data.data);
+      } else {
+        entry.reject(new Error(data.error));
+      }
     };
     worker.onerror = (err) => {
       for (const p of pending.values()) p.reject(err);
