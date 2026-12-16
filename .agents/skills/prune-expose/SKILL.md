@@ -1,7 +1,7 @@
 ---
 name: prune-expose
 description: >-
-  Read-only complexity audit that exposes over-engineering, dead state, speculative abstractions, unnecessary indirection, and internal defensive boilerplate before pruning. Use when asked to expose bloat, flatten, simplify, or audit a file, module, or directory for pruning candidates. Do NOT use for editing code (`prune-execute`), ground-up architectural re-imagining (`refactor`), standalone dead-export/call-graph queries (`graph-it`), or spec-to-code drift checks (`egm-drift-report`).
+  Read-only complexity audit that exposes over-engineering, dead state, speculative abstractions, unnecessary indirection, and internal defensive boilerplate before pruning. Use when asked to expose bloat, flatten, simplify, or audit a file, module, or directory for pruning candidates. Do NOT use for editing code (`prune-execute`), ground-up architectural re-imagining (`refactor`), or spec-to-code drift checks (`egm-drift-report`).
 ---
 
 # Prune Expose (Read-Only Complexity Audit)

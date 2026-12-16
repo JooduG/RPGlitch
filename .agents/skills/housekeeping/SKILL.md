@@ -1,6 +1,6 @@
 ---
 name: housekeeping
-description: RPGlitch operational verification, ignore sync, lifecycle hooks, L1 skill hygiene, and repository sweep workflow. Use when running npm run verify, syncing ignore layers, auditing secrets/dead code, auditing PITFALLS.md graduation candidates, maintaining Antigravity hooks (gates.js), or checking L3 dev-database health (status, search_archive). Do NOT use for general architectural design (architect-blueprint), AST dependency queries (graph-it), or non-RPGlitch global refactoring (refactor).
+description: RPGlitch operational verification, ignore sync, lifecycle hooks, L1 skill hygiene, and repository sweep workflow. Use when running npm run verify, syncing ignore layers, auditing secrets/dead code, auditing PITFALLS.md graduation candidates, maintaining Antigravity hooks (gates.js), or checking L3 dev-database health (status, search_archive). Do NOT use for general architectural design (architect-blueprint), or non-RPGlitch global refactoring (refactor).
 ---
 
 # Repository Housekeeping & Operational Spine
@@ -19,6 +19,7 @@ Located in `.agents/skills/housekeeping/scripts/` and invoked via `npm run`:
 | `npm run housekeeping` | `package.json` | Full operational sweep: `clean`, `lint:svelte:fix`, and `fix` (`design:sync`, `agent:sync`, `audit:design:code:fix`, `lint:fix`). |
 | `npm run audit:hygiene` | `audit.js hygiene` | Phase A (code/security), Phase B (lexical), and Phase C (legislative/template) checks (`rules/hygiene.js`). |
 | `npm run audit:layers` | `audit.js layers` | Layer boundary gate enforcing the 6-Rank DAG in `graphit.architecture.json`. |
+| `npm run audit:dead-code` | `scan-dead-code.js` | Dead-code audit filtering `.svelte` template and `export *` barrel false positives. |
 | `npm run agent:sync:ignores` | `sync-ignores.js` | Diff-then-write fan-out from `ignores.master.json` to `.gitignore`, `.antigravityignore`, ESLint, Prettier, Stylelint, Markdownlint, VSCode, TSConfig, and Vitest. |
 | `npm run agent:sync:hooks` | `gates.js --dump` | Regenerates `.agents/hooks.json` from `GATE_TABLE` (never hand-edit `hooks.json`; alias `sync:gates`). |
 | `npm run agent:test:hooks` | `scripts/tests/` | Contract tests for every registered gate in `GATE_TABLE` plus `proxy.js` (alias `test:hooks`). |
@@ -48,7 +49,7 @@ flowchart LR
 
 1. **Secrets & Ignore Reconciliation**: Compare `.env` against `.env.example` (zero secrets in tracked templates) and run `npm run agent:sync:ignores`.
 2. **L1 Skill Hygiene & L3 Database Alignment**: Audit `.agents/skills/*/SKILL.md` and `PITFALLS.md` for bloated rules, obsolete or unverified write-backs, and patterns reaching **4–5 occurrences** ready to graduate into `GEMINI.md` or automated tests. Check L3 `dev-database` health via `status` and `search_archive` as needed, keeping volatile local skill edits out of Pinecone and consulting [README.md](../../../README.md) as the authoritative system blueprint.
-3. **Workspace Hygiene & P4 Purity**: Keep all transient scripts/logs inside `tmp/**` (never root), use repo-relative links (`./src/...#L12` or `../src/...#L12`) rather than `file:///` in workspace `.md` reports so they render cleanly in Markdown Preview, triage `#TODO-AI` comments via `npm run audit:backlog`, and prune dead exports via [graph-it](../graph-it/SKILL.md) (`npm run audit:dead-code`).
+3. **Workspace Hygiene & P4 Purity**: Keep all transient scripts/logs inside `tmp/**` (never root), use repo-relative links (`./src/...#L12` or `../src/...#L12`) rather than `file:///` in workspace `.md` reports so they render cleanly in Markdown Preview, triage `#TODO-AI` comments via `npm run audit:backlog`, and prune dead exports via `npm run audit:dead-code`.
 4. **Verification Gate**: If `npm run agent:sync` / `npm run agent:sync:hooks` regenerated `.agents/hooks.json`, run `npx prettier --write .agents/hooks.json` before `npm run agent:test:hooks; if ($?) { npm run verify }`.
 5. **Pulse Synchronization**: When shipping tracked work, update `[Unreleased]` in `CHANGELOG.md` and prune shipped items from `ROADMAP.md`.
 6. **Workshop Mode (`tmp/workshop.flag`)**: When the user asks to enter workshop mode, create `tmp/workshop.flag` (bypasses `planning-handoff` and workshop-gated hooks for rapid iteration without doc/test ceremony); delete `tmp/workshop.flag` and run `npm run verify` when exiting workshop mode.
@@ -66,3 +67,10 @@ flowchart LR
 Hook Invariants: commands run relative to `.agents/` (`node skills/housekeeping/scripts/hooks.js <subcommand>`), read `stdin` synchronously, fail open on parse errors, and must pass `npm run agent:test:hooks` after edits. Antigravity caches `.agents/hooks.json` at session startup; after moving or renaming a hook script, update `gates.js` + `hooks.json` cleanly and reload the session before invoking `run_command` verification gates.
 
 - **`.npmrc` `prefer-offline=true` & `@latest` CLIs**: Repo `.npmrc` sets `prefer-offline=true`, which causes `npx <pkg>@latest` and `npm view` (even with `--prefer-online`) to serve stale cached packages. Pass `--prefer-offline=false` (and clear stale `%LOCALAPPDATA%\npm-cache\_npx` entries if needed) when pulling or checking `@latest` CLIs like `modern-web-guidance@latest`.
+
+### Graph-It Audit Invariants
+
+- Root `tsconfig.json` (`baseUrl` + `paths`) must stay in sync with `vite.config.js`, or `audit:layers` and `audit:dead-code` silently drop `@alias` edges.
+- On Windows, spawn `node_modules/@magic5644/graph-it-live/dist/graph-it.js` via `process.execPath`, not `npx.cmd` (`EINVAL`).
+- Keep `graphit.architecture.json` globs disjoint (avoid mixing trailing-slash directory rules with `!*.test.js`).
+- `audit:dead-code` scans `*.test.js`, so test-only exports appear live and need manual verification during P4 purges.

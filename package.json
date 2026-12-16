@@ -29,7 +29,7 @@
     "audit": "npm run summarize:parallel audit:backlog audit:design audit:hygiene audit:layers audit:svelte audit:dead-code audit:agent audit:aislop",
     "audit:aislop": "aislop ci",
     "audit:backlog": "node .agents/skills/housekeeping/scripts/proxy.js sync-backlog",
-    "audit:dead-code": "node .agents/skills/graph-it/scripts/scan-dead-code.js",
+    "audit:dead-code": "node .agents/skills/housekeeping/scripts/scan-dead-code.js",
     "audit:design": "npm run summarize:parallel audit:design:code audit:design:docs audit:design:typography",
     "audit:design:code": "node .agents/skills/design/scripts/audit-design.js",
     "audit:design:code:fix": "node .agents/skills/design/scripts/audit-design.js --fix",

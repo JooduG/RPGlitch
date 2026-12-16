@@ -1,16 +1,16 @@
 /**
- * .agents/skills/graph-it/scripts/scan-dead-code.js
+ * .agents/skills/housekeeping/scripts/scan-dead-code.js
  * Runs `graph-it tool scan_dead_code --format json` and filters out `.svelte`
  * template / `export *` barrel false positives using comment-stripped source checks.
  *
  * Usage:
- *   node .agents/skills/graph-it/scripts/scan-dead-code.js [--minConfidence=high|medium|low] [--scopePath=src]
+ *   node .agents/skills/housekeeping/scripts/scan-dead-code.js [--minConfidence=high|medium|low] [--scopePath=src]
  */
 
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { has_ignore_next_line } from "../../housekeeping/scripts/lib/io.js";
+import { has_ignore_next_line } from "./lib/io.js";
 
 const ROOT = process.cwd();
 const SRC_DIR = path.join(ROOT, "src");
