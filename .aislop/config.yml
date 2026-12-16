@@ -6,10 +6,6 @@ engines:
   ai-slop: true
   architecture: true
   security: true
-exclude:
-  - "src/definitions/**"
-  - "tmp/**"
-  - ".agents/**"
 quality:
   maxFunctionLoc: 80
   maxFileLoc: 400

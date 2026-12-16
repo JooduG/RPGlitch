@@ -55,6 +55,7 @@
     ]
   },
   "linters": {
+    "aislop": ["src/definitions/**", ".agents/**"],
     "eslint": [],
     "markdownlint": ["**/modern-web-guidance/guides/**", "**/suggestion*"],
     "prettier": [

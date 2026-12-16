@@ -87,6 +87,7 @@ export function sync_workspace(root_directory = ROOT_DIRECTORY) {
 
   // 1b. Line-Based Ignore Files
   const line_based_files = [
+    { file: ".aislopignore", patterns: [...common_patterns, ...(master_configuration.linters?.aislop || [])] },
     { file: ".gitignore", patterns: [...common_patterns, ...(master_configuration.gitignore || [])] },
     { file: ".antigravityignore", patterns: [...common_patterns, ...(master_configuration.antigravityignore || [])] },
     { file: ".markdownlintignore", patterns: [...common_patterns, ...(master_configuration.linters?.markdownlint || [])] },
