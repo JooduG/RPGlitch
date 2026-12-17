@@ -28,7 +28,7 @@
 
 import { LENGTH_THRESHOLDS, EMOTIONAL_WEIGHT } from "@config";
 import { ENTITY_TAXONOMY, TEMPORAL_KEYS } from "@definitions";
-import { MENTION_TOKEN_RE, collapse_whitespace, create_relational_context, parse_bracket_display_flags, parse_macros } from "@utils";
+import { MENTION_TOKEN_RE, collapse_whitespace, create_relational_context, parse_macros } from "@utils";
 import { strip_cognition_blocks } from "./intake-editor.js";
 
 /**
@@ -48,10 +48,14 @@ import { strip_cognition_blocks } from "./intake-editor.js";
  * @param {string|null|undefined} text
  * @returns {Array<{ key: string, original_key: string, value: string, visibility: 'show'|'hide', weight: number, status: 'active'|'superseded', raw: string, start_index: number, end_index: number }>}
  */
-export function parse_tagged_fields(text) {
-  if (!text || typeof text !== "string") return [];
-
-  const entries = [];
+/**
+ * Scans balanced top-level `[...]` blocks with their character offsets.
+ *
+ * @param {string} text
+ * @returns {Array<{ raw: string, inner: string, start_index: number, end_index: number }>}
+ */
+function _scan_bracket_blocks(text) {
+  const blocks = [];
   const length = text.length;
   let index = 0;
 
@@ -63,10 +67,8 @@ export function parse_tagged_fields(text) {
 
       for (let cursor = index + 1; cursor < length; cursor++) {
         const character = text[cursor];
-
-        if (character === "[") {
-          depth++;
-        } else if (character === "]") {
+        if (character === "[") depth++;
+        else if (character === "]") {
           depth--;
           if (depth === 0) {
             end_index = cursor;
@@ -76,46 +78,82 @@ export function parse_tagged_fields(text) {
       }
 
       if (end_index !== -1) {
-        const raw = text.slice(start_index, end_index + 1);
-        const inner_content = text.slice(start_index + 1, end_index).trim();
-        const colon_index = inner_content.indexOf(":");
-
-        if (colon_index !== -1) {
-          const original_key = inner_content.slice(0, colon_index).trim();
-          const key = original_key.toUpperCase();
-          const remainder = inner_content.slice(colon_index + 1).trim();
-
-          const segments = remainder.split("|").map((s) => s.trim());
-
-          const value = segments[0] || "";
-          let visibility = "show";
-          let weight = EMOTIONAL_WEIGHT.DEFAULT_WEIGHT;
-          let status = "active";
-
-          for (let flag_index = 1; flag_index < segments.length; flag_index++) {
-            const flag = segments[flag_index].toLowerCase();
-            if (flag === "hide" || flag === "private") {
-              visibility = "hide";
-            } else if (flag === "show") {
-              visibility = "show";
-            } else if (flag === "superseded") {
-              status = "superseded";
-            } else if (flag.startsWith("w:") || flag.startsWith("weight:")) {
-              const weight_value = parseInt(flag.split(":")[1], 10);
-              if (!Number.isNaN(weight_value)) {
-                weight = Math.max(1, Math.min(10, weight_value));
-              }
-            }
-          }
-
-          entries.push({ key, original_key, value, visibility, weight, status, raw, start_index, end_index: end_index + 1, flags: { weight, visibility } });
-        }
-
+        blocks.push({
+          raw: text.slice(start_index, end_index + 1),
+          inner: text.slice(start_index + 1, end_index).trim(),
+          start_index,
+          end_index: end_index + 1,
+        });
         index = end_index + 1;
         continue;
       }
     }
     index++;
+  }
+
+  return blocks;
+}
+
+/**
+ * Splits `text` on `|` only at `{...}` brace depth 0 so `{Option A | Option B}`
+ * alternation scopes are never mistaken for bracket metadata flag separators.
+ *
+ * @param {string} text
+ * @returns {string[]}
+ */
+function _split_top_level_pipes(text) {
+  const segments = [];
+  let brace_depth = 0;
+  let start = 0;
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === "{") brace_depth++;
+    else if (ch === "}" && brace_depth > 0) brace_depth--;
+    else if (ch === "|" && brace_depth === 0) {
+      segments.push(text.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  segments.push(text.slice(start).trim());
+  return segments;
+}
+
+export function parse_tagged_fields(text) {
+  if (!text || typeof text !== "string") return [];
+
+  const entries = [];
+  for (const { raw, inner, start_index, end_index } of _scan_bracket_blocks(text)) {
+    const colon_index = inner.indexOf(":");
+    if (colon_index === -1) continue;
+
+    const original_key = inner.slice(0, colon_index).trim();
+    const key = original_key.toUpperCase();
+    const remainder = inner.slice(colon_index + 1).trim();
+
+    const segments = _split_top_level_pipes(remainder);
+    const value = segments[0] || "";
+    let visibility = "show";
+    let weight = EMOTIONAL_WEIGHT.DEFAULT_WEIGHT;
+    let status = "active";
+
+    for (let flag_index = 1; flag_index < segments.length; flag_index++) {
+      const flag = segments[flag_index].toLowerCase();
+      if (flag === "hide" || flag === "private") {
+        visibility = "hide";
+      } else if (flag === "show") {
+        visibility = "show";
+      } else if (flag === "superseded") {
+        status = "superseded";
+      } else if (flag.startsWith("w:") || flag.startsWith("weight:")) {
+        const weight_value = parseInt(flag.split(":")[1], 10);
+        if (!Number.isNaN(weight_value)) {
+          weight = Math.max(1, Math.min(10, weight_value));
+        }
+      }
+    }
+
+    entries.push({ key, original_key, value, visibility, weight, status, raw, start_index, end_index, flags: { weight, visibility } });
   }
 
   return entries;
@@ -740,15 +778,14 @@ export const safe_parse_pseudo_json = (raw) => {
   if (!clean_raw) return {};
 
   // Tier 1: Process bracketed configuration [KEY: VALUE] or [KEY: VALUE] [KEY2: VALUE2]
-  if (clean_raw.includes("[") && clean_raw.includes("]")) {
+  const blocks = _scan_bracket_blocks(clean_raw);
+  if (blocks.length > 0) {
     /** @type {Record<string, string | string[]>} */
     const bracket_extracted = {};
-    const bracket_regex = /\[([^[\]]+)\]/g;
-    let match;
     let matched_any = false;
 
-    while ((match = bracket_regex.exec(clean_raw)) !== null) {
-      for (const segment of _split_key_value_segments(match[1])) {
+    for (const block of blocks) {
+      for (const segment of _split_key_value_segments(block.inner)) {
         matched_any = true;
         const k = segment.key.replace(/["']/g, "").trim().replace(/\s+/g, "_");
         const v = segment.value.replace(/^["']|["']$/g, "").trim();
@@ -894,12 +931,11 @@ export function parse_relationship_brackets(links_list, force_hidden = false) {
       for (const raw_entry of bucket) {
         const text = String(raw_entry || "").trim();
         if (!text) continue;
-        const match = text.match(/^\[([^:\]]+):([\s\S]*)\]$/);
-        const key = match ? match[1].trim() : "BOND";
-        const raw_val = match ? match[2].trim() : text;
-        const { value: parsed_val, is_hidden: flag_hidden } = parse_bracket_display_flags(raw_val);
-        const is_hidden = force_hidden || flag_hidden;
-        const value = parsed_val.replace(/^[→—=>:-]+\s*/, "").trim();
+        const parsed = parse_tagged_fields(text.startsWith("[") ? text : `[BOND: ${text}]`)[0];
+        if (!parsed) continue;
+        const key = parsed.original_key || "BOND";
+        const is_hidden = force_hidden || parsed.visibility === "hide";
+        const value = parsed.value.replace(/^[→—=>:-]+\s*/, "").trim();
         if (!value) continue;
         const dedupe_key = `${quadrant}:${key.toUpperCase()}:${value}`;
         if (seen.has(dedupe_key)) continue;

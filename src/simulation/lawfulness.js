@@ -108,6 +108,41 @@ const SECRET_STOPWORDS = new Set([
   "would",
   "yours",
   "yourself",
+  "touch",
+  "light",
+  "shadow",
+  "voice",
+  "smile",
+  "laugh",
+  "heart",
+  "blood",
+  "breath",
+  "hands",
+  "chest",
+  "close",
+  "quiet",
+  "power",
+  "truth",
+  "control",
+  "afraid",
+  "trust",
+  "guard",
+  "space",
+  "place",
+  "world",
+  "people",
+  "frame",
+  "watch",
+  "feels",
+  "holds",
+  "looks",
+  "turns",
+  "wants",
+  "knows",
+  "keeps",
+  "leaves",
+  "hidden",
+  "secret",
 ]);
 
 const IRREGULAR_PRESENT_RE =
@@ -218,7 +253,7 @@ export function audit_turn_lawfulness({ prose = "", think = "", entities = {}, h
         tracked_secrets++;
         for (const tok of String(entry.value || "")
           .toLowerCase()
-          .match(/[a-z]{5,}/g) || []) {
+          .match(/[a-z]{6,}/g) || []) {
           if (!exclusions.has(tok)) secret_tokens.add(tok);
         }
       }

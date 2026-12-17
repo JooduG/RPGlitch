@@ -199,20 +199,42 @@ async function get_or_build_sensory_basis() {
   }
 }
 
-async function embed_masked_text_cached(text, entities) {
-  if (!embedder.ready || !text || typeof text !== "string") return null;
+function get_cached_masked_vector(text, entities) {
+  if (!text || typeof text !== "string") return null;
   const masked = mask_entity_names(text, entities).trim();
   if (!masked) return null;
-  const key = fnv1a_hash(masked);
-  if (_turn_vector_cache.has(key)) return _turn_vector_cache.get(key);
-  const vec = await embedder.embed_query(masked, 400);
-  if (!vec) return null;
-  if (_turn_vector_cache.size >= MAX_TURN_VECTOR_CACHE) {
-    const oldest_key = _turn_vector_cache.keys().next().value;
-    if (oldest_key !== undefined) _turn_vector_cache.delete(oldest_key);
+  return _turn_vector_cache.get(fnv1a_hash(masked)) || null;
+}
+
+async function embed_masked_texts_cached(texts, entities) {
+  if (!embedder.ready || !Array.isArray(texts) || texts.length === 0) return;
+  const uncached_by_key = new Map();
+  for (const text of texts) {
+    if (!text || typeof text !== "string") continue;
+    const masked = mask_entity_names(text, entities).trim();
+    if (!masked) continue;
+    const key = fnv1a_hash(masked);
+    if (!_turn_vector_cache.has(key) && !uncached_by_key.has(key)) {
+      uncached_by_key.set(key, masked);
+    }
   }
-  _turn_vector_cache.set(key, vec);
-  return vec;
+  if (uncached_by_key.size === 0) return;
+
+  const entries = [...uncached_by_key.entries()];
+  for (let i = 0; i < entries.length; i += 16) {
+    const chunk = entries.slice(i, i + 16);
+    const vecs = await embedder.embed(chunk.map(([, masked]) => masked));
+    if (!vecs) return;
+    for (let j = 0; j < chunk.length; j++) {
+      const vec = vecs[j];
+      if (!vec) continue;
+      if (_turn_vector_cache.size >= MAX_TURN_VECTOR_CACHE) {
+        const oldest_key = _turn_vector_cache.keys().next().value;
+        if (oldest_key !== undefined) _turn_vector_cache.delete(oldest_key);
+      }
+      _turn_vector_cache.set(chunk[j][0], vec);
+    }
+  }
 }
 
 async function compute_turn_physics(history, entities) {
@@ -223,15 +245,27 @@ async function compute_turn_physics(history, entities) {
   const rounds = pair_causal_rounds(history, 8);
   if (rounds.length === 0) return null;
 
+  const future_text = [entities.FRACTAL?.future, entities.AI?.future].filter(Boolean).join(" ").trim();
+  const world_text = [entities.FRACTAL?.eternal_physical, entities.FRACTAL?.present_physical].filter(Boolean).join(" ").trim();
+
+  const texts_to_warm = [];
+  for (const round of rounds) {
+    if (round.user?.text) texts_to_warm.push(round.user.text);
+    if (round.ai?.text) texts_to_warm.push(round.ai.text);
+  }
+  if (future_text) texts_to_warm.push(future_text);
+  if (world_text) texts_to_warm.push(world_text);
+  await embed_masked_texts_cached(texts_to_warm, entities);
+
   const round_vectors = [];
   for (const round of rounds) {
     const turn_vecs = [];
     if (round.user?.text) {
-      const v = await embed_masked_text_cached(round.user.text, entities);
+      const v = get_cached_masked_vector(round.user.text, entities);
       if (v) turn_vecs.push(v);
     }
     if (round.ai?.text) {
-      const v = await embed_masked_text_cached(round.ai.text, entities);
+      const v = get_cached_masked_vector(round.ai.text, entities);
       if (v) turn_vecs.push(v);
     }
     const mean = l2_normalize_mean(turn_vecs);
@@ -239,12 +273,8 @@ async function compute_turn_physics(history, entities) {
     round_vectors.push(mean);
   }
 
-  const future_text = [entities.FRACTAL?.future, entities.AI?.future].filter(Boolean).join(" ").trim();
-  const world_text = [entities.FRACTAL?.eternal_physical, entities.FRACTAL?.present_physical].filter(Boolean).join(" ").trim();
-  const [future_vector, world_vector] = await Promise.all([
-    future_text ? embed_masked_text_cached(future_text, entities) : Promise.resolve(null),
-    world_text ? embed_masked_text_cached(world_text, entities) : Promise.resolve(null),
-  ]);
+  const future_vector = future_text ? get_cached_masked_vector(future_text, entities) : null;
+  const world_vector = world_text ? get_cached_masked_vector(world_text, entities) : null;
 
   return evaluate_round_physics({ rounds, round_vectors, sensory_basis, future_vector, world_vector, user_name: entities.USER?.name || "" });
 }
@@ -647,14 +677,24 @@ async function dispatch_consolidation({ ai, user, fractal, history, round } = {}
             const existing_keys = new Set(existing_entries.map((e) => e.key));
             const superseded_keys = new Set();
 
+            const new_candidates = [];
             for (const candidate of extract_memory_candidates(delta)) {
               if (existing_keys.has(candidate.key.toUpperCase())) continue;
               const clean = sanitize_for_embedding(candidate.text, cast_map);
               if (!clean) continue;
-              const vec = await embedder.embed_query(clean, 400);
-              if (!vec) continue;
-              for (const old_key of find_superseded_memory_keys(vec, existing_vectors_map, target_key, 0.87, candidate.key)) {
-                superseded_keys.add(old_key.toUpperCase());
+              new_candidates.push({ candidate, clean });
+            }
+
+            if (new_candidates.length > 0) {
+              const vecs = await embedder.embed(new_candidates.map((item) => item.clean));
+              if (Array.isArray(vecs)) {
+                for (let idx = 0; idx < new_candidates.length; idx++) {
+                  const vec = vecs[idx];
+                  if (!vec) continue;
+                  for (const old_key of find_superseded_memory_keys(vec, existing_vectors_map, target_key, 0.87, new_candidates[idx].candidate.key)) {
+                    superseded_keys.add(old_key.toUpperCase());
+                  }
+                }
               }
             }
 
@@ -757,10 +797,15 @@ export async function generate_opening(story_id, { signal = null } = {}) {
 
     await session.edit_entry(node_id, prologue_text, { think: prologue_think });
 
-    // Prologue image runs fire-and-forget so a diffusion failure never fails the opening turn.
-    capture_prologue_image(story_id, prologue_text, { signal }).catch(() => {});
+    const opening = await run_turn("", { is_opening_turn: true, signal });
 
-    return await run_turn("", { is_opening_turn: true, signal });
+    // Prologue image runs fire-and-forget after the opening turn so it never contends
+    // with Turn 0 or shares the foreground turn's AbortSignal.
+    if (!signal?.aborted) {
+      capture_prologue_image(story_id, prologue_text).catch(() => {});
+    }
+
+    return opening;
   } catch (e) {
     console.error("Prologue Failed:", e);
     throw e;

@@ -297,3 +297,21 @@ describe("apply_tagged_field_deltas (exact-duplicate suppression)", () => {
     expect(shown).toBe("[SECRET: revealed]");
   });
 });
+
+describe("parse_tagged_fields brace-safe flag splitting & resolve_alternation_variants", () => {
+  it("preserves {Option A | Option B} pipes inside bracket values while still parsing trailing flags", () => {
+    const [entry] = parse_tagged_fields("[HAIR: {red | blonde} | hide | w:7]");
+    expect(entry.key).toBe("HAIR");
+    expect(entry.value).toBe("{red | blonde}");
+    expect(entry.visibility).toBe("hide");
+    expect(entry.weight).toBe(7);
+  });
+
+  it("resolve_alternation_variants resolves flat and nested alternations deterministically", async () => {
+    const { resolve_alternation_variants } = await import("@utils");
+    expect(resolve_alternation_variants("[HAIR: {red | blonde}]", () => 0)).toBe("[HAIR: red]");
+    expect(resolve_alternation_variants("[HAIR: {red | blonde}]", () => 0.99)).toBe("[HAIR: blonde]");
+    expect(resolve_alternation_variants("{a {b | c} | d}", () => 0)).toBe("a b");
+    expect(resolve_alternation_variants("plain {not_alternation} text", () => 0)).toBe("plain {not_alternation} text");
+  });
+});

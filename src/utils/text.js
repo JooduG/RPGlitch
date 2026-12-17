@@ -397,6 +397,33 @@ export function parse_markdown(text) {
 }
 
 /**
+ * Resolves Perchance-style `{Option A | Option B}` alternation blocks once
+ * into a single chosen option. Supports nested braces; leaves braces without
+ * `|` untouched.
+ *
+ * @param {string | null | undefined} text
+ * @param {() => number} [rng=Math.random]
+ * @returns {string}
+ */
+export function resolve_alternation_variants(text, rng = Math.random) {
+  if (typeof text !== "string" || !text.includes("{") || !text.includes("|")) return text ?? "";
+  let current = text;
+  const innermost_re = /\{([^{}]*\|[^{}]*)\}/g;
+  for (let pass = 0; pass < 32; pass++) {
+    let changed = false;
+    const next = current.replace(innermost_re, (_, inner) => {
+      changed = true;
+      const options = inner.split("|").map((opt) => opt.trim());
+      const idx = Math.min(options.length - 1, Math.max(0, Math.floor(rng() * options.length)));
+      return options[idx];
+    });
+    current = next;
+    if (!changed) break;
+  }
+  return current;
+}
+
+/**
  * Creates a streaming prefill-echo suppressor shared by the continuation
  * feed path and the ghostwrite/draft composer path (both in `chrono.svelte.js`).
  * The model often restates already-shown text before continuing; chunks that

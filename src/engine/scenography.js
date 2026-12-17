@@ -263,10 +263,15 @@ export async function capture_prologue_image(story_id, prologue_text, { signal =
 
   try {
     const story_style = session.active_story?.visual_style || null;
-    let refined = await refine_image_prompt(prologue_text, "story_scene", session.active_fractal, story_style, signal);
-    if (!refined?.prompt?.trim() && !signal?.aborted) {
-      console.warn("[Prologue Image] Visualizer came back empty, retrying once before fallback.");
+    let refined = null;
+    try {
       refined = await refine_image_prompt(prologue_text, "story_scene", session.active_fractal, story_style, signal);
+      if (!refined?.prompt?.trim() && !signal?.aborted) {
+        console.warn("[Prologue Image] Visualizer came back empty, retrying once before fallback.");
+        refined = await refine_image_prompt(prologue_text, "story_scene", session.active_fractal, story_style, signal);
+      }
+    } catch (refine_err) {
+      console.warn("[Prologue Image] Visualizer failed or was preempted, falling back to draft prompt:", refine_err);
     }
     if (signal?.aborted) return null;
     // Draft fallback: raw prologue prose beats a failed row. Diffusion takes

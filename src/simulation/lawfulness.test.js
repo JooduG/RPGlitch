@@ -69,6 +69,28 @@ describe("audit_turn_lawfulness", () => {
     expect(player_revealed.secret_leaks).toEqual([]);
   });
 
+  it("ignores common everyday prose words in | hide brackets while flagging distinctive tokens", () => {
+    const common_entities = {
+      AI: { name: "Lyra Vance", handle: "LYRA", pov: "third" },
+      USER: { name: "Kaelen Frost", handle: "KAEL", present_non_physical: "[MOTIVE: hidden shadow control and touch | hide]" },
+      FRACTAL: { name: "Obsidian Spire", handle: "SPIRE", eternal_non_physical: "[SECRET: rafael mainframe betrayal | hide]" },
+    };
+
+    const clean = audit_turn_lawfulness({
+      prose: "She steps into the shadow, keeps her control, and feels the touch of cold air.",
+      entities: common_entities,
+      history: [{ role: "user", text: "I wait." }],
+    });
+    expect(clean.secret_leaks).toEqual([]);
+
+    const leaked = audit_turn_lawfulness({
+      prose: "She whispers about rafael, the mainframe, and the betrayal.",
+      entities: common_entities,
+      history: [{ role: "user", text: "I wait." }],
+    });
+    expect(leaked.secret_leaks).toEqual(["rafael", "mainframe", "betrayal"]);
+  });
+
   it("flags <think> over-budget (> 140 words) and truncated endings", () => {
     const long_think = Array.from({ length: 145 }, () => "word").join(" ");
     const res = audit_turn_lawfulness({ prose: "She reaches for the latch and", think: long_think, entities });

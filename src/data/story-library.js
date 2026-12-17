@@ -10,7 +10,9 @@
  * ============================================================================
  */
 
+import { TEMPORAL_KEYS } from "@definitions";
 import { is_empty_narrative_message, is_telemetry_meta, match_speaker_snapshots } from "@simulation";
+import { resolve_alternation_variants } from "@utils";
 import { clear_story_vectors, coerce_numeric_key, db, require_active } from "./db.js";
 
 // 1. STORY CRUD & CAST MANAGEMENT
@@ -423,6 +425,17 @@ export async function delete_log_attachment(id, attachment_index, env = null) {
  * @param {{ log_store?: any, set_active?: (id: number) => Promise<void> }} [deps={}]
  * @returns {Promise<number>} story id (canonical numeric key)
  */
+function clone_snapshot_with_variants(entity) {
+  if (!entity) return {};
+  const snapshot = structuredClone(entity);
+  for (const key of TEMPORAL_KEYS) {
+    if (typeof snapshot[key] === "string" && snapshot[key].includes("{")) {
+      snapshot[key] = resolve_alternation_variants(snapshot[key]);
+    }
+  }
+  return snapshot;
+}
+
 export async function create_from_selection(selection, deps = {}) {
   const [ai_entity, user_entity, fractal_entity] = await Promise.all([
     selection.ai_id ? db.entities.get(selection.ai_id) : null,
@@ -442,9 +455,9 @@ export async function create_from_selection(selection, deps = {}) {
     visual_style,
     narrative_style,
     entity_snapshots: {
-      ai: ai_entity ? structuredClone(ai_entity) : {},
-      user: user_entity ? structuredClone(user_entity) : {},
-      fractal: fractal_entity ? structuredClone(fractal_entity) : {},
+      ai: clone_snapshot_with_variants(ai_entity),
+      user: clone_snapshot_with_variants(user_entity),
+      fractal: clone_snapshot_with_variants(fractal_entity),
     },
     created_at: now,
     updated_at: now,

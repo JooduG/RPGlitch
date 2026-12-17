@@ -15,6 +15,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Phase 2 Polish & Codebase Hygiene (`src/engine/`, `src/simulation/`, `src/data/`, `src/utils/`, `src/ui/molecules/`)**:
+  - **1.1 Prologue Image Capture**: Moved `capture_prologue_image` after `run_turn` in `generate_opening` (`src/engine/chrono.svelte.js`) without sharing the foreground `AbortSignal`, and wrapped `refine_image_prompt` in its own `try / catch` (`src/engine/scenography.js`) so Turn 1 never blocks on prologue image generation.
+  - **1.2 Batched Embeddings**: Replaced sequential per-turn and per-candidate `embed_query` calls in `compute_turn_physics` and `dispatch_consolidation` (`src/engine/chrono.svelte.js`) with batched `embedder.embed(batch)` warming.
+  - **1.3 Lawfulness Secret-Leak Audit**: Expanded `SECRET_STOPWORDS` and raised tracked secret token minimum length to `>= 6` chars in `src/simulation/lawfulness.js` to eliminate common-word false positives.
+  - **3.1 & 3.4 Bracket Parser Consolidation & Alternation Variants**: Unified bracket block scanning (`_scan_bracket_blocks`) and brace-safe pipe splitting (`_split_top_level_pipes`) in `src/simulation/brackets.js`, added `resolve_alternation_variants` in `src/utils/text.js`, and applied one-time `{Option A | Option B}` resolution to temporal fields in `create_from_selection` (`src/data/story-library.js`).
+  - **3.5 Pruned Orphaned `Meter.svelte`**: Deleted `src/ui/molecules/Meter.svelte` and removed its export from `src/ui/molecules/index.js`.
+
 - **Phase 2C: DevMode Lawfulness Audit & Unified Turn Telemetry (`src/simulation/lawfulness.js`, `src/engine/turns.js`, `src/engine/chrono.svelte.js`, `src/ui/organisms/ChatBubble.svelte`)**:
   - Created Rank 1 `src/simulation/lawfulness.js` (`audit_turn_lawfulness`) auditing quote-stripped narration for data leaks (`bracket`, `xml`, `@handle`, `meta`), POV drift, present-tense compliance, godmoding, Epistemic Wall `| hide` secret leaks, `<think>` word budget (`<= 140`), and complete endings.
   - Persisted unified `telemetry` (`physics`, `physics_cue`, `hygiene`, `hygiene_cue`, `lawfulness`, `image_beat`) onto `AI_TURN` `meta` in `src/engine/chrono.svelte.js` and `src/engine/turns.js`.
