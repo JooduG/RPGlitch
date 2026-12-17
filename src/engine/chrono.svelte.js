@@ -473,7 +473,15 @@ export async function run_turn(user_input, _options = {}) {
       })();
     }
 
-    await write_back_turn_state({ ai: ai_quadrant, fractal: fractal_quadrant, user: user_quadrant, round: turn_round, outcome, options: _options });
+    await write_back_turn_state({
+      ai: ai_quadrant,
+      fractal: fractal_quadrant,
+      user: user_quadrant,
+      round: turn_round,
+      outcome,
+      step_dist: physics_result?.telemetry?.step_dist ?? null,
+      options: _options,
+    });
 
     Audio?.play?.("notification");
 
@@ -575,7 +583,7 @@ export async function continue_turn(target_entry, _options = {}) {
  * Writes back turn dynamics, confirms the round counter, persists entities,
  * and dispatches non-blocking Turn 3 Caretaker consolidation.
  */
-async function write_back_turn_state({ ai, fractal, user, round, outcome, options = {} } = {}) {
+async function write_back_turn_state({ ai, fractal, user, round, outcome, step_dist = null, options = {} } = {}) {
   if (typeof round === "number") session.round = round;
 
   const save_promises = [];
@@ -588,7 +596,7 @@ async function write_back_turn_state({ ai, fractal, user, round, outcome, option
 
   const prose = outcome?.character_turn?.prose || "";
   if (prose.trim() && !options.signal?.aborted) {
-    dispatch_consolidation({ ai, user, fractal, round: Number(session.round ?? 0) }, get_transport(), options.signal).catch((err) => {
+    dispatch_consolidation({ ai, user, fractal, round: Number(session.round ?? 0), step_dist }, get_transport(), options.signal).catch((err) => {
       console.warn("[Chrono] Caretaker background execution error:", err);
     });
   }
@@ -598,9 +606,14 @@ async function write_back_turn_state({ ai, fractal, user, round, outcome, option
  * Runs Turn 3 Caretaker consolidation in the background and commits updated
  * quadrant brackets to active entity state and IndexedDB.
  */
-async function dispatch_consolidation({ ai, user, fractal, history, round } = {}, transport, signal = null) {
+async function dispatch_consolidation({ ai, user, fractal, history, round, step_dist = null } = {}, transport, signal = null) {
   if (signal?.aborted) return;
   const dispatched_story_id = session.active_id;
+
+  // Novelty gate: skip Caretaker on near-zero-change filler rounds (fail-open when step_dist is null on Tier 0).
+  if (typeof step_dist === "number" && step_dist < 0.045) {
+    return;
+  }
 
   const entities = { AI: ai ?? session.active_ai, USER: user ?? session.active_user, FRACTAL: fractal ?? session.active_fractal };
   const context_history =
@@ -609,11 +622,17 @@ async function dispatch_consolidation({ ai, user, fractal, history, round } = {}
 
   try {
     const target_entity_key = resolve_caretaker_target(session.back_shot_cursor ?? 0);
-    const caretaker_history = select_caretaker_history(context_history, { target: target_entity_key, current_round: context_round });
+    const raw_caretaker_history = select_caretaker_history(context_history, { target: target_entity_key, current_round: context_round });
+    const kept_context = new Set(raw_caretaker_history.filter((h) => h?.context_only).slice(-2));
+    const kept_eligible = new Set(raw_caretaker_history.filter((h) => !h?.context_only).slice(-8));
+    let used_history = raw_caretaker_history.filter((h) => kept_context.has(h) || kept_eligible.has(h));
+
     const eligible_in = (rows) => rows.filter((h) => !h.context_only && h.id != null).map((h) => h.id);
-    let used_history = caretaker_history;
     let eligible_ids = eligible_in(used_history);
-    if (eligible_ids.length === 0) return;
+    if (eligible_ids.length === 0) {
+      session.back_shot_cursor = (Number(session.back_shot_cursor) || 0) + 1;
+      return;
+    }
 
     let caretaker_outcome = await run_memory_consolidation_step({
       transport,
@@ -649,10 +668,11 @@ async function dispatch_consolidation({ ai, user, fractal, history, round } = {}
     if (!caretaker_outcome?.target) return;
 
     if (!caretaker_outcome.parse_succeeded) {
-      console.warn(`[Caretaker] Caretaker response unparseable for ${caretaker_outcome.target} - keeping cursor on target.`, {
+      console.warn(`[Caretaker] Caretaker response unparseable for ${caretaker_outcome.target} — advancing cursor to prevent slot starvation.`, {
         raw_length: caretaker_outcome.raw?.length || 0,
         raw_preview: caretaker_outcome.raw?.slice(0, 120) || "",
       });
+      session.back_shot_cursor = (Number(session.back_shot_cursor) || 0) + 1;
       return;
     }
 

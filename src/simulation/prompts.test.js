@@ -8,7 +8,7 @@ const entity = (over = {}) => ({
   type: "character",
   dynamics: { chaos: 60 },
   eternal_physical: "[HEIGHT: ETERNAL_MARKER_BODY]",
-  eternal_non_physical: "[CORE: ETERNAL_MARKER_MIND]",
+  eternal_non_physical: "[PERSONA: ETERNAL_MARKER_MIND]",
   present_physical: "[LOCATION: PRESENT_MARKER_HERE]",
   present_non_physical: "[MOOD: PRESENT_MARKER_MOOD]",
   past: "[BURN: palm blistered] [TRADE: copper for passage]",
@@ -73,7 +73,7 @@ describe("caretaker slim rendering (bug #6)", () => {
     expect(out).not.toContain("Existing Keys");
   });
 
-  it("carries the disposal + promise directives (drive-3 nits)", () => {
+  it("carries condensed continuity, key reuse, and syntax directives", () => {
     const out = compile_prompt({
       core: "CARETAKER",
       round: 10,
@@ -81,7 +81,7 @@ describe("caretaker slim rendering (bug #6)", () => {
       history: hist,
       task_options: { target_entity_key: "USER" },
     });
-    for (const directive of ["Consequential Trivia", "Key Reuse", "Location Currency", "No Upgrading", "Disposal Currency", "Promise Currency"]) {
+    for (const directive of ["Delta & Scope", "Continuity", "Explicit Facts Only", "Key Reuse", "Syntax"]) {
       expect(out).toContain(directive);
     }
     expect(out).toContain("[KEY: none]");

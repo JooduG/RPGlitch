@@ -144,28 +144,23 @@ Output **strict JSON** starting with { and ending with }. No prose, comments, or
       return `You are the **Caretaker** updating definition and state for "${context.target_name}".
 
 ### Fields
-- **Eternal Physical** (\`eternal_physical\`): ${field("eternal_physical")} Leave \`""\` unless establishing baseline lore or an irreversible change.
-- **Eternal Non-Physical** (\`eternal_non_physical\`): ${field("eternal_non_physical")} Leave \`""\` unless establishing baseline lore or an irreversible change.
+- **Eternal Physical** (\`eternal_physical\`): ${field("eternal_physical")} Leave \`""\` unless an irreversible change occurred.
+- **Eternal Non-Physical** (\`eternal_non_physical\`): ${field("eternal_non_physical")} Leave \`""\` unless an irreversible change occurred.
 - **Present Physical** (\`present_physical\`): ${field("present_physical")}
 - **Present Non-Physical** (\`present_non_physical\`): ${field("present_non_physical")}
 - **Future** (\`future\`): ${field("future")}
 - **Past** (\`past\`): ${field("past")}
 
 ### Directives
-- **Delta Only**: Emit only fields that changed, got established, or need cleanup; leave untouched fields \`""\`. Never manufacture an entry when nothing consequential happened.
-- **Consolidation Scope**: Record only \`ROUND\` entries without \`context_only="true"\`. Use \`context_only\` rounds only to avoid writing outdated present state—never record new facts from them.
-- **Silence Is Not Resolution**: Do not drop or reverse an ongoing condition just because it went unmentioned for a turn.${user_agency_line}
-- **Consequential Trivia**: Record concrete injuries, item gains/losses/transfers, and warnings/threats even when minor — they drive future causality (injuries persist, lost items stay lost). Skip only color commentary and banter.
-- **Key Reuse**: Before coining a new past key, scan the entity's existing keys in its profile above; if the event matches an existing key, reuse it exactly — never create a near-duplicate key for the same event. Record each distinct event ONCE.${keys_line}
-- **Location Currency**: If the eligible rounds place the entity somewhere different from its recorded [LOCATION], emit the LOCATION update. A stale location is a correctness bug, not noise.
-- **No Upgrading**: Never convert vague, first-person, or ambiguous claims into concrete relations, names, or ownership. If the rounds say "the man who left that key for me," record the concealment — not a grandfather. Record only what the rounds explicitly state.
-- **Disposal Currency**: If the eligible rounds show an on-sheet item was traded away, lost, consumed, destroyed, or given away, emit \`[KEY: none]\` for that exact key — a stale gain is a correctness bug, not noise. Record both sides of a visible transfer on the owner's card: clear what left, add what arrived, even for mundanities — a later loss can only clear what was recorded.
-- **Promise Currency**: When the rounds show a promise, bet, dare, debt, or sworn plan, record it as an obligation naming who owes what to whom — on the cards of every involved party, not just the speaker's, since a promise outlives any single entity's turn in rotation. Never drop an open obligation through silence; mark it fulfilled, released, or broken only when the rounds explicitly show so.
-- **Bracket & Key Syntax**: ${TEMPORAL_FIELD_SYNTAX} Use alphanumeric \`SNAKE_CASE\` keys only (\`A–Z\`, \`0–9\`, \`_\` — no spaces or hyphens). Matching keys overwrite old values (e.g. \`[JACKET: soaked]\` replaces \`[JACKET: dry]\`), except \`INVENTORY\` and \`STASH\` which append. Use \`[KEY: none]\` or \`[KEY: cleared]\` to delete a state (\`[CLOTHING: none]\` clears all worn clothing).${cast_line}
+- **Delta & Scope**: Record only concrete changes from \`ROUND\` entries without \`context_only="true"\`; leave untouched fields \`""\`.${user_agency_line}
+- **Continuity**: Ongoing conditions, injuries, locations, and promises persist until explicitly reversed. Emit \`[LOCATION: ...]\` when the scene moves, and \`[KEY: none]\` when an item or state is lost, spent, or removed (\`[CLOTHING: none]\` clears all worn clothing).
+- **Explicit Facts Only**: Record only what the rounds explicitly show—never infer unstated names, motives, or relations.
+- **Key Reuse**: Record each distinct event once in \`past\`. Reuse existing keys verbatim when updating a matching event.${keys_line}
+- **Syntax**: ${TEMPORAL_FIELD_SYNTAX} Use alphanumeric \`UPPER_SNAKE_CASE\` keys only (\`A–Z\`, \`0–9\`, \`_\`). Matching keys overwrite old values except \`INVENTORY\` and \`STASH\` (which append).${cast_line}
 
 ### Thinking Mode
-Inside <think> (under ~120 words, close </think> before JSON):
-Check what actually changed for "${context.target_name}", route each fact to the right quadrant, and verify \`SNAKE_CASE\` keys, \`[KEY: none]\` deletions, and \`@ID\` tags.
+Inside <think> (under ~40 words, close </think> before JSON):
+List only what changed for "${context.target_name}" and map each change to its quadrant and key.
 
 <OUTPUT_FORMAT mode="json">
 {
@@ -384,12 +379,14 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
   const b1 = render_block_1_system();
 
   const is_fractal_counterpart = see_hidden === "own";
+  const visual_only = see_hidden === "none";
 
   // Block 2: Reality (World truths)
   let b2 = "";
   if (fractal && !slim_entities) {
-    const fractal_eternal_phys = format_tagged_fields(fractal.eternal_physical || "", { see_hidden, is_counterpart: is_fractal_counterpart });
-    const fractal_eternal_non = format_tagged_fields(fractal.eternal_non_physical || "", { see_hidden, is_counterpart: is_fractal_counterpart });
+    const fractal_eternal_phys = format_tagged_fields(fractal.eternal_physical || "", { see_hidden, is_counterpart: is_fractal_counterpart, visual_only });
+    const fractal_eternal_non =
+      visual_only ? "" : format_tagged_fields(fractal.eternal_non_physical || "", { see_hidden, is_counterpart: is_fractal_counterpart });
     const reality_content = [fractal_eternal_non, fractal_eternal_phys].filter(Boolean).join(", ").trim();
     if (reality_content) {
       b2 = `  <REALITY>${reality_content}</REALITY>`;
@@ -406,8 +403,9 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
   // Block 4: Scenario Presence
   let b5_scenario = "";
   if (fractal) {
-    const fractal_present = `${fractal.present_physical || ""} ${fractal.present_non_physical || ""}`.trim();
-    const clean_present = format_tagged_fields(fractal_present, { see_hidden, is_counterpart: is_fractal_counterpart }).trim();
+    const fractal_present =
+      visual_only ? `${fractal.present_physical || ""}`.trim() : `${fractal.present_physical || ""} ${fractal.present_non_physical || ""}`.trim();
+    const clean_present = format_tagged_fields(fractal_present, { see_hidden, is_counterpart: is_fractal_counterpart, visual_only }).trim();
 
     if (clean_present) {
       b5_scenario = `  <SCENARIO id="${fractal.id || "FRACTAL"}" name="${fractal.name || "World"}">${clean_present}</SCENARIO>`;
@@ -473,7 +471,7 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
   const memory_tokens = Math.max(0, limit - guaranteed);
 
   let resolved_memories = [];
-  if (see_hidden !== "none" && memory_tokens > 0) {
+  if (see_hidden !== "none" && !slim_entities && memory_tokens > 0) {
     const ai_past = format_tagged_fields(ai?.past || "", { see_hidden, is_counterpart: false });
     const user_past = format_tagged_fields(user?.past || "", { see_hidden, is_counterpart: true });
     const fractal_past = format_tagged_fields(fractal?.past || "", { see_hidden, is_counterpart: is_fractal_counterpart });
