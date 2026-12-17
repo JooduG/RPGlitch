@@ -20,23 +20,29 @@ import { CONTEXT_BUDGET } from "@config";
 import { ENTITY_TAXONOMY, TEMPORAL_KEYS } from "@definitions";
 import { Audio, embedder } from "@media";
 import {
+  NEUTRAL_CALIBRATION_SAMPLES,
+  SENSORY_POLES,
   apply_tagged_field_deltas,
+  build_sensory_basis,
   compile_prompt,
   dequantize_int8,
+  evaluate_round_physics,
   extract_memory_candidates,
   find_superseded_memory_keys,
+  pair_causal_rounds,
   parse_tagged_fields,
   parse_think_block,
   quantize_int8,
   reconstruct_history_from_feed,
   resolve_caretaker_target,
+  resolve_image_beat,
   sanitize_for_embedding,
   scope_memory_id,
   select_caretaker_history,
 } from "@simulation";
 import { app, execution, session } from "@state";
-import { create_prefill_suppressing_writer, fnv1a_hash } from "@utils";
-import { capture_prologue_image } from "./scenography.js";
+import { create_prefill_suppressing_writer, fnv1a_hash, mask_entity_names } from "@utils";
+import { capture_prologue_image, capture_story_image } from "./scenography.js";
 import { continue_generation_step, resolve_continuation_separator, run_generation_step, run_memory_consolidation_step, run_round } from "./turns.js";
 import { get_transport, is_abort_error } from "./transport.js";
 
@@ -150,6 +156,96 @@ function schedule_vector_backfill(story_id, entities) {
       }
     })
     .catch(() => {});
+}
+
+let _cached_basis = null;
+let _cached_basis_embedder = null;
+const _turn_vector_cache = new Map();
+const MAX_TURN_VECTOR_CACHE = 64;
+
+function l2_normalize_mean(vecs) {
+  if (!Array.isArray(vecs) || vecs.length === 0) return null;
+  const len = vecs[0]?.length || 0;
+  if (len === 0) return null;
+  const out = new Float32Array(len);
+  for (const v of vecs) {
+    if (!v || v.length !== len) continue;
+    for (let i = 0; i < len; i++) out[i] += v[i];
+  }
+  let sum_sq = 0;
+  for (let i = 0; i < len; i++) {
+    out[i] /= vecs.length;
+    sum_sq += out[i] * out[i];
+  }
+  const norm = Math.sqrt(sum_sq);
+  if (norm === 0) return null;
+  for (let i = 0; i < len; i++) out[i] /= norm;
+  return out;
+}
+
+async function get_or_build_sensory_basis() {
+  if (!embedder.ready) return null;
+  if (_cached_basis && _cached_basis_embedder === embedder) return _cached_basis;
+  try {
+    const inputs = [SENSORY_POLES.space.low, SENSORY_POLES.space.high, SENSORY_POLES.weight.low, SENSORY_POLES.weight.high, ...NEUTRAL_CALIBRATION_SAMPLES];
+    const vecs = await embedder.embed(inputs);
+    if (!vecs || vecs.length < inputs.length) return null;
+    _cached_basis = build_sensory_basis({ space_lo: vecs[0], space_hi: vecs[1], weight_lo: vecs[2], weight_hi: vecs[3] }, vecs.slice(4));
+    _cached_basis_embedder = embedder;
+    return _cached_basis;
+  } catch {
+    return null;
+  }
+}
+
+async function embed_masked_text_cached(text, entities) {
+  if (!embedder.ready || !text || typeof text !== "string") return null;
+  const masked = mask_entity_names(text, entities).trim();
+  if (!masked) return null;
+  const key = fnv1a_hash(masked);
+  if (_turn_vector_cache.has(key)) return _turn_vector_cache.get(key);
+  const vec = await embedder.embed_query(masked, 400);
+  if (!vec) return null;
+  if (_turn_vector_cache.size >= MAX_TURN_VECTOR_CACHE) {
+    const oldest_key = _turn_vector_cache.keys().next().value;
+    if (oldest_key !== undefined) _turn_vector_cache.delete(oldest_key);
+  }
+  _turn_vector_cache.set(key, vec);
+  return vec;
+}
+
+async function compute_turn_physics(history, entities) {
+  if (!embedder.ready) return null;
+  const sensory_basis = await get_or_build_sensory_basis();
+  if (!sensory_basis) return null;
+
+  const rounds = pair_causal_rounds(history, 8);
+  if (rounds.length === 0) return null;
+
+  const round_vectors = [];
+  for (const round of rounds) {
+    const turn_vecs = [];
+    if (round.user?.text) {
+      const v = await embed_masked_text_cached(round.user.text, entities);
+      if (v) turn_vecs.push(v);
+    }
+    if (round.ai?.text) {
+      const v = await embed_masked_text_cached(round.ai.text, entities);
+      if (v) turn_vecs.push(v);
+    }
+    const mean = l2_normalize_mean(turn_vecs);
+    if (!mean) return null;
+    round_vectors.push(mean);
+  }
+
+  const future_text = [entities.FRACTAL?.future, entities.AI?.future].filter(Boolean).join(" ").trim();
+  const world_text = [entities.FRACTAL?.eternal_physical, entities.FRACTAL?.present_physical].filter(Boolean).join(" ").trim();
+  const [future_vector, world_vector] = await Promise.all([
+    future_text ? embed_masked_text_cached(future_text, entities) : Promise.resolve(null),
+    world_text ? embed_masked_text_cached(world_text, entities) : Promise.resolve(null),
+  ]);
+
+  return evaluate_round_physics({ rounds, round_vectors, sensory_basis, future_vector, world_vector, user_name: entities.USER?.name || "" });
 }
 
 async function hydrate_retrieval_context(story_id, entities, history) {
@@ -266,7 +362,10 @@ export async function run_turn(user_input, _options = {}) {
 
   try {
     const entities_for_turn = { AI: ai_quadrant, USER: user_quadrant, FRACTAL: fractal_quadrant };
-    const { memory_vectors, query_vector } = await hydrate_retrieval_context(session.active_id, entities_for_turn, history);
+    const [{ memory_vectors, query_vector }, physics_result] = await Promise.all([
+      hydrate_retrieval_context(session.active_id, entities_for_turn, history),
+      !_options.is_opening_turn ? compute_turn_physics(history, entities_for_turn).catch(() => null) : Promise.resolve(null),
+    ]);
 
     const outcome = await run_round({
       transport: get_transport(),
@@ -276,6 +375,7 @@ export async function run_turn(user_input, _options = {}) {
       narrative_style: session.active_story?.narrative_style ?? null,
       query_vector,
       memory_vectors,
+      physics_cue: physics_result?.cue || "",
       onChunk: (chunk) => {
         stage_once();
         execution.update_stream(chunk);
@@ -296,6 +396,24 @@ export async function run_turn(user_input, _options = {}) {
       round: turn_round,
       snapshots: { AI: ai_quadrant, USER: user_quadrant, FRACTAL: fractal_quadrant },
     });
+
+    if (prose.trim() && !_options.signal?.aborted) {
+      const post_history = [...history, { role: "ai", text: prose, round: turn_round }];
+      compute_turn_physics(post_history, entities_for_turn)
+        .then((post_physics) => {
+          const beat = resolve_image_beat({
+            telemetry: post_physics?.telemetry,
+            ai_prose: prose,
+            turn_round,
+            last_image_beat_round: session.last_image_beat_round ?? -1,
+          });
+          if (beat.active) {
+            session.last_image_beat_round = beat.next_image_beat_round;
+            capture_story_image({ subject: beat.subject, kind: beat.tier, prompt: prose, background: true }).catch(() => {});
+          }
+        })
+        .catch(() => {});
+    }
 
     await write_back_turn_state({ ai: ai_quadrant, fractal: fractal_quadrant, user: user_quadrant, round: turn_round, outcome, options: _options });
 

@@ -114,8 +114,18 @@ describe("caretaker slim rendering (bug #6)", () => {
       round: 3,
       entities: { AI: ai, USER: entity({ id: "E2" }), FRACTAL: fractal() },
       history: hist,
-      task_options: { hygiene_cue: "" },
+      task_options: { hygiene_cue: "", physics_cue: "" },
     });
     expect(without_cue).not.toContain("Freshness check:");
+    expect(without_cue).not.toContain("Scene momentum check:");
+
+    const with_physics = compile_prompt({
+      core: "CHARACTER",
+      round: 3,
+      entities: { AI: ai, USER: entity({ id: "E2" }), FRACTAL: fractal() },
+      history: hist,
+      task_options: { physics_cue: "Scene momentum check: Shift the beat." },
+    });
+    expect(with_physics).toContain("Scene momentum check: Shift the beat.");
   });
 });

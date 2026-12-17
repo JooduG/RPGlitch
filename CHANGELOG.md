@@ -15,6 +15,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Phase 2B: Stateless Round-Level Vector Physics, 2D Sensory + Coupled Wave & Automatic Image Beats (`src/simulation/physics.js`, `src/simulation/prompts.js`, `src/engine/turns.js`, `src/engine/chrono.svelte.js`)**:
+  - Created Rank 1 `src/simulation/physics.js` (`SENSORY_POLES`, `NEUTRAL_CALIBRATION_SAMPLES`, `pair_causal_rounds`, `build_sensory_basis`, `step_asymmetric`, `evaluate_round_physics`, `resolve_image_beat`) evaluating `<= 8` causal rounds statelessly on the fly.
+  - Added lazy memoized `sensory_basis` and bounded 64-entry masked turn-vector cache (`mask_entity_names`) in `src/engine/chrono.svelte.js`, wiring pre-turn `physics_cue` steering into `CHARACTER` prompts (`src/engine/turns.js`, `src/simulation/prompts.js`) and post-turn automatic `capture_story_image` beats with 3-round cooldown.
+
 - **Phase 2A: Retrieval Hygiene & Upstream Dynamic Anti-Slop (`src/utils/macros.js`, `src/simulation/retrieval.js`, `src/simulation/hygiene.js`, `src/simulation/prompts.js`, `src/engine/chrono.svelte.js`, `src/engine/turns.js`)**:
   - Exported `FALLBACK_LABELS` and added `mask_entity_names(text, entities)` in `src/utils/macros.js` (re-exported via `@utils`) for longest-match-first, case-insensitive entity masking.
   - Added MMR diversity reranking ($\lambda = 0.75$, `> 0.90` paraphrase skip, Tier 0 fallback) and `find_superseded_memory_keys` (`> 0.87` cosine similarity) in `src/simulation/retrieval.js`.
