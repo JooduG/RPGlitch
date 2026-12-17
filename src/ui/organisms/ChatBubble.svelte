@@ -60,6 +60,7 @@
   const time_label = $derived(timestamp.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }));
   const entity_display_name = $derived(entity?.name || character_name || (is_fractal ? "Fractal" : sender));
   const should_use_typewriter = $derived(is_streaming_target || (was_streaming && !is_typing_finished));
+  const engine_telemetry = $derived(app.settings.dev_mode && is_ai ? meta?.telemetry || null : null);
 
   // Only compute director think split when DevMode is actually open
   const director_split = $derived.by(() => {
@@ -281,6 +282,65 @@
                   {/if}
                 {:else}
                   <div class="think-block-container contents" use:safe_html={think_block}></div>
+                {/if}
+              </div>
+            </Accordion>
+          </div>
+        {/if}
+
+        {#if engine_telemetry}
+          <div class="mb-standard">
+            <Accordion label="Engine Telemetry">
+              <div class="terminal-box flex flex-col gap-tight p-standard type-data text-frisk">
+                {#if engine_telemetry.physics}
+                  {@const p = engine_telemetry.physics}
+                  <div class="flex flex-wrap items-center gap-tight">
+                    <span class="text-dev uppercase">Physics</span>
+                    <span class="rounded-sharp border border-white/10 bg-white/5 px-1.5 py-0.5">{p.phase}</span>
+                    <span>sp:{p.space} wt:{p.weight} chg:{p.charge}/sat:{p.saturation}</span>
+                    {#if p.step_dist != null}<span>step:{p.step_dist.toFixed(2)}</span>{/if}
+                    {#if p.stagnation != null}<span>stag:{p.stagnation.toFixed(2)}</span>{/if}
+                    {#if p.future_pull != null}<span>fut:{p.future_pull.toFixed(2)}</span>{/if}
+                    <span>cam:{p.camera_bias}</span>
+                    {#each p.flags || [] as flag (flag)}
+                      <span class="rounded-sharp border border-dev/40 bg-dev/10 px-1.5 py-0.5 text-dev">{flag}</span>
+                    {/each}
+                  </div>
+                  {#if engine_telemetry.physics_cue}
+                    <div class="text-dev/90">{engine_telemetry.physics_cue}</div>
+                  {/if}
+                {/if}
+
+                {#if engine_telemetry.hygiene}
+                  {@const h = engine_telemetry.hygiene}
+                  <div class="flex flex-wrap items-center gap-tight">
+                    <span class="text-dev uppercase">Hygiene</span>
+                    {#if engine_telemetry.hygiene_cue}
+                      <span class="text-dev/90">{engine_telemetry.hygiene_cue}</span>
+                    {:else}
+                      <span class="text-frisk/70">clean</span>
+                    {/if}
+                    {#if h.opener_streak >= 3}<span>opener:{h.opener_streak}</span>{/if}
+                    {#if h.repeated_words?.length}<span>words:{h.repeated_words.length}</span>{/if}
+                    {#if h.repeated_bigrams?.length}<span>bigrams:{h.repeated_bigrams.length}</span>{/if}
+                  </div>
+                {/if}
+
+                {#if engine_telemetry.lawfulness}
+                  {@const l = engine_telemetry.lawfulness}
+                  <div class="flex flex-wrap items-center gap-tight">
+                    <span class="text-dev uppercase">Lawfulness</span>
+                    <span
+                      class={["rounded-sharp border px-1.5 py-0.5", l.passed ? "border-white/10 bg-white/5 text-frisk" : "border-dev/40 bg-dev/10 text-dev"]}>
+                      {l.passed ? "PASS" : "WARN"}
+                    </span>
+                    <span>pov:{l.pov?.expected}{l.pov?.ok ? "" : "!"}</span>
+                    <span>tense:{l.present_tense?.pct ?? 100}%</span>
+                    <span>think:{l.think_words ?? 0}w</span>
+                    {#if l.issues?.length}
+                      <span class="text-dev/90">{l.issues.join(" · ")}</span>
+                    {/if}
+                  </div>
                 {/if}
               </div>
             </Accordion>

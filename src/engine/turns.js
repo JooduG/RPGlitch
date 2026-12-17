@@ -76,7 +76,8 @@ export async function run_generation_step({
   signal = null,
 }) {
   const is_character = Boolean(entities.AI && entities.AI.type !== "fractal");
-  const hygiene_cue = is_character && !skip_hygiene ? analyze_session_hygiene({ history, entities }).cue : "";
+  const hygiene_result = is_character && !skip_hygiene ? analyze_session_hygiene({ history, entities }) : null;
+  const hygiene_cue = hygiene_result?.cue || "";
   const active_physics_cue = is_character && !skip_hygiene ? physics_cue : "";
   const prompt = compile_prompt({
     core: "CHARACTER",
@@ -90,7 +91,7 @@ export async function run_generation_step({
   const raw = await transport.stream(prompt, { onChunk, startWith: start_with, signal, silent: true });
   const { think, body: prose } = extract_think_and_body(raw, start_with);
 
-  return { raw, think, prose };
+  return { raw, think, prose, hygiene_cue, hygiene_telemetry: hygiene_result?.telemetry ?? null };
 }
 
 /**

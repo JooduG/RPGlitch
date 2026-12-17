@@ -23,6 +23,7 @@ import {
   NEUTRAL_CALIBRATION_SAMPLES,
   SENSORY_POLES,
   apply_tagged_field_deltas,
+  audit_turn_lawfulness,
   build_sensory_basis,
   compile_prompt,
   dequantize_int8,
@@ -320,10 +321,10 @@ function build_turn_context(app_store, feed) {
 /**
  * Commits a finished turn to persistence and the reactive feed.
  */
-async function persist_turn_rows({ prose, think, ai_name, story_id, round, snapshots }) {
+async function persist_turn_rows({ prose, think, ai_name, story_id, round, snapshots, telemetry = null }) {
   if (!prose || !story_id) return;
 
-  await session.log_message(prose, "ai", ai_name, { turn_type: "AI_TURN", round, story_id, snapshots, meta: { think } });
+  await session.log_message(prose, "ai", ai_name, { turn_type: "AI_TURN", round, story_id, snapshots, meta: { think, ...(telemetry ? { telemetry } : {}) } });
 }
 
 // 3. Turn executors
@@ -388,6 +389,33 @@ export async function run_turn(user_input, _options = {}) {
     const prose = outcome?.character_turn?.prose || "";
     const think = outcome?.character_turn?.think || "";
 
+    const lawfulness = audit_turn_lawfulness({ prose, think, entities: entities_for_turn, history });
+    let post_physics_result = null;
+    let resolved_image_beat = null;
+    if (prose.trim() && !_options.signal?.aborted) {
+      const post_history = [...history, { role: "ai", text: prose, round: turn_round }];
+      post_physics_result = await compute_turn_physics(post_history, entities_for_turn).catch(() => null);
+      resolved_image_beat = resolve_image_beat({
+        telemetry: post_physics_result?.telemetry,
+        ai_prose: prose,
+        turn_round,
+        last_image_beat_round: session.last_image_beat_round ?? -1,
+      });
+      if (resolved_image_beat.active) {
+        session.last_image_beat_round = resolved_image_beat.next_image_beat_round;
+        capture_story_image({ subject: resolved_image_beat.subject, kind: resolved_image_beat.tier, prompt: prose, background: true }).catch(() => {});
+      }
+    }
+
+    const telemetry = {
+      physics: post_physics_result?.telemetry ?? physics_result?.telemetry ?? null,
+      physics_cue: physics_result?.cue || "",
+      hygiene: outcome?.character_turn?.hygiene_telemetry ?? null,
+      hygiene_cue: outcome?.character_turn?.hygiene_cue || "",
+      lawfulness,
+      image_beat: resolved_image_beat ?? null,
+    };
+
     await persist_turn_rows({
       prose,
       think,
@@ -395,25 +423,8 @@ export async function run_turn(user_input, _options = {}) {
       story_id: session.active_id,
       round: turn_round,
       snapshots: { AI: ai_quadrant, USER: user_quadrant, FRACTAL: fractal_quadrant },
+      telemetry,
     });
-
-    if (prose.trim() && !_options.signal?.aborted) {
-      const post_history = [...history, { role: "ai", text: prose, round: turn_round }];
-      compute_turn_physics(post_history, entities_for_turn)
-        .then((post_physics) => {
-          const beat = resolve_image_beat({
-            telemetry: post_physics?.telemetry,
-            ai_prose: prose,
-            turn_round,
-            last_image_beat_round: session.last_image_beat_round ?? -1,
-          });
-          if (beat.active) {
-            session.last_image_beat_round = beat.next_image_beat_round;
-            capture_story_image({ subject: beat.subject, kind: beat.tier, prompt: prose, background: true }).catch(() => {});
-          }
-        })
-        .catch(() => {});
-    }
 
     await write_back_turn_state({ ai: ai_quadrant, fractal: fractal_quadrant, user: user_quadrant, round: turn_round, outcome, options: _options });
 

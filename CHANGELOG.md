@@ -15,6 +15,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Phase 2C: DevMode Lawfulness Audit & Unified Turn Telemetry (`src/simulation/lawfulness.js`, `src/engine/turns.js`, `src/engine/chrono.svelte.js`, `src/ui/organisms/ChatBubble.svelte`)**:
+  - Created Rank 1 `src/simulation/lawfulness.js` (`audit_turn_lawfulness`) auditing quote-stripped narration for data leaks (`bracket`, `xml`, `@handle`, `meta`), POV drift, present-tense compliance, godmoding, Epistemic Wall `| hide` secret leaks, `<think>` word budget (`<= 140`), and complete endings.
+  - Persisted unified `telemetry` (`physics`, `physics_cue`, `hygiene`, `hygiene_cue`, `lawfulness`, `image_beat`) onto `AI_TURN` `meta` in `src/engine/chrono.svelte.js` and `src/engine/turns.js`.
+  - Surfaced a collapsible DevMode-only `Engine Telemetry` accordion on `AI_TURN` bubbles in `src/ui/organisms/ChatBubble.svelte`.
+
 - **Phase 2B: Stateless Round-Level Vector Physics, 2D Sensory + Coupled Wave & Automatic Image Beats (`src/simulation/physics.js`, `src/simulation/prompts.js`, `src/engine/turns.js`, `src/engine/chrono.svelte.js`)**:
   - Created Rank 1 `src/simulation/physics.js` (`SENSORY_POLES`, `NEUTRAL_CALIBRATION_SAMPLES`, `pair_causal_rounds`, `build_sensory_basis`, `step_asymmetric`, `evaluate_round_physics`, `resolve_image_beat`) evaluating `<= 8` causal rounds statelessly on the fly.
   - Added lazy memoized `sensory_basis` and bounded 64-entry masked turn-vector cache (`mask_entity_names`) in `src/engine/chrono.svelte.js`, wiring pre-turn `physics_cue` steering into `CHARACTER` prompts (`src/engine/turns.js`, `src/simulation/prompts.js`) and post-turn automatic `capture_story_image` beats with 3-round cooldown.
