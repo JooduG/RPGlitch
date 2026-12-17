@@ -24,6 +24,8 @@ import {
   compile_prompt,
   dequantize_int8,
   extract_memory_candidates,
+  find_superseded_memory_keys,
+  parse_tagged_fields,
   parse_think_block,
   quantize_int8,
   reconstruct_history_from_feed,
@@ -79,14 +81,34 @@ function create_first_chunk_stager(ai_quadrant) {
   };
 }
 
-function schedule_vector_backfill(story_id, entities) {
-  if (!story_id || typeof window === "undefined") return;
-  const model_key = embedder.get_model_key();
+function build_cast_map(entities = {}) {
   const cast_map = {};
   for (const e of [entities.AI, entities.USER, entities.FRACTAL]) {
     const slug = e?.handle || e?.id;
     if (slug && e?.name) cast_map[String(slug).trim().toUpperCase()] = String(e.name);
   }
+  return cast_map;
+}
+
+function combine_weighted_vectors(user_vec, ai_vec, user_weight = 0.65, ai_weight = 0.35) {
+  if (!user_vec || !ai_vec || user_vec.length !== ai_vec.length) return user_vec || ai_vec || null;
+  const out = new Float32Array(user_vec.length);
+  let sum_sq = 0;
+  for (let i = 0; i < user_vec.length; i++) {
+    const v = user_weight * user_vec[i] + ai_weight * ai_vec[i];
+    out[i] = v;
+    sum_sq += v * v;
+  }
+  const norm = Math.sqrt(sum_sq);
+  if (norm === 0) return null;
+  for (let i = 0; i < out.length; i++) out[i] /= norm;
+  return out;
+}
+
+function schedule_vector_backfill(story_id, entities) {
+  if (!story_id || typeof window === "undefined") return;
+  const model_key = embedder.get_model_key();
+  const cast_map = build_cast_map(entities);
   // Owner-tagged candidates: memory keys are scoped per entity slot
   // (`AI:EVENT` vs `USER:EVENT`) so same-named memories never collide.
   const tag_owner = (list, owner) => list.map((c) => ({ ...c, owner }));
@@ -145,13 +167,43 @@ async function hydrate_retrieval_context(story_id, entities, history) {
       // Ignore vector cache read errors; Tier 0 remains active.
     }
   }
-  const query_text = (history || [])
-    .slice(-3)
-    .map((h) => h?.text || "")
-    .filter(Boolean)
-    .join(" ");
-  if (query_text) {
-    query_vector = await embedder.embed_query(query_text, 400);
+  const cast_map = build_cast_map(entities);
+  const rows = Array.isArray(history) ? history : [];
+  let user_idx = -1;
+  for (let i = rows.length - 1; i >= 0; i--) {
+    if (rows[i]?.role === "user" && typeof rows[i].text === "string" && rows[i].text.trim()) {
+      user_idx = i;
+      break;
+    }
+  }
+  let ai_idx = -1;
+  if (user_idx > 0) {
+    for (let i = user_idx - 1; i >= 0; i--) {
+      if (rows[i]?.role === "ai" && typeof rows[i].text === "string" && rows[i].text.trim()) {
+        ai_idx = i;
+        break;
+      }
+    }
+  }
+
+  if (user_idx !== -1 && ai_idx !== -1) {
+    const user_clean = sanitize_for_embedding(rows[user_idx].text, cast_map);
+    const ai_clean = sanitize_for_embedding(rows[ai_idx].text, cast_map);
+    const [user_vec, ai_vec] = await Promise.all([
+      user_clean ? embedder.embed_query(user_clean, 400) : Promise.resolve(null),
+      ai_clean ? embedder.embed_query(ai_clean, 400) : Promise.resolve(null),
+    ]);
+    query_vector = user_vec && ai_vec ? combine_weighted_vectors(user_vec, ai_vec, 0.65, 0.35) : user_vec || ai_vec || null;
+  } else {
+    const raw_query = rows
+      .slice(-3)
+      .map((h) => h?.text || "")
+      .filter(Boolean)
+      .join(" ");
+    const clean_query = sanitize_for_embedding(raw_query, cast_map);
+    if (clean_query) {
+      query_vector = await embedder.embed_query(clean_query, 400);
+    }
   }
   schedule_vector_backfill(story_id, entities);
   return { memory_vectors, query_vector };
@@ -449,7 +501,49 @@ async function dispatch_consolidation({ ai, user, fractal, history, round } = {}
     for (const key of TEMPORAL_KEYS) {
       const delta = caretaker_outcome.fields?.[key] || "";
       if (!delta) continue;
-      const current = typeof target_entity[key] === "string" ? target_entity[key] : "";
+      let current = typeof target_entity[key] === "string" ? target_entity[key] : "";
+
+      if (key === "past" && embedder.ready && session.active_id) {
+        try {
+          const cached = await load_story_vectors(session.active_id, embedder.get_model_key());
+          const existing_vectors_map = new Map();
+          for (const row of cached) {
+            if (row?.memory_id && row?.vec_i8?.length > 0) {
+              existing_vectors_map.set(row.memory_id, dequantize_int8(row.vec_i8, row.scale));
+            }
+          }
+          if (existing_vectors_map.size > 0) {
+            const cast_map = build_cast_map(entities);
+            const existing_entries = parse_tagged_fields(current);
+            const existing_keys = new Set(existing_entries.map((e) => e.key));
+            const superseded_keys = new Set();
+
+            for (const candidate of extract_memory_candidates(delta)) {
+              if (existing_keys.has(candidate.key.toUpperCase())) continue;
+              const clean = sanitize_for_embedding(candidate.text, cast_map);
+              if (!clean) continue;
+              const vec = await embedder.embed_query(clean, 400);
+              if (!vec) continue;
+              for (const old_key of find_superseded_memory_keys(vec, existing_vectors_map, target_key, 0.87, candidate.key)) {
+                superseded_keys.add(old_key.toUpperCase());
+              }
+            }
+
+            if (superseded_keys.size > 0) {
+              for (let i = existing_entries.length - 1; i >= 0; i--) {
+                const entry = existing_entries[i];
+                if (superseded_keys.has(entry.key)) {
+                  current = `${current.slice(0, entry.start_index)}${current.slice(entry.end_index)}`;
+                }
+              }
+              current = current.replace(/\s{2,}/g, " ").trim();
+            }
+          }
+        } catch {
+          // Skip supersede dedup silently on vector cache or embedder error.
+        }
+      }
+
       target_entity[key] = apply_tagged_field_deltas(current, delta);
       quadrant_updates[ENTITY_TAXONOMY[key].temporal_quadrant].push(delta);
       has_changes = true;
@@ -620,6 +714,7 @@ export async function generate_user_draft(
     round: Number(session_source?.round || 1),
     entities: { AI: user_quadrant, USER: ai_quadrant, FRACTAL: fractal_quadrant },
     history,
+    skip_hygiene: true,
     signal,
     onChunk: (chunk) => {
       emit_draft_prose(chunk);

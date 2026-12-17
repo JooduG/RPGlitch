@@ -15,6 +15,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Phase 2A: Retrieval Hygiene & Upstream Dynamic Anti-Slop (`src/utils/macros.js`, `src/simulation/retrieval.js`, `src/simulation/hygiene.js`, `src/simulation/prompts.js`, `src/engine/chrono.svelte.js`, `src/engine/turns.js`)**:
+  - Exported `FALLBACK_LABELS` and added `mask_entity_names(text, entities)` in `src/utils/macros.js` (re-exported via `@utils`) for longest-match-first, case-insensitive entity masking.
+  - Added MMR diversity reranking ($\lambda = 0.75$, `> 0.90` paraphrase skip, Tier 0 fallback) and `find_superseded_memory_keys` (`> 0.87` cosine similarity) in `src/simulation/retrieval.js`.
+  - Extracted `build_cast_map` in `src/engine/chrono.svelte.js`, updated `hydrate_retrieval_context` to sanitize queries and L2-normalize `0.65 * user_vec + 0.35 * ai_vec`, and wired non-blocking write-time supersede dedup into `dispatch_consolidation`.
+  - Created `src/simulation/hygiene.js` (`analyze_session_hygiene`) for zero-ML narrator stylometry (AI-only, quote-stripped, dynamic cast/Fractal/newest-user whitelist, Turn-1 opener streak, `>= 3`-turn word/bigram repetition, stock-syntax counters, adaptive length-balloon guard) and wired ephemeral 1-line `hygiene_cue` injection into `CHARACTER` prompts via `src/engine/turns.js` and `src/simulation/prompts.js`.
+
 - **Phase 1c Hotfix (`src/engine/chrono.svelte.js`, `src/simulation/`, `src/state/session.svelte.js`)**:
   - Fixed `generate_closing` epilogue `.prose` extraction (`(parse_think_block(response || "").prose || "").trim()`) and swept stale Director/dynamics/detox/384-d comments and `EntityDynamics` typedefs.
 

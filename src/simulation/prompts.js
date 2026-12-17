@@ -62,6 +62,7 @@ Inside <think> (under ~80 words, close </think> before visible output):
 - Stay **objective**—no inner monologue in visible prose.`;
       }
 
+      const hygiene_line = context.hygiene_cue ? `\n\n${context.hygiene_cue}` : "";
       return `You are ${context.speaker_name}, the **main character** of ${context.fractal_name}. ${context.listener_name} is also here.
 
 ### Pacing & Style
@@ -74,7 +75,7 @@ Inside <think> (under ~80 words, close </think> before visible output):
 Inside <think> (under ~120 words, close </think> before visible output):
 1. **Inner Monologue**: Write raw thoughts in parentheses with no label prefixes.
 2. **Read the Room**: React to subtext and motives without repeating stage directions.
-3. **Commit**: Pick one concrete physical action or tell. Do not pre-draft spoken dialogue.`;
+3. **Commit**: Pick one concrete physical action or tell. Do not pre-draft spoken dialogue.${hygiene_line}`;
     },
   },
 
@@ -368,6 +369,7 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
     is_character: Boolean(ai && ai.type !== "fractal"),
     camera_note: task_options.camera_note || "",
     subject_kind: task_options.subject_kind || "character",
+    hygiene_cue: typeof task_options.hygiene_cue === "string" ? task_options.hygiene_cue.trim() : "",
     round,
   };
 

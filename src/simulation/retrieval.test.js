@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { dequantize_int8, quantize_int8, rank_memories, sanitize_for_embedding, scope_memory_id, select_context_memories } from "./retrieval.js";
+import {
+  dequantize_int8,
+  find_superseded_memory_keys,
+  quantize_int8,
+  rank_memories,
+  sanitize_for_embedding,
+  scope_memory_id,
+  select_context_memories,
+} from "./retrieval.js";
 
 describe("sanitize_for_embedding & int8 quantization", () => {
   it("strips bracket/flag syntax and maps @ENTITY_ID handles", () => {
@@ -81,5 +89,35 @@ describe("scope_memory_id (owner-scoped vector cache)", () => {
     expect(ranked[0].item.key).toBe("A");
     expect(ranked[0].score).toBeLessThan(0.02);
     expect(ranked[1].score).toBeLessThan(ranked[0].score);
+  });
+});
+
+describe("MMR diversity reranking & find_superseded_memory_keys", () => {
+  it("suppresses near-duplicate memories (> 0.90) and promotes diverse candidates", () => {
+    const query_vec = [1, 0, 0];
+    const primary_memories = [
+      { id: "m1", key: "M1", text: "obsidian key in vault", vector: [1, 0, 0] },
+      { id: "m2", key: "M2", text: "obsidian key in vault duplicate", vector: [0.99, 0.1, 0] },
+      { id: "m3", key: "M3", text: "silver compass at dock", vector: [0.5, 0.866, 0] },
+    ];
+
+    const { selected } = select_context_memories({ primary_memories, query_vector: query_vec, query_text: "obsidian key", total_budget_tokens: 500 });
+
+    const ids = selected.map((s) => s.id);
+    expect(ids).toContain("m1");
+    expect(ids).not.toContain("m2");
+    expect(ids).toContain("m3");
+  });
+
+  it("finds superseded keys above threshold within owner prefix while excluding self", () => {
+    const existing = new Map([
+      ["AI:OLD_KEY", [0.99, 0.1, 0]],
+      ["AI:OTHER_KEY", [0, 1, 0]],
+      ["AI:NEW_KEY", [1, 0, 0]],
+      ["USER:OLD_KEY", [1, 0, 0]],
+    ]);
+
+    const superseded = find_superseded_memory_keys([1, 0, 0], existing, "AI", 0.87, "NEW_KEY");
+    expect(superseded).toEqual(["OLD_KEY"]);
   });
 });

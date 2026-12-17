@@ -7,6 +7,7 @@
 
 import { TEMPORAL_KEYS } from "@definitions";
 import {
+  analyze_session_hygiene,
   compile_prompt,
   parse_tagged_fields,
   parse_think_block,
@@ -69,11 +70,13 @@ export async function run_generation_step({
   narrative_style = null,
   query_vector = null,
   memory_vectors = null,
+  skip_hygiene = false,
   onChunk = null,
   signal = null,
 }) {
   const is_character = Boolean(entities.AI && entities.AI.type !== "fractal");
-  const prompt = compile_prompt({ core: "CHARACTER", round, entities, history, task_options: { narrative_style, query_vector, memory_vectors } });
+  const hygiene_cue = is_character && !skip_hygiene ? analyze_session_hygiene({ history, entities }).cue : "";
+  const prompt = compile_prompt({ core: "CHARACTER", round, entities, history, task_options: { narrative_style, query_vector, memory_vectors, hygiene_cue } });
   const start_with = PURPOSE_CORES.CHARACTER.start_with({ is_character });
 
   const raw = await transport.stream(prompt, { onChunk, startWith: start_with, signal, silent: true });

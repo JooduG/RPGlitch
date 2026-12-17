@@ -97,4 +97,25 @@ describe("caretaker slim rendering (bug #6)", () => {
     const character = compile_prompt({ core: "CHARACTER", round: 1, entities: { AI: ai, FRACTAL: fractal }, history: [] });
     expect(character).not.toContain("SECRET_VAULT");
   });
+
+  it("renders hygiene_cue inside CHARACTER task instructions only when non-empty", () => {
+    const ai = entity();
+    const with_cue = compile_prompt({
+      core: "CHARACTER",
+      round: 3,
+      entities: { AI: ai, USER: entity({ id: "E2" }), FRACTAL: fractal() },
+      history: hist,
+      task_options: { hygiene_cue: 'Freshness check: Avoid overused words ("shadow"). Vary phrasing and rhythm.' },
+    });
+    expect(with_cue).toContain('Freshness check: Avoid overused words ("shadow"). Vary phrasing and rhythm.');
+
+    const without_cue = compile_prompt({
+      core: "CHARACTER",
+      round: 3,
+      entities: { AI: ai, USER: entity({ id: "E2" }), FRACTAL: fractal() },
+      history: hist,
+      task_options: { hygiene_cue: "" },
+    });
+    expect(without_cue).not.toContain("Freshness check:");
+  });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { create_relational_context, parse_macros, resolve_display_macro_segments } from "./macros.js";
+import { FALLBACK_LABELS, create_relational_context, mask_entity_names, parse_macros, resolve_display_macro_segments } from "./macros.js";
 
 describe("Universal @ENTITY Macro Engine", () => {
   const user = { id: "usr_protagonist", name: "Alice", type: "user" };
@@ -70,6 +70,32 @@ describe("Universal @ENTITY Macro Engine", () => {
           .map((segment) => segment.text)
           .join(""),
       ).toBe("Seen with @CHAR_JULIEN");
+    });
+  });
+
+  describe("FALLBACK_LABELS & mask_entity_names", () => {
+    it("exports frozen FALLBACK_LABELS", () => {
+      expect(Object.isFrozen(FALLBACK_LABELS)).toBe(true);
+      expect(FALLBACK_LABELS.char).toBe("the companion");
+      expect(FALLBACK_LABELS.user).toBe("the traveler");
+      expect(FALLBACK_LABELS.fractal).toBe("the realm");
+    });
+
+    it("masks full names, partial tokens, handles, and @HANDLEs with longest-match precedence", () => {
+      const cast = {
+        ai: { id: "char_elara", handle: "ELARA_VANCE", name: "Lady Elara Vance" },
+        user: { id: "usr_kael", handle: "KAEL", name: "Kaelen" },
+        fractal: { id: "frac_spire", handle: "SPIRE", name: "The Obsidian Spire" },
+      };
+
+      const input = "Lady Elara Vance met @KAEL in The Obsidian Spire. Elara nodded to kael; the lady stayed.";
+      const out = mask_entity_names(input, cast);
+      expect(out).toBe("the companion met the traveler in the realm. the companion nodded to the traveler; the lady stayed.");
+    });
+
+    it("respects word boundaries and handles empty input", () => {
+      expect(mask_entity_names("", { AI: { name: "Kai" } })).toBe("");
+      expect(mask_entity_names("Kailua met Kai.", { AI: { name: "Kai" } })).toBe("Kailua met the companion.");
     });
   });
 });

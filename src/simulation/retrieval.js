@@ -35,6 +35,9 @@ const RRF_K = 15;
 const BM25_K1 = 1.2;
 const BM25_B = 0.75;
 const CHANNEL_WEIGHTS = Object.freeze({ bm25: 0.3, ent: 0.25, dense: 0.45 });
+const MMR_LAMBDA = 0.75;
+const MMR_REDUNDANCY_THRESHOLD = 0.9;
+const SUPERSEDE_THRESHOLD = 0.87;
 
 /**
  * Strips `[KEY: ...]` and `| flags` metadata, and replaces
@@ -269,6 +272,125 @@ export function rank_memories(candidates, query_or_options = null) {
   return scored.sort((a, b) => b.score - a.score);
 }
 
+function select_with_mmr(ranked_pool, already_selected, budget_limit, current_usage, item_cost) {
+  const picked = [];
+  const skipped_budget = [];
+  let usage = current_usage;
+
+  if (!Array.isArray(ranked_pool) || ranked_pool.length === 0) {
+    return { picked, skipped_budget, usage };
+  }
+
+  const has_vectors = ranked_pool.some((entry) => entry?.item?.vector?.length > 0);
+  if (!has_vectors) {
+    for (const entry of ranked_pool) {
+      const cost = item_cost(entry);
+      if (usage + cost <= budget_limit) {
+        picked.push(entry);
+        usage += cost;
+      } else {
+        skipped_budget.push(entry);
+      }
+    }
+    return { picked, skipped_budget, usage };
+  }
+
+  let min_score = Infinity;
+  let max_score = -Infinity;
+  for (const entry of ranked_pool) {
+    if (entry.score < min_score) min_score = entry.score;
+    if (entry.score > max_score) max_score = entry.score;
+  }
+  const score_range = max_score - min_score;
+
+  let remaining = ranked_pool.map((entry) => ({ entry, norm_rrf: score_range > 0 ? (entry.score - min_score) / score_range : 1 }));
+
+  const selected_vecs = [];
+  for (const item of already_selected) {
+    if (item?.vector?.length > 0) selected_vecs.push(item.vector);
+  }
+
+  while (remaining.length > 0) {
+    const next_remaining = [];
+    let best_idx = -1;
+    let best_mmr = -Infinity;
+
+    for (let i = 0; i < remaining.length; i++) {
+      const cand = remaining[i];
+      const vec = cand.entry?.item?.vector;
+      let max_sim = 0;
+      if (vec?.length > 0 && selected_vecs.length > 0) {
+        for (const s_vec of selected_vecs) {
+          const sim = cosine_similarity(vec, s_vec);
+          if (sim > max_sim) max_sim = sim;
+        }
+        if (max_sim > MMR_REDUNDANCY_THRESHOLD) {
+          continue;
+        }
+      }
+
+      const mmr = MMR_LAMBDA * cand.norm_rrf - (1 - MMR_LAMBDA) * max_sim;
+      const keep_idx = next_remaining.length;
+      next_remaining.push(cand);
+
+      const cost = item_cost(cand.entry);
+      if (usage + cost <= budget_limit && mmr > best_mmr) {
+        best_mmr = mmr;
+        best_idx = keep_idx;
+      }
+    }
+
+    if (best_idx === -1) {
+      for (const cand of next_remaining) {
+        skipped_budget.push(cand.entry);
+      }
+      break;
+    }
+
+    const chosen = next_remaining[best_idx];
+    picked.push(chosen.entry);
+    usage += item_cost(chosen.entry);
+    if (chosen.entry?.item?.vector?.length > 0) {
+      selected_vecs.push(chosen.entry.item.vector);
+    }
+    next_remaining.splice(best_idx, 1);
+    remaining = next_remaining;
+  }
+
+  return { picked, skipped_budget, usage };
+}
+
+/**
+ * Finds existing memory keys under `owner_prefix` whose cached vectors exceed `threshold`
+ * cosine similarity with `new_vec` (excluding `exclude_key` if provided).
+ *
+ * @param {number[] | Float32Array | null} new_vec
+ * @param {Map<string, Float32Array | number[]> | Record<string, Float32Array | number[]> | null} existing_vectors_map
+ * @param {string} owner_prefix
+ * @param {number} [threshold=0.87]
+ * @param {string | null} [exclude_key=null]
+ * @returns {string[]}
+ */
+export function find_superseded_memory_keys(new_vec, existing_vectors_map, owner_prefix, threshold = SUPERSEDE_THRESHOLD, exclude_key = null) {
+  if (!new_vec || !new_vec.length || !existing_vectors_map || !owner_prefix) return [];
+
+  const prefix = `${String(owner_prefix).trim().toUpperCase()}:`;
+  const excluded_upper = exclude_key ? String(exclude_key).trim().toUpperCase() : null;
+  const entries = existing_vectors_map instanceof Map ? existing_vectors_map.entries() : Object.entries(existing_vectors_map);
+
+  const superseded = [];
+  for (const [scoped_key, vec] of entries) {
+    if (typeof scoped_key !== "string" || !scoped_key.startsWith(prefix)) continue;
+    const bare_key = scoped_key.slice(prefix.length);
+    if (excluded_upper && bare_key.trim().toUpperCase() === excluded_upper) continue;
+    if (!vec || !vec.length) continue;
+    if (cosine_similarity(new_vec, vec) > threshold) {
+      superseded.push(bare_key);
+    }
+  }
+  return superseded;
+}
+
 /**
  * Two-Tier context-memory allocation (supports native token budgeting or character budgeting):
  * - Tier 1: Guaranteed per-entity floor for primary participants.
@@ -316,37 +438,26 @@ export function select_context_memories({
   let current_usage = 0;
   let current_characters = 0;
   let current_tokens = 0;
-  let tier1_count = 0;
 
-  // TIER 1: Guaranteed Floor Allocation for Primary Participants
-  const remaining_primary = [];
-  for (const entry of ranked_primary) {
-    const cost = item_cost(entry);
-    if (current_usage + cost <= floor_budget) {
-      selected.push(entry.item);
-      current_usage += cost;
-      current_characters += entry.length;
-      current_tokens += count_tokens(entry.item?.text || "");
-      tier1_count++;
-    } else {
-      remaining_primary.push(entry);
-    }
+  // TIER 1: Guaranteed Floor Allocation for Primary Participants (with MMR when vectors exist)
+  const tier1 = select_with_mmr(ranked_primary, selected, floor_budget, current_usage, item_cost);
+  for (const entry of tier1.picked) {
+    selected.push(entry.item);
+    current_characters += entry.length;
+    current_tokens += count_tokens(entry.item?.text || "");
   }
+  current_usage = tier1.usage;
+  const tier1_count = tier1.picked.length;
 
-  // TIER 2: Universal Gravity-Weighted Overflow Pool
-  const overflow_pool = [...remaining_primary, ...ranked_lore].sort((a, b) => b.score - a.score);
-
-  let tier2_count = 0;
-  for (const entry of overflow_pool) {
-    const cost = item_cost(entry);
-    if (current_usage + cost <= max_budget) {
-      selected.push(entry.item);
-      current_usage += cost;
-      current_characters += entry.length;
-      current_tokens += count_tokens(entry.item?.text || "");
-      tier2_count++;
-    }
+  // TIER 2: Universal Gravity-Weighted Overflow Pool (with MMR when vectors exist)
+  const overflow_pool = [...tier1.skipped_budget, ...ranked_lore].sort((a, b) => b.score - a.score);
+  const tier2 = select_with_mmr(overflow_pool, selected, max_budget, current_usage, item_cost);
+  for (const entry of tier2.picked) {
+    selected.push(entry.item);
+    current_characters += entry.length;
+    current_tokens += count_tokens(entry.item?.text || "");
   }
+  const tier2_count = tier2.picked.length;
 
   return { selected, total_characters: current_characters, total_tokens: current_tokens, tier1_count, tier2_count };
 }

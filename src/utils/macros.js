@@ -17,7 +17,7 @@ const RESERVED_MACRO_TOKEN_SET = new Set(RESERVED_MACRO_TOKENS);
 
 import { MENTION_TOKEN_RE } from "./text.js";
 
-const FALLBACK_LABELS = Object.freeze({ user: "the traveler", you: "the traveler", fractal: "the realm", char: "the companion" });
+export const FALLBACK_LABELS = Object.freeze({ user: "the traveler", you: "the traveler", fractal: "the realm", char: "the companion" });
 
 /**
  * Returns true if the given handle collides with a built-in role macro token.
@@ -278,4 +278,75 @@ export function resolve_display_macro_segments(text, owner, entities = {}, conte
 /** Normalizes entity type into "fractal" or "character". */
 export function resolve_entity_type(type) {
   return type === "fractal" ? "fractal" : "character";
+}
+
+const MASK_EXCLUDED_TOKENS = new Set(["the", "and", "von", "van", "sir", "lord", "lady", "dr"]);
+
+function escape_regex_literal(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * Masks entity names, multi-word name tokens (length >= 3, excluding articles/honorifics),
+ * handles, and `@handle` mentions with their `FALLBACK_LABELS` counterparts.
+ *
+ * @param {string} text
+ * @param {{ AI?: any, USER?: any, FRACTAL?: any, ai?: any, user?: any, fractal?: any }} [entities={}]
+ * @returns {string}
+ */
+export function mask_entity_names(text, entities = {}) {
+  if (!text || typeof text !== "string") return "";
+
+  const slots = [
+    { entity: entities?.AI || entities?.ai, label: FALLBACK_LABELS.char },
+    { entity: entities?.USER || entities?.user, label: FALLBACK_LABELS.user },
+    { entity: entities?.FRACTAL || entities?.fractal, label: FALLBACK_LABELS.fractal },
+  ];
+
+  const seen = new Set();
+  const patterns = [];
+
+  const push_pattern = (token, label, is_handle = false) => {
+    const clean = String(token || "").trim();
+    if (!clean) return;
+    const dedup_key = `${is_handle ? "@" : ""}${clean.toLowerCase()}`;
+    if (seen.has(dedup_key)) return;
+    seen.add(dedup_key);
+    patterns.push({ token: clean, label, is_handle });
+  };
+
+  for (const { entity, label } of slots) {
+    if (!entity) continue;
+    const name = typeof entity.name === "string" ? entity.name.trim() : "";
+    if (name) {
+      push_pattern(name, label, false);
+      for (const part of name.split(/[\s-]+/)) {
+        if (part.length >= 3 && !MASK_EXCLUDED_TOKENS.has(part.toLowerCase())) {
+          push_pattern(part, label, false);
+        }
+      }
+    }
+
+    const raw_handle = String(entity.handle || entity.id || "")
+      .trim()
+      .replace(/^@+/, "");
+    if (raw_handle) {
+      push_pattern(raw_handle, label, true);
+      if (raw_handle.length >= 3 && !MASK_EXCLUDED_TOKENS.has(raw_handle.toLowerCase())) {
+        push_pattern(raw_handle, label, false);
+      }
+    }
+  }
+
+  if (patterns.length === 0) return text;
+
+  patterns.sort((a, b) => b.token.length + (b.is_handle ? 1 : 0) - (a.token.length + (a.is_handle ? 1 : 0)));
+
+  let result = text;
+  for (const { token, label, is_handle } of patterns) {
+    const escaped = escape_regex_literal(token);
+    const regex = is_handle ? new RegExp(`@${escaped}\\b`, "gi") : new RegExp(`\\b${escaped}\\b`, "gi");
+    result = result.replace(regex, label);
+  }
+  return result;
 }
