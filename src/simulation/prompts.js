@@ -107,6 +107,8 @@ ${context.input_data}
 </INPUT>
 
 ### Fields
+- **Name** (\`name\`): Exact canonical name from \`<INPUT>\`, or \`""\` if unnamed.
+- **Summary** (\`summary\`): Concise 1-sentence core concept, or \`""\`.
 - **Eternal Physical** (\`eternal_physical\`): ${field("eternal_physical")}
 - **Eternal Non-Physical** (\`eternal_non_physical\`): ${field("eternal_non_physical")}
 - **Present Physical** (\`present_physical\`): ${field("present_physical")}
@@ -116,6 +118,7 @@ ${context.input_data}
 
 ### Directives
 - **Faithful Extraction**: Populate every field supported by \`<INPUT>\`; leave unsupported fields \`""\`. Never invent traits or backstory absent from the source.
+- **No Placeholders**: Never echo field instructions or placeholder descriptions as values; leave unsupported fields \`""\`.
 - **Bracket & Key Syntax**: ${TEMPORAL_FIELD_SYNTAX} Use alphanumeric \`SNAKE_CASE\` keys only (\`A–Z\`, \`0–9\`, \`_\` — no spaces or hyphens).
 
 ### Thinking Mode
@@ -124,6 +127,8 @@ Sort every concrete fact from \`<INPUT>\` into the right temporal quadrant and v
 
 <OUTPUT_FORMAT mode="json">
 {
+  "name": "",
+  "summary": "",
   "eternal_physical": "",
   "eternal_non_physical": "",
   "present_physical": "",
@@ -214,7 +219,7 @@ Output **strict JSON** starting with { and ending with }. No prose, comments, or
       return `You are a **cinematographer** turning the current scene into an image prompt.
 ${brief_block}
 ### Prompt Rules
-- **Subject**: Lead with the primary character's active pose, expression, clothing, and immediate setting.
+- **Subject**: Always prioritize depicting the primary character themselves—face, expression, upper body, and attire from \`eternal_physical\` and \`present_physical\`—before any loose props or background details.
 - **Anchor Fidelity**: Keep declared hair color, eye color, scars, and signature details intact. Never let ambient lighting recolor established traits.
 - **Concrete Details**: Describe fabric drape, skin texture, surfaces, and real light sources, honoring any aesthetic style in the brief. Skip buzzwords ("photorealistic", "hyperrealistic", "trending on artstation").
 - **Affirmative Only**: Describe what IS in frame ("dimly lit hall", not "no windows").
@@ -575,6 +580,10 @@ export function fetch_image_prompt_parts(entity = {}, style_key = null) {
   const color_label = get_signature_label(entity);
   if (color_label) {
     parts.push(`[SIGNATURE_COLOR: ${color_label}]`);
+  }
+
+  if (entity.type !== "fractal") {
+    parts.push(`portrait of ${entity.name || "character"}, clear face, expression, head and shoulders`);
   }
 
   const eternal_physical = format_tagged_fields(entity.eternal_physical || "", { see_hidden: "none", visual_only: true }).trim();

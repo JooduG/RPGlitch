@@ -350,13 +350,13 @@
         <Button
           variant="invisible"
           size="small"
-          square
           aria-label="Import entity"
           actions={[tooltip]}
           onclick={execute_entity_import}
           busy={import_loading}
           disabled={import_loading || (!import_character && !import_fractal)}>
           <Icon name="download" class="size-icon-small" />
+          <span class="type-uppercase-label">Import</span>
         </Button>
       {/snippet}
     </SourceField>

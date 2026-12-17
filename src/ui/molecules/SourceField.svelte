@@ -4,6 +4,7 @@
    * Multi-source ingestion molecule accepting dropped files, pasted URLs, and raw prose.
    */
   import { Button, Icon, tooltip } from "@atoms";
+  import { LENGTH_THRESHOLDS } from "@config";
   import { blob_to_data_url, fetch_web, validate_image } from "@utils";
   import TextField from "./TextField.svelte";
 
@@ -213,7 +214,7 @@
           <span class="truncate type-data text-signature">{fetched_from}</span>
         {/if}
         {#if !is_image_mode && trimmed}
-          <span class="shrink-0 type-data text-frozen">{value.length.toLocaleString()} chars</span>
+          <span class="shrink-0 type-data text-frozen">{value.length.toLocaleString()} / {LENGTH_THRESHOLDS.INGESTION.toLocaleString()} chars</span>
         {/if}
       </div>
 

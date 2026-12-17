@@ -20,6 +20,7 @@ import {
   load_round_checkpoint,
   log_message as write_log_message,
   mark_caretaken as write_mark_caretaken,
+  patch_log_meta as write_patch_log_meta,
   SESSION_ID_KEY,
   set_active_session_id,
   update_log_attachment,
@@ -306,6 +307,14 @@ export class SessionStore {
    */
   async edit_entry(id, new_text, meta_patch = null) {
     await edit_log_entry(id, new_text, meta_patch, { log_store: this });
+  }
+
+  /**
+   * @param {string | number} id
+   * @param {Record<string, any>} meta_patch
+   */
+  async patch_entry_meta(id, meta_patch) {
+    await write_patch_log_meta(id, meta_patch, { log_store: this });
   }
 
   /**

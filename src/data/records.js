@@ -14,7 +14,7 @@
  */
 
 import { ENTITY_TAXONOMY, TEMPORAL_KEYS } from "@definitions";
-import { resolve_entity_type, generate_uuid, normalize_relational_brackets, sanitize_entity_id } from "@utils";
+import { resolve_entity_type, generate_uuid, normalize_relational_brackets, sanitize_entity_id, sanitize_extracted_field } from "@utils";
 
 const RESERVED_PROFILE_KEYS = new Set(["profile_picture", "image", "id", "handle", "type"]);
 
@@ -153,9 +153,11 @@ export function apply_profile_to_entity(entity, profile) {
         .filter(Boolean)
         .slice(0, 30);
     } else if (typeof value === "string") {
+      const cleaned_value = sanitize_extracted_field(value);
+      if (!cleaned_value) continue;
       const field = ENTITY_TAXONOMY[key];
       if (field?.temporal_quadrant) {
-        const cleaned = normalize_temporal_field(value);
+        const cleaned = normalize_temporal_field(cleaned_value);
         if (!cleaned) continue;
         if (field.merge === "append") {
           const current = typeof entity[key] === "string" ? entity[key].trim() : "";
@@ -164,9 +166,12 @@ export function apply_profile_to_entity(entity, profile) {
           entity[key] = cleaned;
         }
       } else if (key === "name") {
-        entity.name = value.trim().slice(0, 80);
+        const lower = cleaned_value.toLowerCase();
+        if (lower !== "new character" && lower !== "new fractal") {
+          entity.name = cleaned_value.slice(0, 80);
+        }
       } else {
-        entity[key] = value;
+        entity[key] = cleaned_value;
       }
     }
   }

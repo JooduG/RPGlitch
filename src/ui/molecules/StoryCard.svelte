@@ -4,7 +4,7 @@
    * Interactive story archive card with inline title editing, export, and delete actions.
    */
   import { Button, Icon, tooltip } from "@atoms";
-  import { format_datetime, get_signature_color } from "@utils";
+  import { format_iso_date, get_signature_color } from "@utils";
   import { tick } from "svelte";
 
   /**
@@ -114,7 +114,7 @@
         : active ? "text-signature"
         : "text-frisk/75",
       ]}>
-      {format_datetime(story.last_played)}{story.state === "concluded" ? " · CONCLUDED"
+      {format_iso_date(story.last_played)}{story.state === "concluded" ? " · CONCLUDED"
       : active ? " · ACTIVE"
       : ""}
     </span>

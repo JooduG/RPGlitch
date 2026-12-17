@@ -212,3 +212,73 @@ export async function fetch_web(raw_url, options = {}) {
   const response = await execute_fetch(url);
   return extract_fetched_payload(url, response, { as_image: options.as_image, budget });
 }
+
+const GENERIC_ENTITY_NAMES = new Set(["new character", "new fractal", "unnamed", "unknown", "character", "fractal", "entity"]);
+
+const PLACEHOLDER_INSTRUCTION_RE =
+  /^(?:a\s+description\s+of\b|describe\s+(?:their|the|this)\b|leave\s+(?:empty|blank)\b|insert\s+|placeholder\b|none\s+provided\b|n\/a$)/i;
+
+/**
+ * Returns true when `text` looks like prompt/placeholder boilerplate rather than real entity content.
+ * @param {unknown} text
+ * @returns {boolean}
+ */
+export function is_placeholder_instruction(text) {
+  if (typeof text !== "string") return false;
+  const trimmed = text.trim();
+  if (!trimmed) return false;
+  return PLACEHOLDER_INSTRUCTION_RE.test(trimmed);
+}
+
+/**
+ * Strips placeholder/instruction boilerplate from extracted profile fields.
+ * @param {unknown} text
+ * @returns {string}
+ */
+export function sanitize_extracted_field(text) {
+  if (typeof text !== "string") return "";
+  const trimmed = text.trim();
+  if (!trimmed || is_placeholder_instruction(trimmed)) return "";
+  return trimmed;
+}
+
+/**
+ * Extracts a canonical entity name from a structured profile object or raw source text,
+ * ignoring generic defaults (`"New Character"`, `"New Fractal"`) and placeholder instructions.
+ *
+ * @param {Record<string, any> | null | undefined} profile
+ * @param {string} [raw_source=""]
+ * @returns {string}
+ */
+export function extract_entity_name(profile, raw_source = "") {
+  const candidates = [profile?.name, profile?.character_name, profile?.entity_name, profile?.title, profile?.identity?.name, profile?.data?.name];
+
+  for (const candidate of candidates) {
+    if (typeof candidate !== "string") continue;
+    const cleaned = sanitize_extracted_field(candidate).slice(0, 80);
+    if (cleaned && !GENERIC_ENTITY_NAMES.has(cleaned.toLowerCase())) {
+      return cleaned;
+    }
+  }
+
+  if (typeof raw_source === "string" && raw_source.trim()) {
+    const source = raw_source.trim();
+    const labeled = source.match(/^(?:entity\s+name|character\s+name|name)\s*:\s*([^\n\r,;]+)/im);
+    if (labeled?.[1]) {
+      const cleaned = sanitize_extracted_field(labeled[1]).slice(0, 80);
+      if (cleaned && !GENERIC_ENTITY_NAMES.has(cleaned.toLowerCase())) return cleaned;
+    }
+    const heading = source.match(/^#+\s+([^\n\r]+)/m);
+    if (heading?.[1]) {
+      const cleaned = sanitize_extracted_field(heading[1]).slice(0, 80);
+      if (cleaned && !GENERIC_ENTITY_NAMES.has(cleaned.toLowerCase())) return cleaned;
+    }
+    const leading_proper = source.match(/^([A-Z][a-zA-Z'’-]+(?:\s+[A-Z][a-zA-Z'’-]+){0,2})(?=\s*(?:is|was|has|had|stands|works|lives|,|\.|\(|—|-|:))/);
+    if (leading_proper?.[1]) {
+      const cleaned = sanitize_extracted_field(leading_proper[1]).slice(0, 80);
+      if (cleaned && !GENERIC_ENTITY_NAMES.has(cleaned.toLowerCase())) return cleaned;
+    }
+  }
+
+  return "";
+}

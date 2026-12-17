@@ -5,10 +5,11 @@
  * in `@data`; all LLM inference stays here in the engine.
  */
 
-import { apply_profile_to_entity, create_entity, detect_card_format, entities, parse_character_card } from "@data";
+import { apply_profile_to_entity, create_entity, detect_card_format, entities, normalize_entity, parse_character_card } from "@data";
 import { visual_engine } from "@media";
 import { fetch_image_prompt_parts } from "@simulation";
 import { app, session } from "@state";
+import { extract_entity_name } from "@utils";
 import { run_schema_extraction_step } from "./turns.js";
 import { get_transport } from "./transport.js";
 
@@ -63,7 +64,7 @@ export async function create_entity_with_profile(type, draft = {}, options = {})
   if (options.run_sorter || (!draft?.eternal_physical && !draft?.present_physical && (name || summary))) {
     try {
       const synthesis_source = [
-        `Entity Name: ${entity.name}`,
+        name ? `Entity Name: ${name}` : "",
         summary ? `Core Concept: ${summary}` : "",
         raw_color ? `Signature Color: ${raw_color}` : "",
         scene_context ? `Scene Context & Atmosphere: ${scene_context}` : "",
@@ -74,6 +75,14 @@ export async function create_entity_with_profile(type, draft = {}, options = {})
       const rich_profile = await parse_entity_profile(synthesis_source, entity_type);
       if (rich_profile && typeof rich_profile === "object") {
         entity = apply_profile_to_entity(entity, rich_profile);
+      }
+      if (!name) {
+        const extracted_name = extract_entity_name(rich_profile, summary);
+        if (extracted_name) {
+          entity.name = extracted_name;
+          entity.handle = "";
+          entity = normalize_entity(entity);
+        }
       }
     } catch (error) {
       console.warn(`[Genesis] Synthesis failed for "${name}":`, error?.message || error);
@@ -104,6 +113,7 @@ export async function create_entity_with_profile(type, draft = {}, options = {})
               } else {
                 await entities.update(saved_entity.id, { profile_picture: image_result.image_url });
               }
+              await app.load_entities?.();
             }
           });
         if (portrait_promise && typeof portrait_promise.catch === "function") {

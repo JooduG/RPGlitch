@@ -339,6 +339,27 @@ export async function edit_log_entry(id, new_text, meta_patch = null, env = null
 }
 
 /**
+ * Patches metadata onto an existing simulation log entry (deep-merging `telemetry`
+ * when both exist) without blocking on caretaken locks.
+ * @param {string | number} id
+ * @param {Record<string, any>} meta_patch
+ * @param {{ log_store?: any } | null} [env=null]
+ * @returns {Promise<void>}
+ */
+export async function patch_log_meta(id, meta_patch, env = null) {
+  if (!id || !meta_patch || typeof meta_patch !== "object") return;
+  const entry = await find_log_entry(id, env?.log_store?.feed);
+  const key = entry ? entry.id : coerce_numeric_key(id);
+  const base_meta = entry?.meta && typeof entry.meta === "object" ? entry.meta : {};
+  const next_meta = { ...base_meta, ...meta_patch };
+  if (base_meta.telemetry && meta_patch.telemetry && typeof meta_patch.telemetry === "object") {
+    next_meta.telemetry = { ...base_meta.telemetry, ...meta_patch.telemetry };
+  }
+  await db.simulation_log.update(key, { meta: next_meta });
+  env?.log_store?.update?.(id, { meta: next_meta });
+}
+
+/**
  * Stamps `entity_key` onto `meta.caretaken` (deduplicated) for each log entry in `ids`
  * within a single `rw` transaction, then mirrors the updated `meta` into `env.log_store`.
  * @param {Array<string | number>} ids
@@ -462,6 +483,7 @@ export async function create_from_selection(selection, deps = {}) {
     created_at: now,
     updated_at: now,
     round: 0,
+    last_image_beat_round: -1,
   });
 
   const story_id = coerce_numeric_key(id);

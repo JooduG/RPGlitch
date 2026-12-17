@@ -15,6 +15,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Sprint: Ingestion & Portraits, Storymode Scroll, & Engine Latency/Cleanup (`src/utils/`, `src/data/`, `src/simulation/`, `src/state/`, `src/engine/`, `src/ui/`)**:
+  - **Theme 1 (Ingestion & Portraits)**: Added `extract_entity_name` and `sanitize_extracted_field` in `src/utils/ingestion.js`, updated `CARETAKER` ingestion schema (`name`, `summary`, `No Placeholders`) and `VISUALIZER` / `fetch_image_prompt_parts` person-first portrait framing in `src/simulation/prompts.js`, wired name extraction and `app.load_entities()` portrait refresh in `src/engine/lifecycle.js`, and updated `SourceField.svelte` (`<count> / <MAX> chars`) + `CardHand.svelte` (`Import` button label).
+  - **Theme 2 (Storymode Scroll & Controls)**: Observed inner scroll content resize, snapped to bottom on story load/reload, resumed auto-scroll on user submit, and added a visible `Stop` label to the Stop Generation button in `Console.svelte`.
+  - **Theme 4 (Engine Latency, Persistence & ISO Dates)**: Added `patch_log_meta` (`src/data/story-library.js`) and `session.patch_entry_meta` (`src/state/session.svelte.js`) so `run_turn` (`src/engine/chrono.svelte.js`) commits `AI_TURN` immediately and patches post-turn `physics` / `image_beat` telemetry asynchronously; initialized `last_image_beat_round: -1` on story creation; and standardized `StoryCard.svelte` dates to ISO `YYYY-MM-DD` via `format_iso_date` (`src/utils/text.js`).
+
 - **Phase 2 Polish & Codebase Hygiene (`src/engine/`, `src/simulation/`, `src/data/`, `src/utils/`, `src/ui/molecules/`)**:
   - **1.1 Prologue Image Capture**: Moved `capture_prologue_image` after `run_turn` in `generate_opening` (`src/engine/chrono.svelte.js`) without sharing the foreground `AbortSignal`, and wrapped `refine_image_prompt` in its own `try / catch` (`src/engine/scenography.js`) so Turn 1 never blocks on prologue image generation.
   - **1.2 Batched Embeddings**: Replaced sequential per-turn and per-candidate `embed_query` calls in `compute_turn_physics` and `dispatch_consolidation` (`src/engine/chrono.svelte.js`) with batched `embedder.embed(batch)` warming.

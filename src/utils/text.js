@@ -187,6 +187,21 @@ export function format_datetime(ts) {
 }
 
 /**
+ * Formats a timestamp as canonical ISO `YYYY-MM-DD` (locale-independent).
+ * @param {number | string | Date | null | undefined} ts
+ * @returns {string}
+ */
+export function format_iso_date(ts) {
+  if (!ts) return "---";
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return "---";
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+/**
  * Normalizes spacing after commas (e.g. `"a,b,c"` -> `"a, b, c"`).
  * @param {string} str
  * @returns {string}

@@ -46,3 +46,19 @@ describe("fetch_web", () => {
     await expect(fetch_web("https://example.com/missing")).rejects.toThrow("HTTP 404");
   });
 });
+
+describe("extract_entity_name & sanitize_extracted_field", () => {
+  it("extracts explicit names from profile fields or raw source text and ignores New Character", async () => {
+    const { extract_entity_name, sanitize_extracted_field } = await import("./ingestion.js");
+
+    expect(extract_entity_name({ name: "Mira Solberg" })).toBe("Mira Solberg");
+    expect(extract_entity_name({ name: "New Character", character_name: "Kaelen Frost" })).toBe("Kaelen Frost");
+    expect(extract_entity_name({ name: "New Character" }, "Mira Solberg is a quiet archivist.")).toBe("Mira Solberg");
+    expect(extract_entity_name({ name: "New Character" }, "Name: Vespera Thorne\nCold and calculating.")).toBe("Vespera Thorne");
+    expect(extract_entity_name({ name: "New Character" }, "")).toBe("");
+
+    expect(sanitize_extracted_field("A description of their current mood...")).toBe("");
+    expect(sanitize_extracted_field("Describe their appearance here")).toBe("");
+    expect(sanitize_extracted_field("[MOOD: alert]")).toBe("[MOOD: alert]");
+  });
+});

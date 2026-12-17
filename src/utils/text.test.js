@@ -329,3 +329,12 @@ describe("create_prefill_suppressing_writer", () => {
     expect(think_writer("<think>thought</think>World!")).toBe("World!");
   });
 });
+
+describe("format_iso_date", () => {
+  it("formats timestamps as canonical YYYY-MM-DD and handles invalid/empty inputs", async () => {
+    const { format_iso_date } = await import("./text.js");
+    expect(format_iso_date(new Date(2026, 11, 31, 14, 30))).toBe("2026-12-31");
+    expect(format_iso_date(null)).toBe("---");
+    expect(format_iso_date("not-a-date")).toBe("---");
+  });
+});

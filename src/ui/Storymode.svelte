@@ -144,13 +144,17 @@
       vp.scrollTop += dy;
     };
 
-    const ro = new ResizeObserver(schedule_scrub);
+    const ro = new ResizeObserver(() => {
+      schedule_scrub();
+      start_follow();
+    });
     const mo = new MutationObserver(start_follow);
 
     vp.addEventListener("scroll", on_scroll, { passive: true });
     vp.addEventListener("load", start_follow, true);
     window.addEventListener("wheel", on_wheel, { passive: true });
     ro.observe(vp);
+    if (vp.firstElementChild) ro.observe(vp.firstElementChild);
     mo.observe(vp, { childList: true, subtree: true, characterData: true });
 
     tick().then(snap_to_bottom);
@@ -169,18 +173,46 @@
     };
   });
 
+  let last_snapped_story_id = null;
+  let prev_feed_len = 0;
+  let prev_stream_active = false;
+
   // Lightweight reactive scroll triggers (never recreates observers)
   $effect(() => {
     if (app.settings.auto_scroll && viewport_el) tick().then(snap_to_bottom);
   });
 
   $effect(() => {
-    void visible_feed.length;
-    void execution.stream.active;
+    const story_id = session.active_id;
+    const feed_len = visible_feed.length;
+    const stream_active = execution.stream.active;
     void execution.stream.content;
     const pending = app.begin_story_pending;
     if (!viewport_el) return;
-    tick().then(pending ? snap_to_bottom : start_follow);
+
+    if (story_id != null && feed_len > 0 && last_snapped_story_id !== story_id) {
+      last_snapped_story_id = story_id;
+      user_scrolled_up = false;
+      prev_feed_len = feed_len;
+      prev_stream_active = stream_active;
+      tick().then(() => requestAnimationFrame(snap_to_bottom));
+      schedule_scrub();
+      return;
+    }
+
+    if (feed_len > prev_feed_len) {
+      const newest = visible_feed[feed_len - 1];
+      if (newest?.role === "user") user_scrolled_up = false;
+    }
+    const stream_just_ended = prev_stream_active && !stream_active;
+    prev_feed_len = feed_len;
+    prev_stream_active = stream_active;
+
+    tick().then(
+      pending ? snap_to_bottom
+      : stream_just_ended || !user_scrolled_up ? start_follow
+      : undefined,
+    );
     schedule_scrub();
   });
 
