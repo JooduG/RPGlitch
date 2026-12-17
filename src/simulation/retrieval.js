@@ -10,7 +10,7 @@
  *   bracket parser (`parse_tagged_fields`).
  * - Text sanitization & Int8 quantization (`sanitize_for_embedding`,
  *   `quantize_int8`, `dequantize_int8`): strips bracket/handle syntax before
- *   dense embedding and compresses 384-d vectors to Int8 (~189.5 KB / 500).
+ *   dense embedding and compresses 768-d vectors to Int8 (~189.5 KB / 500).
  * - Progressive hybrid ranking (`rank_memories`): Signal-Gated Weighted RRF
  *   (k = 15) fusing Tier 0 (BM25 + exact `@ENTITY_ID` overlap) and optional
  *   Tier 1 (z-score gated dense cosine similarity).
@@ -60,7 +60,7 @@ export function sanitize_for_embedding(text, cast_map = {}) {
 }
 
 /**
- * Symmetric Int8 quantization for 384-d vectors.
+ * Symmetric Int8 quantization for 768-d vectors.
  * @param {Float32Array | number[]} vec
  * @returns {{ vec_i8: Int8Array, scale: number }}
  */

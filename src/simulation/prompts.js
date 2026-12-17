@@ -5,12 +5,12 @@
  * ============================================================================
  *
  * Core Responsibilities:
- * - Purpose-core registry (`PURPOSE_CORES`): defines `DIRECTOR`, `CHARACTER`,
+ * - Purpose-core registry (`PURPOSE_CORES`): defines `CHARACTER`,
  *   `CARETAKER`, and `VISUALIZER` identities, Epistemic Wall visibility
  *   (`see_hidden`), `start_with` anchors, and `<TASK>` blocks.
  * - 7-block Spatial State Spine compiler (`compile_prompt`): assembles
  *   KV-cache-stable `<SYSTEM>` / `<AXIOMATIC_CONSTITUTION>` / `<PROTOCOLS>`,
- *   `<REALITY>`, `<CHARACTERS>`, `<SCENARIO>` + `<SCENARIO_DIRECTIVES>`,
+ *   `<REALITY>`, `<CHARACTERS>`, `<SCENARIO>`,
  *   `<TRAJECTORY>`, `<HISTORY>` (Sieve RAG `<MEMORIES>` + `<RECENT>`),
  *   and `<TASK>`.
  * - Visual optics & resolution helpers (`resolve_image_resolution`,
@@ -21,7 +21,7 @@
  * - Rank 1 pure simulation: stateless, deterministic, no Svelte runes, no
  *   IndexedDB, no DOM.
  * - Imports only Rank 0 (`@config`, `@definitions`, `@utils`) and siblings
- *   (`./brackets.js`, `./dynamics.js`, `./retrieval.js`).
+ *   (`./brackets.js`, `./retrieval.js`).
  * ============================================================================
  */
 
@@ -298,7 +298,7 @@ function render_narrative_style_block(style_key) {
  * Omits empty tags and renders only active entities.
  *
  * @param {object} params
- * @param {"director" | "character" | "caretaker" | "visualizer"} [params.core="character"]
+ * @param {"character" | "caretaker" | "visualizer"} [params.core="character"]
  * @param {number} [params.round=1]
  * @param {object} [params.entities={}] - { AI?, USER?, FRACTAL? }
  * @param {Array<any>} [params.history=[]] - Recent dialogue transcript entries

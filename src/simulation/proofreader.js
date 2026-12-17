@@ -9,12 +9,11 @@
  *   cognition segments from raw transcript/LLM message strings.
  * - Cognition block HTML formatting (`render_think_html`): renders `<think>`
  *   reasoning blocks into safe display markup.
- * - Re-export of `DETOX_RULES` (lexicon lives in `@definitions`, detoxicon.js).
  *
  * Layer & Purity:
  * - Rank 1 pure simulation: stateless, no Svelte runes, no IndexedDB, no DOM.
- * - Imports only Rank 0 (`@utils`), siblings (`./intake-editor.js`,
- *   `./brackets.js`), and `@definitions` (`DETOX_RULES` re-export). No cycles.
+ * - Imports only Rank 0 (`@utils`) and siblings (`./intake-editor.js`,
+ *   `./brackets.js`). No cycles.
  * ============================================================================
  */
 

@@ -175,9 +175,6 @@ function build_turn_context(app_store, feed) {
 async function persist_turn_rows({ prose, think, ai_name, story_id, round, snapshots }) {
   if (!prose || !story_id) return;
 
-  // LLM→DB handoff: persist detoxed prose so stored rows (and therefore
-  // <RECENT> few-shots, which prompts.js also re-detoxes) stay cliché-free.
-
   await session.log_message(prose, "ai", ai_name, { turn_type: "AI_TURN", round, story_id, snapshots, meta: { think } });
 }
 
@@ -450,7 +447,6 @@ async function dispatch_consolidation({ ai, user, fractal, history, round } = {}
     const quadrant_updates = { eternal: [], present: [], future: [], past: [] };
 
     for (const key of TEMPORAL_KEYS) {
-      // LLM→DB handoff: detox consolidation deltas so entity memories stay cliché-free.
       const delta = caretaker_outcome.fields?.[key] || "";
       if (!delta) continue;
       const current = typeof target_entity[key] === "string" ? target_entity[key] : "";
@@ -578,8 +574,7 @@ export async function generate_closing(story_id, conclusion_status = "CONCLUDED"
 
     const response = await get_transport().stream(prompt, { role: "fractal", node_id, silent: true });
 
-    // Persist detoxed prose (render-time detox in parse_message() remains as the legacy-row backstop).
-    const prose = parse_think_block(response || "".prose || "");
+    const prose = (parse_think_block(response || "").prose || "").trim();
 
     if (prose && prose.trim()) {
       await session.log_message(prose, "fractal", fractal_name, {

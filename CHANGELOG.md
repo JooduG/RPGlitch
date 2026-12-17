@@ -15,6 +15,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Phase 1c Hotfix (`src/engine/chrono.svelte.js`, `src/simulation/`, `src/state/session.svelte.js`)**:
+  - Fixed `generate_closing` epilogue `.prose` extraction (`(parse_think_block(response || "").prose || "").trim()`) and swept stale Director/dynamics/detox/384-d comments and `EntityDynamics` typedefs.
+
 - **Phase 1b Teardown: Static Cliché Detox Removal (`src/definitions/detoxicon.js`, `src/simulation/`, `src/engine/chrono.svelte.js`, `src/ui/organisms/ChatBubble.svelte`, `src/utils/`)**:
   - Deleted `src/definitions/detoxicon.js` (`DETOX_RULES`), `clean_generated_prose`, `pick_replacement`, `apply_outside_quotes` (`src/simulation/intake-editor.js`), `stable_pick` (`src/utils/math.js`), and `match_case` (`src/utils/text.js`).
   - Removed all downstream detox calls in `src/simulation/proofreader.js`, `src/simulation/prompts.js`, and `src/engine/chrono.svelte.js`, and renamed `parse_message().detoxedText` to `plainText`.

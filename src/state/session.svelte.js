@@ -30,16 +30,6 @@ import { execution } from "./execution.svelte.js";
 import { app } from "./interface.svelte.js";
 
 /**
- * @typedef {Object} EntityDynamics
- * @property {number} [chaos]
- * @property {number} [intensity]
- * @property {number} [openness]
- * @property {number} [affinity]
- * @property {number} [velocity]
- * @property {number} [entropy]
- */
-
-/**
  * @typedef {Object} SimulationEntity
  * @property {string | number | null} id
  * @property {string} name
@@ -48,8 +38,6 @@ import { app } from "./interface.svelte.js";
  * @property {{ physical: string, non_physical: string }} present
  * @property {string | any[]} past
  * @property {string} future
- * @property {EntityDynamics} dynamics
- * @property {EntityDynamics} [dynamics_baseline]
  * @property {string | null} [profile_picture]
  * @property {string} [signature_color]
  * @property {Record<string, any>} [modifiers]
