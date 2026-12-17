@@ -134,6 +134,7 @@ export function parse_tagged_fields(text) {
     const segments = _split_top_level_pipes(remainder);
     const value = segments[0] || "";
     let visibility = "show";
+    let explicit_show = false;
     let weight = EMOTIONAL_WEIGHT.DEFAULT_WEIGHT;
     let status = "active";
 
@@ -141,8 +142,10 @@ export function parse_tagged_fields(text) {
       const flag = segments[flag_index].toLowerCase();
       if (flag === "hide" || flag === "private") {
         visibility = "hide";
+        explicit_show = false;
       } else if (flag === "show") {
         visibility = "show";
+        explicit_show = true;
       } else if (flag === "superseded") {
         status = "superseded";
       } else if (flag.startsWith("w:") || flag.startsWith("weight:")) {
@@ -153,7 +156,7 @@ export function parse_tagged_fields(text) {
       }
     }
 
-    entries.push({ key, original_key, value, visibility, weight, status, raw, start_index, end_index, flags: { weight, visibility } });
+    entries.push({ key, original_key, value, visibility, explicit_show, weight, status, raw, start_index, end_index, flags: { weight, visibility } });
   }
 
   return entries;
@@ -324,8 +327,9 @@ function _reconstruct_entry(entry) {
   if (!entry) return "";
   const flags = [];
   if (entry.visibility === "hide") flags.push("hide");
+  else if (entry.explicit_show) flags.push("show");
   if (typeof entry.weight === "number" && !isNaN(entry.weight) && entry.weight !== EMOTIONAL_WEIGHT.DEFAULT_WEIGHT) {
-    flags.push(`w: ${entry.weight}`);
+    flags.push(`w:${entry.weight}`);
   }
   const flag_part = flags.length > 0 ? ` | ${flags.join(" | ")}` : "";
   return `[${entry.key}: ${entry.value}${flag_part}]`;
@@ -465,7 +469,7 @@ export function apply_tagged_field_deltas(existing_text, delta_text, options = {
       if (existing_had_hide && !incoming_has_show && !incoming_has_hide) {
         final_raw = _reconstruct_entry({ key: delta_key, value: final_value, visibility: "hide", weight: delta.weight });
       } else if (incoming_has_show) {
-        final_raw = _reconstruct_entry({ key: delta_key, value: final_value, visibility: "show", weight: delta.weight });
+        final_raw = _reconstruct_entry({ key: delta_key, value: final_value, visibility: "show", explicit_show: false, weight: delta.weight });
       }
       current[existing_index] = {
         key: delta_key,

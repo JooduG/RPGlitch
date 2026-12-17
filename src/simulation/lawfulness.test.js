@@ -77,7 +77,7 @@ describe("audit_turn_lawfulness", () => {
     };
 
     const clean = audit_turn_lawfulness({
-      prose: "She steps into the shadow, keeps her control, and feels the touch of cold air.",
+      prose: "She steps into the shadow, keeps her control, and feels the touch of cold air while checking and watching.",
       entities: common_entities,
       history: [{ role: "user", text: "I wait." }],
     });

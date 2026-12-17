@@ -296,6 +296,11 @@ describe("apply_tagged_field_deltas (exact-duplicate suppression)", () => {
     const shown = apply_tagged_field_deltas("[SECRET: old | hide]", "[SECRET: revealed | show]");
     expect(shown).toBe("[SECRET: revealed]");
   });
+
+  it("preserves | show | w:N flag formatting without degrading to | w: N", () => {
+    const out = apply_tagged_field_deltas("[FIXATION: seeking @GLITCH | show | w:7]", "[MOOD: calm]");
+    expect(out).toContain("[FIXATION: seeking @GLITCH | show | w:7]");
+  });
 });
 
 describe("parse_tagged_fields brace-safe flag splitting & resolve_alternation_variants", () => {

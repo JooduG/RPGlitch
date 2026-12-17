@@ -9,7 +9,7 @@
   import { app, execution, session } from "@state";
   import { onDestroy, tick } from "svelte";
 
-  const AUTO_SCROLL_SLACK = 40;
+  const AUTO_SCROLL_SLACK = 24;
   const WHEEL_IGNORE_SELECTOR =
     "[data-modal-layer], [data-dropdown-menu], [role='menu'], [data-tooltip-preview], .dropdown-portal-wrapper, .menu, .tooltip-portal";
 
@@ -77,6 +77,14 @@
   let user_scrolled_up = $state(false);
   let scrub_raf = 0;
   let follow_raf = 0;
+  let is_programmatic_scroll = false;
+
+  function cancel_follow() {
+    if (follow_raf) {
+      cancelAnimationFrame(follow_raf);
+      follow_raf = 0;
+    }
+  }
 
   function schedule_scrub() {
     if (scrub_raf) return;
@@ -87,7 +95,11 @@
   }
 
   function snap_to_bottom() {
-    if (viewport_el) viewport_el.scrollTop = viewport_el.scrollHeight - viewport_el.clientHeight;
+    if (!viewport_el) return;
+    cancel_follow();
+    is_programmatic_scroll = true;
+    viewport_el.scrollTop = viewport_el.scrollHeight - viewport_el.clientHeight;
+    is_programmatic_scroll = false;
   }
 
   function start_follow() {
@@ -98,11 +110,14 @@
       const target = viewport_el.scrollHeight - viewport_el.clientHeight;
       const diff = target - viewport_el.scrollTop;
       if (Math.abs(diff) < 0.5) return;
+      is_programmatic_scroll = true;
       if (motion.is_reduced) {
         viewport_el.scrollTop = target;
+        is_programmatic_scroll = false;
         return;
       }
       viewport_el.scrollTop += diff * 0.25;
+      is_programmatic_scroll = false;
       follow_raf = requestAnimationFrame(ease_follow);
     };
     follow_raf = requestAnimationFrame(ease_follow);
@@ -117,11 +132,24 @@
 
     const on_scroll = () => {
       const now_top = vp.scrollTop;
+      if (is_programmatic_scroll) {
+        last_scroll_top = now_top;
+        schedule_scrub();
+        return;
+      }
       const moving_up = now_top < last_scroll_top - 1;
       last_scroll_top = now_top;
-      if (moving_up) user_scrolled_up = true;
-      else if (vp.scrollHeight - now_top - vp.clientHeight <= AUTO_SCROLL_SLACK) user_scrolled_up = false;
+      if (moving_up) {
+        cancel_follow();
+        user_scrolled_up = true;
+      } else if (vp.scrollHeight - now_top - vp.clientHeight <= AUTO_SCROLL_SLACK) {
+        user_scrolled_up = false;
+      }
       schedule_scrub();
+    };
+
+    const on_user_pointer_or_touch = () => {
+      cancel_follow();
     };
 
     const is_inside_scrollable = (node) => {
@@ -136,6 +164,10 @@
 
     const on_wheel = (e) => {
       if (!(e.target instanceof Element) || e.deltaY === 0) return;
+      if (e.deltaY < 0) {
+        cancel_follow();
+        user_scrolled_up = true;
+      }
       if (is_inside_scrollable(e.target) || e.target.closest(WHEEL_IGNORE_SELECTOR)) return;
       const dy =
         e.deltaMode === 1 ? e.deltaY * 16
@@ -144,13 +176,25 @@
       vp.scrollTop += dy;
     };
 
+    const on_vp_wheel = (e) => {
+      if (e.deltaY < 0) {
+        cancel_follow();
+        user_scrolled_up = true;
+      }
+    };
+
     const ro = new ResizeObserver(() => {
       schedule_scrub();
-      start_follow();
+      if (!user_scrolled_up) start_follow();
     });
-    const mo = new MutationObserver(start_follow);
+    const mo = new MutationObserver(() => {
+      if (!user_scrolled_up) start_follow();
+    });
 
     vp.addEventListener("scroll", on_scroll, { passive: true });
+    vp.addEventListener("wheel", on_vp_wheel, { passive: true });
+    vp.addEventListener("touchstart", on_user_pointer_or_touch, { passive: true });
+    vp.addEventListener("pointerdown", on_user_pointer_or_touch, { passive: true });
     vp.addEventListener("load", start_follow, true);
     window.addEventListener("wheel", on_wheel, { passive: true });
     ro.observe(vp);
@@ -162,14 +206,14 @@
 
     return () => {
       vp.removeEventListener("scroll", on_scroll);
+      vp.removeEventListener("wheel", on_vp_wheel);
+      vp.removeEventListener("touchstart", on_user_pointer_or_touch);
+      vp.removeEventListener("pointerdown", on_user_pointer_or_touch);
       vp.removeEventListener("load", start_follow, true);
       window.removeEventListener("wheel", on_wheel);
       ro.disconnect();
       mo.disconnect();
-      if (follow_raf) {
-        cancelAnimationFrame(follow_raf);
-        follow_raf = 0;
-      }
+      cancel_follow();
     };
   });
 

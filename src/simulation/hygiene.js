@@ -291,9 +291,11 @@ export function analyze_session_hygiene({ history = [], entities = {}, window_si
   const narrator_turns = ai_turns.map((t) => strip_dialogue_quotes(t.text));
   const whitelist = build_dynamic_whitelist(entities, newest_user_text);
 
-  // 1. Per-turn opener streak (active from Turn 1)
+  // 1. Per-turn opener streak (active from Turn 1; 1st-person "i" gets >= 4 threshold)
   const { max_streak, opener_word } = detect_opener_streak(narrator_turns);
-  const opener_tripped = max_streak >= 3;
+  const is_first_person = String(entities?.AI?.pov || "").toLowerCase() === "first";
+  const opener_threshold = is_first_person && opener_word === "i" ? 4 : 3;
+  const opener_tripped = max_streak >= opener_threshold;
 
   // 2 & 3. Cross-turn word & bigram repetition (strictly gated to >= 3 AI turns)
   const repeated_words = [];

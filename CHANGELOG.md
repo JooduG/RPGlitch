@@ -15,6 +15,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Calibration & Bugfix Sprint (`src/simulation/`, `src/engine/chrono.svelte.js`, `src/ui/Storymode.svelte`)**:
+  - **Physics Calibration (`src/simulation/physics.js`)**: Tuned `heat` sensitivity (`1.25` weight / `0.75` space), lowered `Peak` (`>= 64`) and `FUTURE_HIT` (`> 0.805`), fixed `Afterglow` saturation accumulation/decay (`>= 24 && charge < 62`), removed noisy `PING_PONG` flag/cue while keeping `curvature` telemetry, raised `camera_bias` threshold (`space >= 64`), and added pre-turn `TRUE_STALL` / `Afterglow` carryover when `step_dist <= 0.14`.
+  - **Caretaker Vector Persistence & Bracket Flags (`src/engine/chrono.svelte.js`, `src/simulation/brackets.js`)**: Persisted newly embedded `past` candidate vectors immediately to IndexedDB (`upsert_story_vectors`) during `dispatch_consolidation`, and preserved `| show | w:N` formatting across `apply_tagged_field_deltas`.
+  - **Storymode Scroll-Up Respect (`src/ui/Storymode.svelte`)**: Added `is_programmatic_scroll` and `cancel_follow()` so upward user scroll (`wheel`, `touchstart`, `pointerdown`, or upward `scrollTop`) immediately latches `user_scrolled_up` without pull-back.
+  - **Hygiene & Lawfulness (`src/simulation/hygiene.js`, `src/simulation/lawfulness.js`)**: Raised 1st-person `"i"` opener-streak threshold to `>= 4` and expanded `SECRET_STOPWORDS` with 45 common `-ing` verbs/gerunds.
+
 - **Sprint: Ingestion & Portraits, Storymode Scroll, & Engine Latency/Cleanup (`src/utils/`, `src/data/`, `src/simulation/`, `src/state/`, `src/engine/`, `src/ui/`)**:
   - **Theme 1 (Ingestion & Portraits)**: Added `extract_entity_name` and `sanitize_extracted_field` in `src/utils/ingestion.js`, updated `CARETAKER` ingestion schema (`name`, `summary`, `No Placeholders`) and `VISUALIZER` / `fetch_image_prompt_parts` person-first portrait framing in `src/simulation/prompts.js`, wired name extraction and `app.load_entities()` portrait refresh in `src/engine/lifecycle.js`, and updated `SourceField.svelte` (`<count> / <MAX> chars`) + `CardHand.svelte` (`Import` button label).
   - **Theme 2 (Storymode Scroll & Controls)**: Observed inner scroll content resize, snapped to bottom on story load/reload, resumed auto-scroll on user submit, and added a visible `Stop` label to the Stop Generation button in `Console.svelte`.

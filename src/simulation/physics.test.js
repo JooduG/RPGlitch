@@ -57,7 +57,7 @@ describe("evaluate_round_physics", () => {
     expect(cue).toContain("Scene momentum check:");
   });
 
-  it("detects PING_PONG on sharp reversal", () => {
+  it("reports curvature telemetry without emitting PING_PONG or a momentum cue", () => {
     const rounds = [
       { index: 0, user: { text: "u1" }, ai: { text: "a1" } },
       { index: 1, user: { text: "u2" }, ai: { text: "a2" } },
@@ -65,8 +65,9 @@ describe("evaluate_round_physics", () => {
     ];
     const round_vectors = [unit(1, 0, 0), unit(0, 1, 0), unit(1, 0, 0)];
     const { cue, telemetry } = evaluate_round_physics({ rounds, round_vectors, sensory_basis: basis });
-    expect(telemetry.flags).toContain("PING_PONG");
-    expect(cue).toContain("Scene momentum check:");
+    expect(telemetry.curvature).toBeLessThan(-0.45);
+    expect(telemetry.flags).not.toContain("PING_PONG");
+    expect(cue).not.toContain("Scene momentum check:");
   });
 
   it("detects SCENE_SHIFT and FUTURE_HIT and returns empty cue when normal", () => {
@@ -88,12 +89,31 @@ describe("evaluate_round_physics", () => {
     expect(normal.cue).toBe("");
   });
 
-  it("transitions to Afterglow after sustained high charge and sets camera_bias", () => {
+  it("transitions to Afterglow after sustained high charge, calibrates FUTURE_HIT (> 0.805), and carries pre-turn TRUE_STALL", () => {
     const rounds = Array.from({ length: 7 }, (_, i) => ({ index: i, user: { text: "u" }, ai: { text: i < 6 ? '"Hey!" she said.' : "The room went quiet." } }));
     const round_vectors = [unit(1, 1, 0), unit(1, 1, 0), unit(1, 1, 0), unit(1, 1, 0), unit(1, 1, 0), unit(1, 1, 0), unit(0, -1, 0)];
     const { telemetry } = evaluate_round_physics({ rounds, round_vectors, sensory_basis: basis, user_name: "Alice" });
-    expect(telemetry.saturation).toBeGreaterThanOrEqual(55);
+    expect(telemetry.saturation).toBeGreaterThanOrEqual(24);
     expect(telemetry.camera_bias).toBe("story_scene");
+
+    const pre_turn_rounds = [
+      { index: 0, user: { text: "u1" }, ai: { text: "a1" } },
+      { index: 1, user: { text: "u2" }, ai: { text: "a2" } },
+      { index: 2, user: { text: "u3" }, ai: null },
+    ];
+    const v = unit(0, 0, 1);
+    const carried = evaluate_round_physics({ rounds: pre_turn_rounds, round_vectors: [v, v, v], sensory_basis: basis });
+    expect(carried.telemetry.flags).toContain("TRUE_STALL");
+    expect(carried.cue).toContain("Scene momentum check:");
+
+    const broken = evaluate_round_physics({
+      rounds: pre_turn_rounds,
+      round_vectors: [v, v, unit(0.6, 0, 0.8)],
+      sensory_basis: basis,
+      future_vector: unit(0.58, 0, 0.81),
+    });
+    expect(broken.telemetry.flags).not.toContain("TRUE_STALL");
+    expect(broken.telemetry.flags).toContain("FUTURE_HIT");
   });
 });
 

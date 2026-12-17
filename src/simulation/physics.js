@@ -149,6 +149,10 @@ export function evaluate_round_physics({ rounds = [], round_vectors = [], sensor
   let charge = 25;
   let saturation = 0;
 
+  let completed_charge = charge;
+  let completed_saturation = saturation;
+  let completed_last_idx = -1;
+
   for (let i = 0; i < rounds.length; i++) {
     const v = round_vectors[i];
     const step_dist_i = i > 0 ? 1 - dot(v, round_vectors[i - 1]) : null;
@@ -160,10 +164,16 @@ export function evaluate_round_physics({ rounds = [], round_vectors = [], sensor
     weight = step_asymmetric(weight, weight_tgt, 50, 0.35, 0.15);
 
     const step_boost = i > 0 ? Math.max(0, (step_dist_i - 0.1) * 100) : 0;
-    const heat = clamp(22 + Math.max(0, weight_tgt - 50) * 1.1 + Math.max(0, space_tgt - 50) * 0.6 + step_boost, 10, 95);
+    const heat = clamp(22 + Math.max(0, weight_tgt - 50) * 1.25 + Math.max(0, space_tgt - 50) * 0.75 + step_boost, 10, 95);
 
     charge = step_asymmetric(charge, clamp(Math.round(heat - saturation * 0.45), 10, 95), 25, 0.4, 0.2);
-    saturation = charge >= 62 ? clamp(saturation + Math.round((charge - 55) * 0.45), 0, 100) : clamp(saturation - 12, 0, 100);
+    saturation = charge >= 56 ? clamp(saturation + Math.round((charge - 50) * 1.1), 0, 100) : clamp(saturation - 7, 0, 100);
+
+    if (rounds[i]?.ai) {
+      completed_charge = charge;
+      completed_saturation = saturation;
+      completed_last_idx = i;
+    }
   }
 
   const last = rounds.length - 1;
@@ -179,15 +189,30 @@ export function evaluate_round_physics({ rounds = [], round_vectors = [], sensor
   if (completed_rounds >= 2 && stagnation !== null && stagnation > 0.93 && step_dist !== null && step_dist < 0.08) {
     flags.push("TRUE_STALL");
   }
-  if (curvature !== null && curvature < -0.45) flags.push("PING_PONG");
   if (step_dist !== null && step_dist > 0.16) flags.push("SCENE_SHIFT");
-  if (future_pull !== null && future_pull > 0.84) flags.push("FUTURE_HIT");
+  if (future_pull !== null && future_pull > 0.805) flags.push("FUTURE_HIT");
 
-  const phase =
-    saturation >= 55 && charge < 65 ? "Afterglow"
-    : charge >= 72 ? "Peak"
+  let phase =
+    saturation >= 24 && charge < 62 ? "Afterglow"
+    : charge >= 64 ? "Peak"
     : charge >= 48 ? "Rising"
     : "Calm";
+
+  // Pre-turn carryover: if the final round is an incomplete user turn that didn't
+  // break the scene, evaluate TRUE_STALL and Afterglow on the completed rounds.
+  if (!rounds[last]?.ai && completed_last_idx >= 0 && (step_dist === null || step_dist <= 0.14)) {
+    if (completed_last_idx >= 1) {
+      const comp_v = round_vectors[completed_last_idx];
+      const comp_step = 1 - dot(comp_v, round_vectors[completed_last_idx - 1]);
+      const comp_stag = dot(comp_v, normalize_vec(mean_vec(round_vectors.slice(Math.max(0, completed_last_idx - 3), completed_last_idx))));
+      if (comp_stag > 0.93 && comp_step < 0.08 && !flags.includes("TRUE_STALL")) {
+        flags.push("TRUE_STALL");
+      }
+    }
+    if (completed_saturation >= 24 && completed_charge < 62) {
+      phase = "Afterglow";
+    }
+  }
 
   const ai_text = rounds[last]?.ai?.text || "";
   const user_first = String(user_name || "")
@@ -196,10 +221,10 @@ export function evaluate_round_physics({ rounds = [], round_vectors = [], sensor
     .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const social_re = user_first ? new RegExp(`\\b(you|your|yours|${user_first})\\b`, "i") : /\b(you|your|yours)\b/i;
   const has_social = /"[^"]+"|“[^”]+”/.test(ai_text) || social_re.test(ai_text);
-  const camera_bias = has_social && space >= 56 ? "story_character" : "story_scene";
+  const camera_bias = has_social && space >= 64 ? "story_character" : "story_scene";
 
   let cue = "";
-  if (flags.includes("TRUE_STALL") || flags.includes("PING_PONG")) {
+  if (flags.includes("TRUE_STALL")) {
     cue =
       "Scene momentum check: The exchange is looping in place — introduce a concrete physical shift, interruption, or environmental friction from the setting to move the beat forward.";
   } else if (phase === "Afterglow") {

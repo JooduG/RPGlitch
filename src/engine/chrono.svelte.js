@@ -705,12 +705,32 @@ async function dispatch_consolidation({ ai, user, fractal, history, round } = {}
             if (new_candidates.length > 0) {
               const vecs = await embedder.embed(new_candidates.map((item) => item.clean));
               if (Array.isArray(vecs)) {
+                const model_key = embedder.get_model_key();
+                const story_id_num = coerce_numeric_key(session.active_id);
+                const now = Date.now();
+                const vectors_to_upsert = [];
                 for (let idx = 0; idx < new_candidates.length; idx++) {
                   const vec = vecs[idx];
                   if (!vec) continue;
-                  for (const old_key of find_superseded_memory_keys(vec, existing_vectors_map, target_key, 0.87, new_candidates[idx].candidate.key)) {
+                  const { candidate, clean } = new_candidates[idx];
+                  for (const old_key of find_superseded_memory_keys(vec, existing_vectors_map, target_key, 0.87, candidate.key)) {
                     superseded_keys.add(old_key.toUpperCase());
                   }
+                  const scoped_id = scope_memory_id(target_key, candidate.key);
+                  existing_vectors_map.set(scoped_id, vec);
+                  const { vec_i8, scale } = quantize_int8(vec);
+                  vectors_to_upsert.push({
+                    memory_id: scoped_id,
+                    story_id: story_id_num,
+                    model_key,
+                    text_hash: fnv1a_hash(clean),
+                    scale,
+                    vec_i8,
+                    updated_at: now,
+                  });
+                }
+                if (vectors_to_upsert.length > 0) {
+                  await upsert_story_vectors(vectors_to_upsert);
                 }
               }
             }

@@ -87,4 +87,13 @@ describe("analyze_session_hygiene", () => {
     const long_user = [{ role: "user", text: Array.from({ length: 30 }, () => "word").join(" ") }];
     expect(analyze_session_hygiene({ history: [...long_user, ...medium_ai], entities }).telemetry.length_balloon_tripped).toBe(true);
   });
+
+  it('raises the "i" opener-streak threshold to >= 4 in 1st-person POV', () => {
+    const first_pov = { ...entities, AI: { ...entities.AI, pov: "first" } };
+    const three_i = [{ role: "ai", text: "I step inside. I glance around. I exhale slowly." }];
+    expect(analyze_session_hygiene({ history: three_i, entities: first_pov }).cue).toBe("");
+
+    const four_i = [{ role: "ai", text: "I step inside. I glance around. I exhale slowly. I draw my coat." }];
+    expect(analyze_session_hygiene({ history: four_i, entities: first_pov }).cue).toContain('starting consecutive sentences with "i"');
+  });
 });
