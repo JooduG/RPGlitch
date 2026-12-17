@@ -143,7 +143,7 @@ function l2_normalize(result) {
   return arr;
 }
 
-export function create_embedder_worker(options = {}) {
+export function create_embedder(options = {}) {
   let engine = null;
   let init_promise = null;
   let queue = Promise.resolve();
@@ -198,6 +198,7 @@ export function create_embedder_worker(options = {}) {
 
         const { Backend, EmbeddingEngine } = await import(/* @vite-ignore */ LITERT_CORE_URL);
         engine = await EmbeddingEngine.create({ model: model_file, backend: Backend.GPU, maxInputLength: 512 });
+        await engine.computeEmbedding("warmup");
         ready = true;
         status = "ready";
         progress = 100;
@@ -205,7 +206,6 @@ export function create_embedder_worker(options = {}) {
         return true;
       } catch (err) {
         await recycle();
-        await evict_opfs_model();
         status = "degraded";
         last_error = String(err?.message || err || "WebGPU embedder initialization failed");
         console.warn("[Embedder] Tier 1 degraded to Tier 0:", last_error);
@@ -235,7 +235,7 @@ export function create_embedder_worker(options = {}) {
     }
   }
 
-  async function embed_query(text, timeout_ms = 250) {
+  async function embed_query(text, timeout_ms = 400) {
     if (!text || typeof text !== "string") return null;
     if (!ready || !engine) {
       if (status === "idle") init().catch(() => {});
@@ -275,6 +275,7 @@ export function create_embedder_worker(options = {}) {
     embed,
     embed_query,
     recycle,
+    evict_cache: evict_opfs_model,
     get_model_key: () => MODEL_KEY,
     is_ready: () => ready,
     get_status: () => status,
@@ -282,4 +283,4 @@ export function create_embedder_worker(options = {}) {
   };
 }
 
-export const embedder = create_embedder_worker();
+export const embedder = create_embedder();

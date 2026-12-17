@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { create_embedder_worker } from "./embedder.svelte.js";
+import { create_embedder } from "./embedder.svelte.js";
 
-describe("create_embedder_worker", () => {
+describe("create_embedder", () => {
   it("degrades gracefully to null (Tier 0) and surfaces degraded status when WebGPU is unavailable", async () => {
     const warn_spy = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const worker = create_embedder_worker();
+    const worker = create_embedder();
     expect(worker.is_ready()).toBe(false);
     expect(worker.get_status()).toBe("idle");
     expect(worker.status).toBe("idle");
@@ -27,7 +27,7 @@ describe("create_embedder_worker", () => {
     const original_nav = globalThis.navigator;
     vi.stubGlobal("navigator", { connection: { saveData: true } });
 
-    const worker = create_embedder_worker();
+    const worker = create_embedder();
     expect(await worker.init()).toBe(false);
     expect(worker.status).toBe("degraded");
     expect(worker.last_error).toContain("Save-Data");

@@ -165,7 +165,7 @@ async function hydrate_retrieval_context(story_id, entities, history) {
     .filter(Boolean)
     .join(" ");
   if (query_text) {
-    query_vector = await embedder.embed_query(query_text, 250);
+    query_vector = await embedder.embed_query(query_text, 400);
   }
   schedule_vector_backfill(story_id, entities);
   return { memory_vectors, query_vector };
