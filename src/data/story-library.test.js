@@ -130,8 +130,8 @@ describe("src/data/db.js & story-library.js", () => {
       expect(typeof story_id).toBe("number");
       expect(activated).toBe(story_id);
       const story = await db.stories.get(story_id);
-      expect(story.entity_snapshots.ai.dynamics).toBeDefined();
-      expect(story.entity_snapshots.user.dynamics).toBeDefined();
+      expect(story.entity_snapshots.ai).toBeDefined();
+      expect(story.entity_snapshots.user).toBeDefined();
       expect(story.round).toBe(0);
 
       const logs = await load_log(story_id);

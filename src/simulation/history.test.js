@@ -24,7 +24,7 @@ describe("history filters", () => {
     expect(is_empty_narrative_message("hello", { attachments: [], meta: {} })).toBe(false);
   });
   it("detects telemetry meta", () => {
-    expect(is_telemetry_meta({ type: "DYNAMICS_DELTA" })).toBe(true);
+    expect(is_telemetry_meta({ type: "CONTINUUM_FORMATION" })).toBe(true);
     expect(is_telemetry_meta({})).toBe(false);
   });
   it("filter_narrative_messages drops system rows", () => {

@@ -8,7 +8,6 @@
 
 import {
   coerce_numeric_key,
-  db,
   normalize_entity,
   load_story_vectors,
   prune_legacy_vectors,
@@ -30,22 +29,14 @@ import {
   quantize_int8,
   reconstruct_history_from_feed,
   resolve_caretaker_target,
-  resolve_image_trigger,
   sanitize_for_embedding,
   scope_memory_id,
   select_caretaker_history,
 } from "@simulation";
 import { app, execution, session } from "@state";
 import { create_prefill_suppressing_writer, fnv1a_hash } from "@utils";
-import { capture_prologue_image, capture_story_image } from "./scenography.js";
-import {
-  continue_generation_step,
-  resolve_continuation_separator,
-  run_generation_step,
-  run_memory_consolidation_step,
-  run_round,
-  step_round_dynamics,
-} from "./turns.js";
+import { capture_prologue_image } from "./scenography.js";
+import { continue_generation_step, resolve_continuation_separator, run_generation_step, run_memory_consolidation_step, run_round } from "./turns.js";
 import { get_transport, is_abort_error } from "./transport.js";
 
 // 1. Single turn guard
@@ -72,11 +63,7 @@ function end_turn_scope() {
 // 2. Turn context + persistence helpers
 
 function clone_entity_for_turn(source) {
-  const normalized = normalize_entity(source || {});
-  if (source?.dynamics_baseline && typeof source.dynamics_baseline === "object") {
-    normalized.dynamics_baseline = { ...source.dynamics_baseline };
-  }
-  return normalized;
+  return normalize_entity(source || {});
 }
 
 function create_first_chunk_stager(ai_quadrant) {
@@ -184,98 +171,16 @@ function build_turn_context(app_store, feed) {
 }
 
 /**
- * Commits a finished turn to persistence and the reactive feed: the director
- * telemetry row first, then the character AI row.
+ * Commits a finished turn to persistence and the reactive feed.
  */
-async function persist_turn_rows({ prose, think, outcome, ai_name, story_id, round, dynamics_ai, dynamics_fractal, snapshots }) {
+async function persist_turn_rows({ prose, think, ai_name, story_id, round, snapshots }) {
   if (!prose || !story_id) return;
 
   // LLM→DB handoff: persist detoxed prose so stored rows (and therefore
   // <RECENT> few-shots, which prompts.js also re-detoxes) stay cliché-free.
   prose = clean_generated_prose(prose);
 
-  const levels = dynamics_ai || dynamics_fractal ? { ...dynamics_ai, ...dynamics_fractal } : undefined;
-
-  let logged_delta = null;
-  if (outcome.director_staging?.dynamics_deltas) {
-    logged_delta = await session.log_message("", "system", "Director", {
-      turn_type: "SYSTEM_TURN",
-      round,
-      story_id,
-      snapshots,
-      meta: {
-        type: "DYNAMICS_DELTA",
-        deltas: outcome.director_staging.dynamics_deltas,
-        ...(levels ? { levels } : {}),
-        directors_note: outcome.director_staging.directors_note,
-        camera_note: outcome.director_staging.camera_note,
-        thoughts: outcome.director_staging._thought_process || "",
-      },
-    });
-  }
-
-  const logged_entry = await session.log_message(prose, "ai", ai_name, {
-    turn_type: "AI_TURN",
-    round,
-    story_id,
-    snapshots,
-    meta: { think, director_staging: outcome.director_staging },
-  });
-
-  if (logged_delta && logged_entry && logged_delta.created_at >= logged_entry.created_at) {
-    try {
-      const fixed = logged_entry.created_at - 1;
-      await db.simulation_log.update(logged_delta.id, { created_at: fixed });
-      logged_delta.created_at = fixed;
-      session?.update?.(logged_delta.id, { created_at: fixed });
-    } catch {
-      /* Ordering is best-effort; insertion order already holds live. */
-    }
-  }
-}
-
-function apply_dynamics_step(ai_entity, fractal_entity, deltas) {
-  if (!deltas) return;
-  const stepped = step_round_dynamics({ AI: ai_entity, FRACTAL: fractal_entity }, deltas);
-  if (ai_entity && stepped.ai) ai_entity.dynamics = { ...stepped.ai };
-  if (fractal_entity && stepped.fractal) fractal_entity.dynamics = { ...stepped.fractal };
-}
-
-/**
- * Evaluates the automatic image trigger after a turn and spawns a beat
- * without blocking turn completion.
- */
-async function maybe_spawn_turn_image({ prose, outcome, ai_quadrant, fractal_quadrant, prev_dynamics, turn_round }) {
-  if (!prose || !session.active_id) return;
-
-  try {
-    const last_image_beat_round = session.last_image_beat_round ?? -1;
-    const resolved_image = resolve_image_trigger({
-      snapshot: { ai: ai_quadrant, fractal: fractal_quadrant },
-      prev_dynamics,
-      director_data: outcome.director_staging || {},
-      turn_round,
-      last_image_beat_round,
-    });
-
-    if (resolved_image?.next_image_beat_round != null) {
-      session.last_image_beat_round = resolved_image.next_image_beat_round;
-    }
-
-    if (resolved_image?.active && resolved_image?.tier) {
-      const combined_prompt = [prose, outcome.director_staging?.camera_note].filter((part) => part && String(part).trim()).join(" ");
-      capture_story_image({
-        subject: resolved_image.tier === "story_scene" ? "fractal" : "ai",
-        kind: resolved_image.tier,
-        prompt: combined_prompt,
-        background: true,
-      }).catch((image_err) => {
-        console.warn("[Chrono] Automatic image beat dispatch error:", image_err);
-      });
-    }
-  } catch (trigger_err) {
-    console.warn("[Chrono] Image trigger evaluation non-fatal warning:", trigger_err);
-  }
+  await session.log_message(prose, "ai", ai_name, { turn_type: "AI_TURN", round, story_id, snapshots, meta: { think } });
 }
 
 // 3. Turn executors
@@ -312,9 +217,6 @@ export async function run_turn(user_input, _options = {}) {
   execution.start_stream(message_node_id, "ai");
   const stage_once = create_first_chunk_stager(ai_quadrant);
 
-  const prev_ai_dynamics = { ...ai_quadrant.dynamics };
-  const prev_fractal_dynamics = { ...fractal_quadrant.dynamics };
-
   try {
     const entities_for_turn = { AI: ai_quadrant, USER: user_quadrant, FRACTAL: fractal_quadrant };
     const { memory_vectors, query_vector } = await hydrate_retrieval_context(session.active_id, entities_for_turn, history);
@@ -339,37 +241,18 @@ export async function run_turn(user_input, _options = {}) {
     const prose = outcome?.character_turn?.prose || "";
     const think = outcome?.character_turn?.think || "";
 
-    if (outcome?.stepped_dynamics?.ai || outcome?.stepped_dynamics?.fractal) {
-      if (outcome.stepped_dynamics.ai && ai_quadrant) ai_quadrant.dynamics = { ...outcome.stepped_dynamics.ai };
-      if (outcome.stepped_dynamics.fractal && fractal_quadrant) fractal_quadrant.dynamics = { ...outcome.stepped_dynamics.fractal };
-    } else {
-      apply_dynamics_step(ai_quadrant, fractal_quadrant, outcome.director_staging?.dynamics_deltas);
-    }
-
     await persist_turn_rows({
       prose,
       think,
-      outcome,
       ai_name: ai_quadrant.name || "AI",
       story_id: session.active_id,
       round: turn_round,
-      dynamics_ai: ai_quadrant.dynamics,
-      dynamics_fractal: fractal_quadrant.dynamics,
       snapshots: { AI: ai_quadrant, USER: user_quadrant, FRACTAL: fractal_quadrant },
     });
 
     await write_back_turn_state({ ai: ai_quadrant, fractal: fractal_quadrant, user: user_quadrant, round: turn_round, outcome, options: _options });
 
     Audio?.play?.("notification");
-
-    await maybe_spawn_turn_image({
-      prose,
-      outcome,
-      ai_quadrant,
-      fractal_quadrant,
-      prev_dynamics: { ai: prev_ai_dynamics, fractal: prev_fractal_dynamics },
-      turn_round,
-    });
 
     return outcome;
   } catch (err) {
@@ -470,18 +353,6 @@ export async function continue_turn(target_entry, _options = {}) {
  * and dispatches non-blocking Turn 3 Caretaker consolidation.
  */
 async function write_back_turn_state({ ai, fractal, user, round, outcome, options = {} } = {}) {
-  if (ai?.dynamics) {
-    if (session.active_ai) session.active_ai.dynamics = { ...ai.dynamics };
-    session.ai_dynamics = { ...ai.dynamics };
-  }
-  if (fractal?.dynamics) {
-    if (session.active_fractal) session.active_fractal.dynamics = { ...fractal.dynamics };
-    session.fractal_dynamics = { ...fractal.dynamics };
-  }
-  if (user?.dynamics && session.active_user) {
-    session.active_user.dynamics = { ...user.dynamics };
-  }
-
   if (typeof round === "number") session.round = round;
 
   const save_promises = [];
@@ -660,7 +531,7 @@ export async function generate_opening(story_id, { signal = null } = {}) {
       core: "CHARACTER",
       round: 0,
       entities: { USER: user_quadrant, FRACTAL: fractal_quadrant },
-      task_options: { turn_tempo: 3, narrative_style: session.active_story?.narrative_style ?? null },
+      task_options: { narrative_style: session.active_story?.narrative_style ?? null },
     });
 
     const raw_prologue = await live_transport.stream(prologue_prompt, { role: "fractal", node_id, startWith: "<think>\n", signal });
@@ -756,7 +627,6 @@ export async function generate_user_draft(
     round: Number(session_source?.round || 1),
     entities: { AI: user_quadrant, USER: ai_quadrant, FRACTAL: fractal_quadrant },
     history,
-    directors_note: "",
     signal,
     onChunk: (chunk) => {
       emit_draft_prose(chunk);

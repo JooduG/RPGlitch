@@ -442,9 +442,9 @@ export async function create_from_selection(selection, deps = {}) {
     visual_style,
     narrative_style,
     entity_snapshots: {
-      ai: ai_entity ? structuredClone(ai_entity) : { dynamics: {} },
-      user: user_entity ? structuredClone(user_entity) : { dynamics: {} },
-      fractal: fractal_entity ? structuredClone(fractal_entity) : { dynamics: {} },
+      ai: ai_entity ? structuredClone(ai_entity) : {},
+      user: user_entity ? structuredClone(user_entity) : {},
+      fractal: fractal_entity ? structuredClone(fractal_entity) : {},
     },
     created_at: now,
     updated_at: now,

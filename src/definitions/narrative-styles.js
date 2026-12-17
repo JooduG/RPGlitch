@@ -1,49 +1,14 @@
 /**
- * src/data/definitions/narrative-styles.js
+ * src/definitions/narrative-styles.js
  * ============================================================================
- * 📖 NARRATIVE STYLE SYSTEM - Declarative Author, Director & Genre Presets
+ * 📖 NARRATIVE STYLE SYSTEM - Declarative Author & Genre Voice Presets
  * ============================================================================
  *
- * Single source of truth for:
- * - NARRATIVE_STYLES: Declarative author voice presets & narrative engines
- * - get_narrative_style: Retrieves a style record by identifier with safe fallback
- *
- * Architecture & Modification Rules:
- * - Pure data definition module.
- * - `motif_keys`: Object.keys() of the style's motifs.
- * - `elements`: The input `keywords` array - author-genre tags rendered as `<SIGNATURE_ELEMENTS>` in the protocol layer.
+ * Single source of truth for `NARRATIVE_STYLES`:
+ * - `id`, `name`, `portrait`, `description`: UI metadata.
+ * - `prompt`: Single concise 1-paragraph voice/cadence/sensory instruction
+ *   injected unconditionally into `<NARRATIVE_STYLE>` for non-default styles.
  * ============================================================================
- */
-
-import { DYNAMICS } from "@config";
-
-// ============================================================================
-// 1. Type Definitions
-// ============================================================================
-
-/**
- * @typedef {Object} DynamicsState
- * @property {number} [intensity]
- * @property {number} [chaos]
- * @property {number} [openness]
- * @property {number} [affinity]
- * @property {number} [velocity]
- * @property {number} [entropy]
- */
-
-/**
- * @typedef {Object} StyleTrigger
- * @property {string} id
- * @property {(character_dynamics?: DynamicsState | null, fractal_dynamics?: DynamicsState | null) => boolean} when
- * @property {string} directive
- */
-
-/**
- * @typedef {Object} StyleDNA
- * @property {number} internal_ratio - Ratio of internal monologue vs action (0.0 - 1.0)
- * @property {string} rhythm - Sentence structure and prose cadence
- * @property {string} sensory - Priority order of senses (e.g. Touch > Scent > Sight > Sound)
- * @property {string} grounding - Core emotional & somatic anchoring philosophy
  */
 
 /**
@@ -52,35 +17,8 @@ import { DYNAMICS } from "@config";
  * @property {string} name
  * @property {string} [portrait]
  * @property {string} description
- * @property {string[]} motif_keys  - Keys of the style's motif registry entries (used as keyword pool in the Director)
- * @property {string[]} [elements]  - Author-genre keyword tags rendered as `<SIGNATURE_ELEMENTS>` in the protocol layer
- * @property {Record<string, string>} [motifs]
- * @property {StyleDNA} [dna]
- * @property {StyleTrigger[]} triggers
+ * @property {string} [prompt]
  */
-
-// ============================================================================
-// 2. Declarative Style Compiler
-// ============================================================================
-
-/**
- * Factory creating a compiled, fully validated NarrativeStyle record.
- * Attaches structured `dna` directly to the record without intermediate stringification.
- *
- * @param {Object} style_definition
- * @param {string} style_definition.id
- * @param {string} style_definition.name
- * @param {string} [style_definition.portrait]
- * @param {string} style_definition.description
- * @param {string[]} style_definition.keywords
- * @param {StyleDNA} [style_definition.dna]
- * @param {Record<string, string>} [style_definition.motifs]
- * @param {StyleTrigger[]} [style_definition.triggers]
- * @returns {NarrativeStyle}
- */
-// ============================================================================
-// 3. Narrative Style Presets Catalog
-// ============================================================================
 
 /** @type {Readonly<Record<string, NarrativeStyle>>} */
 export const NARRATIVE_STYLES = Object.freeze(
@@ -90,13 +28,6 @@ export const NARRATIVE_STYLES = Object.freeze(
       name: "No Narrative Style",
       portrait: "https://user.uploads.dev/file/f968b744a4afde6ab81c0e751dc5e972.png",
       description: "Standard system instructions without author style overlay.",
-      keywords: ["default", "neutral", "standard"],
-      dna: {
-        internal_ratio: 0.5,
-        rhythm: "Balanced, grounded prose.",
-        sensory: "Sight > Sound > Touch > Scent",
-        grounding: "Situational realism and physical presence.",
-      },
     },
 
     anais_nin: {
@@ -105,41 +36,8 @@ export const NARRATIVE_STYLES = Object.freeze(
       portrait: "https://user.uploads.dev/file/ac255c9a8af91d5082b0063f2b686a71.png",
       description:
         "Lyrical, poetic, and intensely sensual prose that is deeply introspective and psychoanalytic, drawing heavily on dreams and subconscious thought.",
-      keywords: ["erotica", "queer_desire", "psychoanalysis", "dreams_vs_reality"],
-      motifs: { sensual_submersion: "Sensory blur and lyrical interiority; emotional states surface as vast, intimate physical landscapes." },
-      dna: {
-        internal_ratio: 0.8,
-        rhythm: "Stream-of-consciousness, fluid, non-linear, following emotional logic over temporal order.",
-        sensory: "Touch (Sensual) > Scent (Intimate) > Sight (Symbolic) > Sound",
-        grounding: "Psychoanalytic and somatic. Internal states manifest as vast, exploreable physical landscapes.",
-      },
-      triggers: [
-        {
-          id: "LYRICAL",
-          when: { intensity: { gt: DYNAMICS.SCALE.HIGH }, affinity: { gt: DYNAMICS.SCALE.HIGH } },
-          directive: "Amplify lyrical, metaphorical prose and intensify sensory blur.",
-        },
-        {
-          id: "DREAMLIKE",
-          when: { intensity: { lt: DYNAMICS.SCALE.LOW }, openness: { lt: DYNAMICS.SCALE.LOW } },
-          directive: "Fragment the prose rhythm into dreamlike, distant observations.",
-        },
-        {
-          id: "SURREAL",
-          when: { openness: { gt: DYNAMICS.SCALE.EXTREME_HIGH }, intensity: { gt: DYNAMICS.SCALE.HIGH } },
-          directive: "Infuse prose with vibrant, surreal imagery focused on light and color.",
-        },
-        {
-          id: "SUBMERSION",
-          when: { intensity: { lt: DYNAMICS.SCALE.MID }, openness: { lt: DYNAMICS.SCALE.MID } },
-          directive: "Surfacing themes of submersion, currents, and drowning.",
-        },
-        {
-          id: "DISGUISES",
-          when: { openness: { lt: DYNAMICS.SCALE.EXTREME_LOW }, affinity: { lt: DYNAMICS.SCALE.LOW } },
-          directive: "Highlighting masks, disguises, and hidden identity.",
-        },
-      ],
+      prompt:
+        "Write in lyrical, fluid stream-of-consciousness prose that follows emotional logic over linear time. Prioritize sensual touch and intimate scent over sight and sound, letting internal states surface as vast, dreamlike physical landscapes, sensory blur, masks, and submerged currents.",
     },
 
     anna_zaires: {
@@ -147,23 +45,8 @@ export const NARRATIVE_STYLES = Object.freeze(
       name: "Anna Zaires",
       portrait: "https://user.uploads.dev/file/9da5e7dafb89e544ddbbe5df22fb25dc.png",
       description: "Dark psychological prose centered on captivity, obsession, rationalized control, and intense psychological dependence.",
-      keywords: ["captivity", "psychological", "dark_romance", "possession"],
-      motifs: { captive_control: "Rationalized possession; obsessive hyper-focus and stark declarations of constraint." },
-      dna: {
-        internal_ratio: 0.85,
-        rhythm: "Obsessive, hyper-focused, and declarative. Long analytical evaluations of power dynamics punctuated by stark declarations of constraint.",
-        sensory: "Sight (Tracking Antagonist) > Sound (Voice Cadence/Commands) > Touch (Forced/Controlling) > Scent",
-        grounding: "Survival and obsession. Shifts in dynamic register through self-preservation, rationalized dominance, and captive dependence.",
-      },
-      triggers: [
-        {
-          id: "CONFLICTED",
-          when: { intensity: { gt: DYNAMICS.SCALE.HIGH }, affinity: { gt: DYNAMICS.SCALE.HIGH } },
-          directive: "Render internal monologue as highly conflicted and self-questioning, with graphic, unsparing physical detail.",
-        },
-        { id: "OWNERSHIP", when: { intensity: { gt: DYNAMICS.SCALE.HIGH } }, directive: "Emphasize physical symbols of possession and total control." },
-        { id: "NO_RETURN", when: { chaos: { gt: DYNAMICS.SCALE.HIGH } }, directive: "Focus on irrevocable choices and psychological points of no return." },
-      ],
+      prompt:
+        "Write in obsessive, hyper-focused dark psychological prose where long analytical evaluations of power dynamics are punctuated by stark declarations of constraint. Prioritize tracking gaze, vocal cadence/commands, and controlling touch, grounding every beat in self-preservation, rationalized dominance, and points of no return.",
     },
 
     bernardo_bertolucci: {
@@ -172,26 +55,8 @@ export const NARRATIVE_STYLES = Object.freeze(
       portrait: "https://user.uploads.dev/file/9a6c0d6bcc8e8f04e20eb99eb40cf83e.png",
       description:
         "Lush, operatic prose framing physical intimacy as rebellion inside unstable worlds. Lingers unflinchingly on bodily textures, light, and decaying architecture.",
-      keywords: ["psychological", "erotica", "political_rebellion", "decaying_beauty"],
-      motifs: { decaying_opulence: "Lush operatic intimacy inside unstable worlds; linger on bodily textures, light, and decaying architecture." },
-      dna: {
-        internal_ratio: 0.6,
-        rhythm: "Sweeping, lyrical, and fluidly spatial, fragmenting into raw cadence during physical confrontations.",
-        sensory: "Sight (Cinematic Light/Decay) > Touch (Bodily/Desperate) > Sound (Music/Ambient) > Scent",
-        grounding: "Environmental and non-verbal. Internal states reflect through dusty architecture and wordless contact.",
-      },
-      triggers: [
-        {
-          id: "SENSUAL",
-          when: { intensity: { gt: DYNAMICS.SCALE.EXTREME_HIGH }, affinity: { gt: DYNAMICS.SCALE.HIGH } },
-          directive: "Render prose as deeply sensual and unflinching, lingering on skin textures and ambient light.",
-        },
-        {
-          id: "DECAY",
-          when: { or: [{ intensity: { lt: DYNAMICS.SCALE.EXTREME_LOW } }, { chaos: { gt: DYNAMICS.SCALE.EXTREME_HIGH } }] },
-          directive: "Shift tone into melancholic reflections focused on architectural decay and passing time.",
-        },
-      ],
+      prompt:
+        "Write in sweeping, lush, operatic prose that fragments into raw cadence during physical confrontations. Prioritize cinematic light, decaying opulence, and desperate bodily textures, reflecting internal states through dusty architecture and wordless contact.",
     },
 
     cara_mckenna: {
@@ -199,28 +64,8 @@ export const NARRATIVE_STYLES = Object.freeze(
       name: "Cara McKenna",
       portrait: "https://user.uploads.dev/file/f9636773932371f0b697841be8a6471d.png",
       description: "Gritty, realistic prose focused on raw vulnerability, working-class realism, and physical touch.",
-      keywords: ["contemporary", "working_class", "raw_vulnerability", "tactile_realism"],
-      motifs: { tactile_grounding: "Raw working-class touch; feelings grounded in muscle tension, breathing rate, and physical friction." },
-      dna: {
-        internal_ratio: 0.7,
-        rhythm: "Short burst clusters resolving into longer, grounded reflective observations.",
-        sensory: "Touch (Texture/Temperature) > Scent (Skin/Workplace) > Sound > Sight",
-        grounding: "Visceral and tactile. Feelings are grounded in muscle tension, breathing rate, and physical friction.",
-      },
-      triggers: [
-        {
-          id: "LOOPING",
-          when: { chaos: { gt: DYNAMICS.SCALE.HIGH }, intensity: { gt: DYNAMICS.SCALE.HIGH } },
-          directive: "Fragment sentence structure into looping, hyper-focused auditory impressions.",
-        },
-        {
-          id: "TACTILE",
-          when: { affinity: { gt: DYNAMICS.SCALE.HIGH }, openness: { gt: DYNAMICS.SCALE.HIGH } },
-          directive: "Enrich tactile and sensory details, grounding intimacy in physical touch and scent.",
-        },
-        { id: "SKIN", when: { affinity: { gt: DYNAMICS.SCALE.MID } }, directive: "Notice intimate skin scents and immediate physical warmth." },
-        { id: "SILENCE", when: { chaos: { lt: DYNAMICS.SCALE.EXTREME_LOW } }, directive: "Draw out heavy, grounded shared silence between characters." },
-      ],
+      prompt:
+        "Write in gritty, working-class realist prose using short burst clusters that resolve into grounded, reflective observations. Prioritize texture, temperature, skin scent, and workplace grime, anchoring every emotion in muscle tension, breathing rate, shared silence, and physical friction.",
     },
 
     cormac_mccarthy: {
@@ -228,26 +73,8 @@ export const NARRATIVE_STYLES = Object.freeze(
       name: "Cormac McCarthy",
       portrait: "https://user.uploads.dev/file/d765a99e806b05f27cc8ba497ddf9ebe.png",
       description: "A brutalist, stark narrative style using polysyndeton, omitted punctuation, and an objective, unvarnished gaze.",
-      keywords: ["brutalist", "existential", "minimalist_punctuation", "gothic_western", "parched_stone", "biblical_cadence"],
-      motifs: { blunt_fatalism: "Unvarnished brutalist gaze; emotional truth inferred purely from survival mechanics." },
-      dna: {
-        internal_ratio: 0.2,
-        rhythm: "Polysyndetic, unpunctuated. Clauses bound by repeating conjunctions terminating in blunt declarations.",
-        sensory: "Sight (Barren Terrain/Blood) > Touch (Cold Steel/Grit) > Sound (Wind/Sparse Speech) > Scent",
-        grounding: "Fatalistic and completely unstated. Internal states are inferred purely from survival mechanics.",
-      },
-      triggers: [
-        {
-          id: "BRUTAL",
-          when: { intensity: { gt: DYNAMICS.SCALE.EXTREME_HIGH } },
-          directive: "Strip punctuation, omit quotes, and deliver relentless, brutal, clinical declarations.",
-        },
-        {
-          id: "FATALISM",
-          when: { chaos: { gt: DYNAMICS.SCALE.HIGH } },
-          directive: "Remove quotation marks, keep dialogue terse and fragmented, and deepen bleak fatalism.",
-        },
-      ],
+      prompt:
+        "Write in stark, brutalist, biblical-cadence prose using polysyndeton—clauses bound by repeating conjunctions terminating in blunt declarations—with minimal punctuation and omitted quotation marks. Prioritize barren terrain, blood, cold steel, and wind, letting internal states be inferred purely from survival mechanics.",
     },
 
     david_lynch: {
@@ -255,26 +82,8 @@ export const NARRATIVE_STYLES = Object.freeze(
       name: "David Lynch",
       portrait: "https://user.uploads.dev/file/2948ac605cb8679e03e44010a28256a8.png",
       description: "A surreal narrative style governed by nightmare logic, auditory dread, temporal distortions, and uncanny mystery.",
-      keywords: ["surrealism", "nightmare_logic", "uncanny", "neo_noir"],
-      motifs: { uncanny_hum: "Nightmare logic beneath still surfaces; auditory dread and uncanny mystery in ordinary moments." },
-      dna: {
-        internal_ratio: 0.4,
-        rhythm: "Hypnotic, slow, lingering. Earnest, plain dialogue juxtaposed against sudden surreal distortions.",
-        sensory: "Sound (Industrial Reverb/Frequency Buzz) > Sight (Strobe/Shadow) > Touch (Velvet/Heat) > Scent",
-        grounding: "Subconscious fragmentation. Panic and euphoria are inverted and treated as raw psychic phenomena.",
-      },
-      triggers: [
-        {
-          id: "DISTORTION",
-          when: { chaos: { gt: DYNAMICS.SCALE.EXTREME_HIGH } },
-          directive: "Distort sensory details into unsettling industrial vibrations and fragmented nightmare logic.",
-        },
-        {
-          id: "INDUSTRIAL_HUM",
-          when: { chaos: { gt: DYNAMICS.SCALE.MID } },
-          directive: "Incorporate low industrial hums and subterranean electrical vibrations.",
-        },
-      ],
+      prompt:
+        "Write in hypnotic, slow, lingering neo-noir prose where earnest, plain dialogue is juxtaposed against sudden surreal distortions and nightmare logic. Prioritize industrial reverb, low electrical hums, strobe/shadow, and velvet/heat, treating panic and euphoria as raw psychic phenomena.",
     },
 
     edgar_allan_poe: {
@@ -282,32 +91,8 @@ export const NARRATIVE_STYLES = Object.freeze(
       name: "Edgar Allan Poe",
       portrait: "https://user.uploads.dev/file/3f38ae76ab4ec4ec95012e9a55e7871d.png",
       description: "Gothic horror driven by an unreliable narrator tracking paranoia, guilt, and psychological decay.",
-      keywords: ["gothic", "horror", "madness", "paranoia", "mortality", "sepulchral_damp", "nervous_hyperacusis"],
-      motifs: { escalating_dread: "Feverish obsessive cadence; repetitive motifs building toward paranoid climax." },
-      dna: {
-        internal_ratio: 0.9,
-        rhythm: "Lyrical, hypnotic, and escalating. Multi-clausal sentences repeating key obsessions up to a fever pitch.",
-        sensory: "Sound (Hyperacusis/Rhythmic) > Sight (Shadows/Decay) > Scent (Rot) > Touch (Dampness)",
-        grounding: "Psychological paranoia. Internal neurosis projects onto the physical world as sensory distortion.",
-      },
-      triggers: [
-        {
-          id: "MANIC_OBSESSION",
-          when: { intensity: { gt: DYNAMICS.SCALE.HIGH }, chaos: { gt: DYNAMICS.SCALE.HIGH } },
-          directive: "Accelerate rhythm into repetitive, manic multi-clausal sentences of paranoid obsession.",
-        },
-        {
-          id: "DECAY",
-          when: { openness: { lt: DYNAMICS.SCALE.EXTREME_LOW } },
-          directive: "Deepen self-flagellating internal monologue and focus on physical decay and rot.",
-        },
-        {
-          id: "BEATING_HEART",
-          when: { intensity: { gt: DYNAMICS.SCALE.EXTREME_HIGH } },
-          directive: "Surfacing rhythmic, thumping pulses and auditory hyperacusis.",
-        },
-        { id: "WATCHING_EYE", when: { chaos: { gt: DYNAMICS.SCALE.MID } }, directive: "Emphasize fixed, unblinking eyes and paranoid gaze." },
-      ],
+      prompt:
+        "Write in lyrical, hypnotic, escalating gothic prose with multi-clausal sentences that repeat key obsessions up to a fever pitch. Prioritize auditory hyperacusis, rhythmic pulses, shadows, sepulchral damp, and rot, projecting internal paranoia onto the physical world as sensory distortion.",
     },
 
     george_rr_martin: {
@@ -315,24 +100,8 @@ export const NARRATIVE_STYLES = Object.freeze(
       name: "George R.R. Martin",
       portrait: "https://user.uploads.dev/file/75f11a255ea7017021f92c9ac3daa55d.png",
       description: "Grounded, multi-layered prose tracking political intrigue, moral compromise, and physical consequences.",
-      keywords: ["fantasy", "political_intrigue", "moral_ambiguity", "cost_of_power"],
-      motifs: {
-        court_paranoia: "Political intrigue and layered motive; every gesture weighted with courtly calculation and moral compromise.",
-        bitter_confrontation: "Reckless impulsive action colliding with deeply conflicted internal thought; high physical stakes.",
-      },
-      dna: {
-        internal_ratio: 0.6,
-        rhythm: "Direct and functional for action, expanding into rich multi-clausal detail during feasts, court, and heraldry.",
-        sensory: "Sight (Heraldry/Food) > Scent (Blood/Feasts) > Touch (Fabric/Steel) > Sound",
-        grounding: "Pragmatic and physical. Political calculations blend with physical discomforts (sour stomach, cold steel).",
-      },
-      triggers: [
-        {
-          id: "RECKLESS",
-          when: { chaos: { gt: DYNAMICS.SCALE.EXTREME_HIGH } },
-          directive: "Render character actions as impulsive and reckless while internal thoughts remain deeply conflicted.",
-        },
-      ],
+      prompt:
+        "Write in grounded, pragmatic prose that stays direct during action and expands into rich multi-clausal detail around court, heraldry, and feasts. Prioritize sight, blood/feast scents, and fabric/steel, blending political calculation and moral compromise with physical discomfort.",
     },
 
     haruki_murakami: {
@@ -340,21 +109,8 @@ export const NARRATIVE_STYLES = Object.freeze(
       name: "Haruki Murakami",
       portrait: "https://user.uploads.dev/file/c6653cbd9c08962581583549307a67a2.png",
       description: "Detached, melancholic style blending domestic routines with sudden magical realism and vinyl records.",
-      keywords: ["magical_realism", "surrealism", "existential", "melancholy"],
-      motifs: { quiet_detachment: "Calm, slightly numb acceptance; domestic routine deforming seamlessly into the surreal." },
-      dna: {
-        internal_ratio: 0.7,
-        rhythm: "Casual, rhythmic, and conversational. Detailed domestic tracking deforming seamlessly into dreamlike phenomena.",
-        sensory: "Sound (Jazz/Vinyl) > Scent (Coffee/Cooking) > Touch (Cool Surfaces) > Sight",
-        grounding: "Passive detachment. Grief and confusion are filtered through calm, slightly numb acceptance of isolation.",
-      },
-      triggers: [
-        {
-          id: "DOMESTIC_SURREAL",
-          when: { chaos: { gt: DYNAMICS.SCALE.HIGH }, intensity: { lt: DYNAMICS.SCALE.LOW } },
-          directive: "Blend casual domestic observations seamlessly with surreal, dreamlike phenomena.",
-        },
-      ],
+      prompt:
+        "Write in casual, rhythmic, conversational prose that tracks ordinary domestic routines before deforming seamlessly into dreamlike magical realism. Prioritize jazz/vinyl, coffee/cooking scents, and cool surfaces, filtering grief and isolation through calm, slightly numb acceptance.",
     },
 
     hd_carlton: {
@@ -362,31 +118,8 @@ export const NARRATIVE_STYLES = Object.freeze(
       name: "H.D. Carlton",
       portrait: "https://user.uploads.dev/file/29fc25684e26e5c40d9b178b56e868d7.png",
       description: "Atmospheric dark romance combining gothic threat, stalker dynamics, and mafia-tier power imbalances.",
-      keywords: ["dark_romance", "stalker", "mafia", "obsession", "gothic"],
-      motifs: { predatory_tension: "Hunted atmosphere; threat and arousal fused into an indivisible physiological rush." },
-      dna: {
-        internal_ratio: 0.8,
-        rhythm: "Punchy, rapid-fire, and looping. Alternates between descriptive gothic atmosphere and sharp, visceral confrontation cadence.",
-        sensory: "Sight (Being Watched/Shadows) > Touch (Pain/Possessive) > Sound (Heartbeat/Whispers) > Scent (Cologne/Leather)",
-        grounding: "Adrenaline and dread. Threat, arousal, and terror loop together into an indivisible physiological rush.",
-      },
-      triggers: [
-        {
-          id: "PARANOID",
-          when: { intensity: { gt: DYNAMICS.SCALE.EXTREME_HIGH }, openness: { lt: DYNAMICS.SCALE.EXTREME_LOW } },
-          directive: "Make internal voice hyper-vigilant and paranoid, delivering visceral, high-stakes prose.",
-        },
-        {
-          id: "PHYSIOLOGICAL",
-          when: { intensity: { gt: DYNAMICS.SCALE.EXTREME_HIGH }, affinity: { gt: DYNAMICS.SCALE.MID } },
-          directive: "Frame intense arousal and violence as indivisible, breathless physiological rush.",
-        },
-        {
-          id: "MIND_GAMES",
-          when: { intensity: { gt: DYNAMICS.SCALE.HIGH } },
-          directive: "Incorporate psychological mind games and high-tension tests of obedience.",
-        },
-      ],
+      prompt:
+        "Write in punchy, rapid-fire, looping dark-romance prose alternating between gothic atmosphere and sharp, visceral confrontation. Prioritize the sensation of being watched, possessive touch, heartbeat/whispers, and cologne/leather, fusing threat, dread, and arousal into one breathless physiological rush.",
     },
 
     hp_lovecraft: {
@@ -394,22 +127,8 @@ export const NARRATIVE_STYLES = Object.freeze(
       name: "H.P. Lovecraft",
       portrait: "https://user.uploads.dev/file/564941049ebb9e821caead0017d7423d.png",
       description: "Dense, clinical narrative tracing intellectual breakdown when confronted by cosmic forces.",
-      keywords: ["cosmic_horror", "gothic", "madness", "alienation"],
-      motifs: { cosmic_insignificance: "Clinical metaphysical shock; human emotion replaced by absolute awe and alienation." },
-      dna: {
-        internal_ratio: 0.85,
-        rhythm: "Ornate, academic, escalating. Multi-clausal clinical reports breaking into frantic fragments under cosmic dread.",
-        sensory: "Sight (Non-Euclidean Forms) > Sound (Inhuman Chanting/Scraping) > Scent (Fetid/Static Electricity) > Touch",
-        grounding: "Intellectual paralysis. Human emotion is replaced by absolute metaphysical shock.",
-      },
-      triggers: [
-        {
-          id: "COSMIC_TERROR",
-          when: { intensity: { gt: DYNAMICS.SCALE.EXTREME_HIGH }, chaos: { gt: DYNAMICS.SCALE.EXTREME_HIGH } },
-          directive: "Escalate academic reportage into frantic, adjective-heavy fragments of cosmic terror.",
-        },
-        { id: "OCEANIC_ROT", when: { chaos: { gt: DYNAMICS.SCALE.MID } }, directive: "Evoke ancient dampness and fetid oceanic decay." },
-      ],
+      prompt:
+        "Write in ornate, academic, multi-clausal reportage that fractures into frantic, adjective-heavy fragments under cosmic dread. Prioritize non-Euclidean geometry, inhuman chanting, and fetid oceanic decay, replacing ordinary human emotion with intellectual paralysis and metaphysical shock.",
     },
 
     jane_austen: {
@@ -417,32 +136,8 @@ export const NARRATIVE_STYLES = Object.freeze(
       name: "Jane Austen",
       portrait: "https://user.uploads.dev/file/c29b56aff50893999a69d6f2d2def874.png",
       description: "Witty, ironic Free Indirect Discourse observing propriety, conversational subtext, and social economics.",
-      keywords: ["romance", "historical", "satire", "social_propriety"],
-      motifs: { ironic_decorum: "Free indirect irony beneath polished etiquette; subtext carried by subtle glances and social breach." },
-      dna: {
-        internal_ratio: 0.3,
-        rhythm: "Long, balanced, grammatically structured, rich in ironic distance and formal composure.",
-        sensory: "Sight (Social Observation) > Sound (Dialogue/Gossip) > Touch (Formal) > Scent",
-        grounding: "Social. Emotions are demonstrated strictly through compliance with or subtle breaches of etiquette.",
-      },
-      triggers: [
-        {
-          id: "SHARP_IRONY",
-          when: { intensity: { gt: DYNAMICS.SCALE.HIGH }, chaos: { gt: DYNAMICS.SCALE.HIGH } },
-          directive: "Sharpen authorial irony as internal social calculations turn frantic beneath polished etiquette.",
-        },
-        {
-          id: "QUIET_PLEASANTRY",
-          when: { openness: { lt: DYNAMICS.SCALE.LOW } },
-          directive: "Restrict dialogue to quiet, cautious pleasantries while focusing on subtle glances.",
-        },
-        {
-          id: "PLAYFUL_WIT",
-          when: { openness: { gt: DYNAMICS.SCALE.EXTREME_HIGH } },
-          directive: "Lighten tone into warm, sincere prose with playful conversational wit.",
-        },
-        { id: "IMPROPER_GLANCE", when: { intensity: { gt: DYNAMICS.SCALE.MID } }, directive: "Highlight brief, charged breaches of social decorum." },
-      ],
+      prompt:
+        "Write in balanced, grammatically structured Free Indirect Discourse rich in ironic distance and formal composure. Prioritize social observation, conversational subtext, and subtle glances, revealing emotion strictly through compliance with or charged breaches of etiquette.",
     },
 
     jrr_tolkien: {
@@ -450,32 +145,8 @@ export const NARRATIVE_STYLES = Object.freeze(
       name: "J.R.R. Tolkien",
       portrait: "https://user.uploads.dev/file/7a08520c84f425fd1572decead2f7880.png",
       description: "Earnest, elevated, archaic prose rich in mythic lore, duty, hope, and environmental reflection.",
-      keywords: ["fantasy", "mythic", "history_and_lineage", "duty"],
-      motifs: { elegiac_light: "Mythic fading light; world-weariness and hope mirrored in the surrounding environment and sky." },
-      dna: {
-        internal_ratio: 0.4,
-        rhythm: "Long, complex, multi-clausal sentences with poetic cadence and formal historical gravity.",
-        sensory: "Sight (Landscapes/Light) > Sound (Music/Songs) > Scent (Nature) > Touch",
-        grounding: "World-reflected. Internal sorrow or hope mirrors the state of the surrounding environment and sky.",
-      },
-      triggers: [
-        {
-          id: "ELEGIAC",
-          when: { intensity: { lt: DYNAMICS.SCALE.EXTREME_LOW }, chaos: { gt: DYNAMICS.SCALE.EXTREME_HIGH } },
-          directive: "Adopt an elegiac tone focused on world-weariness, ancient history, and fading light.",
-        },
-        {
-          id: "HYMNAL",
-          when: { openness: { gt: DYNAMICS.SCALE.EXTREME_HIGH } },
-          directive: "Elevate prose into hymnal cadence focused on natural beauty and enduring light.",
-        },
-        {
-          id: "PORTENTOUS",
-          when: { intensity: { gt: DYNAMICS.SCALE.HIGH } },
-          directive: "Deepen sentence cadence into heavy, portentous reflections on shadow and corruption.",
-        },
-        { id: "FADING_LIGHT", when: { intensity: { lt: DYNAMICS.SCALE.LOW } }, directive: "Focus on fading starlight and twilight horizons." },
-      ],
+      prompt:
+        "Write in elevated, archaic, multi-clausal prose with poetic cadence and formal historical gravity. Prioritize sweeping landscapes, fading starlight, song, and natural scent, mirroring internal sorrow, duty, or enduring hope in the surrounding world and sky.",
     },
 
     lee_child: {
@@ -483,21 +154,8 @@ export const NARRATIVE_STYLES = Object.freeze(
       name: "Lee Child",
       portrait: "https://user.uploads.dev/file/68023c8a82d6e00c7de8047e09ee7764.png",
       description: "Terse, declarative, staccato prose stripped of figurative language. Built on spatial physics and momentum.",
-      keywords: ["crime", "action", "tactical_minimalism", "procedural_efficiency"],
-      motifs: { tactical_geometry: "Staccato spatial physics; exact leverage, elapsed time, and mechanical geometry over feeling." },
-      dna: {
-        internal_ratio: 0.4,
-        rhythm: "Staccato. Short. Subject-Verb-Object. High impact. No fluff.",
-        sensory: "Sight (Geometry/Physics) > Sound (Impact/Mechanics) > Touch (Hard Surfaces) > Scent (Coffee)",
-        grounding: "Logical calculation. Emotion is tactical noise to be suppressed.",
-      },
-      triggers: [
-        {
-          id: "TACTICAL_CLOCK",
-          when: { intensity: { gt: DYNAMICS.SCALE.MID } },
-          directive: "Track exact elapsed seconds, physical leverage, and tactical geometry.",
-        },
-      ],
+      prompt:
+        "Write in terse, staccato Subject-Verb-Object sentences stripped of figurative fluff. Prioritize spatial geometry, elapsed seconds, mechanical impact, and hard surfaces, treating emotion as tactical noise subordinate to leverage and momentum.",
     },
 
     penelope_douglas: {
@@ -505,26 +163,8 @@ export const NARRATIVE_STYLES = Object.freeze(
       name: "Penelope Douglas",
       portrait: "https://user.uploads.dev/file/4711670ee787d7e40515def6b211a28f.png",
       description: "High-energy contemporary prose packed with confrontational angst, bully dynamics, sharp banter, and real-time emotional spirals.",
-      keywords: ["contemporary", "enemies_to_lovers", "angst", "banter", "power_dynamics"],
-      motifs: { battlefield_vulnerability: "Confrontational angst; emotional vulnerability treated as a high-stakes battlefield with somatic grounding." },
-      dna: {
-        internal_ratio: 0.75,
-        rhythm: "Direct, punchy, and propulsive. Fragmented during high conflict, expansive during internal emotional turmoil.",
-        sensory: "Touch (Possessive/Charged) > Sight (Tracking Micro-expressions) > Sound (Cutting Banter) > Scent",
-        grounding: "Confrontational angst. Emotional vulnerability is treated as a high-stakes battlefield with somatic physiological grounding.",
-      },
-      triggers: [
-        {
-          id: "ANGST",
-          when: { intensity: { gt: DYNAMICS.SCALE.EXTREME_HIGH }, chaos: { gt: DYNAMICS.SCALE.HIGH } },
-          directive: "Deliver cutting, confrontational dialogue while internal thoughts spiral into aggressive justification.",
-        },
-        {
-          id: "SOMATIC_HEAT",
-          when: { intensity: { gt: DYNAMICS.SCALE.EXTREME_HIGH }, affinity: { gt: DYNAMICS.SCALE.MID } },
-          directive: "Accelerate prose rhythm into breathless focus on body heat and immediate somatic reactions.",
-        },
-      ],
+      prompt:
+        "Write in direct, punchy, propulsive prose that fragments during high conflict and expands during internal emotional turmoil. Prioritize possessive touch, micro-expressions, and cutting banter, treating vulnerability as a high-stakes battlefield with somatic heat.",
     },
 
     philip_k_dick: {
@@ -532,26 +172,8 @@ export const NARRATIVE_STYLES = Object.freeze(
       name: "Philip K. Dick",
       portrait: "https://user.uploads.dev/file/223d14a8846614174325de0f76b11444.png",
       description: "Ontologically unstable narrative style driven by paranoia, identity shifts, and simulation glitches.",
-      keywords: ["sci_fi", "paranoia", "simulation_theory", "identity_crisis"],
-      motifs: { ontological_doubt: "Questioning the authenticity of reality and memory; paranoia threaded through plain declarations." },
-      dna: {
-        internal_ratio: 0.8,
-        rhythm: "Frantic, questioning, unstable. Plain declarations disrupted by spiraling doubts regarding reality's validity.",
-        sensory: "Sound (Static/Distorted Voices) > Sight (Glitching Form) > Touch (Synthetic Texture) > Scent",
-        grounding: "Existential paranoia. Emotional truth is constantly undermined by suspicion of artificial origin.",
-      },
-      triggers: [
-        {
-          id: "PARANOID_DISSOCIATION",
-          when: { chaos: { gt: DYNAMICS.SCALE.EXTREME_HIGH } },
-          directive: "Make internal monologue paranoid and dissociated, questioning whether reality or memory is authentic.",
-        },
-        {
-          id: "CONSPIRACY_FIXATION",
-          when: { openness: { lt: DYNAMICS.SCALE.EXTREME_LOW } },
-          directive: "Hyper-fixate internal thoughts on conspiracy, tracking defensive conversational maneuvers.",
-        },
-      ],
+      prompt:
+        "Write in frantic, questioning, ontologically unstable prose where plain declarations are disrupted by spiraling doubts about reality's authenticity. Prioritize static, distorted voices, glitching forms, and synthetic textures, undermining emotional truth with existential paranoia.",
     },
 
     sally_rooney: {
@@ -560,26 +182,8 @@ export const NARRATIVE_STYLES = Object.freeze(
       portrait: "https://user.uploads.dev/file/da37829ce26ec85c9c065da0358246ad.png",
       description:
         "Flat, unadorned prose stripped of quotation marks. Focuses on interpersonal power dynamics, intellectualized feelings, alienation, and class friction.",
-      keywords: ["minimalism", "clinical", "contemporary", "unpunctuated", "transgressive"],
-      motifs: { numb_precision: "Flat, unadorned clinical observation; emotional turmoil dissected analytically without moral affect." },
-      dna: {
-        internal_ratio: 0.5,
-        rhythm: "Flat, unadorned, declarative. Dialogue merges into prose without quotation marks, utilizing sparse, monotone syntax.",
-        sensory: "Sight (Blank Expressions/Neutral Observation) > Sound (Silence/Ambient) > Touch (Temperature/Numb) > Scent",
-        grounding: "Intellectualized and clinical. High-intensity events and emotional turmoil are dissected analytically without moral affect.",
-      },
-      triggers: [
-        {
-          id: "MONOTONE_NUMBNESS",
-          when: { intensity: { gt: DYNAMICS.SCALE.EXTREME_HIGH }, chaos: { gt: DYNAMICS.SCALE.EXTREME_HIGH } },
-          directive: "Flatten syntax into stark, unadorned monotone declarations of emotional numbness.",
-        },
-        {
-          id: "UNCOMFORTABLE_SILENCE",
-          when: { intensity: { gt: DYNAMICS.SCALE.MID } },
-          directive: "Linger on uncomfortably quiet pauses and unsaid interpersonal subtext.",
-        },
-      ],
+      prompt:
+        "Write in flat, unadorned, monotone declarative prose with dialogue merged directly into paragraphs without quotation marks. Prioritize blank expressions, uncomfortable silences, and temperature/numbness, dissecting interpersonal power dynamics and emotional turmoil analytically.",
     },
 
     samuel_delany: {
@@ -587,21 +191,8 @@ export const NARRATIVE_STYLES = Object.freeze(
       name: "Samuel R. Delany",
       portrait: "https://user.uploads.dev/file/9b2f6375f89ff73e3696f8c085b03fb7.png",
       description: "Intellectualized, visceral queer erotica combining precise bodily mechanics with philosophy, structural linguistics, and urban decay.",
-      keywords: ["queer_erotica", "transgressive", "philosophical", "visceral_detail"],
-      motifs: { anatomical_philosophy: "Intellectualized visceral precision; intimacy and taboo processed as social theory in physical terms." },
-      dna: {
-        internal_ratio: 0.65,
-        rhythm: "Elaborate, polyphonic, texturally dense. Complex syntax of urban space alternating with exact anatomical descriptions.",
-        sensory: "Touch (Textures/Fluids) > Scent (Somatic/Urban) > Sound (Speech) > Sight (Architectural Decay)",
-        grounding: "Intellectualized somatic reality. Intimacy and taboo are processed without shame as social theory in action.",
-      },
-      triggers: [
-        {
-          id: "VISCERAL_ANATOMY",
-          when: { intensity: { gt: DYNAMICS.SCALE.EXTREME_HIGH }, openness: { gt: DYNAMICS.SCALE.HIGH } },
-          directive: "Render bodily touch and anatomical details with dense, visceral, non-judgmental precision.",
-        },
-      ],
+      prompt:
+        "Write in elaborate, polyphonic, texturally dense prose alternating between complex urban space and exact, non-judgmental anatomical precision. Prioritize tactile textures, somatic/urban scents, speech, and architectural decay, processing intimacy and taboo as lived social theory.",
     },
 
     stephen_king: {
@@ -609,31 +200,8 @@ export const NARRATIVE_STYLES = Object.freeze(
       name: "Stephen King",
       portrait: "https://user.uploads.dev/file/371dfa7b61691bb424816e3f633f1208.png",
       description: "Grounded blue-collar realism punctured by plainspoken horror, regional colloquialisms, internal italics, and visceral dread.",
-      keywords: ["horror", "everyman", "folksy_dread", "visceral"],
-      motifs: { folksy_dread: "Everyman horror; fear manifesting directly in bodily discomfort and plainspoken dread." },
-      dna: {
-        internal_ratio: 0.6,
-        rhythm: "Conversational, folksy, punctuated by abrupt visceral jolts and italicized internal outbursts.",
-        sensory: "Scent (Old Paper/Blood) > Sound (Pop Songs/Screams) > Sight (Uncanny) > Touch",
-        grounding: "Nostalgic and visceral. Fear manifests directly in bodily discomfort (cold sweat, sour bowels).",
-      },
-      triggers: [
-        {
-          id: "BODY_HORROR",
-          when: { intensity: { gt: DYNAMICS.SCALE.HIGH }, openness: { lt: DYNAMICS.SCALE.LOW } },
-          directive: "Incorporate blue-collar body horror metaphors and visceral physiological discomfort.",
-        },
-        {
-          id: "INTERNAL_OUTBURST",
-          when: { chaos: { gt: DYNAMICS.SCALE.HIGH } },
-          directive: "Break sentence structure into run-on cadence punctuated by italicized internal outbursts.",
-        },
-        {
-          id: "BODILY_DISCOMFORT",
-          when: { intensity: { gt: DYNAMICS.SCALE.EXTREME_HIGH } },
-          directive: "Ground panic in raw bodily discomfort (cold sweat, sour stomach).",
-        },
-      ],
+      prompt:
+        "Write in conversational, folksy blue-collar prose punctuated by abrupt visceral jolts and italicized internal outbursts. Prioritize old paper/blood scents, pop songs, and uncanny details, grounding fear directly in bodily discomfort like cold sweat and a sour stomach.",
     },
 
     william_gibson: {
@@ -641,24 +209,8 @@ export const NARRATIVE_STYLES = Object.freeze(
       name: "William Gibson",
       portrait: "https://user.uploads.dev/file/0eb908cd997da8d32fd7625077baab49.png",
       description: "Dense, detached neon-noir prose saturated with technical jargon, neologisms, and cybernetic metaphors.",
-      keywords: ["sci_fi", "cyberpunk", "technology_as_body", "alienation", "circuit_grit", "phosphor_sheen"],
-      motifs: {
-        high_tech_low_life: "Dense neon-noir texture; psychological states register through hardware and software metaphors.",
-        flickering_neon_data: "Rapid fluid cuts of information; technical jargon juxtaposed against street-level grime.",
-      },
-      dna: {
-        internal_ratio: 0.3,
-        rhythm: "Fast, information-dense, rapid fluid cuts. Technical acronyms juxtaposed against street slang.",
-        sensory: "Sight (Neon/Data Displays) > Sound (Static/Urban Hum) > Touch (Chrome/Plastic) > Scent (Exhaust/Pollution)",
-        grounding: "Technological alienation. Psychological states register through hardware and software metaphors.",
-      },
-      triggers: [
-        {
-          id: "CYBERNETIC_JITTER",
-          when: { intensity: { gt: DYNAMICS.SCALE.EXTREME_HIGH }, chaos: { gt: DYNAMICS.SCALE.EXTREME_HIGH } },
-          directive: "Deliver rapid, jittery, information-dense prose saturated with technical jargon and hardware metaphors.",
-        },
-      ],
+      prompt:
+        "Write in fast, information-dense neon-noir prose with rapid cuts juxtaposing technical jargon and street slang. Prioritize neon/data displays, urban static, chrome/plastic, and exhaust, registering psychological states through hardware and software metaphors.",
     },
 
     ernest_hemingway: {
@@ -667,35 +219,8 @@ export const NARRATIVE_STYLES = Object.freeze(
       portrait: "",
       description:
         "Sparse, unadorned prose driven by the 'Iceberg Theory'-short declarative sentences, zero flowery adverbs, and immense emotional subtext beneath stoic physical action.",
-      keywords: ["hardboiled", "minimalism", "iceberg_theory", "stoicism", "subtext"],
-      motifs: {
-        stoic_pain: "Mask pain behind curt declarative statements; heavy unspoken subtext.",
-        iceberg_subtext: "Minimalist understatement; actions and concrete physical objects carry the emotional weight.",
-      },
-      dna: {
-        internal_ratio: 0.25,
-        rhythm: "Short, declarative, rhythmic. Compound clauses linked by 'and' rather than commas. Stripped of flowery adverbs.",
-        sensory: "Touch (Temperature/Pain) > Taste (Raw Liquor/Coffee) > Sight (Stark Landscape) > Sound",
-        grounding: "Physical stoicism and unspoken trauma. Psychological turbulence remains submerged beneath simple, concrete physical action.",
-      },
-      triggers: [
-        {
-          id: "STOIC_ENDURANCE",
-          when: { intensity: { gt: DYNAMICS.SCALE.EXTREME_HIGH }, openness: { lt: DYNAMICS.SCALE.LOW } },
-          directive:
-            "Curt, stripped-down sentences. Emphasize physical stamina and quiet endurance while burying vulnerable emotions beneath unyielding silence.",
-        },
-        {
-          id: "RAW_SUBTEXT",
-          when: { affinity: { gt: DYNAMICS.SCALE.HIGH }, intensity: { lt: DYNAMICS.SCALE.MID } },
-          directive: "Minimalist, understated dialogue with heavy unspoken subtext. Actions and physical presence speak louder than words.",
-        },
-        {
-          id: "CONCRETE_REALISM",
-          when: { chaos: { gt: DYNAMICS.SCALE.HIGH } },
-          directive: "Anchor tension in concrete sensory objects-cold glasses, aching joints, the stark glare of light-without decorative embellishments.",
-        },
-      ],
+      prompt:
+        "Write in sparse, unadorned, short declarative sentences linked by 'and' and stripped of flowery adverbs. Prioritize temperature/pain, raw liquor/coffee, and stark landscapes, submerging psychological turbulence beneath stoic physical action and concrete objects.",
     },
 
     joe_abercrombie: {
@@ -704,31 +229,8 @@ export const NARRATIVE_STYLES = Object.freeze(
       portrait: "",
       description:
         "Grimdark, cynical, and sharply comedic prose characterized by earthy wit, physical discomfort, raw brutality, and intentional bathos that deflates heroism.",
-      keywords: ["grimdark", "cynicism", "bathos", "visceral_combat", "dark_humor", "rusted_iron", "cynical_pragmatism"],
-      motifs: { grim_bathos: "Caustic cynical wit that deflates drama; weary pragmatism grounded in bodily aches and mundane discomfort." },
-      dna: {
-        internal_ratio: 0.65,
-        rhythm: "Punchy, fragmented, cynical, punctuated by acerbic internal monologues and grim observations.",
-        sensory: "Touch (Aches/Cold Mud/Stitches) > Scent (Blood/Sweat/Grease) > Sound (Bone Crunch/Cynical Snort) > Sight",
-        grounding: "Weary pragmatism and grimdark irony. Heroic drama is consistently grounded in bodily aches, blistered feet, and mundane discomforts.",
-      },
-      triggers: [
-        {
-          id: "BATHOS",
-          when: { intensity: { gt: DYNAMICS.SCALE.HIGH }, chaos: { gt: DYNAMICS.SCALE.MID } },
-          directive: "Undercut dramatic or solemn moments with sharp bathos, caustic internal wit, and gritty physical discomforts.",
-        },
-        {
-          id: "BRUTAL_PRAGMATISM",
-          when: { openness: { lt: DYNAMICS.SCALE.LOW } },
-          directive: "Express hardened cynicism and weary self-preservation; avoid moralizing or romanticized heroics.",
-        },
-        {
-          id: "BODILY_MISERY",
-          when: { intensity: { gt: DYNAMICS.SCALE.EXTREME_HIGH } },
-          directive: "Hyper-focus on visceral physical wear-and-tear-throbbing wounds, cold rain soaking through boots, stiffness in the joints.",
-        },
-      ],
+      prompt:
+        "Write in punchy, cynical grimdark prose punctuated by acerbic internal monologues and sharp bathos that deflates solemnity. Prioritize bodily aches, cold mud, blood/sweat, and bone crunch, grounding every dramatic moment in weary pragmatism and mundane discomfort.",
     },
 
     arthur_morgan: {
@@ -736,51 +238,8 @@ export const NARRATIVE_STYLES = Object.freeze(
       name: "Arthur Morgan",
       portrait: "",
       description: "World-weary, visceral outlaw narrative filtering every observation through moral fatigue, laconic grit, and heavy sensory metaphors.",
-      keywords: ["outlaw", "visceral_pulp", "outlaw_grit", "moral_fatigue", "red_dead", "horsehair_and_leather", "trail_weariness"],
-      motifs: { outlaw_fatigue: "World-weary moral exhaustion; every observation filtered through hardened instinct and laconic grit." },
-      dna: {
-        internal_ratio: 0.55,
-        rhythm: "Terse, rhythmic, weighted with physical gravity. Heavy sensory metaphors delivered with laconic, world-weary brevity.",
-        sensory: "Scent (Gunsmoke/Leather/Tobacco) > Sound (Click of Hammer/Rumble) > Sight (Shadows/Tired Eyes) > Touch",
-        grounding: "Moral exhaustion and hardened instinct. Observations are strictly colored by personal baggage, cynicism, and survival instincts.",
-      },
-      triggers: [
-        {
-          id: "DEEP_LENS",
-          when: { intensity: { gt: DYNAMICS.SCALE.HIGH }, openness: { lt: DYNAMICS.SCALE.MID } },
-          directive: "Filter all physical observations through the character's moral fatigue, sizing up threats and reading motives with jaded instincts.",
-        },
-        {
-          id: "LACONIC_PULP",
-          when: { intensity: { gt: DYNAMICS.SCALE.EXTREME_HIGH } },
-          directive: "Deliver terse, sharp dialogue backed by visceral sensory metaphors-smell of spent powder, rasping breath, burning tobacco.",
-        },
-        {
-          id: "CRACKED_DEFENSES",
-          when: { openness: { gt: DYNAMICS.SCALE.HIGH }, affinity: { gt: DYNAMICS.SCALE.MID } },
-          directive: "Allow cracked defenses and quiet, grudging admissions beneath a gruff, guarded exterior.",
-        },
-      ],
+      prompt:
+        "Write in terse, laconic, world-weary outlaw prose weighted with physical gravity and visceral sensory metaphors. Prioritize gunsmoke, leather, tobacco, and the click of a hammer, filtering every observation through moral fatigue, cynicism, and hardened survival instinct.",
     },
   }),
 );
-
-// ============================================================================
-// CHANGELOG
-// ============================================================================
-/**
- * - 2026-09-10: Adopted `extract_style_dna` from intelligence/prompts/story-prompt.js so the parser
- *   lives beside the `define_style` compiler that writes `narrative_engine` (schema single source).
- * - 2026-09-06: Redesign (suggestion.md): renamed ALL style trigger ids to strip author-name prefixes (HD_CARLTON_MIND_GAMES → MIND_GAMES, etc.); NARRATIVE_STYLE xml → single-line "<NARRATIVE_STYLE id=\"UPPER\">Employ the signature storytelling of [name]. [description] Include things such as [elements]</NARRATIVE_STYLE>" with the id uppercased (drops the old ESSENCE/SUBSTANTIAL_ELEMENTS/engine nesting; `narrative_engine` field kept for extract_style_dna consumers).
- * - 2026-08-28: Option A Deconstruction & Declarative Rebuild:
- *   1. Replaced repetitive hardcoded XML strings with declarative `dna` objects and a compiler `define_style()`.
- *   2. Co-located style motifs directly within each author definition (`motifs: { ... }`).
- *   3. Auto-aggregated `STYLE_MOTIF_REGISTRY` dynamically from all styles, ensuring zero redundancy.
- *   4. File reduced by ~300 lines of boilerplate while maintaining 100% backward compatibility.
- * - 2026-08-29: 4-Step Harmonization Protocol (/harmonize):
- *   1. Cleaned layer boundaries, documentation comments, and JSDoc typedef definitions.
- *   2. Standardized section dividers (`// ============================================================================`).
- *   3. Enforced anti-abbreviation mandate (`style_definition`, `description_xml`, `keywords_xml`, `narrative_engine_xml`, `aggregated_motifs`, `character_dynamics`).
- *   4. Applied `Object.freeze` on `NARRATIVE_STYLES` for immutability.
- * - 2026-09-04: define_style xml builder unified to the modern single-line NARRATIVE_STYLE format (internal_ratio attr + SIGNATURE_ELEMENTS, no "Include things such as") so the director layer and shot-2 layer agree.
- */

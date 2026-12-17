@@ -15,7 +15,7 @@ import { LENGTH_THRESHOLDS } from "@config";
 
 /** Universal syntax rules shared by all 6 temporal fields (UI placeholders/tooltips + Caretaker prompt). */
 export const TEMPORAL_FIELD_SYNTAX =
-  "Format: comma-separated [KEY: value] brackets; optional | show / | hide and | w:1-10 flags; {Option A|Option B} for dynamic variants; uppercase @ID to reference entities.";
+  "Format: comma-separated [KEY: value] brackets; optional | show / | hide and | w:1-10 flags; uppercase @ID to reference entities.";
 
 const ID_MIN_LENGTH = 2;
 const ID_MAX_LENGTH = 36;

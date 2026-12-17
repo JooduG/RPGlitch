@@ -13,42 +13,10 @@
  * ============================================================================
  */
 
-import { DYNAMICS } from "@config";
 import { ENTITY_TAXONOMY, TEMPORAL_KEYS } from "@definitions";
-import { default_dynamics_for_scope } from "@simulation";
 import { resolve_entity_type, generate_uuid, normalize_relational_brackets, sanitize_entity_id } from "@utils";
 
 const RESERVED_PROFILE_KEYS = new Set(["profile_picture", "image", "id", "handle", "type"]);
-
-/**
- * Clamps a dynamics number to an integer between 1 and 100.
- *
- * @param {any} value
- * @param {number} fallback
- * @returns {number}
- */
-function clamp_dynamic(value, fallback = DYNAMICS.SCALE.MID) {
-  const num = Number(value);
-  if (!Number.isFinite(num)) return fallback;
-  return Math.max(DYNAMICS.SCALE.MIN, Math.min(DYNAMICS.SCALE.MAX, Math.round(num)));
-}
-
-/**
- * Normalizes dynamics object for character or fractal.
- *
- * @param {any} raw_dynamics
- * @param {"character" | "fractal"} entity_type
- * @returns {Record<string, number>}
- */
-function normalize_dynamics(raw_dynamics, entity_type) {
-  const scope = resolve_entity_type(entity_type);
-  const dynamics = typeof raw_dynamics === "object" && raw_dynamics !== null ? raw_dynamics : {};
-  const normalized = {};
-  for (const axis of Object.keys(default_dynamics_for_scope(scope))) {
-    normalized[axis] = clamp_dynamic(dynamics[axis], DYNAMICS.SCALE.MID);
-  }
-  return normalized;
-}
 
 /**
  * Normalizes a temporal string field: strips leading/trailing whitespace and
@@ -134,9 +102,6 @@ export function normalize_entity(raw = {}) {
 
     // Flat 6-key temporal model (with canonical uppercase [@TARGET: ...] relations)
     ...temporal_fields,
-
-    // Dynamics Sliders (1-100)
-    dynamics: normalize_dynamics(src.dynamics, entity_type),
   };
 }
 

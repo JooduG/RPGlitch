@@ -7,7 +7,6 @@
 
 import { TEMPORAL_KEYS } from "@definitions";
 import {
-  calculate_turn_tempo,
   compile_prompt,
   parse_tagged_fields,
   parse_think_block,
@@ -15,7 +14,6 @@ import {
   resolve_caretaker_target,
   safe_parse_json,
   sanitize_visual_text,
-  step_dynamics,
 } from "@simulation";
 
 const TERMINAL_PUNCTUATION_REGEX = /[.!?…"”'’*)\]]$/;
@@ -61,69 +59,27 @@ async function run_json_step({ transport, prompt, start_prefix, signal = null, p
 }
 
 /**
- * Turn 1: Director staging inference.
- */
-export async function run_planner_step({ transport, round = 1, entities = {}, history = [], query_vector = null, memory_vectors = null, signal = null }) {
-  const prompt = compile_prompt({ core: "DIRECTOR", round, entities, history, task_options: { query_vector, memory_vectors } });
-  const start_prefix = PURPOSE_CORES.DIRECTOR.start_with();
-  const { think, parsed } = await run_json_step({ transport, prompt, start_prefix, signal });
-
-  if (parsed) {
-    const raw_deltas = parsed?.dynamics_deltas || {};
-    const clamp = (value) => Math.max(-20, Math.min(20, Math.round(Number(value) || 0)));
-    return {
-      _thought_process: think || (typeof parsed?._thought_process === "string" ? parsed._thought_process : ""),
-      directors_note: typeof parsed?.directors_note === "string" ? parsed.directors_note : "",
-      dynamics_deltas: {
-        chaos: clamp(raw_deltas.chaos),
-        intensity: clamp(raw_deltas.intensity),
-        openness: clamp(raw_deltas.openness),
-        affinity: clamp(raw_deltas.affinity),
-        velocity: clamp(raw_deltas.velocity),
-        entropy: clamp(raw_deltas.entropy),
-      },
-      camera_note: typeof parsed?.camera_note === "string" ? parsed.camera_note : "",
-    };
-  }
-
-  return {
-    _thought_process: think || "Direct staging fallback.",
-    directors_note: "Continue the scene naturally.",
-    dynamics_deltas: { chaos: 0, intensity: 0, openness: 0, affinity: 0, velocity: 0, entropy: 0 },
-    camera_note: "",
-  };
-}
-
-/**
- * Turn 2: Character prose streaming.
+ * Turn 1: Character prose streaming.
  */
 export async function run_generation_step({
   transport,
   round = 1,
   entities = {},
   history = [],
-  directors_note = "",
   narrative_style = null,
   query_vector = null,
   memory_vectors = null,
   onChunk = null,
   signal = null,
 }) {
-  const turn_tempo = calculate_turn_tempo(history);
   const is_character = Boolean(entities.AI && entities.AI.type !== "fractal");
-  const prompt = compile_prompt({
-    core: "CHARACTER",
-    round,
-    entities,
-    history,
-    task_options: { directors_note, narrative_style, turn_tempo, query_vector, memory_vectors },
-  });
-  const start_with = PURPOSE_CORES.CHARACTER.start_with({ is_character, directors_note });
+  const prompt = compile_prompt({ core: "CHARACTER", round, entities, history, task_options: { narrative_style, query_vector, memory_vectors } });
+  const start_with = PURPOSE_CORES.CHARACTER.start_with({ is_character });
 
   const raw = await transport.stream(prompt, { onChunk, startWith: start_with, signal, silent: true });
   const { think, body: prose } = extract_think_and_body(raw, start_with);
 
-  return { raw, think, prose, turn_tempo };
+  return { raw, think, prose };
 }
 
 /**
@@ -142,8 +98,7 @@ export async function continue_generation_step({
   onChunk = null,
   signal = null,
 }) {
-  const turn_tempo = 3;
-  const prompt = compile_prompt({ core: "CHARACTER", round, entities, history, task_options: { turn_tempo, narrative_style } });
+  const prompt = compile_prompt({ core: "CHARACTER", round, entities, history, task_options: { narrative_style } });
 
   const clean_prose = typeof target_prose === "string" ? target_prose.trim() : "";
   const clean_think = typeof target_think === "string" ? target_think.trim() : "";
@@ -168,7 +123,7 @@ export async function continue_generation_step({
 
   const final_fused_prose = clean_prose ? `${clean_prose}${continuation_prose ? `${separator}${continuation_prose}` : ""}` : continuation_prose;
 
-  return { raw, think: think || clean_think, prose: final_fused_prose, continuation_prose, turn_tempo };
+  return { raw, think: think || clean_think, prose: final_fused_prose, continuation_prose };
 }
 
 /**
@@ -239,29 +194,7 @@ export async function run_schema_extraction_step({ transport, input_data = "", t
 }
 
 /**
- * Computes stepped AI and Fractal dynamics without mutating the caller's entity objects.
- * Single dynamics-application core: the runner's mutating fallback delegates here.
- */
-export function step_round_dynamics(entities, deltas) {
-  if (!deltas) return { ai: null, fractal: null };
-  const ai_entity = entities?.AI;
-  const fractal_entity = entities?.FRACTAL;
-  const entropy = Number(fractal_entity?.dynamics?.entropy ?? 50);
-
-  return {
-    ai:
-      ai_entity && typeof ai_entity.dynamics === "object" ?
-        { ...ai_entity.dynamics, ...step_dynamics(ai_entity.dynamics, ai_entity.dynamics_baseline || {}, deltas, { entropy, scope: "character" }) }
-      : null,
-    fractal:
-      fractal_entity && typeof fractal_entity.dynamics === "object" ?
-        { ...fractal_entity.dynamics, ...step_dynamics(fractal_entity.dynamics, fractal_entity.dynamics_baseline || {}, deltas, { entropy, scope: "fractal" }) }
-      : null,
-  };
-}
-
-/**
- * Coordinates Turn 1 (Director) and Turn 2 (Character) for a round.
+ * Coordinates Character turn generation for a round.
  */
 export async function run_round({
   transport,
@@ -274,26 +207,7 @@ export async function run_round({
   onChunk = null,
   signal = null,
 }) {
-  const director_staging = await run_planner_step({ transport, round, entities, history, query_vector, memory_vectors, signal });
-  const stepped_dynamics = step_round_dynamics(entities, director_staging?.dynamics_deltas);
-  const character_entities = {
-    ...entities,
-    ...(entities.AI && stepped_dynamics.ai ? { AI: { ...entities.AI, dynamics: stepped_dynamics.ai } } : {}),
-    ...(entities.FRACTAL && stepped_dynamics.fractal ? { FRACTAL: { ...entities.FRACTAL, dynamics: stepped_dynamics.fractal } } : {}),
-  };
+  const character_turn = await run_generation_step({ transport, round, entities, history, narrative_style, query_vector, memory_vectors, onChunk, signal });
 
-  const character_turn = await run_generation_step({
-    transport,
-    round,
-    entities: character_entities,
-    history,
-    directors_note: director_staging?.directors_note || "",
-    narrative_style,
-    query_vector,
-    memory_vectors,
-    onChunk,
-    signal,
-  });
-
-  return { director_staging, character_turn, stepped_dynamics };
+  return { character_turn };
 }

@@ -5,7 +5,6 @@ import {
   run_generation_step,
   run_image_prompt_step,
   run_memory_consolidation_step,
-  run_planner_step,
   run_round,
   run_schema_extraction_step,
 } from "./turns.js";
@@ -68,62 +67,27 @@ describe("src/engine/turns.js", () => {
     expect(resolve_continuation_separator("She reached for")).toEqual({ ends_with_terminal: false, separator: " " });
   });
 
-  it("run_planner_step parses structured JSON, clamps deltas, and extracts <think>", async () => {
-    let captured_start_with = null;
-    const mock_transport = {
-      async stream(_prompt, options = {}) {
-        captured_start_with = options.startWith;
-        return `<think>
-Causality: Player is attempting an infiltration.
-</think>
-{
-  "next_action": "MAIN_CHARACTER",
-  "directors_note": "Keep your hand near your weapon.",
-  "dynamics_deltas": { "chaos": 5, "intensity": 99, "openness": -5, "affinity": 0 },
-  "camera_note": "Tight framing on holster"
-}`;
-      },
-    };
+  it("run_generation_step extracts <think> and preserves full prose", async () => {
+    const mock_transport = { stream: async () => "<think>\n(quick thought)\n</think>\nFirst beat sentence. Second beat sentence." };
 
-    const staging = await run_planner_step({ transport: mock_transport, round: 1, entities, history });
+    const turn = await run_generation_step({ transport: mock_transport, entities: { AI: { name: "Alice" } }, history: [{ text: "Hi" }] });
 
-    expect(captured_start_with).toBe("<think>\n");
-    expect(staging._thought_process).toContain("Causality: Player is attempting an infiltration.");
-    expect(staging.directors_note).toBe("Keep your hand near your weapon.");
-    expect(staging.dynamics_deltas.intensity).toBe(20);
-    expect(staging.camera_note).toBe("Tight framing on holster");
+    expect(turn.think).toBe("(quick thought)");
+    expect(turn.prose).toBe("First beat sentence. Second beat sentence.");
   });
 
-  it("run_generation_step extracts <think> and preserves full prose on small tempo", async () => {
-    const mock_transport = {
-      async stream() {
-        return "<think>quick thought</think>\nFirst beat sentence. Second beat sentence that is preserved in full.";
-      },
-    };
-
-    const turn = await run_generation_step({ transport: mock_transport, round: 1, entities, history: [{ text: "Hi" }] });
-
-    expect(turn.turn_tempo).toBe(1);
-    expect(turn.think).toBe("quick thought");
-    expect(turn.prose).toBe("First beat sentence. Second beat sentence that is preserved in full.");
-  });
-
-  it("run_round executes Turn 1 Director + Turn 2 Character", async () => {
+  it("run_round executes Character generation directly", async () => {
     let call_count = 0;
     const mock_transport = {
-      async stream(prompt) {
-        call_count++;
-        if (prompt.includes('identity="director"')) {
-          return JSON.stringify({ directors_note: "Whisper your reply.", dynamics_deltas: {} });
-        }
-        return "Alice whispers, 'Almost.'";
+      stream: async () => {
+        call_count += 1;
+        return "<think>\n(ponder)\n</think>\nAlice whispers, 'Almost.'";
       },
     };
 
-    const result = await run_round({ transport: mock_transport, round: 1, entities, history: [{ text: "Ready?" }] });
+    const result = await run_round({ transport: mock_transport, round: 1, entities: { AI: { name: "Alice" } }, history: [] });
 
-    expect(call_count).toBe(2);
-    expect(result.director_staging?.directors_note).toBe("Whisper your reply.");
+    expect(call_count).toBe(1);
     expect(result.character_turn.prose).toBe("Alice whispers, 'Almost.'");
   });
 

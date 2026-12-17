@@ -25,11 +25,10 @@
  * ============================================================================
  */
 
-import { CONTEXT_BUDGET, DYNAMICS, IMAGE_POLICY, IMAGE_RESOLUTIONS } from "@config";
+import { CONTEXT_BUDGET, IMAGE_POLICY, IMAGE_RESOLUTIONS } from "@config";
 import { ENTITY_TAXONOMY, NARRATIVE_STYLES, TEMPORAL_FIELD_SYNTAX, VISUAL_STYLES } from "@definitions";
 import { count_tokens, get_context_window_tokens, get_signature_label, resolve_entity_type, resolve_style } from "@utils";
 import { format_tagged_fields } from "./brackets.js";
-import { evaluate_dynamics_directives, matches_dynamics_condition } from "./dynamics.js";
 import { clean_generated_prose } from "./intake-editor.js";
 import { extract_memory_candidates, scope_memory_id, select_context_memories } from "./retrieval.js";
 
@@ -40,42 +39,10 @@ import { extract_memory_candidates, scope_memory_id, select_context_memories } f
  * Each core bundles its identity, Epistemic Wall visibility, startWith token, and task block.
  */
 export const PURPOSE_CORES = Object.freeze({
-  DIRECTOR: {
-    see_hidden: "all",
-    start_with: () => "<think>\n",
-    task_block: () => `You are the **Director** managing pacing, tension, and visual staging.
-
-### Directives
-- **Dynamics Deltas (\`dynamics_deltas\`)**: Signed integer shifts for base meters (${DYNAMICS.SCALE.MIN}–${DYNAMICS.SCALE.MAX}, clamped to ${DYNAMICS.DELTA.CLIP}).
-  - Standard turn shift: **${DYNAMICS.DELTA.STANDARD}**
-  - Dramatic turn shift: **${DYNAMICS.DELTA.EXTREME}**
-  - Keep adjustments proportional to what actually happened; avoid extreme swings without cause.
-- **Director's Note (\`directors_note\`)**: Concise scene direction for \`MAIN_CHARACTER\`—focus on immediate stakes, subtext, or pacing.
-- **Camera Note (\`camera_note\`)**: Concrete visual staging—lead with shot scale (\`close-up\`/\`portrait\` for character focus, \`wide\`/\`establishing\` for environment), then posture, lighting, and angle.
-
-### Thinking Mode
-Inside <think> (under ~100 words, close </think> before JSON):
-Evaluate immediate cause-and-effect, participant stakes, and which tension meters should shift. Stay strictly objective.
-
-<OUTPUT_FORMAT mode="json">
-{
-  "dynamics_deltas": { "chaos": 0, "intensity": 0, "openness": 0, "affinity": 0, "velocity": 0, "entropy": 0 },
-  "directors_note": "Scene guidance for MAIN_CHARACTER",
-  "camera_note": "Shot scale, physical posture, lighting, and camera angle"
-}
-</OUTPUT_FORMAT>
-
-Output **strict JSON** starting with { and ending with }. No prose, comments, or code fences.`,
-  },
-
   CHARACTER: {
     see_hidden: "own",
     start_with: (context) => {
-      const note = context?.directors_note?.trim();
       const opener = context?.is_character === false ? "" : "(";
-      if (note) {
-        return `<think>\n[Direction: ${note}]\n${opener}`;
-      }
       return `<think>\n${opener}`;
     },
     task_block: (context) => {
@@ -86,8 +53,7 @@ Output **strict JSON** starting with { and ending with }. No prose, comments, or
 ### Pacing & Style
 - **Tense**: Write in **present tense**.
 - **POV**: ${ENTITY_TAXONOMY.pov[pov].description}
-- **Tempo**: Pace the response to **${context.turn_tempo} beat(s)**.
-- **Notation & Choice**: Use *italics* for subtle nuance and **bold** for emphasis. End on complete punctuation. For {Option A | Option B} syntax, commit to one fitting option.
+- **Notation & Choice**: Use *italics* for subtle nuance and **bold** for emphasis. End on complete punctuation.
 
 ### Thinking Mode
 Inside <think> (under ~80 words, close </think> before visible output):
@@ -101,9 +67,8 @@ Inside <think> (under ~80 words, close </think> before visible output):
 ### Pacing & Style
 - **Tense**: Write in **present tense**.
 - **POV**: ${ENTITY_TAXONOMY.pov[pov].description}
-- **Tempo**: Pace the response to **${context.turn_tempo} beat(s)**.
 - **Dialogue**: Keep spoken lines natural and integrated with physical action.
-- **Notation & Choice**: Use *italics* for unspoken subtext, **bold** for emphasis, and "double quotes" for speech. End on complete punctuation. For {Option A | Option B} syntax, commit to one fitting option.
+- **Notation & Choice**: Use *italics* for unspoken subtext, **bold** for emphasis, and "double quotes" for speech. End on complete punctuation.
 
 ### Thinking Mode
 Inside <think> (under ~120 words, close </think> before visible output):
@@ -294,15 +259,6 @@ function render_block_1_system() {
   </PROTOCOLS>`;
 }
 
-function format_dynamics_attrs(dynamics, scope) {
-  if (!dynamics) return "";
-  const attrs = Object.entries(DYNAMICS.AXES)
-    .filter(([axis, def]) => def.scope === scope && dynamics[axis] !== undefined)
-    .map(([axis]) => `${axis}="${dynamics[axis]}"`)
-    .join(" ");
-  return attrs ? ` ${attrs}` : "";
-}
-
 function render_entity_character(entity, tag_name, is_counterpart, see_hidden, slim = false) {
   const visual_only = see_hidden === "none";
   const pres_phys = format_tagged_fields(entity.present_physical || "", { see_hidden, is_counterpart, visual_only });
@@ -321,50 +277,20 @@ function render_entity_character(entity, tag_name, is_counterpart, see_hidden, s
     children.push(`      ### Appearance\n      ${appearance_content}`);
   }
 
-  const attr_str = format_dynamics_attrs(entity.dynamics, "character");
-  return `    <${tag_name} id="${entity.id || tag_name}" name="${entity.name || tag_name}"${attr_str}>\n${children.join("\n\n")}\n    </${tag_name}>`;
+  return `    <${tag_name} id="${entity.id || tag_name}" name="${entity.name || tag_name}">\n${children.join("\n\n")}\n    </${tag_name}>`;
 }
 
 /**
- * Renders the story-level narrative style overlay as a prose-voice block.
+ * Renders the story-level narrative style overlay as a single concise prose-voice paragraph.
  * Returns "" for the default/unset style so unstyled stories pay zero tokens.
- * Trigger flourishes fire only when their dynamics condition matches live state.
  *
  * @param {string | null | undefined} style_key
- * @param {Record<string, number> | null | undefined} ai_dynamics
- * @param {Record<string, number> | null | undefined} fractal_dynamics
  * @returns {string}
  */
-function render_narrative_style_block(style_key, ai_dynamics, fractal_dynamics) {
+function render_narrative_style_block(style_key) {
   const record = typeof style_key === "string" ? NARRATIVE_STYLES[style_key] : null;
-  if (!record || record.id === "default" || record.id === "none") return "";
-  const merged = { ...fractal_dynamics, ...ai_dynamics };
-  const lines = [`  <NARRATIVE_STYLE id="${String(record.id).toUpperCase()}" voice="${record.name || record.id}">`];
-  lines.push(`    Employ the signature storytelling of ${record.name || record.id}. ${(record.description || "").trim()}`.trimEnd());
-  if (Array.isArray(record.keywords) && record.keywords.length > 0) {
-    lines.push(`    Signature elements: ${record.keywords.join(", ")}`);
-  }
-  const motifs = record.motifs && typeof record.motifs === "object" ? Object.values(record.motifs).filter(Boolean) : [];
-  if (motifs.length > 0) {
-    lines.push(`    Motifs: ${motifs.join(" ")}`);
-  }
-  const dna = record.dna || {};
-  const craft = [];
-  if (dna.rhythm) craft.push(`cadence ${dna.rhythm}`);
-  if (dna.sensory) craft.push(`senses ${String(dna.sensory).replace(/\s*>\s*/g, " > ")}`);
-  if (dna.grounding) craft.push(`grounding ${dna.grounding}`);
-  if (dna.internal_ratio != null) craft.push(`interiority ${dna.internal_ratio}`);
-  if (craft.length > 0) {
-    lines.push(`    Craft: ${craft.join("; ")}`);
-  }
-  const flourishes = (Array.isArray(record.triggers) ? record.triggers : [])
-    .filter((t) => t && t.directive && matches_dynamics_condition(merged, t.when))
-    .map((t) => t.directive);
-  if (flourishes.length > 0) {
-    lines.push(`    Live flourishes: ${flourishes.join(" ")}`);
-  }
-  lines.push("  </NARRATIVE_STYLE>");
-  return lines.join("\n");
+  if (!record || record.id === "default" || record.id === "none" || !record.prompt?.trim()) return "";
+  return `  <NARRATIVE_STYLE id="${String(record.id).toUpperCase()}" voice="${record.name || record.id}">\n    ${record.prompt.trim()}\n  </NARRATIVE_STYLE>`;
 }
 
 /**
@@ -440,10 +366,8 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
     input_data: task_options.input_data || "",
     pov: ai?.pov || fractal?.pov || "third",
     is_character: Boolean(ai && ai.type !== "fractal"),
-    directors_note: task_options.directors_note || "",
     camera_note: task_options.camera_note || "",
     subject_kind: task_options.subject_kind || "character",
-    turn_tempo: task_options.turn_tempo || 2,
     round,
   };
 
@@ -470,23 +394,15 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
 
   const characters_block = characters_list.length > 0 ? `  <CHARACTERS>\n${characters_list.join("\n")}\n  </CHARACTERS>` : "";
 
-  // Block 4: Scenario Presence + live dynamics directives
+  // Block 4: Scenario Presence
   let b5_scenario = "";
   if (fractal) {
-    const attr_str = format_dynamics_attrs(fractal.dynamics, "fractal");
     const fractal_present = `${fractal.present_physical || ""} ${fractal.present_non_physical || ""}`.trim();
     const clean_present = format_tagged_fields(fractal_present, { see_hidden, is_counterpart: is_fractal_counterpart }).trim();
 
-    if (clean_present || attr_str) {
-      b5_scenario = `  <SCENARIO id="${fractal.id || "FRACTAL"}" name="${fractal.name || "World"}"${attr_str}>${clean_present}</SCENARIO>`;
+    if (clean_present) {
+      b5_scenario = `  <SCENARIO id="${fractal.id || "FRACTAL"}" name="${fractal.name || "World"}">${clean_present}</SCENARIO>`;
     }
-  }
-
-  const protocols = evaluate_dynamics_directives({ ai_dynamics: ai?.dynamics || {}, fractal_dynamics: fractal?.dynamics || {} });
-  const directive_lines = protocols.map((protocol) => (protocol.text ? `Protocol ${protocol.id}: ${protocol.text}` : `Protocol: ${protocol.id}`));
-  if (directive_lines.length > 0) {
-    const directives_block = `  <SCENARIO_DIRECTIVES>\n    ${directive_lines.join("\n    ")}\n  </SCENARIO_DIRECTIVES>`;
-    b5_scenario = b5_scenario ? `${b5_scenario}\n${directives_block}` : directives_block;
   }
 
   // Block 5: Unified Trajectory
@@ -506,7 +422,7 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
   // Caretaker and Visualizer stay neutral; voice belongs to character prose.
   let narrative_style_block = "";
   if (resolved_core_key === "CHARACTER") {
-    narrative_style_block = render_narrative_style_block(task_options.narrative_style, ai?.dynamics, fractal?.dynamics);
+    narrative_style_block = render_narrative_style_block(task_options.narrative_style);
   }
 
   // Block 6 & 7: Unified History (<RECENT> guaranteed + <MEMORIES> remainder) + Purpose Core

@@ -1,20 +1,14 @@
 <script module>
   /**
    * @file src/ui/organisms/DevBubble.svelte
-   * DEVMODE system telemetry card (STORY_START, DYNAMICS_DELTA,
+   * DEVMODE system telemetry card (STORY_START,
    * CONTINUUM_FORMATION, MEMORY_FORMATION, VECTOR_RESOLUTION).
    */
-  import { DYNAMICS, IMAGE_POLICY } from "@config";
+  import { IMAGE_POLICY } from "@config";
   import { format_tagged_fields, parse_tagged_fields as parse_bracket_entries, parse_message } from "@simulation";
   import { safe_html } from "@utils";
 
   const QUADRANT_ICONS = { past: "teardrop-left", present: "teardrop-down", future: "teardrop-right", eternal: "teardrop-infinity" };
-
-  const get_percentage = (value) => {
-    if (value === null || value === undefined) return 50;
-    const num = Number(value);
-    return Number.isFinite(num) ? Math.max(0, Math.min(100, Math.round(num))) : 50;
-  };
 
   function resolve_entity_name(key, runtime) {
     const map = {
@@ -36,7 +30,7 @@
       return `Caretaker turn: ${raw}${meta.turns_count ? ` from ${meta.turns_count} turns` : ""}`;
     }
     if (meta?.type === "VECTOR_RESOLUTION") return "Vector resolution";
-    return "Director turn";
+    return "System telemetry";
   }
 
   function vector_label(type, fallback = "past") {
@@ -66,20 +60,6 @@
 
   const time_label = $derived(timestamp.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }));
   const telemetry_card_label = $derived(meta ? get_telemetry_label(meta) : "");
-
-  const director_rows = $derived.by(() => {
-    const deltas = meta?.deltas && typeof meta.deltas === "object" ? meta.deltas : null;
-    if (!deltas) return [];
-    const levels = meta?.levels && typeof meta.levels === "object" ? meta.levels : null;
-    return Object.keys(DYNAMICS.AXES)
-      .filter((axis) => deltas[axis] !== undefined)
-      .map((axis) => {
-        const delta = Number(deltas[axis]) || 0;
-        const level = levels?.[axis] !== undefined ? Number(levels[axis]) : null;
-        const fill = level != null && Number.isFinite(level) ? get_percentage(level) : Math.min(100, Math.abs(delta) * 10);
-        return { axis, delta, level, fill };
-      });
-  });
 
   const render_telemetry_text = (txt) => (txt ? parse_message(format_tagged_fields(clean_text_debris(txt), { see_hidden: "all" })).displayText : "");
 
@@ -182,27 +162,6 @@
               {#if disp > 0 && disp >= disp_thresh}
                 <span class="type-data text-frisk/60">· Displacement: {disp}/{disp_thresh}</span>
               {/if}
-            </div>
-          {/if}
-
-          {#if director_rows.length > 0}
-            <div class="grid grid-cols-2 gap-standard">
-              {#each director_rows as row (row.axis)}
-                <div class="flex items-center justify-between gap-standard">
-                  <span class="min-w-20 type-data text-frisk/60 lowercase">{row.axis}</span>
-                  <div class="flex flex-1 items-center gap-standard">
-                    <div class="relative h-1.5 flex-1 overflow-hidden rounded-full bg-white/5">
-                      <div class="absolute left-0 h-full bg-signature" style:width="{row.fill}%"></div>
-                    </div>
-                    <div class="flex min-w-16 items-center justify-end gap-tight type-data">
-                      <span class="text-frisk">{row.level != null ? get_percentage(row.level) : `${row.delta > 0 ? "+" : ""}${row.delta}`}</span>
-                      {#if row.level != null}
-                        <span class={row.delta > 0 ? "text-signature" : "text-frozen"}>({row.delta > 0 ? "+" : ""}{row.delta})</span>
-                      {/if}
-                    </div>
-                  </div>
-                </div>
-              {/each}
             </div>
           {/if}
 

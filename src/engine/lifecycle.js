@@ -58,7 +58,6 @@ export async function create_entity_with_profile(type, draft = {}, options = {})
     future: "",
     past: "",
   });
-  entity.dynamics_baseline = { ...entity.dynamics };
   entity.is_wanderer = false;
 
   if (options.run_sorter || (!draft?.eternal_physical && !draft?.present_physical && (name || summary))) {

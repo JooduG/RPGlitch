@@ -23,10 +23,24 @@
  * ============================================================================
  */
 
-import { CONTEXT_BUDGET, LENGTH_THRESHOLDS, ROLES } from "@config";
+import { CONTEXT_BUDGET, ROLES } from "@config";
 import { collapse_whitespace, count_tokens, truncate_at_word } from "@utils";
-import { CARETAKER_ROTATION } from "./dynamics.js";
 import { strip_cognition_blocks } from "./intake-editor.js";
+
+/** Default round-robin entity rotation for Turn 3 Caretaker consolidation */
+export const CARETAKER_ROTATION = Object.freeze(["AI", "USER", "FRACTAL"]);
+
+/**
+ * Resolves which entity key is targeted for Caretaker consolidation.
+ * Rotates sequentially across AI -> USER -> FRACTAL by 0-indexed cursor.
+ *
+ * @param {number} [cursor=0] - 0-indexed Caretaker rotation cursor
+ * @returns {string} Target entity key ('AI', 'USER', or 'FRACTAL')
+ */
+export function resolve_caretaker_target(cursor = 0) {
+  const index = Math.abs(Math.floor(Number(cursor) || 0)) % CARETAKER_ROTATION.length;
+  return CARETAKER_ROTATION[index];
+}
 
 /**
  * Maps an entry/message role to its human-readable display label used in
@@ -184,31 +198,6 @@ export function decompose_story_title(title, entities = {}) {
 }
 
 /**
- * Evaluates recent dialogue density and returns the calibrated Turn Tempo (beat budget).
- * Enforces dynamic conversational rhythm matching the newest round in history:
- * - Tiny (< 25 chars): 1 snappy beat
- * - Small (< 150 chars): 2 beats
- * - Medium (< 500 chars): 3 beats
- * - Expansive (>= 500 chars): 4 beats
- *
- * @param {Array<any>} [history=[]]
- * @returns {number} Allowed sentence / beat count
- */
-export function calculate_turn_tempo(history = []) {
-  if (!Array.isArray(history) || history.length === 0) return 2;
-
-  const newest = history[history.length - 1];
-  const text = typeof newest === "string" ? newest.trim() : (newest?.text || "").trim();
-  if (!text) return 2;
-
-  const len = text.length;
-  if (len < LENGTH_THRESHOLDS.TINY) return 1;
-  if (len < LENGTH_THRESHOLDS.SMALL) return 2;
-  if (len < LENGTH_THRESHOLDS.EXPANSIVE) return 3;
-  return 4;
-}
-
-/**
  * Reconstructs clean Kernel dialogue history from the UI / simulation log feed.
  * Accepts both `.text` and `.content` payload shapes.
  *
@@ -311,7 +300,7 @@ export function match_speaker_snapshots(snapshots, name) {
 
 // [SHARED WRITE-GUARD PREDICATES - single home for story-library.js + Storymode.svelte write guards]
 
-const TELEMETRY_MESSAGE_TYPES = new Set(["DYNAMICS_DELTA", "STORY_START", "VECTOR_RESOLUTION", "CONTINUUM_FORMATION", "MEMORY_FORMATION"]);
+const TELEMETRY_MESSAGE_TYPES = new Set(["STORY_START", "VECTOR_RESOLUTION", "CONTINUUM_FORMATION", "MEMORY_FORMATION"]);
 
 /**
  * Shared telemetry predicate (story-library.js + Storymode.svelte write guards).

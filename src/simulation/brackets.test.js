@@ -31,11 +31,6 @@ describe("parse_tagged_fields", () => {
     expect(entry.value).toBe("ambush");
     expect(entry.status).toBe("active");
   });
-  it("leaves alternation pipes alone", () => {
-    const [entry] = parse_tagged_fields("[CHOICE: {red | blue} | hide]");
-    expect(entry.value).toBe("{red | blue}");
-    expect(entry.visibility).toBe("hide");
-  });
 });
 
 describe("format_tagged_fields (in-place, prose-safe)", () => {

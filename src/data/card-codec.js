@@ -36,7 +36,7 @@ export function detect_card_format(payload_json) {
     }
   }
 
-  if (candidate.eternal_physical || candidate.present_physical || candidate.dynamics) {
+  if (candidate.eternal_physical || candidate.present_physical) {
     return "rpglitch";
   }
 

@@ -93,15 +93,6 @@
     }
   });
 
-  // DevMode live telemetry sync
-  $effect(() => {
-    if (!app.settings.dev_mode || profile_state.is_editing || !profile_state.char?.id) return;
-    const live_entity = [session.active_user, session.active_ai, session.active_fractal].find((e) => e?.id === profile_state.char.id);
-    if (live_entity?.dynamics && profile_state.char.dynamics) {
-      Object.assign(profile_state.char.dynamics, live_entity.dynamics);
-    }
-  });
-
   // Scoped mutation tracking (ignores pass-through background UI outside the card)
   $effect(() => {
     if (!profile_state.is_editing || !card_ref) return;

@@ -59,19 +59,14 @@ export function parse_tagged_fields(text) {
     if (text[index] === "[") {
       const start_index = index;
       let depth = 1;
-      let brace_depth = 0;
       let end_index = -1;
 
       for (let cursor = index + 1; cursor < length; cursor++) {
         const character = text[cursor];
 
-        if (character === "{") {
-          brace_depth++;
-        } else if (character === "}") {
-          if (brace_depth > 0) brace_depth--;
-        } else if (character === "[" && brace_depth === 0) {
+        if (character === "[") {
           depth++;
-        } else if (character === "]" && brace_depth === 0) {
+        } else if (character === "]") {
           depth--;
           if (depth === 0) {
             end_index = cursor;
@@ -90,22 +85,7 @@ export function parse_tagged_fields(text) {
           const key = original_key.toUpperCase();
           const remainder = inner_content.slice(colon_index + 1).trim();
 
-          const segments = [];
-          let segment_start = 0;
-          let current_brace_depth = 0;
-
-          for (let character_index = 0; character_index < remainder.length; character_index++) {
-            const current_char = remainder[character_index];
-            if (current_char === "{") {
-              current_brace_depth++;
-            } else if (current_char === "}") {
-              if (current_brace_depth > 0) current_brace_depth--;
-            } else if (current_char === "|" && current_brace_depth === 0) {
-              segments.push(remainder.slice(segment_start, character_index).trim());
-              segment_start = character_index + 1;
-            }
-          }
-          segments.push(remainder.slice(segment_start).trim());
+          const segments = remainder.split("|").map((s) => s.trim());
 
           const value = segments[0] || "";
           let visibility = "show";

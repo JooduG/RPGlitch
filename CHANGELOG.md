@@ -15,6 +15,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Phase 1 Teardown: Director, Legacy Dynamics, Beat Pacing & Style Triggers (`src/definitions/`, `src/simulation/`, `src/data/`, `src/state/`, `src/engine/`, `src/ui/`, `src/config.js`)**:
+  - Deleted `src/definitions/dynamics-registry.js`, `src/simulation/dynamics.js`, and `src/simulation/dynamics.test.js`; moved `CARETAKER_ROTATION` and `resolve_caretaker_target` into `src/simulation/history.js`.
+  - Removed `PURPOSE_CORES.DIRECTOR`, `run_planner_step`, `step_round_dynamics`, `DYNAMICS_DELTA` telemetry, `calculate_turn_tempo`, `{Option A | Option B}` brace-alternation parsing, and all dynamics fields/sliders (`DYNAMICS`, `ai_dynamics`, `fractal_dynamics`, `dynamics_baseline`).
+  - Flattened `NARRATIVE_STYLES` to unconditional 1-paragraph `prompt` overlays rendered by `render_narrative_style_block(style_key)`.
+
 - **WebGPU + OPFS Embedder Upgrade (`src/media/embedder.svelte.js`, `src/App.svelte`, `src/ui/organisms/Console.svelte`, `src/ui/organisms/DevWing.svelte`, `src/engine/chrono.svelte.js`)**:
   - Replaced the single-threaded `@huggingface/transformers` WASM worker with `@litert-lm/core@0.20.1` (`EmbeddingEngine`) running `embeddinggemma-2-text-270m.litertlm` on WebGPU (`Backend.GPU`, unwrapping `computeEmbedding().embedding`) with recoverable OPFS weight caching (`ml-models/`) and clean Tier 0 BM25 degradation.
   - Added background boot warm-up (`onMount`) and `pagehide` teardown in `App.svelte`, restored the Storyboard `ProgressBar` in `Console.svelte` while `embedder.status === "warming"` (monotonic `0–90%` OPFS download, `95%` runtime/shader compile, `100%` ready), added OPFS integrity validation (`EXPECTED_MODEL_BYTES = 164626432`, orphaned `.tmp` sweep, and explicit `evict_cache`), added a `"warmup"` pass in `init()`, removed `setInterval` polling in `DevWing.svelte`, and bumped `embed_query` timeout to `400ms` in `chrono.svelte.js`.

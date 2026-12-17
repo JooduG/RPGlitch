@@ -24,7 +24,7 @@ import {
   set_active_session_id,
   update_log_attachment,
 } from "@data";
-import { default_dynamics_for_scope, decompose_story_title, is_empty_narrative_message, match_speaker_snapshots } from "@simulation";
+import { decompose_story_title, is_empty_narrative_message, match_speaker_snapshots } from "@simulation";
 import { get_signature_color } from "@utils";
 import { execution } from "./execution.svelte.js";
 import { app } from "./interface.svelte.js";
@@ -92,11 +92,6 @@ export class SessionStore {
   /** @type {SimulationEntity | null} */
   active_fractal = $state(null);
 
-  /** @type {EntityDynamics | null} */
-  #ai_dynamics = $state(null);
-  /** @type {EntityDynamics | null} */
-  #fractal_dynamics = $state(null);
-
   // MEMOIZED ENTITY COLLECTIONS
   #known_entities = $derived.by(() => {
     return [this.active_ai, this.active_user, this.active_fractal, ...(app.characters || []), ...(app.fractal_list || [])].filter(Boolean);
@@ -144,37 +139,11 @@ export class SessionStore {
   #hydrated = $state(false);
   #auto_save_suspended = false;
 
-  get ai_dynamics() {
-    return this.#ai_dynamics;
-  }
-
-  set ai_dynamics(value) {
-    const next = value || default_dynamics_for_scope("character");
-    this.#ai_dynamics = next;
-    if (this.active_ai) {
-      this.active_ai.dynamics = next;
-    }
-  }
-
-  get fractal_dynamics() {
-    return this.#fractal_dynamics;
-  }
-
-  set fractal_dynamics(value) {
-    const next = value || default_dynamics_for_scope("fractal");
-    this.#fractal_dynamics = next;
-    if (this.active_fractal) {
-      this.active_fractal.dynamics = next;
-    }
-  }
-
   init_effects() {
     if (this.#effects_cleanup) return;
     this.#effects_cleanup = $effect.root(() => {
       $effect(() => {
         const current_round = this.round;
-        void this.#ai_dynamics;
-        void this.#fractal_dynamics;
         void this.last_image_beat_round;
         if (this.#hydrated && !this.#auto_save_suspended && this.active_id) {
           this.#persist_story_snapshot(current_round).catch((err) => console.error("[Session] Auto-save failed:", err));
@@ -205,8 +174,6 @@ export class SessionStore {
     this.turn_type = "USER_TURN";
     this.last_image_beat_round = -1;
     this.back_shot_cursor = 0;
-    this.#ai_dynamics = null;
-    this.#fractal_dynamics = null;
     this.#last_story_id = null;
     this.feed = [];
     this.#id_set.clear();
@@ -431,25 +398,10 @@ export class SessionStore {
 
       if (ai_data) {
         this.active_ai = ai_data;
-        this.ai_dynamics =
-          story.ai_dynamics ? { ...story.ai_dynamics }
-          : story.entity_snapshots?.ai?.dynamics ? { ...story.entity_snapshots.ai.dynamics }
-          : { ...ai_data.dynamics };
       }
 
       if (fractal_data) {
         this.active_fractal = { ...fractal_data };
-        this.fractal_dynamics =
-          story.fractal_dynamics ? { ...story.fractal_dynamics }
-          : story.entity_snapshots?.fractal?.dynamics ? { ...story.entity_snapshots.fractal.dynamics }
-          : { ...fractal_data.dynamics };
-      }
-
-      if (story.entity_snapshots?.ai?.dynamics && this.active_ai) {
-        this.active_ai.dynamics_baseline = { ...story.entity_snapshots.ai.dynamics };
-      }
-      if (story.entity_snapshots?.fractal?.dynamics && this.active_fractal) {
-        this.active_fractal.dynamics_baseline = { ...story.entity_snapshots.fractal.dynamics };
       }
 
       if (story.title) {
@@ -480,8 +432,6 @@ export class SessionStore {
       round: target_round,
       last_played: Date.now(),
       updated_at: Date.now(),
-      ai_dynamics: $state.snapshot(this.#ai_dynamics),
-      fractal_dynamics: $state.snapshot(this.#fractal_dynamics),
       last_image_beat_round: this.last_image_beat_round,
     });
     return true;
@@ -533,13 +483,6 @@ export class SessionStore {
       await entities.update(String(id), payload);
       for (const target of new Set([this.active_user, this.active_ai, this.active_fractal])) {
         if (target && target.id === id) Object.assign(target, payload);
-      }
-      if (payload.dynamics) {
-        if (this.active_ai && id === this.active_ai.id) {
-          this.#ai_dynamics = { ...this.#ai_dynamics, ...payload.dynamics };
-        } else if (this.active_fractal && id === this.active_fractal.id) {
-          this.#fractal_dynamics = { ...this.#fractal_dynamics, ...payload.dynamics };
-        }
       }
     }
   }

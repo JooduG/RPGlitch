@@ -194,13 +194,6 @@ export class ProfileState {
     this._user_mutated = true;
   }
 
-  set_dynamics_value(axis, value) {
-    if (!this.char || !axis) return;
-    if (!this.char.dynamics || typeof this.char.dynamics !== "object") this.char.dynamics = {};
-    this.char.dynamics[axis] = value;
-    this._user_mutated = true;
-  }
-
   async handle_close(entity_type = "character") {
     if (this.is_packing_up) return false;
     if (this.is_editing) {

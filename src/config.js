@@ -42,43 +42,8 @@ export const LLM_PRIORITY = Object.freeze({ FOREGROUND: 10, BACKGROUND: 1 });
 
 // [SECTION 2: CANONICAL DOMAIN HOMES - every number and shared vocabulary lives here exactly once]
 
-// ── 1. Directorial Staging & Dynamic Equilibrium ─────────────────────────────
-/**
- * The dynamics domain (single home): SCALE = range + trigger bands, GRAVITY = drift math,
- * DELTA = prompt-doc strings, AXES = the six axis definitions keyed by lowercase runtime axis id.
- */
-export const DYNAMICS = Object.freeze({
-  SCALE: Object.freeze({
-    MIN: 1, // Lowest possible value on the 1-100 narrative tension and significance scale
-    EXTREME_LOW: 15, // Collapse / isolation floor triggering automated emotional beats
-    LOW: 25,
-    MID: 50, // Universal neutral equilibrium baseline for meters and new past-vector significance
-    HIGH: 75, // High tension threshold triggering dramatic escalation, intimate framing, or Dutch angles
-    EXTREME_HIGH: 85, // Climax / breakthrough ceiling triggering automated visual synthesis beats
-    MAX: 100, // Absolute ceiling on the 1-100 narrative tension and significance scale
-  }),
-  GRAVITY: 0.08, // Natural per-turn pull of unprovoked tension meters back toward MID
-  DELTA: Object.freeze({
-    STANDARD: "±1-4", // Normal turn fluctuation guideline documented for LLM director in prompt
-    EXTREME: "±8-12", // High drama / crisis turn fluctuation guideline documented for LLM director in prompt
-    CLIP: "5-95", // Safety buffer preventing ordinary turns from artificially slamming against scale endpoints
-  }),
-  AXES: Object.freeze({
-    // Character axes
-    chaos: Object.freeze({ low: "Restraint", high: "Unbound", scope: "character" }),
-    intensity: Object.freeze({ low: "Hush", high: "Adrenaline", scope: "character" }),
-    openness: Object.freeze({ low: "Reserve", high: "Exposure", scope: "character" }),
-    affinity: Object.freeze({ low: "Aversion", high: "Attunement", scope: "character" }),
-    // Fractal (Environmental) axes
-    velocity: Object.freeze({ low: "Suspension", high: "Momentum", scope: "fractal" }),
-    entropy: Object.freeze({ low: "Stability", high: "Distortion", scope: "fractal" }),
-  }),
-});
-
 /** Canonical string-length thresholds across simulation, ingestion, and bracketed fields. */
 export const LENGTH_THRESHOLDS = Object.freeze({
-  TINY: 25, // snappy prose beat
-  SMALL: 150, // < 150 characters -> 1-2 beats
   COMPACT: 200, // Physical & agenda baseline floor
   MEDIUM: 300, // Psychological & past memory floor
   EXPANSIVE: 500, // Core personality floor & expansive input cadence (>= 500)
@@ -128,7 +93,6 @@ export const IMAGE_POLICY = Object.freeze({
     story_character: IMAGE_RESOLUTIONS.portrait,
     story_entities: IMAGE_RESOLUTIONS.square,
   }),
-  DISPLACEMENT_THRESHOLD: 30, // Cumulative cross-axis delta sum tripping an automatic scene image (drive-3 replay: typical rounds displace 5-16, near-misses 24-25 stay quiet, the breach spike at 32 fires; the 3-round cooldown still caps loud stories)
   MAX_PENDING_IMAGES: 5, // Max queued + unresolved image beats before eviction (queue) / skip (spawn)
   UPLOAD: Object.freeze({
     MAX_IMAGE_SIZE_BYTES: 25 * 1024 * 1024, // 25 MB default maximum permissible image upload size
