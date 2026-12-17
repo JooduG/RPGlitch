@@ -163,22 +163,6 @@ export function compute_initials(text, stop_words = NAME_PREFIX_STEMS) {
 }
 
 /**
- * Matches the capitalization of `original` on `replacement`.
- * @param {string | null | undefined} original
- * @param {string | null | undefined} replacement
- * @returns {string}
- */
-export function match_case(original, replacement) {
-  if (!original || !replacement) return replacement || "";
-  const first_char = original.charAt(0);
-  const is_uppercase = first_char === first_char.toUpperCase() && first_char !== first_char.toLowerCase();
-  if (is_uppercase) {
-    return replacement.charAt(0).toUpperCase() + replacement.slice(1);
-  }
-  return replacement;
-}
-
-/**
  * Formats snake_case keys into UI labels (e.g. `"non_physical"` -> `"Non-Physical"`).
  * @param {string | null | undefined} key
  * @returns {string}

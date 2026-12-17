@@ -15,6 +15,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Phase 1b Teardown: Static Cliché Detox Removal (`src/definitions/detoxicon.js`, `src/simulation/`, `src/engine/chrono.svelte.js`, `src/ui/organisms/ChatBubble.svelte`, `src/utils/`)**:
+  - Deleted `src/definitions/detoxicon.js` (`DETOX_RULES`), `clean_generated_prose`, `pick_replacement`, `apply_outside_quotes` (`src/simulation/intake-editor.js`), `stable_pick` (`src/utils/math.js`), and `match_case` (`src/utils/text.js`).
+  - Removed all downstream detox calls in `src/simulation/proofreader.js`, `src/simulation/prompts.js`, and `src/engine/chrono.svelte.js`, and renamed `parse_message().detoxedText` to `plainText`.
+
 - **Phase 1 Teardown: Director, Legacy Dynamics, Beat Pacing & Style Triggers (`src/definitions/`, `src/simulation/`, `src/data/`, `src/state/`, `src/engine/`, `src/ui/`, `src/config.js`)**:
   - Deleted `src/definitions/dynamics-registry.js`, `src/simulation/dynamics.js`, and `src/simulation/dynamics.test.js`; moved `CARETAKER_ROTATION` and `resolve_caretaker_target` into `src/simulation/history.js`.
   - Removed `PURPOSE_CORES.DIRECTOR`, `run_planner_step`, `step_round_dynamics`, `DYNAMICS_DELTA` telemetry, `calculate_turn_tempo`, `{Option A | Option B}` brace-alternation parsing, and all dynamics fields/sliders (`DYNAMICS`, `ai_dynamics`, `fractal_dynamics`, `dynamics_baseline`).

@@ -10,7 +10,6 @@ import {
   format_datetime,
   format_key_as_label,
   get_context_window_tokens,
-  match_case,
   normalize_comma_spacing,
   parse_bracket_display_flags,
   parse_markdown,
@@ -75,16 +74,6 @@ describe("format_datetime", () => {
   it("returns fallback dashes on null", () => {
     expect(format_datetime(null)).toBe("---");
     expect(format_datetime(undefined)).toBe("---");
-  });
-});
-
-describe("match_case", () => {
-  it("preserves lowercase and capitalizes uppercase originals", () => {
-    expect(match_case("hello", "world")).toBe("world");
-    expect(match_case("Hello", "world")).toBe("World");
-    expect(match_case(null, "world")).toBe("world");
-    expect(match_case("", "world")).toBe("world");
-    expect(match_case("Hello", "")).toBe("");
   });
 });
 

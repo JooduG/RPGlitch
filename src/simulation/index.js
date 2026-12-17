@@ -11,7 +11,7 @@
  * - `./dynamics.js`     (step reducer, directives, caretaker & image triggers)
  * - `./retrieval.js`    (Two-Tier Sieve RAG memory ranking & budgeting)
  * - `./prompts.js`      (7-block Spine prompt compiler & visual optics)
- * - `./proofreader.js`  (DB→UI rendering; re-exports DETOX_RULES from @definitions)
+ * - `./proofreader.js`  (DB→UI rendering)
  * ============================================================================
  */
 

@@ -21,11 +21,9 @@
 import { sanitize } from "@utils";
 import MarkdownIt from "markdown-it";
 import { format_tagged_fields } from "./brackets.js";
-import { clean_generated_prose, clean_image_prompts, parse_think_block } from "./intake-editor.js";
+import { clean_image_prompts, parse_think_block } from "./intake-editor.js";
 
-export { DETOX_RULES } from "@definitions";
-
-// Prose Rendering & Detox Pipeline
+// Prose Rendering Pipeline
 
 const markdown = new MarkdownIt({ html: false, breaks: true, linkify: true });
 
@@ -68,26 +66,25 @@ function wrap_dialogue(html) {
  */
 export function render_think_html(raw_think) {
   if (!raw_think || !String(raw_think).trim()) return null;
-  const detoxed = clean_generated_prose(String(raw_think));
-  return sanitize(markdown.render(detoxed).trim());
+  return sanitize(markdown.render(String(raw_think)).trim());
 }
 
 /**
- * Master parser running image prompt stripping, think extraction, cliché detox,
+ * Master parser running image prompt stripping, think extraction,
  * markdown rendering, sanitization, and dialogue quote wrapping.
  * @param {string | null | undefined} raw_text
- * @returns {{ displayText: string, think: string | null, rawThink: string | null, detoxedText: string }}
+ * @returns {{ displayText: string, think: string | null, rawThink: string | null, plainText: string }}
  */
 export function parse_message(raw_text) {
   let text = clean_image_prompts(raw_text || "");
   const { content, think } = parse_think_block(text);
 
-  text = clean_generated_prose(content)
+  text = String(content || "")
     .replace(/\[(?:covert|secret|private|hidden)\s*:[^\]]*\]/gi, "")
     .replace(/«(?:covert|secret|private|hidden)(?::[^»]*)?»/gi, "")
     .replace(/[ \t]{2,}/g, " ");
   text = format_tagged_fields(text, { see_hidden: "none" });
 
   const rendered = wrap_dialogue(sanitize(markdown.render(text).trim()));
-  return { displayText: rendered, think: render_think_html(think), rawThink: think || null, detoxedText: text };
+  return { displayText: rendered, think: render_think_html(think), rawThink: think || null, plainText: text };
 }

@@ -56,7 +56,7 @@
   const display_text = $derived(parsed.displayText);
   const think_block = $derived(parsed.think || meta?.think || null);
   const has_display_text = $derived(Boolean(display_text && display_text !== "<p></p>"));
-  const clean_markdown = $derived((parsed.detoxedText || "").trim());
+  const clean_markdown = $derived((parsed.plainText || "").trim());
   const time_label = $derived(timestamp.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }));
   const entity_display_name = $derived(entity?.name || character_name || (is_fractal ? "Fractal" : sender));
   const should_use_typewriter = $derived(is_streaming_target || (was_streaming && !is_typing_finished));

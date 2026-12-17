@@ -115,17 +115,3 @@ export function fnv1a_hash(str) {
   }
   return hash;
 }
-
-/**
- * Deterministically selects an element from a list based on a seed string and offset index.
- * @template T
- * @param {readonly T[] | T[]} list
- * @param {string} [seed=""]
- * @param {number} [offset=0]
- * @returns {T | string}
- */
-export function stable_pick(list, seed = "", offset = 0) {
-  if (!Array.isArray(list) || list.length === 0) return "";
-  const hash = fnv1a_hash(`${seed}@${offset}`);
-  return list[hash % list.length];
-}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clamp, cosine_similarity, fnv1a_hash, generate_secure_seed, generate_uuid, pick_random, stable_pick } from "./math.js";
+import { clamp, cosine_similarity, fnv1a_hash, generate_secure_seed, generate_uuid, pick_random } from "./math.js";
 
 describe("math, vector similarity, and crypto utilities", () => {
   describe("clamp", () => {
@@ -115,21 +115,6 @@ describe("math, vector similarity, and crypto utilities", () => {
       expect(fnv1a_hash("hello")).not.toBe(fnv1a_hash("world"));
       expect(fnv1a_hash(null)).toBe(0);
       expect(fnv1a_hash(123)).toBe(0);
-    });
-  });
-
-  describe("stable_pick", () => {
-    it("should deterministically pick the same element for the same seed", () => {
-      const list = ["apple", "banana", "cherry", "date"];
-      const pick1 = stable_pick(list, "seed-1", 0);
-      const pick2 = stable_pick(list, "seed-1", 0);
-      expect(pick1).toBe(pick2);
-      expect(list).toContain(pick1);
-    });
-
-    it("should handle empty or invalid lists safely", () => {
-      expect(stable_pick([], "seed")).toBe("");
-      expect(stable_pick(null, "seed")).toBe("");
     });
   });
 });

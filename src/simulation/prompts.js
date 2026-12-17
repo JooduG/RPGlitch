@@ -29,7 +29,7 @@ import { CONTEXT_BUDGET, IMAGE_POLICY, IMAGE_RESOLUTIONS } from "@config";
 import { ENTITY_TAXONOMY, NARRATIVE_STYLES, TEMPORAL_FIELD_SYNTAX, VISUAL_STYLES } from "@definitions";
 import { count_tokens, get_context_window_tokens, get_signature_label, resolve_entity_type, resolve_style } from "@utils";
 import { format_tagged_fields } from "./brackets.js";
-import { clean_generated_prose } from "./intake-editor.js";
+import { strip_cognition_blocks } from "./intake-editor.js";
 import { extract_memory_candidates, scope_memory_id, select_context_memories } from "./retrieval.js";
 
 // [PART 1: XML NARRATIVE COMPILATION]
@@ -444,7 +444,7 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
         : h.role === "system" ? "SYSTEM"
         : ai?.name || "AI");
       const round_number = h.round !== undefined ? h.round : idx + 1;
-      const round_text = h.role === "user" ? h.text : clean_generated_prose(h.text);
+      const round_text = h.role === "user" ? h.text : strip_cognition_blocks(h.text);
       const context_attr = h.context_only ? ' context_only="true"' : "";
       return `    <ROUND number="${round_number}" origin="${origin}"${recency_attr}${context_attr}>${round_text}</ROUND>`;
     })
