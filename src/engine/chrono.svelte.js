@@ -20,11 +20,8 @@ import { CONTEXT_BUDGET } from "@config";
 import { ENTITY_TAXONOMY, TEMPORAL_KEYS } from "@definitions";
 import { Audio, embedder } from "@media";
 import {
-  NEUTRAL_CALIBRATION_SAMPLES,
-  SENSORY_POLES,
   apply_tagged_field_deltas,
   audit_turn_lawfulness,
-  build_sensory_basis,
   compile_prompt,
   dequantize_int8,
   evaluate_round_physics,
@@ -36,14 +33,13 @@ import {
   quantize_int8,
   reconstruct_history_from_feed,
   resolve_caretaker_target,
-  resolve_image_beat,
   sanitize_for_embedding,
   scope_memory_id,
   select_caretaker_history,
 } from "@simulation";
 import { app, execution, session } from "@state";
 import { create_prefill_suppressing_writer, fnv1a_hash, mask_entity_names } from "@utils";
-import { capture_prologue_image, capture_story_image } from "./scenography.js";
+import { capture_prologue_image } from "./scenography.js";
 import { continue_generation_step, resolve_continuation_separator, run_generation_step, run_memory_consolidation_step, run_round } from "./turns.js";
 import { get_transport, is_abort_error } from "./transport.js";
 
@@ -159,8 +155,6 @@ function schedule_vector_backfill(story_id, entities) {
     .catch(() => {});
 }
 
-let _cached_basis = null;
-let _cached_basis_embedder = null;
 const _turn_vector_cache = new Map();
 const MAX_TURN_VECTOR_CACHE = 64;
 
@@ -182,21 +176,6 @@ function l2_normalize_mean(vecs) {
   if (norm === 0) return null;
   for (let i = 0; i < len; i++) out[i] /= norm;
   return out;
-}
-
-async function get_or_build_sensory_basis() {
-  if (!embedder.ready) return null;
-  if (_cached_basis && _cached_basis_embedder === embedder) return _cached_basis;
-  try {
-    const inputs = [SENSORY_POLES.space.low, SENSORY_POLES.space.high, ...NEUTRAL_CALIBRATION_SAMPLES];
-    const vecs = await embedder.embed(inputs);
-    if (!vecs || vecs.length < inputs.length) return null;
-    _cached_basis = build_sensory_basis({ space_lo: vecs[0], space_hi: vecs[1] }, vecs.slice(2));
-    _cached_basis_embedder = embedder;
-    return _cached_basis;
-  } catch {
-    return null;
-  }
 }
 
 function get_cached_masked_vector(text, entities) {
@@ -239,8 +218,6 @@ async function embed_masked_texts_cached(texts, entities) {
 
 async function compute_turn_physics(history, entities) {
   if (!embedder.ready) return null;
-  const sensory_basis = await get_or_build_sensory_basis();
-  if (!sensory_basis) return null;
 
   const rounds = pair_causal_rounds(history, 8);
   if (rounds.length === 0) return null;
@@ -273,7 +250,7 @@ async function compute_turn_physics(history, entities) {
 
   const future_vector = future_text ? get_cached_masked_vector(future_text, entities) : null;
 
-  return evaluate_round_physics({ rounds, round_vectors, sensory_basis, future_vector, user_name: entities.USER?.name || "" });
+  return evaluate_round_physics({ rounds, round_vectors, future_vector });
 }
 
 async function hydrate_retrieval_context(story_id, entities, history) {
@@ -428,7 +405,6 @@ export async function run_turn(user_input, _options = {}) {
       hygiene: outcome?.character_turn?.hygiene_telemetry ?? null,
       hygiene_cue: outcome?.character_turn?.hygiene_cue || "",
       lawfulness,
-      image_beat: null,
     };
 
     const persisted_entry = await persist_turn_rows({
@@ -448,27 +424,14 @@ export async function run_turn(user_input, _options = {}) {
 
     if (prose.trim() && !_options.signal?.aborted) {
       const entry_id = persisted_entry?.id;
-      const last_beat_round = session.last_image_beat_round ?? -1;
       (async () => {
         try {
           const post_physics_result = await post_physics_promise;
-          const resolved_image_beat = resolve_image_beat({
-            telemetry: post_physics_result?.telemetry,
-            ai_prose: prose,
-            turn_round,
-            last_image_beat_round: last_beat_round,
-          });
-          if (resolved_image_beat?.active) {
-            session.last_image_beat_round = resolved_image_beat.next_image_beat_round;
-            capture_story_image({ subject: resolved_image_beat.subject, kind: resolved_image_beat.tier, prompt: prose, background: true }).catch(() => {});
-          }
-          if (entry_id != null && typeof session.patch_entry_meta === "function") {
-            await session.patch_entry_meta(entry_id, {
-              telemetry: { ...(post_physics_result?.telemetry ? { physics: post_physics_result.telemetry } : {}), image_beat: resolved_image_beat ?? null },
-            });
+          if (entry_id != null && post_physics_result?.telemetry && typeof session.patch_entry_meta === "function") {
+            await session.patch_entry_meta(entry_id, { telemetry: { physics: post_physics_result.telemetry } });
           }
         } catch {
-          // Fail open on async telemetry/image-beat errors.
+          // Fail open on async telemetry patch errors.
         }
       })();
     }
@@ -840,7 +803,6 @@ export async function generate_opening(story_id, { signal = null } = {}) {
 
     session.round = 0;
     session.turn_type = "SYSTEM_TURN";
-    session.last_image_beat_round = 0;
 
     await session.log_message("", "fractal", fractal_name, {
       turn_type: "SYSTEM_TURN",

@@ -1,34 +1,18 @@
 /**
  * src/simulation/physics.js
  * ============================================================================
- * 🌊 STATELESS VECTOR PHYSICS & CAMERA BIAS (Rank 1, pure simulation)
+ * 🌊 STATELESS VECTOR PHYSICS (Rank 1, pure simulation)
  * ============================================================================
  *
- * Stateless round-level narrative physics evaluated on the fly from the last
- * <= 8 causal rounds so retry(), edits, and continue_turn() require zero
- * rollback logic.
+ * Stateless round-level narrative movement and trajectory pull evaluated on
+ * the fly from the last <= 8 causal rounds so retry(), edits, and
+ * continue_turn() require zero rollback logic.
  *
  * Layer & Purity:
- * - Rank 1 pure simulation: stateless, no Svelte runes, no IndexedDB, no DOM.
- * - Imports only Rank 0 (`@utils`).
+ * - Rank 1 pure simulation: stateless, zero imports, no Svelte runes, no
+ *   IndexedDB, no DOM.
  * ============================================================================
  */
-
-import { clamp } from "@utils";
-
-export const SENSORY_POLES = Object.freeze({
-  space: Object.freeze({
-    low: "Environment: observing architecture, walls, light, weather, air, metal, rooms, objects, surroundings without physical contact between people.",
-    high: "Interpersonal: two people touching, gripping, leaning close together, eyes meeting, breath on skin, direct bodily contact between characters.",
-  }),
-});
-
-export const NEUTRAL_CALIBRATION_SAMPLES = Object.freeze([
-  "Rain streaks down the iron windowpanes of the realm as the traveler adjusts a damp coat and watches the companion cross the dim floor.",
-  "Steam drifts past the brass pipes in the realm while the companion checks a worn satchel and the traveler studies the doorway.",
-  "Warm lantern light flickers across the stone table of the realm as the traveler pours tea and the companion leans back in a chair.",
-  "Footsteps echo faintly along the tiled corridor of the realm while the companion pockets a key and the traveler glances down the hall.",
-]);
 
 function dot(a, b) {
   if (!a || !b || a.length !== b.length) return 0;
@@ -58,13 +42,6 @@ function mean_vec(vecs) {
     for (let i = 0; i < len; i++) out[i] += v[i];
   }
   for (let i = 0; i < len; i++) out[i] /= vecs.length;
-  return out;
-}
-
-function sub_vec(a, b) {
-  if (!a || !b || a.length !== b.length) return new Float32Array(0);
-  const out = new Float32Array(a.length);
-  for (let i = 0; i < a.length; i++) out[i] = a[i] - b[i];
   return out;
 }
 
@@ -105,50 +82,20 @@ export function pair_causal_rounds(history = [], max_rounds = 8) {
 }
 
 /**
- * Builds the unit-normalized `space` axis (environment vs interpersonal) and
- * neutral calibration zero.
- *
- * @param {{ space_lo: Float32Array | number[], space_hi: Float32Array | number[] }} pole_vectors
- * @param {Array<Float32Array | number[]>} neutral_vectors
+ * Evaluates stateless round-level movement, trajectory pull, and
+ * priority-ordered steering cue.
  */
-export function build_sensory_basis(pole_vectors, neutral_vectors) {
-  const space_axis = normalize_vec(sub_vec(pole_vectors.space_hi, pole_vectors.space_lo));
-  const neutral_center = normalize_vec(mean_vec(neutral_vectors));
-  const space_zero = dot(neutral_center, space_axis);
-  return Object.freeze({ space_axis, neutral_center, space_zero });
-}
-
-/**
- * Asymmetric exponential step with a minimum 1-point restoring pull.
- */
-export function step_asymmetric(current, target, baseline = 50, alpha_push = 0.35, alpha_settle = 0.15) {
-  const diff = target - current;
-  if (diff === 0) return clamp(current, 5, 95);
-  const moving_away = Math.abs(target - baseline) > Math.abs(current - baseline);
-  const step = Math.sign(diff) * Math.ceil(Math.abs(diff) * (moving_away ? alpha_push : alpha_settle));
-  return clamp(current + step, 5, 95);
-}
-
-/**
- * Evaluates stateless round-level movement, trajectory pull, `space` camera
- * bias, and priority-ordered steering cue.
- */
-export function evaluate_round_physics({ rounds = [], round_vectors = [], sensory_basis, future_vector = null, user_name = "" }) {
-  if (!sensory_basis || !Array.isArray(rounds) || rounds.length === 0 || round_vectors.length !== rounds.length) {
+export function evaluate_round_physics({ rounds = [], round_vectors = [], future_vector = null } = {}) {
+  if (!Array.isArray(rounds) || rounds.length === 0 || round_vectors.length !== rounds.length) {
     return { cue: "", telemetry: null };
   }
 
-  const GAIN = 200;
-  let space = 50;
   let completed_last_idx = -1;
-
+  let completed_rounds = 0;
   for (let i = 0; i < rounds.length; i++) {
-    const v = round_vectors[i];
-    const space_tgt = clamp(Math.round(50 + (dot(v, sensory_basis.space_axis) - sensory_basis.space_zero) * GAIN), 5, 95);
-    space = step_asymmetric(space, space_tgt, 50, 0.35, 0.15);
-
     if (rounds[i]?.ai) {
       completed_last_idx = i;
+      completed_rounds++;
     }
   }
 
@@ -158,13 +105,13 @@ export function evaluate_round_physics({ rounds = [], round_vectors = [], sensor
   const stagnation = last > 0 ? dot(v, normalize_vec(mean_vec(round_vectors.slice(Math.max(0, last - 3), last)))) : null;
   const future_pull = future_vector ? dot(v, future_vector) : null;
 
-  const completed_rounds = rounds.filter((r) => Boolean(r?.ai)).length;
   const flags = [];
   if (completed_rounds >= 2 && stagnation !== null && stagnation > 0.93 && step_dist !== null && step_dist < 0.08) {
     flags.push("TRUE_STALL");
   }
-  if (step_dist !== null && step_dist > 0.16) flags.push("SCENE_SHIFT");
-  if (future_pull !== null && future_pull > 0.805) flags.push("FUTURE_HIT");
+  if (future_pull !== null && future_pull > 0.805) {
+    flags.push("FUTURE_HIT");
+  }
 
   // Pre-turn carryover: if the final round is an incomplete user turn that didn't
   // break the scene, evaluate TRUE_STALL on the last completed round.
@@ -177,15 +124,6 @@ export function evaluate_round_physics({ rounds = [], round_vectors = [], sensor
     }
   }
 
-  const ai_text = rounds[last]?.ai?.text || "";
-  const user_first = String(user_name || "")
-    .trim()
-    .split(/\s+/)[0]
-    .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const social_re = user_first ? new RegExp(`\\b(you|your|yours|${user_first})\\b`, "i") : /\b(you|your|yours)\b/i;
-  const has_social = /"[^"]+"|“[^”]+”/.test(ai_text) || social_re.test(ai_text);
-  const camera_bias = has_social && space >= 64 ? "story_character" : "story_scene";
-
   let cue = "";
   if (flags.includes("TRUE_STALL")) {
     cue =
@@ -194,22 +132,5 @@ export function evaluate_round_physics({ rounds = [], round_vectors = [], sensor
     cue = "Trajectory check: The scene is converging on an active future thread — let the looming pressure or turning point surface naturally.";
   }
 
-  return { cue, telemetry: { space, step_dist, stagnation, future_pull, flags, camera_bias } };
-}
-
-/**
- * Determines whether to dispatch an automatic post-turn image beat.
- */
-export function resolve_image_beat({ telemetry, ai_prose = "", turn_round = 0, last_image_beat_round = -1, cooldown = 3 } = {}) {
-  if (!telemetry) return { active: false };
-  if (turn_round - last_image_beat_round < cooldown) return { active: false };
-  if (String(ai_prose || "").trim().length < 120) return { active: false };
-
-  const flags = Array.isArray(telemetry.flags) ? telemetry.flags : [];
-  const triggered = flags.includes("SCENE_SHIFT") || flags.includes("FUTURE_HIT");
-  if (!triggered) return { active: false };
-
-  const tier = telemetry.camera_bias === "story_character" ? "story_character" : "story_scene";
-  const subject = tier === "story_scene" ? "fractal" : "ai";
-  return { active: true, tier, subject, next_image_beat_round: turn_round };
+  return { cue, telemetry: { step_dist, stagnation, future_pull, flags } };
 }
