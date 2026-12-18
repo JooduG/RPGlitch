@@ -4,19 +4,17 @@
  *
  * Covers: live-core prompt contract (shape, not bytes), turn smoke through the
  * real turns.js orchestrator on a mock transport, and Two-Tier Sieve memory
- * stress. Replaces simulation-audit.test.js, prompt-contract.test.js, and
- * consolidation-stress.test.js (all pinned eradicated intelligence/* modules
- * and deleted config keys).
+ * stress.
  */
 
 import { describe, expect, it } from "vitest";
 import { LIVE_CORES, check_core_markers, compile_live_cores, run_memory_stress, run_sim_check, run_turn_smoke } from "./sim-check.js";
 
 describe("sim-check: live-core prompt contract", () => {
-  it("compiles all 4 live cores with zero envelope problems", () => {
-    expect([...LIVE_CORES].sort()).toEqual(["CARETAKER", "CHARACTER", "DIRECTOR", "VISUALIZER"]);
+  it("compiles all 3 live cores with zero envelope problems", () => {
+    expect([...LIVE_CORES].sort()).toEqual(["CARETAKER", "CHARACTER", "VISUALIZER"]);
     const { systems, problems } = compile_live_cores();
-    expect(Object.keys(systems).sort()).toEqual(["CARETAKER", "CHARACTER", "DIRECTOR", "VISUALIZER"]);
+    expect(Object.keys(systems).sort()).toEqual(["CARETAKER", "CHARACTER", "VISUALIZER"]);
     expect(problems).toEqual([]);
   });
 
@@ -27,10 +25,8 @@ describe("sim-check: live-core prompt contract", () => {
 });
 
 describe("sim-check: turn smoke on a mock transport", () => {
-  it("director clamps rogue deltas and routes character + caretaker + visualizer + structuring", async () => {
-    const { director, character, caretaker, visual, structuring } = await run_turn_smoke();
-    expect(director.dynamics_deltas.chaos).toBe(20);
-    expect(director.directors_note).toContain("Hold the line.");
+  it("routes character + caretaker + visualizer + structuring cleanly", async () => {
+    const { character, caretaker, visual, structuring } = await run_turn_smoke();
     expect(character.prose).toContain("Orion plants his boots");
     expect(character.think).toContain("stalling");
     expect(caretaker.target).toBe("AI");
@@ -55,9 +51,3 @@ describe("sim-check: full headless gate", () => {
     expect(run_sim_check().problems).toEqual([]);
   });
 });
-
-/**
- * CHANGELOG
- * -------------------------------------------------------------------------------------------------
- * 2026-11-10: Created - engine-native coverage replacing the three eradicated intelligence suites.
- */

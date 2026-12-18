@@ -445,13 +445,17 @@ export async function run_turn(user_input, _options = {}) {
       telemetry: initial_telemetry,
     });
 
+    const post_physics_promise =
+      prose.trim() && !_options.signal?.aborted ?
+        compute_turn_physics([...history, { role: "ai", text: prose, round: turn_round }], entities_for_turn).catch(() => null)
+      : Promise.resolve(null);
+
     if (prose.trim() && !_options.signal?.aborted) {
-      const post_history = [...history, { role: "ai", text: prose, round: turn_round }];
       const entry_id = persisted_entry?.id;
       const last_beat_round = session.last_image_beat_round ?? -1;
       (async () => {
         try {
-          const post_physics_result = await compute_turn_physics(post_history, entities_for_turn).catch(() => null);
+          const post_physics_result = await post_physics_promise;
           const resolved_image_beat = resolve_image_beat({
             telemetry: post_physics_result?.telemetry,
             ai_prose: prose,
@@ -479,7 +483,7 @@ export async function run_turn(user_input, _options = {}) {
       user: user_quadrant,
       round: turn_round,
       outcome,
-      step_dist: physics_result?.telemetry?.step_dist ?? null,
+      post_physics_promise,
       options: _options,
     });
 
@@ -581,9 +585,10 @@ export async function continue_turn(target_entry, _options = {}) {
 
 /**
  * Writes back turn dynamics, confirms the round counter, persists entities,
- * and dispatches non-blocking Turn 3 Caretaker consolidation.
+ * and dispatches non-blocking Turn 3 Caretaker consolidation gated on
+ * post-turn causal-round movement.
  */
-async function write_back_turn_state({ ai, fractal, user, round, outcome, step_dist = null, options = {} } = {}) {
+async function write_back_turn_state({ ai, fractal, user, round, outcome, post_physics_promise = null, options = {} } = {}) {
   if (typeof round === "number") session.round = round;
 
   const save_promises = [];
@@ -596,9 +601,16 @@ async function write_back_turn_state({ ai, fractal, user, round, outcome, step_d
 
   const prose = outcome?.character_turn?.prose || "";
   if (prose.trim() && !options.signal?.aborted) {
-    dispatch_consolidation({ ai, user, fractal, round: Number(session.round ?? 0), step_dist }, get_transport(), options.signal).catch((err) => {
-      console.warn("[Chrono] Caretaker background execution error:", err);
-    });
+    Promise.resolve(post_physics_promise)
+      .catch(() => null)
+      .then((post_physics_result) => {
+        if (options.signal?.aborted) return;
+        const post_step_dist = post_physics_result?.telemetry?.step_dist ?? null;
+        return dispatch_consolidation({ ai, user, fractal, round: Number(session.round ?? 0), step_dist: post_step_dist }, get_transport(), options.signal);
+      })
+      .catch((err) => {
+        console.warn("[Chrono] Caretaker background execution error:", err);
+      });
   }
 }
 
@@ -610,7 +622,8 @@ async function dispatch_consolidation({ ai, user, fractal, history, round, step_
   if (signal?.aborted) return;
   const dispatched_story_id = session.active_id;
 
-  // Novelty gate: skip Caretaker on near-zero-change filler rounds (fail-open when step_dist is null on Tier 0).
+  // Novelty gate: skip Caretaker on near-zero-change filler rounds based on
+  // completed post-turn round movement (fail-open when step_dist is null on Tier 0).
   if (typeof step_dist === "number" && step_dist < 0.045) {
     return;
   }

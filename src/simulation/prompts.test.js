@@ -73,7 +73,7 @@ describe("caretaker slim rendering (bug #6)", () => {
     expect(out).not.toContain("Existing Keys");
   });
 
-  it("carries condensed continuity, key reuse, and syntax directives", () => {
+  it("carries condensed continuity, key reuse, syntax, and active-cast @HANDLE directives", () => {
     const out = compile_prompt({
       core: "CARETAKER",
       round: 10,
@@ -81,20 +81,32 @@ describe("caretaker slim rendering (bug #6)", () => {
       history: hist,
       task_options: { target_entity_key: "USER" },
     });
-    for (const directive of ["Delta & Scope", "Continuity", "Explicit Facts Only", "Key Reuse", "Syntax"]) {
+    for (const directive of ["Delta & Scope", "Continuity", "Explicit Facts Only", "Key Reuse", "Syntax", "@HANDLE"]) {
       expect(out).toContain(directive);
     }
     expect(out).toContain("[KEY: none]");
   });
 
-  it("keeps eternal_physical for VISUALIZER and hides FRACTAL | hide secrets from CHARACTER", () => {
+  it("keeps physical traits for VISUALIZER, drops FRACTAL non-physical lore, and hides FRACTAL | hide secrets from CHARACTER", () => {
     const ai = { id: "UUID-1", handle: "LYRA", name: "Lyra", eternal_physical: "[EYES: amber]", present_physical: "[POSE: alert]" };
-    const fractal = { id: "UUID-2", handle: "TARTARUS", name: "Tartarus", eternal_non_physical: "[SECRET_VAULT: hidden key | hide]" };
+    const frac = {
+      id: "UUID-2",
+      handle: "TARTARUS",
+      name: "Tartarus",
+      eternal_physical: "[ARCHITECTURE: sterile white corridors]",
+      eternal_non_physical: "[SECRET_VAULT: hidden key | hide]",
+      present_physical: "[LIGHTING: harsh blue glare]",
+      present_non_physical: "[PARANOIA: technicians whispering]",
+    };
 
-    const visualizer = compile_prompt({ core: "VISUALIZER", round: 1, entities: { AI: ai, FRACTAL: fractal }, history: [] });
+    const visualizer = compile_prompt({ core: "VISUALIZER", round: 1, entities: { AI: ai, FRACTAL: frac }, history: [] });
     expect(visualizer).toContain("EYES: amber");
+    expect(visualizer).toContain("ARCHITECTURE: sterile white corridors");
+    expect(visualizer).toContain("LIGHTING: harsh blue glare");
+    expect(visualizer).not.toContain("SECRET_VAULT");
+    expect(visualizer).not.toContain("PARANOIA");
 
-    const character = compile_prompt({ core: "CHARACTER", round: 1, entities: { AI: ai, FRACTAL: fractal }, history: [] });
+    const character = compile_prompt({ core: "CHARACTER", round: 1, entities: { AI: ai, FRACTAL: frac }, history: [] });
     expect(character).not.toContain("SECRET_VAULT");
   });
 

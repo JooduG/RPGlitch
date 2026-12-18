@@ -2,79 +2,65 @@
  * .agents/skills/simulation/scripts/sim-check.js
  * ✅ ENGINE-NATIVE SIMULATION CHECK - turn smoke + prompt contract + memory stress.
  *
- * Replaces simulation-audit.js, prompt-contract.test.js, and
- * consolidation-stress.test.js, which pinned the eradicated src/intelligence/*
- * tree and deleted config keys (DEFAULT_PROMPT_CEILING, PAST_VECTOR_CAP).
- * This module talks ONLY to live post-Phase-5 APIs:
- *
- * - prompt contract: compile_prompt({ core, ... }) over the 4 live purpose
- *   cores in src/simulation/prompts.js (DIRECTOR, CHARACTER, CARETAKER, VISUALIZER).
- * - turn smoke: run_planner_step / run_generation_step /
- *   run_memory_consolidation_step / run_image_prompt_step /
- *   run_schema_extraction_step from src/engine/steps.js against an injected
- *   mock transport, plus resolve_caretaker_target from
- *   src/simulation/dynamics.js.
+ * Talks ONLY to live post-Phase-2 APIs:
+ * - prompt contract: compile_prompt({ core, ... }) over the 3 live purpose
+ *   cores in src/simulation/prompts.js (CHARACTER, CARETAKER, VISUALIZER).
+ * - turn smoke: run_generation_step / run_memory_consolidation_step /
+ *   run_image_prompt_step / run_schema_extraction_step from src/engine/turns.js
+ *   against an injected mock transport, plus resolve_caretaker_target from
+ *   src/simulation/index.js.
  * - memory stress: rank_memories + select_context_memories + cosine_similarity
  *   from src/simulation/retrieval.js + src/utils/math.js (the real
- *   Two-Tier Sieve), token counting via count_tokens from
- *   src/utils/text.js.
+ *   Two-Tier Sieve), token counting via count_tokens from src/utils/text.js.
  *
- * No byte pins: prompt bytes are environment truth (generated tokens.js, DESIGN
- * churn) and re-pin on every intentional prompt change - the contract asserts
- * SHAPE (close tags, single TASK, core markers), not bytes.
+ * No byte pins: the contract asserts SHAPE (close tags, single TASK, core markers).
  */
 
 import { compile_prompt } from "../../../../src/simulation/prompts.js";
+import { resolve_caretaker_target } from "../../../../src/simulation/index.js";
 import { cosine_similarity } from "../../../../src/utils/math.js";
 import { count_tokens } from "../../../../src/utils/text.js";
 import { rank_memories, select_context_memories } from "../../../../src/simulation/retrieval.js";
-import {
-  run_generation_step,
-  run_image_prompt_step,
-  run_memory_consolidation_step,
-  run_planner_step,
-  run_schema_extraction_step,
-} from "../../../../src/engine/turns.js";
-import { resolve_caretaker_target } from "../../../../src/simulation/dynamics.js";
+import { run_generation_step, run_image_prompt_step, run_memory_consolidation_step, run_schema_extraction_step } from "../../../../src/engine/turns.js";
 
-export const LIVE_CORES = Object.freeze(["DIRECTOR", "CHARACTER", "CARETAKER", "VISUALIZER"]);
+export const LIVE_CORES = Object.freeze(["CHARACTER", "CARETAKER", "VISUALIZER"]);
 
 const MINIMAL_ENTITIES = Object.freeze({
   AI: {
     id: "orion",
+    handle: "ORION",
     name: "Orion",
     type: "character",
     eternal_physical: "[BUILD: herculean]",
-    eternal_non_physical: "[CORE: golden-retriever himbo]",
+    eternal_non_physical: "[PERSONA: golden-retriever himbo]",
     present_physical: "[POSTURE: heroic stance]",
     present_non_physical: "[MOOD: earnest]",
     future: "[GOAL: protect the plaza]",
     past: "",
-    dynamics: { chaos: 57, intensity: 56, openness: 60, affinity: 58 },
   },
   USER: {
     id: "glitch",
+    handle: "GLITCH",
     name: "Glitch",
     type: "character",
     eternal_physical: "[BUILD: wiry]",
-    eternal_non_physical: "[CORE: cautious]",
+    eternal_non_physical: "[PERSONA: cautious]",
     present_physical: "[POSE: low]",
     present_non_physical: "[MOOD: wary]",
     future: "",
     past: "",
-    dynamics: { chaos: 40, intensity: 40, openness: 50, affinity: 50 },
   },
   FRACTAL: {
     id: "nova",
+    handle: "NOVA",
     name: "Nova City",
     type: "fractal",
-    eternal_physical: "",
-    eternal_non_physical: "[GENRE: neon sprawl]",
+    eternal_physical: "[TERRAIN: neon sprawl]",
+    eternal_non_physical: "[ETHOS: sanctuary metropolis]",
     present_physical: "[LIGHT: flickering neon]",
     present_non_physical: "[HUM: grid surge]",
     future: "[TRAJECTORY: blackout looms]",
     past: "",
-    dynamics: { velocity: 56, entropy: 56 },
   },
 });
 
@@ -91,16 +77,7 @@ export function compile_live_cores() {
     let system;
     try {
       system = String(
-        compile_prompt({
-          core,
-          round: 1,
-          entities: MINIMAL_ENTITIES,
-          history,
-          task_options:
-            core === "CARETAKER" ? { target_entity_key: "AI" }
-            : core === "CHARACTER" ? { directors_note: "Hold the line." }
-            : {},
-        }),
+        compile_prompt({ core, round: 1, entities: MINIMAL_ENTITIES, history, task_options: core === "CARETAKER" ? { target_entity_key: "AI" } : {} }),
       );
     } catch (error) {
       problems.push(`${core} THREW: ${(error && error.message) || error}`);
@@ -145,13 +122,11 @@ export function check_core_markers(systems) {
   const expect = (core, marker) => {
     if (!systems[core] || !systems[core].includes(marker)) problems.push(`${core}: missing ${marker}`);
   };
-  expect("DIRECTOR", "dynamics_deltas");
-  expect("DIRECTOR", '<OUTPUT_FORMAT mode="json">');
   expect("CHARACTER", "Pacing & Style");
-  // NOTE: render_thinking_mode escapes think tags for verifier safety (see
-  // prompts.js docblock), so pin the directive prose, not the literal tag.
   expect("CHARACTER", "Thinking Mode");
-  expect("CARETAKER", "Bracket & Key Syntax");
+  expect("CARETAKER", "Delta & Scope");
+  expect("CARETAKER", "Key Reuse");
+  expect("CARETAKER", "@HANDLE");
   expect("CARETAKER", "eternal_physical");
   expect("VISUALIZER", "Prompt Rules");
   expect("VISUALIZER", "negative_prompt");
@@ -168,7 +143,6 @@ export function mock_transport_for(canned) {
   return {
     async stream(prompt, _opts = {}) {
       const text = String(prompt || "");
-      if (text.includes("You are the **Director**")) return canned.DIRECTOR;
       if (text.includes("You are a **cinematographer**")) return canned.VISUALIZER;
       if (text.includes("You are the **Caretaker**")) return canned.CARETAKER;
       return canned.CHARACTER;
@@ -177,37 +151,33 @@ export function mock_transport_for(canned) {
 }
 
 export const CANNED = Object.freeze({
-  DIRECTOR:
-    '<think>{"staging": true}</think>\n{"dynamics_deltas": {"chaos": 999, "intensity": 3, "openness": 0, "affinity": 1, "velocity": -5, "entropy": 2}, "directors_note": "Hold the line.", "camera_note": "Low angle."}',
   CHARACTER: "<think>(He is stalling - keep a hand near the latch.)</think>\nOrion plants his boots and grins.",
   CARETAKER:
-    '<think>{"delta": true}</think>\n{"eternal_physical": "", "eternal_non_physical": "", "present_physical": "[POSTURE: braced]", "present_non_physical": "", "future": "[GOAL: hold the plaza]", "past": ""}',
-  VISUALIZER: '<think>{"stage": true}</think>\n{"prompt": "Neon plaza at dusk, braced hero", "negative_prompt": "blurry, low quality"}',
+    '<think>Delta check: posture braced, plaza goal.</think>\n{"eternal_physical": "", "eternal_non_physical": "", "present_physical": "[POSTURE: braced]", "present_non_physical": "", "future": "[GOAL: hold the plaza]", "past": ""}',
+  VISUALIZER: '<think>Low angle neon plaza.</think>\n{"prompt": "Neon plaza at dusk, braced hero", "negative_prompt": "blurry, low quality"}',
   STRUCTURING:
-    '<think>{"ingest": true}</think>\n{"eternal_physical": "", "eternal_non_physical": "[CORE: wary scout]", "present_physical": "", "present_non_physical": "", "future": "", "past": ""}',
+    '<think>Extract scout traits.</think>\n{"name": "Vex", "summary": "A wary scout.", "eternal_physical": "", "eternal_non_physical": "[PERSONA: wary scout]", "present_physical": "", "present_non_physical": "", "future": "", "past": ""}',
 });
 
 /**
- * Runs the turn smoke: planner -> generation -> consolidation -> image prompt
- * -> schema extraction (the Phase 5 runner verbs).
+ * Runs the turn smoke: generation -> consolidation -> image prompt -> schema extraction.
  *
- * @returns {Promise<{ director: any, character: any, caretaker: any, visual: any, structuring: any }>}
+ * @returns {Promise<{ character: any, caretaker: any, visual: any, structuring: any }>}
  */
 export async function run_turn_smoke() {
   const transport = mock_transport_for(CANNED);
   const entities = { ...MINIMAL_ENTITIES };
   const history = [{ role: "user", origin: "Glitch", text: "Hold the line.", round: 1 }];
-  const director = await run_planner_step({ transport, round: 1, entities, history });
-  const character = await run_generation_step({ transport, round: 1, entities, history, directors_note: director.directors_note });
+  const character = await run_generation_step({ transport, round: 1, entities, history });
   const caretaker = await run_memory_consolidation_step({ transport, round: 1, entities, history });
-  const visual = await run_image_prompt_step({ transport, round: 1, entities, camera_note: director.camera_note });
+  const visual = await run_image_prompt_step({ transport, round: 1, entities, camera_note: "Low angle." });
   const structuring_transport = {
     async stream() {
       return CANNED.STRUCTURING;
     },
   };
   const structuring = await run_schema_extraction_step({ transport: structuring_transport, input_data: "wary scout", type: "character" });
-  return { director, character, caretaker, visual, structuring };
+  return { character, caretaker, visual, structuring };
 }
 
 /**
@@ -278,17 +248,3 @@ if (process.argv[1] && String(process.argv[1]).endsWith("sim-check.js")) {
   }
   console.log(`SIM-CHECK PASSED: ${LIVE_CORES.length} cores, rotation OK, stress selected ${stress.selected_count} memories.`);
 }
-
-/**
- * CHANGELOG
- * -------------------------------------------------------------------------------------------------
- * 2026-11-10: Created - replaces simulation-audit.js (eradicated intelligence/* imports), the
- *   prompt-contract byte pins (environment truth, not contract), and consolidation-stress
- *   (deleted config keys). Asserts live shape + behavior only.
- * 2026-11-17: Phase 5 cutover - imports repointed to live homes (compile_prompt from
- *   @simulation/prompts, sieve via rank_memories/select_context_memories from
- *   @simulation/retrieval, cosine_similarity from @utils/math,
- *   count_tokens from @utils/text, turn verbs from @engine/steps.js,
- *   resolve_caretaker_target from @simulation/dynamics). Structuring step now
- *   returns the parsed object directly.
- */

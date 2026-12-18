@@ -88,7 +88,7 @@ Inside <think> (under ~120 words, close </think> before visible output):
       const field = (key) => ENTITY_TAXONOMY[key][type].description;
       const cast_line =
         context.cast_slugs ?
-          `\n- **Entity Tagging**: Reference involved cast and locations by exact @ID (${context.cast_slugs}) so memory retrieval can link them.`
+          `\n- **Entity Tagging**: Use \`@HANDLE\` tokens ONLY for exact handles in the active cast (${context.cast_slugs}). Never invent new \`@HANDLE\` tokens for sub-locations, rooms, or objects—write those in plain text.`
         : "";
       const user_agency_line =
         type === "character" ?
@@ -119,11 +119,11 @@ ${context.input_data}
 ### Directives
 - **Faithful Extraction**: Populate every field supported by \`<INPUT>\`; leave unsupported fields \`""\`. Never invent traits or backstory absent from the source.
 - **No Placeholders**: Never echo field instructions or placeholder descriptions as values; leave unsupported fields \`""\`.
-- **Bracket & Key Syntax**: ${TEMPORAL_FIELD_SYNTAX} Use alphanumeric \`SNAKE_CASE\` keys only (\`A–Z\`, \`0–9\`, \`_\` — no spaces or hyphens).
+- **Bracket & Key Syntax**: ${TEMPORAL_FIELD_SYNTAX} Use alphanumeric \`UPPER_SNAKE_CASE\` keys only (\`A–Z\`, \`0–9\`, \`_\` — no spaces or hyphens).
 
 ### Thinking Mode
 Inside <think> (under ~120 words, close </think> before JSON):
-Sort every concrete fact from \`<INPUT>\` into the right temporal quadrant and verify clean \`SNAKE_CASE\` bracket syntax.
+Sort every concrete fact from \`<INPUT>\` into the right temporal quadrant and verify clean \`UPPER_SNAKE_CASE\` bracket syntax.
 
 <OUTPUT_FORMAT mode="json">
 {
@@ -425,7 +425,7 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
   }
 
   // Block 5b: Story-level narrative style overlay (prose cores only)
-  // Default/unset renders "" so unstyled stories pay zero tokens. Director,
+  // Default/unset renders "" so unstyled stories pay zero tokens.
   // Caretaker and Visualizer stay neutral; voice belongs to character prose.
   let narrative_style_block = "";
   if (resolved_core_key === "CHARACTER") {
