@@ -110,6 +110,13 @@ export class StoryboardController {
 
     const finish_shuffle = () => {
       clearTimeout(safety_timer);
+      for (const s of slots) {
+        if (s.root) {
+          s.root.style.opacity = "";
+          s.root.style.transition = "";
+        }
+        s.wrap?.classList.add("deal-revealed");
+      }
       this.#is_shuffling = false;
     };
     const safety_timer = setTimeout(finish_shuffle, 1000);
