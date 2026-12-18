@@ -48,17 +48,23 @@
   );
 
   const total_cards = $derived(entity_list.length);
-  const card_step = $derived(Math.max(1.8, Math.min(3.2, 45 / Math.max(1, total_cards))));
-  const max_fan_tilt = $derived(motion.is_reduced ? 0 : Math.min(35, Math.max(10, total_cards * 1.4)));
+  const total_slots = $derived(total_cards + 2);
+  const card_step = $derived(Math.max(2.0, Math.min(3.4, 48 / Math.max(1, total_slots))));
+  const action_gap = $derived(card_step * 0.5);
+  const max_fan_tilt = $derived(motion.is_reduced ? 0 : Math.min(35, Math.max(8, (total_slots - 4) * 1.4)));
   const fan_rotation = $derived(motion.is_reduced ? 0 : -cursor_x * max_fan_tilt + scroll_angle);
-  const first_card_angle = $derived(-((total_cards - 1) / 2) * card_step);
-  const create_angle = $derived(first_card_angle - card_step);
-  const import_angle = $derived(create_angle - card_step);
+  const total_span = $derived((total_slots - 1) * card_step + (total_cards > 0 ? action_gap : 0));
+  const import_angle = $derived(-total_span / 2);
+  const create_angle = $derived(import_angle + card_step);
+  const first_card_angle = $derived(create_angle + card_step + action_gap);
 
   $effect(() => {
     if (is_open) {
       cursor_x = 0;
       scroll_angle = 0;
+      hovered_index = null;
+    } else {
+      hovered_index = null;
     }
   });
 
@@ -237,25 +243,34 @@
         }
       },
     }).finally(() => {
+      source.style.opacity = "";
+      source.style.transition = "";
+      if (old_root) {
+        old_root.style.opacity = "";
+        old_root.style.transition = "";
+      }
       flight_active = false;
     });
   }
 
   function handle_pointer_move(e) {
-    if (!is_open || motion.is_reduced) return;
+    if (!is_open || show_import_modal || motion.is_reduced || hovered_index !== null) return;
     cursor_x = Math.max(-1, Math.min(1, (e.clientX / (window.innerWidth || 1000)) * 2 - 1));
   }
 
   function handle_wheel(e) {
-    if (!is_open || motion.is_reduced) return;
+    if (!is_open || show_import_modal || motion.is_reduced) return;
     const delta = e.deltaY || e.deltaX;
     if (delta) scroll_angle = Math.max(-45, Math.min(45, scroll_angle + (delta > 0 ? 3 : -3)));
   }
 </script>
 
-<svelte:window onkeydown={(e) => e.key === "Escape" && is_open && app.close_card_hand()} onpointermove={handle_pointer_move} onwheel={handle_wheel} />
+<svelte:window
+  onkeydown={(e) => e.key === "Escape" && is_open && !show_import_modal && app.close_card_hand()}
+  onpointermove={handle_pointer_move}
+  onwheel={handle_wheel} />
 
-{#snippet FanSlot({ index, angle, z_index, entity = undefined, role_label = "", reason = null, lift = -0.6, scale = 1.08, dim_unhovered = false, onclick })}
+{#snippet FanSlot({ index, angle, z_index, entity = undefined, role_label = "", reason = null, lift = -0.75, scale = 1.12, dim_unhovered = true, onclick })}
   {@const is_hovered = hovered_index === index}
   {@const disabled = reason !== null}
   <div
@@ -263,9 +278,15 @@
     data-entity-id={entity?.id}
     class="pointer-events-auto absolute bottom-0 left-1/2 ml-[calc(-0.425*var(--spacing-grid-column-unit))] h-[calc(var(--spacing-grid-row-unit)*2.8)] w-[calc(var(--spacing-grid-column-unit)*0.85)] origin-[center_calc(100%+calc(var(--spacing-grid-row-unit)*25))]"
     style:transform="rotate({angle + fan_rotation}deg) translateY(0)"
-    style:z-index={is_hovered ? total_cards + 10 : z_index}
+    style:z-index={is_hovered ? total_slots + 10 : z_index}
     onmouseenter={() => (hovered_index = index)}
-    onmouseleave={() => (hovered_index = null)}>
+    onmouseleave={() => {
+      if (hovered_index === index) hovered_index = null;
+    }}
+    onclick={(e) => {
+      e.stopPropagation();
+      if (!disabled && e.target === e.currentTarget) onclick?.();
+    }}>
     <div
       use:tooltip={reason}
       class={[
@@ -295,14 +316,14 @@
 
       <div
         class="relative z-10 h-[calc(var(--spacing-grid-row-unit)*3.5)] w-full max-w-(--grid-width-max) origin-bottom pb-[calc(var(--spacing-grid-row-unit)*0.2)] transition-transform duration-standard">
-        {@render FanSlot({ index: -2, angle: import_angle, z_index: 0, role_label: "Import", onclick: handle_open_import })}
-        {@render FanSlot({ index: -1, angle: create_angle, z_index: 0, role_label: "Create New", onclick: handle_create_new })}
+        {@render FanSlot({ index: -2, angle: import_angle, z_index: 1, role_label: "Import", onclick: handle_open_import })}
+        {@render FanSlot({ index: -1, angle: create_angle, z_index: 2, role_label: "Create New", onclick: handle_create_new })}
 
         {#each entity_list as entity, idx (entity.id)}
           {@render FanSlot({
             index: idx,
-            angle: (idx - (total_cards - 1) / 2) * card_step,
-            z_index: idx + 1,
+            angle: first_card_angle + idx * card_step,
+            z_index: idx + 3,
             entity,
             reason: get_unavailable_reason(entity),
             lift: -0.85,

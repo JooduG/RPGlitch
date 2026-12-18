@@ -28,5 +28,5 @@
     ],
     "version": "0.2.0",
   },
-  "settings": { "typescript.tsdk": "node_modules/typescript/lib", "vite.autoStart": false },
+  "settings": { "typescript.tsdk": "node_modules/typescript/lib", "vite.autoStart": false, "antigravity.enableInlineDiff": true },
 }

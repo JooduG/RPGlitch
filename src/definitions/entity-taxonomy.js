@@ -15,7 +15,7 @@ import { LENGTH_THRESHOLDS } from "@config";
 
 /** Universal syntax rules shared by all 6 temporal fields (UI placeholders/tooltips + Caretaker prompt). */
 export const TEMPORAL_FIELD_SYNTAX =
-  "Format: comma-separated [KEY: value] brackets; optional | show / | hide and | w:1-10 flags; uppercase @ID to reference entities.";
+  "Format: comma-separated [KEY: value] brackets; optional | show / | hide and | w:1-10 flags; uppercase @HANDLE to reference entities.";
 
 const ID_MIN_LENGTH = 2;
 const ID_MAX_LENGTH = 36;
@@ -23,7 +23,7 @@ const ID_MAX_LENGTH = 36;
 export const ENTITY_TAXONOMY = Object.freeze({
   id: Object.freeze({
     label: "Entity Handle",
-    description: `Unique @ID (${ID_MIN_LENGTH}–${ID_MAX_LENGTH} chars: A–Z, 0–9, _ or -; must start & end with A–Z or 0–9).`,
+    description: `Unique @HANDLE (${ID_MIN_LENGTH}–${ID_MAX_LENGTH} chars: A–Z, 0–9, _ or -; must start & end with A–Z or 0–9).`,
     min_length: ID_MIN_LENGTH,
     max_length: ID_MAX_LENGTH,
     pattern: new RegExp(`^[A-Z0-9][A-Z0-9_-]{0,${ID_MAX_LENGTH - ID_MIN_LENGTH}}[A-Z0-9]$`),
