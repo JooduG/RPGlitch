@@ -188,10 +188,10 @@ async function get_or_build_sensory_basis() {
   if (!embedder.ready) return null;
   if (_cached_basis && _cached_basis_embedder === embedder) return _cached_basis;
   try {
-    const inputs = [SENSORY_POLES.space.low, SENSORY_POLES.space.high, SENSORY_POLES.weight.low, SENSORY_POLES.weight.high, ...NEUTRAL_CALIBRATION_SAMPLES];
+    const inputs = [SENSORY_POLES.space.low, SENSORY_POLES.space.high, ...NEUTRAL_CALIBRATION_SAMPLES];
     const vecs = await embedder.embed(inputs);
     if (!vecs || vecs.length < inputs.length) return null;
-    _cached_basis = build_sensory_basis({ space_lo: vecs[0], space_hi: vecs[1], weight_lo: vecs[2], weight_hi: vecs[3] }, vecs.slice(4));
+    _cached_basis = build_sensory_basis({ space_lo: vecs[0], space_hi: vecs[1] }, vecs.slice(2));
     _cached_basis_embedder = embedder;
     return _cached_basis;
   } catch {
@@ -246,7 +246,6 @@ async function compute_turn_physics(history, entities) {
   if (rounds.length === 0) return null;
 
   const future_text = [entities.FRACTAL?.future, entities.AI?.future].filter(Boolean).join(" ").trim();
-  const world_text = [entities.FRACTAL?.eternal_physical, entities.FRACTAL?.present_physical].filter(Boolean).join(" ").trim();
 
   const texts_to_warm = [];
   for (const round of rounds) {
@@ -254,7 +253,6 @@ async function compute_turn_physics(history, entities) {
     if (round.ai?.text) texts_to_warm.push(round.ai.text);
   }
   if (future_text) texts_to_warm.push(future_text);
-  if (world_text) texts_to_warm.push(world_text);
   await embed_masked_texts_cached(texts_to_warm, entities);
 
   const round_vectors = [];
@@ -274,9 +272,8 @@ async function compute_turn_physics(history, entities) {
   }
 
   const future_vector = future_text ? get_cached_masked_vector(future_text, entities) : null;
-  const world_vector = world_text ? get_cached_masked_vector(world_text, entities) : null;
 
-  return evaluate_round_physics({ rounds, round_vectors, sensory_basis, future_vector, world_vector, user_name: entities.USER?.name || "" });
+  return evaluate_round_physics({ rounds, round_vectors, sensory_basis, future_vector, user_name: entities.USER?.name || "" });
 }
 
 async function hydrate_retrieval_context(story_id, entities, history) {
@@ -337,8 +334,7 @@ async function hydrate_retrieval_context(story_id, entities, history) {
 }
 
 /**
- * Builds transient turn context: normalized quadrant copies (preserving
- * `dynamics_baseline` for gravity settling) plus reconstructed history.
+ * Builds transient turn context: normalized quadrant copies plus reconstructed history.
  */
 function build_turn_context(app_store, feed) {
   const user_quadrant = clone_entity_for_turn(session.active_user || app_store.selected_user);
@@ -584,9 +580,8 @@ export async function continue_turn(target_entry, _options = {}) {
 }
 
 /**
- * Writes back turn dynamics, confirms the round counter, persists entities,
- * and dispatches non-blocking Turn 3 Caretaker consolidation gated on
- * post-turn causal-round movement.
+ * Confirms the round counter, persists entities, and dispatches non-blocking
+ * Turn 3 Caretaker consolidation gated on post-turn causal-round movement.
  */
 async function write_back_turn_state({ ai, fractal, user, round, outcome, post_physics_promise = null, options = {} } = {}) {
   if (typeof round === "number") session.round = round;

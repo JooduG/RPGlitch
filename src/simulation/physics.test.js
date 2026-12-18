@@ -41,9 +41,7 @@ describe("step_asymmetric", () => {
 });
 
 describe("evaluate_round_physics", () => {
-  const basis = build_sensory_basis({ space_lo: unit(-1, 0, 0), space_hi: unit(1, 0, 0), weight_lo: unit(0, -1, 0), weight_hi: unit(0, 1, 0) }, [
-    unit(0, 0, 1),
-  ]);
+  const basis = build_sensory_basis({ space_lo: unit(-1, 0, 0), space_hi: unit(1, 0, 0) }, [unit(0, 0, 1)]);
 
   it("detects TRUE_STALL and emits momentum cue", () => {
     const rounds = [
@@ -55,19 +53,6 @@ describe("evaluate_round_physics", () => {
     const { cue, telemetry } = evaluate_round_physics({ rounds, round_vectors: [v, v, v], sensory_basis: basis });
     expect(telemetry.flags).toContain("TRUE_STALL");
     expect(cue).toContain("Scene momentum check:");
-  });
-
-  it("reports curvature telemetry without emitting PING_PONG or a momentum cue", () => {
-    const rounds = [
-      { index: 0, user: { text: "u1" }, ai: { text: "a1" } },
-      { index: 1, user: { text: "u2" }, ai: { text: "a2" } },
-      { index: 2, user: { text: "u3" }, ai: { text: "a3" } },
-    ];
-    const round_vectors = [unit(1, 0, 0), unit(0, 1, 0), unit(1, 0, 0)];
-    const { cue, telemetry } = evaluate_round_physics({ rounds, round_vectors, sensory_basis: basis });
-    expect(telemetry.curvature).toBeLessThan(-0.45);
-    expect(telemetry.flags).not.toContain("PING_PONG");
-    expect(cue).not.toContain("Scene momentum check:");
   });
 
   it("detects SCENE_SHIFT and FUTURE_HIT and returns empty cue when normal", () => {
@@ -87,14 +72,24 @@ describe("evaluate_round_physics", () => {
       sensory_basis: basis,
     });
     expect(normal.cue).toBe("");
+    expect(normal.telemetry.flags).toEqual([]);
   });
 
-  it("transitions to Afterglow after sustained high charge, calibrates FUTURE_HIT (> 0.805), and carries pre-turn TRUE_STALL", () => {
-    const rounds = Array.from({ length: 7 }, (_, i) => ({ index: i, user: { text: "u" }, ai: { text: i < 6 ? '"Hey!" she said.' : "The room went quiet." } }));
-    const round_vectors = [unit(1, 1, 0), unit(1, 1, 0), unit(1, 1, 0), unit(1, 1, 0), unit(1, 1, 0), unit(1, 1, 0), unit(0, -1, 0)];
-    const { telemetry } = evaluate_round_physics({ rounds, round_vectors, sensory_basis: basis, user_name: "Alice" });
-    expect(telemetry.saturation).toBeGreaterThanOrEqual(24);
-    expect(telemetry.camera_bias).toBe("story_scene");
+  it("computes space camera_bias, calibrates FUTURE_HIT (> 0.805), and carries pre-turn TRUE_STALL", () => {
+    const close_rounds = [
+      { index: 0, user: { text: "u1" }, ai: { text: '"Hey!" she said.' } },
+      { index: 1, user: { text: "u2" }, ai: { text: '"Listen to me," she whispered.' } },
+    ];
+    const close = evaluate_round_physics({ rounds: close_rounds, round_vectors: [unit(1, 0, 0), unit(1, 0, 0)], sensory_basis: basis, user_name: "Alice" });
+    expect(close.telemetry.space).toBeGreaterThanOrEqual(64);
+    expect(close.telemetry.camera_bias).toBe("story_character");
+
+    const env_rounds = [
+      { index: 0, user: { text: "u1" }, ai: { text: "Rain hammered the iron roof." } },
+      { index: 1, user: { text: "u2" }, ai: { text: "The room went quiet." } },
+    ];
+    const env = evaluate_round_physics({ rounds: env_rounds, round_vectors: [unit(-1, 0, 0), unit(-1, 0, 0)], sensory_basis: basis, user_name: "Alice" });
+    expect(env.telemetry.camera_bias).toBe("story_scene");
 
     const pre_turn_rounds = [
       { index: 0, user: { text: "u1" }, ai: { text: "a1" } },
@@ -120,15 +115,18 @@ describe("evaluate_round_physics", () => {
 describe("resolve_image_beat", () => {
   const long_prose = "A".repeat(140);
 
-  it("respects cooldown and minimum prose length", () => {
-    const telemetry = { flags: ["SCENE_SHIFT"], phase: "Rising", camera_bias: "story_scene" };
+  it("respects cooldown, minimum prose length, and empty flags", () => {
+    const telemetry = { flags: ["SCENE_SHIFT"], camera_bias: "story_scene" };
     expect(resolve_image_beat({ telemetry, ai_prose: long_prose, turn_round: 3, last_image_beat_round: 1, cooldown: 3 }).active).toBe(false);
     expect(resolve_image_beat({ telemetry, ai_prose: "too short", turn_round: 5, last_image_beat_round: 1, cooldown: 3 }).active).toBe(false);
+    expect(
+      resolve_image_beat({ telemetry: { flags: [], camera_bias: "story_scene" }, ai_prose: long_prose, turn_round: 5, last_image_beat_round: 1 }).active,
+    ).toBe(false);
   });
 
   it("routes story_character to ai and story_scene to fractal", () => {
     const char_beat = resolve_image_beat({
-      telemetry: { flags: ["FUTURE_HIT"], phase: "Peak", camera_bias: "story_character" },
+      telemetry: { flags: ["FUTURE_HIT"], camera_bias: "story_character" },
       ai_prose: long_prose,
       turn_round: 5,
       last_image_beat_round: 1,
@@ -136,7 +134,7 @@ describe("resolve_image_beat", () => {
     expect(char_beat).toEqual({ active: true, tier: "story_character", subject: "ai", next_image_beat_round: 5 });
 
     const scene_beat = resolve_image_beat({
-      telemetry: { flags: [], phase: "Peak", camera_bias: "story_scene" },
+      telemetry: { flags: ["SCENE_SHIFT"], camera_bias: "story_scene" },
       ai_prose: long_prose,
       turn_round: 5,
       last_image_beat_round: 1,
