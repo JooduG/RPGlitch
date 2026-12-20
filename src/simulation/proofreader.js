@@ -63,7 +63,7 @@ function wrap_dialogue(html) {
  * @param {string | null | undefined} raw_think
  * @returns {string | null}
  */
-export function render_think_html(raw_think) {
+function render_think_html(raw_think) {
   if (!raw_think || !String(raw_think).trim()) return null;
   return sanitize(markdown.render(String(raw_think)).trim());
 }

@@ -326,7 +326,7 @@ function schedule_post_turn_physics_patch(entry_id, history, prose, turn_round, 
  * @param {{ signal?: AbortSignal, is_retry?: boolean, is_continue?: boolean, is_opening_turn?: boolean }} [_options={}]
  * @returns {Promise<object | null>}
  */
-export async function run_turn(user_input, _options = {}) {
+async function run_turn(user_input, _options = {}) {
   const resubmitting = Boolean(_options.is_retry || _options.is_continue);
   const allow_empty = Boolean(resubmitting || _options.is_opening_turn);
   const trimmed_input = typeof user_input === "string" ? user_input.trim() : "";
@@ -536,8 +536,9 @@ async function run_caretaker_with_retry({ transport, round, entities, used_histo
   // usually means truncation ate the format spec — retry once with the
   // context window plus only the newest eligible rows.
   const context_only = used_history.filter((h) => h?.context_only);
-  const eligible_rows = used_history.filter((h) => !h?.context_only);
-  const slim_history = [...context_only, ...eligible_rows.slice(-CONTEXT_BUDGET.CARETAKER_RETRY_ELIGIBLE_ROWS)];
+  const eligible_turns = used_history.filter((h) => !h?.context_only);
+  const retry_rounds = new Set([...new Set(eligible_turns.map((h) => Number(h?.round)))].slice(-CONTEXT_BUDGET.MIN_RECENT_ROUNDS));
+  const slim_history = [...context_only, ...eligible_turns.filter((h) => retry_rounds.has(Number(h?.round)))];
   if (slim_history.length >= used_history.length) {
     return { caretaker_outcome, eligible_ids: eligible_ids_in(used_history) };
   }
@@ -655,8 +656,7 @@ async function dispatch_consolidation({ ai, user, fractal, history, story_id = n
     const used_history = select_caretaker_history(context_history, {
       target: target_entity_key,
       current_round: context_round,
-      max_eligible: 8,
-      max_context: 2,
+      max_rounds: CONTEXT_BUDGET.MAX_BATCH_ROUNDS,
     });
 
     if (eligible_ids_in(used_history).length === 0) {
@@ -905,7 +905,7 @@ export async function run_mock(role) {
  * @property {string} [role]
  */
 
-export class ChronoEngine {
+class ChronoEngine {
   /** @type {string | null} */
   error = $state(null);
 

@@ -223,7 +223,7 @@ const PLACEHOLDER_INSTRUCTION_RE =
  * @param {unknown} text
  * @returns {boolean}
  */
-export function is_placeholder_instruction(text) {
+function is_placeholder_instruction(text) {
   if (typeof text !== "string") return false;
   const trimmed = text.trim();
   if (!trimmed) return false;

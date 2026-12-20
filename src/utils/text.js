@@ -125,21 +125,6 @@ export function count_tokens(text) {
 }
 
 /**
- * Strips markdown formatting characters and collapses whitespace.
- * @param {string | null | undefined} text
- * @param {number} [limit=500]
- * @returns {string}
- */
-export function clean_text(text, limit = 500) {
-  if (!text || typeof text !== "string") return "";
-  const clean = collapse_whitespace(text.replace(/[*_~`#[\]]/g, " "));
-  if (limit && clean.length > limit) {
-    return truncate_at_word(clean, limit, { ellipsis: "..." });
-  }
-  return clean;
-}
-
-/**
  * Derives up to 3 uppercase initials from an entity name, skipping `stop_words`
  * when non-stop words remain.
  * @param {string | null | undefined} text
@@ -160,20 +145,6 @@ export function compute_initials(text, stop_words = NAME_PREFIX_STEMS) {
       .join("")
       .toUpperCase() || "?"
   );
-}
-
-/**
- * Formats snake_case keys into UI labels (e.g. `"non_physical"` -> `"Non-Physical"`).
- * @param {string | null | undefined} key
- * @returns {string}
- */
-export function format_key_as_label(key) {
-  if (!key || typeof key !== "string") return "";
-  if (key === "non_physical") return "Non-Physical";
-  return key
-    .split("_")
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(" ");
 }
 
 /**
@@ -207,34 +178,6 @@ export function format_iso_date(ts) {
  * @returns {string}
  */
 export const normalize_comma_spacing = (str) => String(str ?? "").replace(/,([^\s])/g, ", $1");
-
-/**
- * Escapes characters for safe use in XML attributes and strict XML nodes.
- * @param {string | null | undefined} str
- * @returns {string}
- */
-export function escape_xml(str) {
-  if (typeof str !== "string") return "";
-  return str
-    .replace(/&/g, "&amp;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&apos;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/\[/g, "&#91;")
-    .replace(/\]/g, "&#93;");
-}
-
-/**
- * Escapes only `<` and `>` for LLM prompt text nodes so pseudo-JSON `[KEY: value]`
- * tags and dialogue remain verbatim while preventing tag injection.
- * @param {string | null | undefined} str
- * @returns {string}
- */
-export function prompt_escape(str) {
-  if (typeof str !== "string") return "";
-  return str.replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
 
 /**
  * Resolves a style key across an explicit override, an app-level choice, and a fallback.

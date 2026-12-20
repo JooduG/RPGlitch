@@ -6,102 +6,7 @@
 
 import { LLM_PRIORITY, PATIENCE_POLICY, TIMING_MS } from "@config";
 
-// 1. Bounded Worker Queue
-
-/** @type {Readonly<{ cleared: true }>} */
-const CLEARED_RESULT = Object.freeze({ cleared: true });
-
-/** @type {Readonly<{ superseded: true }>} */
-const SUPERSEDED_RESULT = Object.freeze({ superseded: true });
-
-/**
- * Creates a concurrency-bounded FIFO job queue with optional `latest`-superseding.
- * @param {{ max_concurrency?: number }} [options={}]
- */
-export function create_job_queue(options = {}) {
-  const max_concurrency = Math.max(1, Number(options?.max_concurrency) || 1);
-  let active_count = 0;
-
-  /**
-   * @type {Array<{
-   *   task: () => Promise<any>,
-   *   latest: boolean,
-   *   superseded: boolean,
-   *   resolve: (value: any) => void,
-   *   reject: (error: any) => void
-   * }>}
-   */
-  const waiting = [];
-
-  function drain() {
-    while (active_count < max_concurrency && waiting.length > 0) {
-      const job = waiting.shift();
-      if (!job) break;
-
-      if (job.superseded) {
-        job.resolve(SUPERSEDED_RESULT);
-        continue;
-      }
-
-      active_count += 1;
-      Promise.resolve()
-        .then(() => job.task())
-        .then(
-          (value) => {
-            active_count -= 1;
-            job.resolve(value);
-            drain();
-          },
-          (error) => {
-            active_count -= 1;
-            job.reject(error);
-            drain();
-          },
-        );
-    }
-  }
-
-  return {
-    /**
-     * @template T
-     * @param {() => Promise<T>} task
-     * @param {{ latest?: boolean }} [opts={}]
-     * @returns {Promise<T | { superseded: true } | { cleared: true }>}
-     */
-    run(task, opts = {}) {
-      return new Promise((resolve, reject) => {
-        const is_latest = !!opts?.latest;
-        const job = { task, latest: is_latest, superseded: false, resolve, reject };
-
-        if (is_latest) {
-          for (let i = waiting.length - 1; i >= 0; i--) {
-            if (waiting[i].latest) waiting[i].superseded = true;
-          }
-        }
-
-        waiting.push(job);
-        drain();
-      });
-    },
-
-    is_busy() {
-      return active_count > 0 || waiting.length > 0;
-    },
-
-    get queue_length() {
-      return waiting.length;
-    },
-
-    clear() {
-      const leftover = waiting.splice(0, waiting.length);
-      for (const job of leftover) {
-        job.resolve(CLEARED_RESULT);
-      }
-    },
-  };
-}
-
-// 2. Global LLM Priority Gate
+// 1. Global LLM Priority Gate
 
 /** Foreground turns outrank background consolidation/optics jobs. */
 // (LLM_PRIORITY lives in @config)
@@ -206,19 +111,6 @@ function resolve_priority(priority_name) {
 }
 
 /**
- * Reports gate telemetry for diagnostics and the freeze watchdog.
- * @returns {{ active: boolean, active_priority: number, queued: number, foreground_queued: number }}
- */
-export function get_queue_status() {
-  return {
-    active: active_job !== null,
-    active_priority,
-    queued: gate_waiting.length,
-    foreground_queued: gate_waiting.filter((job) => job.priority >= LLM_PRIORITY.FOREGROUND).length,
-  };
-}
-
-/**
  * Resets global LLM gate state for isolated test suites.
  * Test hook: only the test suite calls this; production code never resets the gate.
  */
@@ -234,7 +126,7 @@ export function reset_queue_for_testing() {
   sequence = 0;
 }
 
-// 3. Abort Signals, Exponential Backoff & Circuit Breaker
+// 2. Abort Signals & Circuit Breaker
 
 /**
  * Merges two optional `AbortSignal` instances into a single signal.
@@ -259,46 +151,6 @@ export function merge_abort_signals(caller, secondary) {
   caller.addEventListener("abort", relay, { once: true });
   secondary.addEventListener("abort", relay, { once: true });
   return controller.signal;
-}
-
-/**
- * Retries an async operation with exponential backoff delays.
- */
-export class ExponentialBackoffRetryer {
-  /**
-   * @param {{ max_attempts?: number, initial_delay?: number, max_delay?: number }} [options={}]
-   */
-  constructor(options = {}) {
-    this.max_attempts = options.max_attempts ?? PATIENCE_POLICY.HARD_LIMIT;
-    this.initial_delay = options.initial_delay ?? TIMING_MS.TICK;
-    this.max_delay = options.max_delay ?? TIMING_MS.DELAY;
-  }
-
-  /**
-   * @template T
-   * @param {() => Promise<T>} fn
-   * @param {(attempt: number, error: unknown) => void} [on_retry]
-   * @returns {Promise<T>}
-   */
-  async retry(fn, on_retry = () => {}) {
-    const max_attempts = Math.max(1, Number(this.max_attempts) || 1);
-    let last_error;
-    let delay = this.initial_delay;
-
-    for (let attempt = 1; attempt <= max_attempts; attempt++) {
-      try {
-        return await fn();
-      } catch (err) {
-        last_error = err;
-        if (attempt === max_attempts) break;
-        on_retry(attempt, last_error);
-        await new Promise((resolve) => setTimeout(resolve, delay));
-        delay = Math.min(delay * 2, this.max_delay);
-      }
-    }
-
-    throw last_error;
-  }
 }
 
 /**

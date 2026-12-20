@@ -52,7 +52,7 @@ export const LENGTH_THRESHOLDS = Object.freeze({
 });
 
 /** Image-beat cooldown, working-memory transcript window, and turn-summary tail (in rounds). */
-export const TEMPO_ROUNDS = Object.freeze({
+const TEMPO_ROUNDS = Object.freeze({
   FAST: 3, // 3 rounds: Unified cooldown between automatic image beats
   STANDARD: 8, // 8 rounds: Working memory <RECENT> transcript window
   SLOW: 16, // 16 rounds: Turn-summary feed tail window
@@ -69,7 +69,7 @@ export const CONTEXT_BUDGET = Object.freeze({
   IDEAL_MAX_MULTIPLIER: 0.85, // Safety margin applied to the whole context window
   MIN_RECENT_ROUNDS: TEMPO_ROUNDS.FAST, // Newest rounds Caretaker never consolidates; always in <RECENT> and editable
   CARETAKER_HISTORY_TOKENS: 1500, // Token budget for consolidatable (non-context) Caretaker rows, oldest-first; bounds the <RECENT> backlog so a stalled cursor can't spiral the prompt past the context window
-  CARETAKER_RETRY_ELIGIBLE_ROWS: 5, // Newest eligible rows kept for the single shrink-retry after an unparseable Caretaker response
+  MAX_BATCH_ROUNDS: TEMPO_ROUNDS.SLOW, // Oldest-first FIFO cap on eligible Caretaker rounds per consolidation pass
   CHARS_PER_TOKEN: 3.35, // Token estimate when Perchance's tokenizer is unavailable
 });
 

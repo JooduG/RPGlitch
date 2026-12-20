@@ -1,19 +1,15 @@
 import { CONTEXT_BUDGET } from "@config";
 import { afterEach, describe, expect, it } from "vitest";
 import {
-  clean_text,
   collapse_whitespace,
   compute_initials,
   count_tokens,
   create_prefill_suppressing_writer,
-  escape_xml,
   format_datetime,
-  format_key_as_label,
   get_context_window_tokens,
   normalize_comma_spacing,
   parse_bracket_display_flags,
   parse_markdown,
-  prompt_escape,
   resolve_style,
   to_style_dropdown_items,
   truncate_at_word,
@@ -55,16 +51,6 @@ describe("compute_initials", () => {
   });
 });
 
-describe("clean_text", () => {
-  it("strips markdown characters and collapses whitespace", () => {
-    expect(clean_text("**Bold** and `code` with [links]")).toBe("Bold and code with links");
-  });
-
-  it("respects character limits with ellipsis", () => {
-    expect(clean_text("Long text string that will be trimmed", 10)).toBe("Long text...");
-  });
-});
-
 describe("format_datetime", () => {
   it("formats epoch timestamps into clean YYYY-MM-DD HH:mm", () => {
     const d = new Date(2026, 7, 29, 14, 30);
@@ -74,16 +60,6 @@ describe("format_datetime", () => {
   it("returns fallback dashes on null", () => {
     expect(format_datetime(null)).toBe("---");
     expect(format_datetime(undefined)).toBe("---");
-  });
-});
-
-describe("format_key_as_label", () => {
-  it("formats snake_case keys into title case labels", () => {
-    expect(format_key_as_label("eternal")).toBe("Eternal");
-    expect(format_key_as_label("first_name")).toBe("First Name");
-    expect(format_key_as_label("non_physical")).toBe("Non-Physical");
-    expect(format_key_as_label("")).toBe("");
-    expect(format_key_as_label(null)).toBe("");
   });
 });
 
@@ -157,21 +133,6 @@ describe("count_tokens & CONTEXT_BUDGET calibration", () => {
 
     globalThis.window.generateText = () => ({ idealMaxContextTokens: -1 });
     expect(get_context_window_tokens()).toBe(CONTEXT_BUDGET.FALLBACK_MAX);
-  });
-});
-
-describe("escape_xml & prompt_escape", () => {
-  it("escape_xml escapes special characters including quotes and brackets", () => {
-    const input = `<tag attr="value" prop='single'>& [bracket]</tag>`;
-    expect(escape_xml(input)).toBe(`&lt;tag attr=&quot;value&quot; prop=&apos;single&apos;&gt;&amp; &#91;bracket&#93;&lt;/tag&gt;`);
-    expect(escape_xml(null)).toBe("");
-    expect(escape_xml(123)).toBe("");
-  });
-
-  it("prompt_escape escapes only XML tags, keeping brackets, ampersands, and quotes", () => {
-    const input = `<dialogue>He said "Hello" & [Action: wave]</dialogue>`;
-    expect(prompt_escape(input)).toBe(`&lt;dialogue&gt;He said "Hello" & [Action: wave]&lt;/dialogue&gt;`);
-    expect(prompt_escape(null)).toBe("");
   });
 });
 

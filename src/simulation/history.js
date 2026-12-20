@@ -28,7 +28,7 @@ import { collapse_whitespace, count_tokens, truncate_at_word } from "@utils";
 import { strip_cognition_blocks } from "./intake-editor.js";
 
 /** Default round-robin entity rotation for Turn 3 Caretaker consolidation */
-export const CARETAKER_ROTATION = Object.freeze(["AI", "USER", "FRACTAL"]);
+const CARETAKER_ROTATION = Object.freeze(["AI", "USER", "FRACTAL"]);
 
 /**
  * Resolves which entity key is targeted for Caretaker consolidation.
@@ -253,12 +253,12 @@ export function reconstruct_history_from_feed(feed = [], cast = {}) {
  *   stalled cursor can no longer inflate `<RECENT>` past the context window.
  *
  * @param {Array<object>} history
- * @param {{ target: string, current_round: number, history_budget_tokens?: number, max_eligible?: number, max_context?: number }} options
+ * @param {{ target: string, current_round: number, history_budget_tokens?: number, max_rounds?: number }} options
  * @returns {Array<object>}
  */
 export function select_caretaker_history(
   history = [],
-  { target, current_round, history_budget_tokens = CONTEXT_BUDGET.CARETAKER_HISTORY_TOKENS, max_eligible = Infinity, max_context = Infinity } = {},
+  { target, current_round, history_budget_tokens = CONTEXT_BUDGET.CARETAKER_HISTORY_TOKENS, max_rounds = Infinity } = {},
 ) {
   if (!Array.isArray(history) || history.length === 0) return [];
   const cutoff = Number(current_round) - CONTEXT_BUDGET.MIN_RECENT_ROUNDS;
@@ -272,19 +272,18 @@ export function select_caretaker_history(
   const budget = Number(history_budget_tokens);
   const has_budget = Number.isFinite(budget) && budget > 0;
   let used = 0;
-  let eligible_count = 0;
-
-  const kept_context_rows = Number.isFinite(max_context) ? new Set(flagged.filter((h) => h?.context_only).slice(-Math.max(0, max_context))) : null;
+  const kept_rounds = new Set();
 
   return flagged.filter((h) => {
-    if (h?.context_only) return kept_context_rows ? kept_context_rows.has(h) : true;
-    if (eligible_count >= max_eligible) return false;
+    if (h?.context_only) return true;
+    const round_key = Number(h?.round);
+    if (!kept_rounds.has(round_key) && kept_rounds.size >= max_rounds) return false;
     if (has_budget) {
       const cost = count_tokens(typeof h?.text === "string" ? h.text : "");
       if (used + cost > budget) return false;
       used += cost;
     }
-    eligible_count++;
+    kept_rounds.add(round_key);
     return true;
   });
 }
