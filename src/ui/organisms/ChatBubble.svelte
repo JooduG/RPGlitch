@@ -151,16 +151,26 @@
             use:tooltip={`${story_narrative.name}: ${story_narrative.description}`}
             role="img"
             aria-label={`Narrative style: ${story_narrative.name}`}
-            class="relative flex aspect-square min-h-0 w-full items-center justify-center overflow-hidden rounded-tight border border-solid border-signature bg-black/40 shadow-standard">
-            <Avatar src={story_narrative.portrait || ""} alt={story_narrative.name || "Narrative Style"} class="rounded-[inherit]" />
+            class="aspect-square min-h-0 w-full">
+            <EntityCard
+              variant="badge"
+              preview={true}
+              role_label="Narrative Style"
+              icon="book"
+              entity={story_narrative.id !== "default" ? { name: story_narrative.name, profile_picture: story_narrative.portrait } : null} />
           </div>
           <div
             data-msg-style="visual"
             use:tooltip={`${story_visual.name}: ${story_visual.description}`}
             role="img"
             aria-label={`Visual style: ${story_visual.name}`}
-            class="relative flex aspect-square min-h-0 w-full items-center justify-center overflow-hidden rounded-tight border border-solid border-signature bg-black/40 shadow-standard">
-            <Avatar src={story_visual.portrait || ""} alt={story_visual.name || "Visual Style"} class="rounded-[inherit]" />
+            class="aspect-square min-h-0 w-full">
+            <EntityCard
+              variant="badge"
+              preview={true}
+              role_label="Visual Style"
+              icon="paintbrush"
+              entity={story_visual.id !== "none" ? { name: story_visual.name, profile_picture: story_visual.portrait } : null} />
           </div>
         </div>
       </div>
