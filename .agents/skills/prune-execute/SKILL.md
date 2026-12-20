@@ -11,7 +11,7 @@ Execute strictly the user-approved `prune-expose` items in verifiable vertical s
 ## Execution Rules
 
 - **Lifecycle Hook Pre-Flight:** Invoke `mcp-sequentialthinking-tools` (`sequentialthinking_tools`) before editing high-risk spine files (`src/engine/*`, `src/data/*`) or multi-file slices. Preserve top header + `CHANGELOG` footer blocks on new `src/` files (`file-architecture-gate`).
-- **Layer & Barrel Purity:** Obey `graphit.architecture.json`: use `@alias` barrels cross-folder, relative `./file.js` in-folder (no self-barrels; no `src/definitions/index.js`), and update `index.js` re-exports + barrel unit-test mocks cleanly (`P4`).
+- **Layer & Barrel Purity:** Obey `graphit.architecture.json`: use `@alias` barrels cross-folder, relative `./file.js` in-folder (no self-barrels; no `src/definitions/index.js`), and update `index.js` re-exports + barrel unit-test mocks cleanly (`P4`). After removing or privatizing any `export`, check the folder's `index.js` barrel for stale named re-exports and run `npm run build` alongside `vitest` so bundler `[MISSING_EXPORT]` errors are caught immediately.
 - **Rule of Three Inlining:** Inline `< 3`-caller wrappers unless they enforce a Rank/Epistemic boundary or atomically mutate `2+` coupled fields (never emit comma-operator expressions or replace `@state` store setters with `Object.assign`).
 - **Fail Fast Internally:** Strip redundant internal checks only after confirming entry-boundary validation; retain explicit rejection/abort handling on async queues, Dexie writes, and background consolidation (`is_abort_error`).
 - **Drop incidental behavior:** Do not preserve incidental behavior outside the approved Load-Bearing Core Contract.

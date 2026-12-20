@@ -16,6 +16,7 @@ Extends global `GEMINI.md` with RPGlitch's invariant laws, live 6-Rank architect
 - **Terminology Preferences**:
   - Avoid `"cast"` in new code, prompts, and docs — use `"entities"` / `"active entities"` / `entity_handles`.
   - Keep `"future"` as the parent term (`future_alignment`, `FUTURE_APPROACH`, `"Future check:"`); `"trajectory"` is a sub-concept and should not name top-level physics/future signals.
+  - Prefer `"turns"` (single message) and `"rounds"` (User + AI pair sharing a `round` number) over `"rows"` in simulation/Caretaker code and `CONTEXT_BUDGET` config keys.
 
 ---
 
