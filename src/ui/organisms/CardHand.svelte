@@ -4,7 +4,7 @@
    * Selection fan overlay and entity import modal for the Storyboard stage.
    */
   import { Backdrop, Button, Icon, Toggle, tooltip } from "@atoms";
-  import { create_entity as create_new, entities, extract_card_from_png } from "@data";
+  import { create_entity as create_new, extract_card_from_png } from "@data";
   import { import_entities } from "@engine";
   import { fly_card_in, fly_card_out, motion } from "@media";
   import { Modal, SourceField } from "@molecules";
@@ -133,18 +133,11 @@
     }
   }
 
-  async function handle_create_new() {
+  function handle_create_new() {
     const type = card_hand_type === "fractal" ? "fractal" : "character";
-    const plan = create_new(type, { name: `New ${type === "character" ? "Character" : "Fractal"}` });
-    try {
-      const saved = await entities.upsert(plan);
-      await app.load_entities();
-      app.select_entity(card_hand_type, saved);
-      app.open_profile(saved, card_hand_type);
-      app.close_card_hand();
-    } catch (err) {
-      console.error(`Factory initialization failed: ${err.message}`, err);
-    }
+    const draft = create_new(type, { name: `New ${type === "character" ? "Character" : "Fractal"}` });
+    app.open_profile(draft, card_hand_type);
+    app.close_card_hand();
   }
 
   function handle_open_import() {

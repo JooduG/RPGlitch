@@ -92,6 +92,7 @@ export class InterfaceStore {
 
   /** @type {any} */
   editing_entity = $state(null);
+  editing_slot = $state("none");
 
   /**
    * Initializes viewport listeners and hydrates persistent settings from IndexedDB.
@@ -285,6 +286,7 @@ export class InterfaceStore {
     guarded_transition(
       () => {
         this.profile_open = is_opening;
+        this.editing_slot = is_opening ? active_type : "none";
         if (entity) {
           this.editing_entity = normalize(entity);
         }

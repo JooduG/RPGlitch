@@ -15,6 +15,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **`Create New` Unsaved-Draft Fix (`src/ui/organisms/CardHand.svelte`, `src/ui/Profile.svelte.js`, `src/state/interface.svelte.js`)**:
+  - Deferred IndexedDB persistence and Storyboard slot selection until the user saves a new entity in `Profile`: `CardHand.handle_create_new()` now opens the unsaved draft directly in `Profile` edit mode, `Profile.cancel()` / unmodified `handle_close()` discard it by closing the modal, and `Profile.save()` selects the newly persisted entity into `app.editing_slot`.
+
 - **Storyboard Style Badges & `@HANDLE` Terminology Sweep (`src/ui/organisms/EntityCard.svelte`, `src/ui/Storyboard.svelte`, `src/ui/atoms/Icon.svelte`, `src/definitions/narrative-styles.js`, `src/definitions/visual-styles.js`, `src/ui/molecules/MacroText.svelte`, `src/utils/macros.js`, `src/utils/macros.test.js`, `src/simulation/brackets.test.js`, `.agents/skills/simulation/PITFALLS.md`)**:
   - Added `variant="badge"` and an optional `icon` prop to `EntityCard.svelte` so Storyboard style badges reuse the exact same card shell, scrim, border, glow, hover/open lift, and empty-icon markup as `slot`/`panel` cards without duplicating button semantics.
   - Added `book` and `paintbrush` stroke icons to `Icon.svelte` and removed the default/empty placeholder `portrait` URLs from `NARRATIVE_STYLES.default` and `VISUAL_STYLES.none` (made `VisualStyle.portrait` optional).

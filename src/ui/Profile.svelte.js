@@ -149,6 +149,12 @@ export class ProfileState {
     this.sync_identity_drafts();
   }
 
+  get is_unsaved_draft() {
+    const id = this.char?.id;
+    if (!id) return false;
+    return !(app.characters || []).some((e) => e.id === id) && !(app.fractal_list || []).some((e) => e.id === id);
+  }
+
   sync() {
     if (!app.editing_entity || app.editing_entity.id === this.char?.id) return;
     if (this.is_dirty) {
@@ -159,7 +165,10 @@ export class ProfileState {
     this.char = normalize(app.editing_entity);
     this.reset_active_field();
     this._user_mutated = false;
-    if (this.is_editing) this.sync_identity_drafts();
+    if (this.is_unsaved_draft && this.can_edit) {
+      this.is_editing = true;
+      this.sync_identity_drafts();
+    } else if (this.is_editing) this.sync_identity_drafts();
     else this.clear_identity_drafts();
   }
 
@@ -200,6 +209,12 @@ export class ProfileState {
       if (this._user_mutated) {
         const ok = await this.save(entity_type);
         if (!ok) return false;
+      } else if (this.is_unsaved_draft) {
+        this.is_editing = false;
+        this.reset_active_field();
+        this.clear_identity_drafts();
+        app.toggle_profile(false);
+        return true;
       } else {
         this.is_editing = false;
         this.reset_active_field();
@@ -220,6 +235,14 @@ export class ProfileState {
   }
 
   cancel() {
+    if (this.is_unsaved_draft) {
+      this.is_editing = false;
+      this._user_mutated = false;
+      this.reset_active_field();
+      this.clear_identity_drafts();
+      app.toggle_profile(false);
+      return;
+    }
     this.is_editing = false;
     this.char = normalize(app.editing_entity || session.active_user);
     this._user_mutated = false;
@@ -259,6 +282,7 @@ export class ProfileState {
       // references to `@NEW` across the roster when the handle changed.
       const prev_handle = this._original_handle;
       const next_handle = this.char.handle;
+      const was_unsaved = this.is_unsaved_draft;
 
       await session.save_entity(resolved_type, this.char);
       if (prev_handle && next_handle && prev_handle !== next_handle) {
@@ -271,7 +295,9 @@ export class ProfileState {
       const list = resolved_type === "character" ? app.characters : app.fractal_list;
       const updated = Array.isArray(list) ? list.find((e) => e.id === entity_id) : null;
 
-      if (resolved_type === "character") {
+      if (was_unsaved && updated && app.editing_slot && app.editing_slot !== "none") {
+        app.select_entity(app.editing_slot, updated);
+      } else if (resolved_type === "character") {
         if (app.selected_ai?.id === entity_id) app.selected_ai = updated;
         if (app.selected_user?.id === entity_id) app.selected_user = updated;
       } else if (app.selected_fractal?.id === entity_id) {
