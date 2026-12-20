@@ -45,7 +45,7 @@ describe("Universal @ENTITY Macro Engine", () => {
   });
 
   describe("resolve_display_macro_segments & render_display_macros", () => {
-    it("segments text as canonical @ID handles and attaches referenced entity", () => {
+    it("segments text as canonical @HANDLE handles and attaches referenced entity", () => {
       const segments = resolve_display_macro_segments("Hello @CHAR and @USER", null, entities);
       expect(segments).toHaveLength(4);
       expect(segments[0]).toEqual({ text: "Hello ", macro: null, entity: null });

@@ -192,7 +192,7 @@ describe("extract_entity_relationships & has_bracket_bond", () => {
     { id: "nova", name: "Nova City" },
   ];
 
-  it("harvests value-referenced @IDs across all 6 quadrant fields as arrays without overwriting", () => {
+  it("harvests value-referenced @HANDLEs across all 6 quadrant fields as arrays without overwriting", () => {
     const orion = {
       id: "orion",
       name: "Orion",

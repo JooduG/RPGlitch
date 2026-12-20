@@ -1,6 +1,6 @@
 /**
  * @file src/utils/macros.js
- * Entity-aware `@TOKEN` macro resolution and canonical `@ID` handle utilities
+ * Entity-aware `@TOKEN` macro resolution and canonical `@HANDLE` handle utilities
  * for simulation prompts, schema validation, and display segments.
  */
 
@@ -117,7 +117,7 @@ function build_macro_state(owner_or_context, entities = {}, context = {}) {
 }
 
 /**
- * Formats an entity's canonical uppercase `@ID` handle for display segments and graph nodes.
+ * Formats an entity's canonical uppercase `@HANDLE` handle for display segments and graph nodes.
  * @param {any} entity
  * @param {string} [fallback_token=""]
  * @returns {string}

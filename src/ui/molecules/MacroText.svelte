@@ -1,7 +1,7 @@
 <script>
   /**
    * @file src/ui/molecules/MacroText.svelte
-   * Renders prose with resolved `@ID` handles colored by signature hue and interactive hover/context-menu previews.
+   * Renders prose with resolved `@HANDLE` handles colored by signature hue and interactive hover/context-menu previews.
    */
   import { hide_tooltip, pin_tooltip_menu, tooltip } from "@atoms";
   import { get_signature_color, resolve_display_macro_segments } from "@utils";
