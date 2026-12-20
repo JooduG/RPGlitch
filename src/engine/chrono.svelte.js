@@ -27,7 +27,7 @@ import {
   evaluate_round_physics,
   extract_memory_candidates,
   find_superseded_memory_keys,
-  pair_causal_rounds,
+  pair_rounds,
   parse_tagged_fields,
   parse_think_block,
   quantize_int8,
@@ -219,7 +219,7 @@ async function embed_masked_texts_cached(texts, entities) {
 async function compute_turn_physics(history, entities) {
   if (!embedder.ready) return null;
 
-  const rounds = pair_causal_rounds(history, 8);
+  const rounds = pair_rounds(history, 8);
   if (rounds.length === 0) return null;
 
   const future_text = [entities.FRACTAL?.future, entities.AI?.future].filter(Boolean).join(" ").trim();
@@ -565,9 +565,9 @@ async function write_back_turn_state({ ai, fractal, user, round, outcome, post_p
       .catch(() => null)
       .then((post_physics_result) => {
         if (options.signal?.aborted || session.active_id !== dispatched_story_id) return;
-        const post_step_dist = post_physics_result?.telemetry?.step_dist ?? null;
+        const post_step_distance = post_physics_result?.telemetry?.step_distance ?? null;
         return dispatch_consolidation(
-          { ai, user, fractal, story_id: dispatched_story_id, round: dispatched_round, step_dist: post_step_dist },
+          { ai, user, fractal, story_id: dispatched_story_id, round: dispatched_round, step_distance: post_step_distance },
           get_transport(),
           options.signal,
         );
@@ -582,7 +582,7 @@ async function write_back_turn_state({ ai, fractal, user, round, outcome, post_p
  * Runs Turn 3 Caretaker consolidation in the background and commits updated
  * quadrant brackets to active entity state and IndexedDB.
  */
-async function dispatch_consolidation({ ai, user, fractal, history, story_id = null, round, step_dist = null } = {}, transport, signal = null) {
+async function dispatch_consolidation({ ai, user, fractal, history, story_id = null, round, step_distance = null } = {}, transport, signal = null) {
   if (signal?.aborted) return;
   const dispatched_story_id = story_id ?? session.active_id;
   if (session.active_id !== dispatched_story_id) return;
@@ -604,10 +604,10 @@ async function dispatch_consolidation({ ai, user, fractal, history, story_id = n
     }
 
     // Novelty gate: skip Caretaker on near-zero-change filler rounds based on
-    // completed post-turn round movement (fail-open when step_dist is null on Tier 0).
+    // completed post-turn round movement (fail-open when step_distance is null on Tier 0).
     // Hold the cursor so the gated round retries next dispatch, and force-dispatch
     // once a backlog of >= 6 eligible rows accumulates.
-    if (typeof step_dist === "number" && step_dist < 0.045 && eligible_ids.length < 6) {
+    if (typeof step_distance === "number" && step_distance < 0.045 && eligible_ids.length < 6) {
       return;
     }
 

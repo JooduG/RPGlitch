@@ -7,7 +7,7 @@
   import { NARRATIVE_STYLES, VISUAL_STYLES } from "@definitions";
 
   import { StoryboardTitle, TextField } from "@molecules";
-  import { parse_message, render_think_html } from "@simulation";
+  import { parse_message } from "@simulation";
   import { app, execution, session } from "@state";
   import { entity_avatar_props, get_signature_color, safe_html } from "@utils";
   import { open_context_menu } from "./ContextMenu.svelte";
@@ -61,19 +61,6 @@
   const entity_display_name = $derived(entity?.name || character_name || (is_fractal ? "Fractal" : sender));
   const should_use_typewriter = $derived(is_streaming_target || (was_streaming && !is_typing_finished));
   const engine_telemetry = $derived(app.settings.dev_mode && is_ai ? meta?.telemetry || null : null);
-
-  // Only compute director think split when DevMode is actually open
-  const director_split = $derived.by(() => {
-    if (!app.settings.dev_mode || !think_block) return null;
-    const seed = (meta?.director_staging?.directors_note || "").trim();
-    if (!seed) return null;
-    const plain = String(parsed.rawThink || meta?.think || "").trimStart();
-    if (!plain.startsWith(seed)) return null;
-    const seed_html = render_think_html(seed);
-    if (!seed_html) return null;
-    const remainder = plain.slice(seed.length).replace(/^\n+/, "");
-    return { seed_html, remainder_html: render_think_html(remainder) };
-  });
 
   $effect(() => {
     if (is_streaming_target) was_streaming = true;
@@ -273,16 +260,7 @@
             <Accordion label="Thoughts">
               <div
                 class="terminal-box max-h-75 overflow-y-auto p-standard type-data text-pretty text-frisk [&_.think-block-container]:font-mono! [&_.think-block-container_*]:font-mono! [&_em]:italic [&_em]:opacity-75 [&_p]:mb-standard">
-                {#if director_split}
-                  <div class="mb-tight border-l-2 border-dev bg-dev/10 px-tight py-1 text-dev">
-                    <div class="think-block-container contents" use:safe_html={director_split.seed_html}></div>
-                  </div>
-                  {#if director_split.remainder_html}
-                    <div class="think-block-container contents" use:safe_html={director_split.remainder_html}></div>
-                  {/if}
-                {:else}
-                  <div class="think-block-container contents" use:safe_html={think_block}></div>
-                {/if}
+                <div class="think-block-container contents" use:safe_html={think_block}></div>
               </div>
             </Accordion>
           </div>
@@ -296,9 +274,9 @@
                   {@const p = engine_telemetry.physics}
                   <div class="flex flex-wrap items-center gap-tight">
                     <span class="text-dev uppercase">Physics</span>
-                    {#if p.step_dist != null}<span>step:{p.step_dist.toFixed(2)}</span>{/if}
-                    {#if p.stagnation != null}<span>stag:{p.stagnation.toFixed(2)}</span>{/if}
-                    {#if p.future_pull != null}<span>fut:{p.future_pull.toFixed(2)}</span>{/if}
+                    {#if p.step_distance != null}<span>step:{p.step_distance.toFixed(2)}</span>{/if}
+                    {#if p.stagnation != null}<span>stagnation:{p.stagnation.toFixed(2)}</span>{/if}
+                    {#if p.future_alignment != null}<span>future:{p.future_alignment.toFixed(2)}</span>{/if}
                     {#each p.flags || [] as flag (flag)}
                       <span class="rounded-sharp border border-dev/40 bg-dev/10 px-1.5 py-0.5 text-dev">{flag}</span>
                     {/each}
@@ -312,9 +290,9 @@
                   {@const pp = engine_telemetry.post_physics}
                   <div class="flex flex-wrap items-center gap-tight">
                     <span class="text-dev uppercase">Post</span>
-                    {#if pp.step_dist != null}<span>step:{pp.step_dist.toFixed(2)}</span>{/if}
-                    {#if pp.stagnation != null}<span>stag:{pp.stagnation.toFixed(2)}</span>{/if}
-                    {#if pp.future_pull != null}<span>fut:{pp.future_pull.toFixed(2)}</span>{/if}
+                    {#if pp.step_distance != null}<span>step:{pp.step_distance.toFixed(2)}</span>{/if}
+                    {#if pp.stagnation != null}<span>stagnation:{pp.stagnation.toFixed(2)}</span>{/if}
+                    {#if pp.future_alignment != null}<span>future:{pp.future_alignment.toFixed(2)}</span>{/if}
                     {#each pp.flags || [] as flag (flag)}
                       <span class="rounded-sharp border border-dev/40 bg-dev/10 px-1.5 py-0.5 text-dev">{flag}</span>
                     {/each}

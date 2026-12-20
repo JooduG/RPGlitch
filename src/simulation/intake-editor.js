@@ -9,7 +9,7 @@
  *   `sanitize_llm`): separates `<think>` reasoning from visible narrative
  *   and strips leaked XML/bracket artifacts.
  * - Structured JSON recovery (`safe_parse_json`): extracts and repairs JSON
- *   payloads from Director, Caretaker, and Visualizer responses.
+ *   payloads from Caretaker and Visualizer responses.
  * - Visual prompt sanitization (`clean_image_prompts`,
  *   `sanitize_visual_text`): cleans diffusion prompts and enforces safe
  *   text at the Perchance image-generation boundary.
@@ -228,7 +228,7 @@ export function parse_think_block(raw, start_with = "") {
   return { think: think_string || "", prose: cleaned_content, content: cleaned_content };
 }
 
-// [PROSE DETOX ENGINE]
+// [TEXT CLEANING & PROSE NORMALIZATION]
 
 /**
  * Removes <image_prompt> tags, <image> tags, and Markdown images from text.

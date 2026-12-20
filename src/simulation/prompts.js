@@ -86,9 +86,9 @@ Inside <think> (under ~120 words, close </think> before visible output):
     task_block: (context) => {
       const type = resolve_entity_type(context.target_type);
       const field = (key) => ENTITY_TAXONOMY[key][type].description;
-      const cast_line =
-        context.cast_slugs ?
-          `\n- **Entity Tagging**: Use \`@HANDLE\` tokens ONLY for exact handles in the active cast (${context.cast_slugs}). Never invent new \`@HANDLE\` tokens for sub-locations, rooms, or objects—write those in plain text.`
+      const entity_handles_line =
+        context.entity_handles ?
+          `\n- **Entity Tagging**: Use \`@HANDLE\` tokens ONLY for exact handles in the active entities (${context.entity_handles}). Never invent new \`@HANDLE\` tokens for sub-locations, rooms, or objects—write those in plain text.`
         : "";
       const user_agency_line =
         type === "character" ?
@@ -156,7 +156,7 @@ Output **strict JSON** starting with { and ending with }. No prose, comments, or
 - **Continuity**: Ongoing conditions, injuries, locations, and promises persist until explicitly reversed. Emit \`[LOCATION: ...]\` when the scene moves, and \`[KEY: none]\` when an item or state is lost, spent, or removed (\`[CLOTHING: none]\` clears all worn clothing).
 - **Explicit Facts Only**: Record only what the rounds explicitly show—never infer unstated names, motives, or relations.
 - **Key Reuse**: Record each distinct event once in \`past\`. Reuse existing keys verbatim when updating a matching event.${keys_line}
-- **Syntax**: ${TEMPORAL_FIELD_SYNTAX} Use alphanumeric \`UPPER_SNAKE_CASE\` keys only (\`A–Z\`, \`0–9\`, \`_\`). Matching keys overwrite old values except \`INVENTORY\` and \`STASH\` (which append).${cast_line}
+- **Syntax**: ${TEMPORAL_FIELD_SYNTAX} Use alphanumeric \`UPPER_SNAKE_CASE\` keys only (\`A–Z\`, \`0–9\`, \`_\`). Matching keys overwrite old values except \`INVENTORY\` and \`STASH\` (which append).${entity_handles_line}
 
 ### Thinking Mode
 Inside <think> (under ~40 words, close </think> before JSON):
@@ -264,7 +264,7 @@ function render_block_1_system() {
 function render_entity_character(entity, tag_name, is_counterpart, see_hidden, slim = false) {
   const visual_only = see_hidden === "none";
   const pres_phys = format_tagged_fields(entity.present_physical || "", { see_hidden, is_counterpart, visual_only });
-  // Slim (Caretaker) render: present state + dynamics only. Eternals
+  // Slim (Caretaker) render: present state only. Eternals
   // (appearance/personality) are dead weight in a consolidation prompt and
   // grow the guaranteed block past the context window on long stories.
   const eter_phys = slim ? "" : format_tagged_fields(entity.eternal_physical || "", { see_hidden, is_counterpart, visual_only });
@@ -328,7 +328,7 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
   const see_hidden = purpose_core.see_hidden;
   const identity = resolved_core_key.toLowerCase();
 
-  const cast_slugs = [ai, user, fractal]
+  const entity_handles = [ai, user, fractal]
     .filter((e) => e && (e.handle || e.id || e.name))
     .map((e) => {
       const handle = String(e.handle || e.id || e.name)
@@ -339,7 +339,7 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
     .join(", ");
 
   // Caretaker slimming (bug #6): the consolidation prompt only needs present
-  // state + dynamics + the target's existing past keys. Full eternals and the
+  // state + the target's existing past keys. Full eternals and the
   // fractal reality block are dropped so guaranteed context stays small even
   // on long stories; the key inventory keeps Key Reuse enforceable when the
   // <MEMORIES> budget is exhausted.
@@ -364,7 +364,7 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
     target_name,
     target_type,
     target_past_keys,
-    cast_slugs,
+    entity_handles,
     input_data: task_options.input_data || "",
     pov: ai?.pov || fractal?.pov || "third",
     is_character: Boolean(ai && ai.type !== "fractal"),
@@ -504,8 +504,8 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
         .map((id) => String(id).trim().toUpperCase());
       const cast_map = {};
       for (const e of [ai, user, fractal]) {
-        const slug = e?.handle || e?.id;
-        if (slug && e?.name) cast_map[String(slug).trim().toUpperCase()] = String(e.name);
+        const handle = e?.handle || e?.id;
+        if (handle && e?.name) cast_map[String(handle).trim().toUpperCase()] = String(e.name);
       }
 
       resolved_memories = select_context_memories({
@@ -596,7 +596,7 @@ export function fetch_image_prompt_parts(entity = {}, style_key = null) {
  * CHANGELOG
  * ----------------------------------------------------------------------------
  * 2026-11-25: Pruned Part 2 XML verifier (moved to test/sim-check), re-homed
- *   visual scrubbers to intake-editor.js and resolve_image_trigger to dynamics.js,
+ *   visual scrubbers to intake-editor.js,
  *   deleted render_optics_fallback / flatten_aesthetic_map / dead options.
  * 2026-11-17: Phase 2 Rank 1 - consolidated prompt/verifier/optics module.
  */

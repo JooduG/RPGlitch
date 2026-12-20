@@ -4,9 +4,9 @@
  * 🌊 STATELESS VECTOR PHYSICS (Rank 1, pure simulation)
  * ============================================================================
  *
- * Stateless round-level narrative movement and trajectory pull evaluated on
- * the fly from the last <= 8 causal rounds so retry(), edits, and
- * continue_turn() require zero rollback logic.
+ * Stateless round-level narrative movement and future alignment evaluated on
+ * the fly from the last <= 8 rounds so retry(), edits, and continue_turn()
+ * require zero rollback logic.
  *
  * Layer & Purity:
  * - Rank 1 pure simulation: stateless, zero imports, no Svelte runes, no
@@ -14,46 +14,46 @@
  * ============================================================================
  */
 
-function dot(a, b) {
-  if (!a || !b || a.length !== b.length) return 0;
+function dot(left, right) {
+  if (!left || !right || left.length !== right.length) return 0;
   let sum = 0;
-  for (let i = 0; i < a.length; i++) sum += a[i] * b[i];
+  for (let i = 0; i < left.length; i++) sum += left[i] * right[i];
   return sum;
 }
 
-function normalize_vec(vec) {
-  if (!vec || !vec.length) return new Float32Array(0);
-  const out = new Float32Array(vec.length);
-  let sum_sq = 0;
-  for (let i = 0; i < vec.length; i++) sum_sq += vec[i] * vec[i];
-  const norm = Math.sqrt(sum_sq);
+function normalize_vector(vector) {
+  if (!vector || !vector.length) return new Float32Array(0);
+  const out = new Float32Array(vector.length);
+  let sum_of_squares = 0;
+  for (let i = 0; i < vector.length; i++) sum_of_squares += vector[i] * vector[i];
+  const norm = Math.sqrt(sum_of_squares);
   if (norm === 0) return out;
-  for (let i = 0; i < vec.length; i++) out[i] = vec[i] / norm;
+  for (let i = 0; i < vector.length; i++) out[i] = vector[i] / norm;
   return out;
 }
 
-function mean_vec(vecs) {
-  if (!Array.isArray(vecs) || vecs.length === 0) return new Float32Array(0);
-  const len = vecs[0]?.length || 0;
-  const out = new Float32Array(len);
-  if (len === 0) return out;
-  for (const v of vecs) {
-    if (!v || v.length !== len) continue;
-    for (let i = 0; i < len; i++) out[i] += v[i];
+function mean_vector(vectors) {
+  if (!Array.isArray(vectors) || vectors.length === 0) return new Float32Array(0);
+  const length = vectors[0]?.length || 0;
+  const out = new Float32Array(length);
+  if (length === 0) return out;
+  for (const vector of vectors) {
+    if (!vector || vector.length !== length) continue;
+    for (let i = 0; i < length; i++) out[i] += vector[i];
   }
-  for (let i = 0; i < len; i++) out[i] /= vecs.length;
+  for (let i = 0; i < length; i++) out[i] /= vectors.length;
   return out;
 }
 
 /**
- * Pairs chronological `user` and `ai` turns into causal rounds, excluding
- * `fractal` and `system`/telemetry entries.
+ * Pairs chronological `user` and `ai` turns into rounds, excluding `fractal`
+ * and `system`/telemetry entries.
  *
  * @param {Array<any>} [history=[]]
  * @param {number} [max_rounds=8]
  * @returns {Array<{ index: number, user: any | null, ai: any | null }>}
  */
-export function pair_causal_rounds(history = [], max_rounds = 8) {
+export function pair_rounds(history = [], max_rounds = 8) {
   if (!Array.isArray(history) || history.length === 0) return [];
 
   const kept = history.filter((h) => (h?.role === "user" || h?.role === "ai") && typeof h.text === "string" && h.text.trim());
@@ -61,19 +61,19 @@ export function pair_causal_rounds(history = [], max_rounds = 8) {
   let i = 0;
 
   while (i < kept.length) {
-    const cur = kept[i];
-    if (cur.role === "ai") {
-      rounds.push({ index: rounds.length, user: null, ai: cur });
+    const current = kept[i];
+    if (current.role === "ai") {
+      rounds.push({ index: rounds.length, user: null, ai: current });
       i++;
       continue;
     }
 
     const next = kept[i + 1];
     if (next && next.role === "ai") {
-      rounds.push({ index: rounds.length, user: cur, ai: next });
+      rounds.push({ index: rounds.length, user: current, ai: next });
       i += 2;
     } else {
-      rounds.push({ index: rounds.length, user: cur, ai: null });
+      rounds.push({ index: rounds.length, user: current, ai: null });
       i++;
     }
   }
@@ -82,7 +82,7 @@ export function pair_causal_rounds(history = [], max_rounds = 8) {
 }
 
 /**
- * Evaluates stateless round-level movement, trajectory pull, and
+ * Evaluates stateless round-level movement, future alignment, and
  * priority-ordered steering cue.
  */
 export function evaluate_round_physics({ rounds = [], round_vectors = [], future_vector = null } = {}) {
@@ -90,50 +90,53 @@ export function evaluate_round_physics({ rounds = [], round_vectors = [], future
     return { cue: "", telemetry: null };
   }
 
-  let completed_last_idx = -1;
+  let last_completed_index = -1;
   let completed_rounds = 0;
   for (let i = 0; i < rounds.length; i++) {
     if (rounds[i]?.ai) {
-      completed_last_idx = i;
+      last_completed_index = i;
       completed_rounds++;
     }
   }
 
-  const vecs = round_vectors.map((rv) => normalize_vec(rv));
-  const norm_future = future_vector ? normalize_vec(future_vector) : null;
+  const vectors = round_vectors.map((round_vector) => normalize_vector(round_vector));
+  const normalized_future = future_vector ? normalize_vector(future_vector) : null;
 
   const last = rounds.length - 1;
-  const v = vecs[last];
-  const step_dist = last > 0 ? 1 - dot(v, vecs[last - 1]) : null;
-  const stagnation = last > 0 ? dot(v, normalize_vec(mean_vec(vecs.slice(Math.max(0, last - 3), last)))) : null;
-  const future_pull = norm_future ? dot(v, norm_future) : null;
+  const current_vector = vectors[last];
+  const step_distance = last > 0 ? 1 - dot(current_vector, vectors[last - 1]) : null;
+  const stagnation = last > 0 ? dot(current_vector, normalize_vector(mean_vector(vectors.slice(Math.max(0, last - 3), last)))) : null;
+  const future_alignment = normalized_future ? dot(current_vector, normalized_future) : null;
 
   const flags = [];
-  if (completed_rounds >= 2 && stagnation !== null && stagnation > 0.93 && step_dist !== null && step_dist < 0.08) {
-    flags.push("TRUE_STALL");
+  if (completed_rounds >= 2 && stagnation !== null && stagnation > 0.93 && step_distance !== null && step_distance < 0.08) {
+    flags.push("STALL");
   }
-  if (future_pull !== null && future_pull > 0.805) {
-    flags.push("FUTURE_HIT");
+  if (future_alignment !== null && future_alignment > 0.805) {
+    flags.push("FUTURE_APPROACH");
   }
 
   // Pre-turn carryover: if the final round is an incomplete user turn that didn't
-  // break the scene, evaluate TRUE_STALL on the last completed round.
-  if (!rounds[last]?.ai && completed_rounds >= 2 && completed_last_idx >= 1 && (step_dist === null || step_dist <= 0.14)) {
-    const comp_v = vecs[completed_last_idx];
-    const comp_step = 1 - dot(comp_v, vecs[completed_last_idx - 1]);
-    const comp_stag = dot(comp_v, normalize_vec(mean_vec(vecs.slice(Math.max(0, completed_last_idx - 3), completed_last_idx))));
-    if (comp_stag > 0.93 && comp_step < 0.08 && !flags.includes("TRUE_STALL")) {
-      flags.push("TRUE_STALL");
+  // break the scene, evaluate STALL on the last completed round.
+  if (!rounds[last]?.ai && completed_rounds >= 2 && last_completed_index >= 1 && (step_distance === null || step_distance <= 0.14)) {
+    const completed_vector = vectors[last_completed_index];
+    const completed_step_distance = 1 - dot(completed_vector, vectors[last_completed_index - 1]);
+    const completed_stagnation = dot(
+      completed_vector,
+      normalize_vector(mean_vector(vectors.slice(Math.max(0, last_completed_index - 3), last_completed_index))),
+    );
+    if (completed_stagnation > 0.93 && completed_step_distance < 0.08 && !flags.includes("STALL")) {
+      flags.push("STALL");
     }
   }
 
   let cue = "";
-  if (flags.includes("TRUE_STALL")) {
+  if (flags.includes("STALL")) {
     cue =
       "Scene momentum check: The exchange is looping in place — introduce a concrete physical shift, interruption, or environmental friction from the setting to move the beat forward.";
-  } else if (flags.includes("FUTURE_HIT")) {
-    cue = "Trajectory check: The scene is converging on an active future thread — let the looming pressure or turning point surface naturally.";
+  } else if (flags.includes("FUTURE_APPROACH")) {
+    cue = "Future check: The scene is converging on an active future thread — let the looming pressure or turning point surface naturally.";
   }
 
-  return { cue, telemetry: { step_dist, stagnation, future_pull, flags } };
+  return { cue, telemetry: { step_distance, stagnation, future_alignment, flags } };
 }

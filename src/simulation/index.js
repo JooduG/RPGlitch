@@ -6,7 +6,7 @@
  *
  * Public Rank 1 API surface re-exporting:
  * - `./brackets.js`     (tagged-field parsing, epistemic filtering, deltas)
- * - `./intake-editor.js` (LLM→DB cleaning: think parsing, JSON recovery, prose detox)
+ * - `./intake-editor.js` (LLM→DB cleaning: think parsing, JSON recovery, text cleaning)
  * - `./history.js`      (beat normalization, transcript & caretaker helpers)
  * - `./retrieval.js`    (Two-Tier Sieve RAG memory ranking & budgeting)
  * - `./prompts.js`      (7-block Spine prompt compiler & visual optics)
