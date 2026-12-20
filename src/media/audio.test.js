@@ -7,12 +7,7 @@ import { describe, expect, it } from "vitest";
 import { Audio, play_sfx } from "./audio.svelte.js";
 
 describe("Audio SFX interface", () => {
-  it("provides functional play_sfx interface including notification cue", () => {
-    expect(() => play_sfx("click")).not.toThrow();
-    expect(() => play_sfx("pop")).not.toThrow();
-    expect(() => play_sfx("glitch")).not.toThrow();
-    expect(() => play_sfx("alert")).not.toThrow();
-    expect(() => play_sfx("subtle_hum")).not.toThrow();
+  it("provides functional play_sfx interface for notification cue", () => {
     expect(() => play_sfx("notification")).not.toThrow();
   });
 
@@ -34,7 +29,6 @@ describe("Audio SFX interface", () => {
     expect(() => Audio.play("notification")).not.toThrow();
 
     expect(() => Audio.destroy()).not.toThrow();
-    expect(() => play_sfx("click")).not.toThrow();
     expect(() => play_sfx("notification")).not.toThrow();
   });
 });

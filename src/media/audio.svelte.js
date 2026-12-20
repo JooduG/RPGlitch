@@ -108,16 +108,10 @@ export function play_sfx(type, options = {}) {
     return;
   }
 
-  schedule_sfx(context, master_gain, type, volume);
+  if (type === "notification") {
+    play_notification_cue(context, master_gain, volume);
+  }
 }
-
-/**
- * Schedules a procedural Web Audio cue on an active AudioContext.
- * @param {AudioContext} context
- * @param {GainNode} master_gain
- * @param {string} type
- * @param {number} volume
- */
 function cleanup_audio_nodes(source, gain) {
   if (source) {
     source.onended = null;
@@ -216,72 +210,6 @@ function play_notification_cue(context, master_gain, volume) {
     if (decoded) play_buffer(decoded);
     else play_procedural_fallback();
   });
-}
-
-function schedule_sfx(context, master_gain, type, volume) {
-  const now = context.currentTime;
-  const sfx_gain = context.createGain();
-  sfx_gain.connect(master_gain);
-
-  switch (type) {
-    case "click":
-      play_tone_cue(context, sfx_gain, now, {
-        wave: "sine",
-        frequencies: [
-          [800, 0, "set"],
-          [200, 0.03, "exp"],
-        ],
-        peak_gain: volume * 0.4,
-        duration: 0.03,
-      });
-      break;
-    case "pop":
-      play_tone_cue(context, sfx_gain, now, {
-        wave: "sine",
-        frequencies: [
-          [300, 0, "set"],
-          [600, 0.05, "exp"],
-        ],
-        peak_gain: volume * 0.5,
-        duration: 0.05,
-      });
-      break;
-    case "glitch": {
-      const buffer_size = Math.floor(context.sampleRate * 0.08);
-      const buffer = context.createBuffer(1, buffer_size, context.sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < buffer_size; i++) data[i] = Math.random() * 2 - 1;
-      const noise = context.createBufferSource();
-      noise.buffer = buffer;
-      sfx_gain.gain.setValueAtTime(volume * 0.3, now);
-      sfx_gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
-      noise.connect(sfx_gain);
-      noise.onended = () => cleanup_audio_nodes(noise, sfx_gain);
-      noise.start(now);
-      break;
-    }
-    case "alert":
-      play_tone_cue(context, sfx_gain, now, {
-        wave: "triangle",
-        frequencies: [
-          [520, 0, "set"],
-          [660, 0.08, "set"],
-        ],
-        peak_gain: volume * 0.5,
-        duration: 0.2,
-      });
-      break;
-    case "subtle_hum":
-      play_tone_cue(context, sfx_gain, now, { wave: "sine", frequencies: [[60, 0, "set"]], peak_gain: volume * 0.15, duration: 0.4, attack_end: 0.1 });
-      break;
-    case "notification":
-      cleanup_audio_nodes(null, sfx_gain);
-      play_notification_cue(context, master_gain, volume);
-      break;
-    default:
-      play_tone_cue(context, sfx_gain, now, { wave: "sine", frequencies: [[440, 0, "set"]], peak_gain: volume * 0.2, duration: 0.04 });
-      break;
-  }
 }
 
 // [SECTION 3: AUDIO SINGLETON FACADE]

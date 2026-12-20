@@ -15,6 +15,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Caretaker No-Op Observability, Cosmetic Sweeps & Audio Purge (`src/engine/chrono.svelte.js`, `src/data/db.js`, `src/simulation/lawfulness.js`, `src/simulation/lawfulness.test.js`, `src/media/audio.svelte.js`, `src/media/audio.test.js`)**:
+  - Verified `resolve_caretaker_target` (`AI -> USER -> FRACTAL`) and `select_caretaker_history` have no structural starvation bug; added `console.debug` on Caretaker no-op dispatches in `dispatch_consolidation` (`chrono.svelte.js`) to distinguish legitimate no-change rounds from skipped targets.
+  - Updated the stale memory vector cache comment in `db.js` from `384-d` to `768-d` embeddings, and added `"clinical"` to `SECRET_STOPWORDS` in `lawfulness.js` (with test coverage in `lawfulness.test.js`).
+  - Purged the unwired SFX cues (`click`, `pop`, `glitch`, `alert`, `subtle_hum`, `default`) and `schedule_sfx` from `audio.svelte.js` (and `audio.test.js`), keeping only the active `"notification"` cue and clearing both `code-quality/duplicate-block` warnings in `aislop`.
+
 - **aislop Complexity Refactor — Slices 1–3 (`src/engine/`, `src/simulation/`, `src/media/`, `src/data/`, `src/ui/organisms/ImagePreview.svelte.js`, `src/utils/dom.js`)**:
   - Eliminated all 8 `complexity/deep-nesting` warnings and reduced `complexity/function-too-long` warnings from **13 → 6** via pure internal refactors (early returns and cohesive same-file helpers, zero behavior or API changes).
   - Fixed unclosed JSDoc comment in `chrono.svelte.js` (`schedule_post_turn_physics_patch`), restored non-obvious "why" invariant comments in `brackets.js`, `prompts.js`, and `scenography.js`, and tightened whitespace trimming in `_build_entity_slug_map`.
