@@ -200,7 +200,7 @@
       : "opacity-100",
     ]}>
     {#if !is_empty}
-      <Avatar {...entity_avatar_props(entity)} />
+      <Avatar {...entity_avatar_props(entity)} {signature_color} />
     {:else}
       <Icon
         name={empty_icon}
