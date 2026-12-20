@@ -118,198 +118,169 @@ export function play_sfx(type, options = {}) {
  * @param {string} type
  * @param {number} volume
  */
+function cleanup_audio_nodes(source, gain) {
+  if (source) {
+    source.onended = null;
+    try {
+      source.disconnect();
+    } catch (_err) {
+      // Disconnect failure safe ignore
+    }
+  }
+  if (gain) {
+    try {
+      gain.disconnect();
+    } catch (_err) {
+      // Disconnect failure safe ignore
+    }
+  }
+}
+
+function play_tone_cue(context, sfx_gain, now, { wave, frequencies, peak_gain, duration, attack_end = null }) {
+  const osc = context.createOscillator();
+  osc.type = wave;
+  frequencies.forEach(([freq, offset, mode]) => {
+    if (mode === "exp") osc.frequency.exponentialRampToValueAtTime(freq, now + offset);
+    else osc.frequency.setValueAtTime(freq, now + offset);
+  });
+  if (attack_end !== null) {
+    sfx_gain.gain.setValueAtTime(0.001, now);
+    sfx_gain.gain.linearRampToValueAtTime(peak_gain, now + attack_end);
+  } else {
+    sfx_gain.gain.setValueAtTime(peak_gain, now);
+  }
+  sfx_gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+  osc.connect(sfx_gain);
+  osc.onended = () => cleanup_audio_nodes(osc, sfx_gain);
+  osc.start(now);
+  osc.stop(now + duration);
+}
+
+function play_notification_cue(context, master_gain, volume) {
+  const play_buffer = (buffer) => {
+    if (is_muted || context.state === "closed") return;
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    const gain = context.createGain();
+    gain.gain.setValueAtTime(volume, context.currentTime);
+    source.connect(gain);
+    gain.connect(master_gain);
+    source.onended = () => cleanup_audio_nodes(source, gain);
+    source.start(context.currentTime);
+  };
+
+  const play_procedural_fallback = () => {
+    if (is_muted || context.state === "closed") return;
+    const gain = context.createGain();
+    gain.connect(master_gain);
+    play_tone_cue(context, gain, context.currentTime, {
+      wave: "sine",
+      frequencies: [
+        [587.33, 0, "set"],
+        [880, 0.06, "set"],
+      ],
+      peak_gain: volume * 0.25,
+      duration: 0.16,
+    });
+  };
+
+  if (cached_notification_buffer) {
+    play_buffer(cached_notification_buffer);
+    return;
+  }
+  if (typeof fetch !== "function" || typeof context.decodeAudioData !== "function" || Date.now() < notification_fetch_failed_until) {
+    play_procedural_fallback();
+    return;
+  }
+  if (!pending_notification_fetch) {
+    pending_notification_fetch = fetch(DEFAULT_NOTIFICATION_SOUND)
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.arrayBuffer();
+      })
+      .then((buf) => (context.state === "closed" ? null : context.decodeAudioData(buf)))
+      .then((decoded) => {
+        if (decoded) cached_notification_buffer = decoded;
+        return decoded;
+      })
+      .catch(() => {
+        notification_fetch_failed_until = Date.now() + 60_000;
+        return null;
+      })
+      .finally(() => {
+        pending_notification_fetch = null;
+      });
+  }
+  pending_notification_fetch.then((decoded) => {
+    if (context.state === "closed") return;
+    if (decoded) play_buffer(decoded);
+    else play_procedural_fallback();
+  });
+}
+
 function schedule_sfx(context, master_gain, type, volume) {
   const now = context.currentTime;
   const sfx_gain = context.createGain();
   sfx_gain.connect(master_gain);
 
-  const cleanup = (source, gain) => {
-    if (source) {
-      source.onended = null;
-      try {
-        source.disconnect();
-      } catch (_err) {
-        // Disconnect failure safe ignore
-      }
-    }
-    if (gain) {
-      try {
-        gain.disconnect();
-      } catch (_err) {
-        // Disconnect failure safe ignore
-      }
-    }
-  };
-
   switch (type) {
-    case "click": {
-      const osc = context.createOscillator();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(800, now);
-      osc.frequency.exponentialRampToValueAtTime(200, now + 0.03);
-
-      sfx_gain.gain.setValueAtTime(volume * 0.4, now);
-      sfx_gain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
-
-      osc.connect(sfx_gain);
-      osc.onended = () => cleanup(osc, sfx_gain);
-      osc.start(now);
-      osc.stop(now + 0.03);
+    case "click":
+      play_tone_cue(context, sfx_gain, now, {
+        wave: "sine",
+        frequencies: [
+          [800, 0, "set"],
+          [200, 0.03, "exp"],
+        ],
+        peak_gain: volume * 0.4,
+        duration: 0.03,
+      });
       break;
-    }
-
-    case "pop": {
-      const osc = context.createOscillator();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(300, now);
-      osc.frequency.exponentialRampToValueAtTime(600, now + 0.05);
-
-      sfx_gain.gain.setValueAtTime(volume * 0.5, now);
-      sfx_gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
-
-      osc.connect(sfx_gain);
-      osc.onended = () => cleanup(osc, sfx_gain);
-      osc.start(now);
-      osc.stop(now + 0.05);
+    case "pop":
+      play_tone_cue(context, sfx_gain, now, {
+        wave: "sine",
+        frequencies: [
+          [300, 0, "set"],
+          [600, 0.05, "exp"],
+        ],
+        peak_gain: volume * 0.5,
+        duration: 0.05,
+      });
       break;
-    }
-
     case "glitch": {
-      // Noise buffer glitch
       const buffer_size = Math.floor(context.sampleRate * 0.08);
       const buffer = context.createBuffer(1, buffer_size, context.sampleRate);
       const data = buffer.getChannelData(0);
-      for (let i = 0; i < buffer_size; i++) {
-        data[i] = Math.random() * 2 - 1;
-      }
-
+      for (let i = 0; i < buffer_size; i++) data[i] = Math.random() * 2 - 1;
       const noise = context.createBufferSource();
       noise.buffer = buffer;
-
       sfx_gain.gain.setValueAtTime(volume * 0.3, now);
       sfx_gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
-
       noise.connect(sfx_gain);
-      noise.onended = () => cleanup(noise, sfx_gain);
+      noise.onended = () => cleanup_audio_nodes(noise, sfx_gain);
       noise.start(now);
       break;
     }
-
-    case "alert": {
-      const osc = context.createOscillator();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(520, now);
-      osc.frequency.setValueAtTime(660, now + 0.08);
-
-      sfx_gain.gain.setValueAtTime(volume * 0.5, now);
-      sfx_gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-
-      osc.connect(sfx_gain);
-      osc.onended = () => cleanup(osc, sfx_gain);
-      osc.start(now);
-      osc.stop(now + 0.2);
-      break;
-    }
-
-    case "subtle_hum": {
-      const osc = context.createOscillator();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(60, now);
-
-      sfx_gain.gain.setValueAtTime(0.001, now);
-      sfx_gain.gain.linearRampToValueAtTime(volume * 0.15, now + 0.1);
-      sfx_gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
-
-      osc.connect(sfx_gain);
-      osc.onended = () => cleanup(osc, sfx_gain);
-      osc.start(now);
-      osc.stop(now + 0.4);
-      break;
-    }
-
-    case "notification": {
-      const play_buffer = (buffer) => {
-        if (is_muted || context.state === "closed") return;
-        const source = context.createBufferSource();
-        source.buffer = buffer;
-        const gain = context.createGain();
-        gain.gain.setValueAtTime(volume, context.currentTime);
-        source.connect(gain);
-        gain.connect(master_gain);
-        source.onended = () => cleanup(source, gain);
-        source.start(context.currentTime);
-      };
-
-      const play_procedural_fallback = () => {
-        if (is_muted || context.state === "closed") return;
-        const t = context.currentTime;
-        const osc = context.createOscillator();
-        const gain = context.createGain();
-        gain.connect(master_gain);
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(587.33, t);
-        osc.frequency.setValueAtTime(880, t + 0.06);
-        gain.gain.setValueAtTime(volume * 0.25, t);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
-        osc.connect(gain);
-        osc.onended = () => cleanup(osc, gain);
-        osc.start(t);
-        osc.stop(t + 0.16);
-      };
-
-      cleanup(null, sfx_gain);
-
-      if (cached_notification_buffer) {
-        play_buffer(cached_notification_buffer);
-        break;
-      }
-
-      if (typeof fetch !== "function" || typeof context.decodeAudioData !== "function" || Date.now() < notification_fetch_failed_until) {
-        play_procedural_fallback();
-        break;
-      }
-
-      if (!pending_notification_fetch) {
-        pending_notification_fetch = fetch(DEFAULT_NOTIFICATION_SOUND)
-          .then((res) => {
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            return res.arrayBuffer();
-          })
-          .then((buf) => (context.state === "closed" ? null : context.decodeAudioData(buf)))
-          .then((decoded) => {
-            if (decoded) cached_notification_buffer = decoded;
-            return decoded;
-          })
-          .catch(() => {
-            notification_fetch_failed_until = Date.now() + 60_000;
-            return null;
-          })
-          .finally(() => {
-            pending_notification_fetch = null;
-          });
-      }
-
-      pending_notification_fetch.then((decoded) => {
-        if (context.state === "closed") return;
-        if (decoded) play_buffer(decoded);
-        else play_procedural_fallback();
+    case "alert":
+      play_tone_cue(context, sfx_gain, now, {
+        wave: "triangle",
+        frequencies: [
+          [520, 0, "set"],
+          [660, 0.08, "set"],
+        ],
+        peak_gain: volume * 0.5,
+        duration: 0.2,
       });
       break;
-    }
-
-    default: {
-      // Fallback click
-      const osc = context.createOscillator();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(440, now);
-      sfx_gain.gain.setValueAtTime(volume * 0.2, now);
-      sfx_gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
-      osc.connect(sfx_gain);
-      osc.onended = () => cleanup(osc, sfx_gain);
-      osc.start(now);
-      osc.stop(now + 0.04);
+    case "subtle_hum":
+      play_tone_cue(context, sfx_gain, now, { wave: "sine", frequencies: [[60, 0, "set"]], peak_gain: volume * 0.15, duration: 0.4, attack_end: 0.1 });
       break;
-    }
+    case "notification":
+      cleanup_audio_nodes(null, sfx_gain);
+      play_notification_cue(context, master_gain, volume);
+      break;
+    default:
+      play_tone_cue(context, sfx_gain, now, { wave: "sine", frequencies: [[440, 0, "set"]], peak_gain: volume * 0.2, duration: 0.04 });
+      break;
   }
 }
 

@@ -23,7 +23,7 @@ export const reset_bootstrap_guard =
     () => {
       has_initialized = false;
     }
-  : () => {};
+  : () => undefined;
 
 function strip_host_normalize_css() {
   if (typeof document === "undefined") return;

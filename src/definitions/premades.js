@@ -137,7 +137,7 @@ export const PREMADES = Object.freeze([
     past: `[TANK_GENESIS: gestated inside @TARTARUS deep-space vats under @ELIAS' relentless chemical modifications | show | w:10], [LAB_BOUTS: survived brutal @TARTARUS evaluation fights against mechanical rigs and bio-weapons | show | w:8], [CONTAINMENT_ESCAPE: broke free into the wild when @GLITCH's orbital mainframe breach shattered his holding vat | show | w:9]`,
   },
 
-  // --- Premade Fractal Blueprints ---
+  // Premade Fractal Blueprints
   {
     id: "21DBFD5F-0D61-4E52-BC3E-C7A53DC9B7A4",
     handle: "NOVA",

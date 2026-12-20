@@ -450,6 +450,27 @@ export function safe_html(node, content) {
  * @param {HTMLElement} node
  * @param {{ sync_id?: string }} [options={}]
  */
+function patch_input_value_setter(node, update) {
+  if (!(node instanceof HTMLTextAreaElement || node instanceof HTMLInputElement)) return;
+  const desc = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(node), "value");
+  if (!desc?.set) return;
+  const original_value_set = desc.set;
+  try {
+    Object.defineProperty(node, "value", {
+      get() {
+        return desc.get ? desc.get.call(this) : node.getAttribute("value");
+      },
+      set(v) {
+        original_value_set.call(this, v);
+        update();
+      },
+      configurable: true,
+    });
+  } catch {
+    /* Property is non-configurable */
+  }
+}
+
 export function auto_resize(node, options = {}) {
   /** @type {number | undefined} */
   let frame;
@@ -475,17 +496,13 @@ export function auto_resize(node, options = {}) {
       });
 
       let max_scroll_height = 0;
-      /** @type {Array<{ el: HTMLElement, border_offset: number }>} */
       const metrics = [];
-
       siblings.forEach((s) => {
-        if (s instanceof HTMLElement) {
-          const style = getComputedStyle(s);
-          const is_border_box = style.boxSizing === "border-box";
-          const border_offset = is_border_box ? parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth) : 0;
-          max_scroll_height = Math.max(max_scroll_height, s.scrollHeight);
-          metrics.push({ el: s, border_offset });
-        }
+        if (!(s instanceof HTMLElement)) return;
+        const style = getComputedStyle(s);
+        const border_offset = style.boxSizing === "border-box" ? parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth) : 0;
+        max_scroll_height = Math.max(max_scroll_height, s.scrollHeight);
+        metrics.push({ el: s, border_offset });
       });
 
       metrics.forEach((m) => {
@@ -497,27 +514,7 @@ export function auto_resize(node, options = {}) {
     });
   };
 
-  if (node instanceof HTMLTextAreaElement || node instanceof HTMLInputElement) {
-    const desc = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(node), "value");
-    if (desc?.set) {
-      const original_value_set = desc.set;
-      try {
-        Object.defineProperty(node, "value", {
-          get() {
-            return desc.get ? desc.get.call(this) : node.getAttribute("value");
-          },
-          set(v) {
-            original_value_set.call(this, v);
-            update();
-          },
-          configurable: true,
-        });
-      } catch {
-        /* Property is non-configurable */
-      }
-    }
-  }
-
+  patch_input_value_setter(node, update);
   node.addEventListener("input", update);
   node.addEventListener("change", update);
   const observer = new ResizeObserver(update);
@@ -555,7 +552,7 @@ export function auto_resize(node, options = {}) {
  */
 export function on_dismiss_outside(should_ignore, on_dismiss) {
   if (typeof window === "undefined") {
-    return () => {};
+    return () => undefined;
   }
 
   const handle_pointer = (event) => {

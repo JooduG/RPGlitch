@@ -304,6 +304,21 @@ async function persist_turn_rows({ prose, think, ai_name, story_id, round, snaps
 
 // 3. Turn executors
 
+function schedule_post_turn_physics_patch(entry_id, history, prose, turn_round, entities_for_turn, signal) {
+  if (!prose.trim() || signal?.aborted) return;
+  const post_physics_promise = compute_turn_physics([...history, { role: "ai", text: prose, round: turn_round }], entities_for_turn, "ai").catch(() => null);
+  (async () => {
+    try {
+      const post_physics_result = await post_physics_promise;
+      if (entry_id != null && post_physics_result?.telemetry && typeof session.patch_entry_meta === "function") {
+        await session.patch_entry_meta(entry_id, { telemetry: { post_physics: post_physics_result.telemetry } });
+      }
+    } catch {
+      // Fail open on async telemetry patch errors.
+    }
+  })();
+}
+
 /**
  * Executes a simulation turn against the active session and execution stores.
  *
@@ -363,14 +378,12 @@ export async function run_turn(user_input, _options = {}) {
 
     const prose = outcome?.character_turn?.prose || "";
     const think = outcome?.character_turn?.think || "";
-
-    const lawfulness = audit_turn_lawfulness({ prose, think, entities: entities_for_turn, history });
     const initial_telemetry = {
       physics: physics_result?.telemetry ?? null,
       physics_cue: physics_result?.cue || "",
       hygiene: outcome?.character_turn?.hygiene_telemetry ?? null,
       hygiene_cue: outcome?.character_turn?.hygiene_cue || "",
-      lawfulness,
+      lawfulness: audit_turn_lawfulness({ prose, think, entities: entities_for_turn, history }),
     };
 
     const persisted_entry = await persist_turn_rows({
@@ -379,28 +392,11 @@ export async function run_turn(user_input, _options = {}) {
       ai_name: ai_quadrant.name || "AI",
       story_id: session.active_id,
       round: turn_round,
-      snapshots: { AI: ai_quadrant, USER: user_quadrant, FRACTAL: fractal_quadrant },
+      snapshots: entities_for_turn,
       telemetry: initial_telemetry,
     });
 
-    const post_physics_promise =
-      prose.trim() && !_options.signal?.aborted ?
-        compute_turn_physics([...history, { role: "ai", text: prose, round: turn_round }], entities_for_turn, "ai").catch(() => null)
-      : Promise.resolve(null);
-
-    if (prose.trim() && !_options.signal?.aborted) {
-      const entry_id = persisted_entry?.id;
-      (async () => {
-        try {
-          const post_physics_result = await post_physics_promise;
-          if (entry_id != null && post_physics_result?.telemetry && typeof session.patch_entry_meta === "function") {
-            await session.patch_entry_meta(entry_id, { telemetry: { post_physics: post_physics_result.telemetry } });
-          }
-        } catch {
-          // Fail open on async telemetry patch errors.
-        }
-      })();
-    }
+    schedule_post_turn_physics_patch(persisted_entry?.id, history, prose, turn_round, entities_for_turn, _options.signal);
 
     await write_back_turn_state({ ai: ai_quadrant, fractal: fractal_quadrant, user: user_quadrant, round: turn_round, outcome, options: _options });
 
@@ -525,6 +521,121 @@ async function write_back_turn_state({ ai, fractal, user, round, outcome, option
   }
 }
 
+function eligible_ids_in(rows) {
+  return rows.filter((h) => !h.context_only && h.id != null).map((h) => h.id);
+}
+
+async function run_caretaker_with_retry({ transport, round, entities, used_history, target_entity_key, signal }) {
+  let caretaker_outcome = await run_memory_consolidation_step({ transport, round, entities, history: used_history, target_entity_key, signal });
+
+  if (caretaker_outcome?.parse_succeeded || signal?.aborted) {
+    return { caretaker_outcome, eligible_ids: eligible_ids_in(used_history) };
+  }
+
+  // Single shrink-retry (bug #6): an unparseable response on a long story
+  // usually means truncation ate the format spec — retry once with the
+  // context window plus only the newest eligible rows.
+  const context_only = used_history.filter((h) => h?.context_only);
+  const eligible_rows = used_history.filter((h) => !h?.context_only);
+  const slim_history = [...context_only, ...eligible_rows.slice(-CONTEXT_BUDGET.CARETAKER_RETRY_ELIGIBLE_ROWS)];
+  if (slim_history.length >= used_history.length) {
+    return { caretaker_outcome, eligible_ids: eligible_ids_in(used_history) };
+  }
+
+  console.warn(`[Caretaker] Retrying ${target_entity_key} with slim history (${slim_history.length}/${used_history.length} rows).`);
+  caretaker_outcome = await run_memory_consolidation_step({ transport, round, entities, history: slim_history, target_entity_key, signal });
+  return { caretaker_outcome, eligible_ids: eligible_ids_in(slim_history) };
+}
+
+async function dedup_and_embed_past_memories(current, delta, target_key, entities) {
+  if (!embedder.ready || !session.active_id) return current;
+  try {
+    const cached = await load_story_vectors(session.active_id, embedder.get_model_key());
+    const existing_vectors_map = new Map();
+    for (const row of cached) {
+      if (row?.memory_id && row?.vec_i8?.length > 0) {
+        existing_vectors_map.set(row.memory_id, dequantize_int8(row.vec_i8, row.scale));
+      }
+    }
+    if (existing_vectors_map.size === 0) return current;
+
+    const cast_map = build_cast_map(entities);
+    const existing_entries = parse_tagged_fields(current);
+    const existing_keys = new Set(existing_entries.map((e) => e.key));
+    const new_candidates = [];
+    for (const candidate of extract_memory_candidates(delta)) {
+      if (existing_keys.has(candidate.key.toUpperCase())) continue;
+      const clean = sanitize_for_embedding(candidate.text, cast_map);
+      if (!clean) continue;
+      new_candidates.push({ candidate, clean });
+    }
+    if (new_candidates.length === 0) return current;
+
+    const vecs = await embedder.embed(new_candidates.map((item) => item.clean));
+    if (!Array.isArray(vecs)) return current;
+
+    const model_key = embedder.get_model_key();
+    const story_id_num = coerce_numeric_key(session.active_id);
+    const now = Date.now();
+    const superseded_keys = new Set();
+    const vectors_to_upsert = [];
+
+    for (let idx = 0; idx < new_candidates.length; idx++) {
+      const vec = vecs[idx];
+      if (!vec) continue;
+      const { candidate, clean } = new_candidates[idx];
+      for (const old_key of find_superseded_memory_keys(vec, existing_vectors_map, target_key, 0.87, candidate.key)) {
+        superseded_keys.add(old_key.toUpperCase());
+      }
+      const scoped_id = scope_memory_id(target_key, candidate.key);
+      existing_vectors_map.set(scoped_id, vec);
+      const { vec_i8, scale } = quantize_int8(vec);
+      vectors_to_upsert.push({ memory_id: scoped_id, story_id: story_id_num, model_key, text_hash: fnv1a_hash(clean), scale, vec_i8, updated_at: now });
+    }
+
+    if (vectors_to_upsert.length > 0) {
+      await upsert_story_vectors(vectors_to_upsert);
+    }
+
+    if (superseded_keys.size === 0) return current;
+
+    let pruned = current;
+    for (let i = existing_entries.length - 1; i >= 0; i--) {
+      const entry = existing_entries[i];
+      if (superseded_keys.has(entry.key)) {
+        pruned = `${pruned.slice(0, entry.start_index)}${pruned.slice(entry.end_index)}`;
+      }
+    }
+    return pruned.replace(/\s{2,}/g, " ").trim();
+  } catch {
+    // Skip supersede dedup silently on vector cache or embedder error.
+    return current;
+  }
+}
+
+async function emit_caretaker_telemetry_card(target_key, entry_round, entities, quadrant_updates, thought_process) {
+  if (!session.active_id) return;
+  try {
+    await session.log_message("", "system", "Caretaker", {
+      turn_type: "SYSTEM_TURN",
+      round: entry_round,
+      story_id: session.active_id,
+      snapshots: { AI: entities.AI, USER: entities.USER, FRACTAL: entities.FRACTAL },
+      meta: {
+        type: "CONTINUUM_FORMATION",
+        target: target_key,
+        eternal: quadrant_updates.eternal.join(" "),
+        present: quadrant_updates.present.join(" "),
+        future: quadrant_updates.future.join(" "),
+        past: quadrant_updates.past.join(" "),
+        thought_process: thought_process || "",
+      },
+    });
+  } catch (card_err) {
+    console.warn("[Chrono] Failed to emit caretaker telemetry card:", card_err);
+  }
+}
+
 /**
  * Runs Turn 3 Caretaker consolidation in the background and commits updated
  * quadrant brackets to active entity state and IndexedDB.
@@ -541,45 +652,26 @@ async function dispatch_consolidation({ ai, user, fractal, history, story_id = n
 
   try {
     const target_entity_key = resolve_caretaker_target(session.back_shot_cursor ?? 0);
-    let used_history = select_caretaker_history(context_history, { target: target_entity_key, current_round: context_round, max_eligible: 8, max_context: 2 });
+    const used_history = select_caretaker_history(context_history, {
+      target: target_entity_key,
+      current_round: context_round,
+      max_eligible: 8,
+      max_context: 2,
+    });
 
-    const eligible_in = (rows) => rows.filter((h) => !h.context_only && h.id != null).map((h) => h.id);
-    let eligible_ids = eligible_in(used_history);
-    if (eligible_ids.length === 0) {
+    if (eligible_ids_in(used_history).length === 0) {
       session.back_shot_cursor = (Number(session.back_shot_cursor) || 0) + 1;
       return;
     }
 
-    let caretaker_outcome = await run_memory_consolidation_step({
+    const { caretaker_outcome, eligible_ids } = await run_caretaker_with_retry({
       transport,
       round: context_round,
       entities,
-      history: used_history,
+      used_history,
       target_entity_key,
       signal,
     });
-
-    if (!caretaker_outcome?.parse_succeeded && !signal?.aborted) {
-      // Single shrink-retry (bug #6): an unparseable response on a long story
-      // usually means truncation ate the format spec — retry once with the
-      // context window plus only the newest eligible rows.
-      const context_only = used_history.filter((h) => h?.context_only);
-      const eligible_rows = used_history.filter((h) => !h?.context_only);
-      const slim_history = [...context_only, ...eligible_rows.slice(-CONTEXT_BUDGET.CARETAKER_RETRY_ELIGIBLE_ROWS)];
-      if (slim_history.length < used_history.length) {
-        console.warn(`[Caretaker] Retrying ${target_entity_key} with slim history (${slim_history.length}/${used_history.length} rows).`);
-        used_history = slim_history;
-        eligible_ids = eligible_in(used_history);
-        caretaker_outcome = await run_memory_consolidation_step({
-          transport,
-          round: context_round,
-          entities,
-          history: used_history,
-          target_entity_key,
-          signal,
-        });
-      }
-    }
 
     if (!caretaker_outcome?.target) return;
 
@@ -592,9 +684,7 @@ async function dispatch_consolidation({ ai, user, fractal, history, story_id = n
       return;
     }
 
-    if (dispatched_story_id != null && String(session.active_id) !== String(dispatched_story_id)) {
-      return;
-    }
+    if (dispatched_story_id != null && String(session.active_id) !== String(dispatched_story_id)) return;
 
     await session.mark_caretaken?.(eligible_ids, target_entity_key);
 
@@ -603,89 +693,18 @@ async function dispatch_consolidation({ ai, user, fractal, history, story_id = n
       target_key === "USER" ? session.active_user
       : target_key === "FRACTAL" ? session.active_fractal
       : session.active_ai;
-
     if (!target_entity) return;
 
     let has_changes = false;
-    const entry_round = Number(context_round ?? 0);
     const quadrant_updates = { eternal: [], present: [], future: [], past: [] };
 
     for (const key of TEMPORAL_KEYS) {
       const delta = caretaker_outcome.fields?.[key] || "";
       if (!delta) continue;
       let current = typeof target_entity[key] === "string" ? target_entity[key] : "";
-
-      if (key === "past" && embedder.ready && session.active_id) {
-        try {
-          const cached = await load_story_vectors(session.active_id, embedder.get_model_key());
-          const existing_vectors_map = new Map();
-          for (const row of cached) {
-            if (row?.memory_id && row?.vec_i8?.length > 0) {
-              existing_vectors_map.set(row.memory_id, dequantize_int8(row.vec_i8, row.scale));
-            }
-          }
-          if (existing_vectors_map.size > 0) {
-            const cast_map = build_cast_map(entities);
-            const existing_entries = parse_tagged_fields(current);
-            const existing_keys = new Set(existing_entries.map((e) => e.key));
-            const superseded_keys = new Set();
-
-            const new_candidates = [];
-            for (const candidate of extract_memory_candidates(delta)) {
-              if (existing_keys.has(candidate.key.toUpperCase())) continue;
-              const clean = sanitize_for_embedding(candidate.text, cast_map);
-              if (!clean) continue;
-              new_candidates.push({ candidate, clean });
-            }
-
-            if (new_candidates.length > 0) {
-              const vecs = await embedder.embed(new_candidates.map((item) => item.clean));
-              if (Array.isArray(vecs)) {
-                const model_key = embedder.get_model_key();
-                const story_id_num = coerce_numeric_key(session.active_id);
-                const now = Date.now();
-                const vectors_to_upsert = [];
-                for (let idx = 0; idx < new_candidates.length; idx++) {
-                  const vec = vecs[idx];
-                  if (!vec) continue;
-                  const { candidate, clean } = new_candidates[idx];
-                  for (const old_key of find_superseded_memory_keys(vec, existing_vectors_map, target_key, 0.87, candidate.key)) {
-                    superseded_keys.add(old_key.toUpperCase());
-                  }
-                  const scoped_id = scope_memory_id(target_key, candidate.key);
-                  existing_vectors_map.set(scoped_id, vec);
-                  const { vec_i8, scale } = quantize_int8(vec);
-                  vectors_to_upsert.push({
-                    memory_id: scoped_id,
-                    story_id: story_id_num,
-                    model_key,
-                    text_hash: fnv1a_hash(clean),
-                    scale,
-                    vec_i8,
-                    updated_at: now,
-                  });
-                }
-                if (vectors_to_upsert.length > 0) {
-                  await upsert_story_vectors(vectors_to_upsert);
-                }
-              }
-            }
-
-            if (superseded_keys.size > 0) {
-              for (let i = existing_entries.length - 1; i >= 0; i--) {
-                const entry = existing_entries[i];
-                if (superseded_keys.has(entry.key)) {
-                  current = `${current.slice(0, entry.start_index)}${current.slice(entry.end_index)}`;
-                }
-              }
-              current = current.replace(/\s{2,}/g, " ").trim();
-            }
-          }
-        } catch {
-          // Skip supersede dedup silently on vector cache or embedder error.
-        }
+      if (key === "past") {
+        current = await dedup_and_embed_past_memories(current, delta, target_key, entities);
       }
-
       target_entity[key] = apply_tagged_field_deltas(current, delta);
       quadrant_updates[ENTITY_TAXONOMY[key].temporal_quadrant].push(delta);
       has_changes = true;
@@ -694,28 +713,7 @@ async function dispatch_consolidation({ ai, user, fractal, history, story_id = n
     if (has_changes) {
       const entity_type = target_key === "FRACTAL" ? "fractal" : "character";
       await session.save_entity(entity_type, target_entity);
-
-      if (session.active_id) {
-        try {
-          await session.log_message("", "system", "Caretaker", {
-            turn_type: "SYSTEM_TURN",
-            round: entry_round,
-            story_id: session.active_id,
-            snapshots: { AI: entities.AI, USER: entities.USER, FRACTAL: entities.FRACTAL },
-            meta: {
-              type: "CONTINUUM_FORMATION",
-              target: target_key,
-              eternal: quadrant_updates.eternal.join(" "),
-              present: quadrant_updates.present.join(" "),
-              future: quadrant_updates.future.join(" "),
-              past: quadrant_updates.past.join(" "),
-              thought_process: caretaker_outcome._thought_process || "",
-            },
-          });
-        } catch (card_err) {
-          console.warn("[Chrono] Failed to emit caretaker telemetry card:", card_err);
-        }
-      }
+      await emit_caretaker_telemetry_card(target_key, Number(context_round ?? 0), entities, quadrant_updates, caretaker_outcome._thought_process);
     }
 
     session.back_shot_cursor = (Number(session.back_shot_cursor) || 0) + 1;

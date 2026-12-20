@@ -19,9 +19,7 @@
  * - No "default" tags (reserved sentinel).
  */
 
-// ============================================================================
-// 1. TYPE DEFINITIONS
-// ============================================================================
+// 1. Type Definitions
 
 /**
  * @typedef {Object} VisualStyle
@@ -33,9 +31,7 @@
  * @property {string} negative_prompt - Deterministic `[KEY: value]` negative exclusion tokens
  */
 
-// ============================================================================
-// 2. VISUAL STYLE PRESETS CATALOG
-// ============================================================================
+// 2. Visual Style Presets Catalog
 
 /** @type {Readonly<Record<string, VisualStyle>>} */
 export const VISUAL_STYLES = Object.freeze(
@@ -49,9 +45,7 @@ export const VISUAL_STYLES = Object.freeze(
       negative_prompt: "[ARTIFACTS: blurry, low resolution, compression artifacts, watermark], [ANATOMY: bad anatomy, distorted features]",
     },
 
-    // ---------------------------------------------------------------------------------------------
-    // PHOTOGRAPHIC & LENS-CAPTURED
-    // ---------------------------------------------------------------------------------------------
+    // Photographic & lens-captured
 
     photo: {
       id: "photo",
@@ -120,9 +114,7 @@ export const VISUAL_STYLES = Object.freeze(
         "[HIGH_DEF: crisp 4k resolution, sharp focus, modern digital camera, vibrant studio lighting], [NON_VIDEO: 3d render, vector, oil painting, illustration, anime, cartoon, drawing, cel-shaded]",
     },
 
-    // ---------------------------------------------------------------------------------------------
-    // ANIMATION & STYLIZED MOTION
-    // ---------------------------------------------------------------------------------------------
+    // Animation & stylized motion
 
     anime: {
       id: "anime",
@@ -168,9 +160,7 @@ export const VISUAL_STYLES = Object.freeze(
         "[LIVE_PHOTO: photograph, raw film grain, realistic human skin pores], [FLAT_MEDIA: 2d drawing, line art, vector, flat shading, rough oil impasto]",
     },
 
-    // ---------------------------------------------------------------------------------------------
-    // GAME & GRAPHIC RENDER
-    // ---------------------------------------------------------------------------------------------
+    // Game & graphic render
 
     isometric: {
       id: "isometric",
@@ -195,9 +185,7 @@ export const VISUAL_STYLES = Object.freeze(
         "[SMOOTHING: anti-aliased edges, smooth gradients, high-resolution blur], [ALT_MEDIA: photograph, realistic texture, 3d render, oil painting, camera lens, vector]",
     },
 
-    // ---------------------------------------------------------------------------------------------
-    // MINIATURE & PHYSICAL CRAFT PHOTOGRAPHY
-    // ---------------------------------------------------------------------------------------------
+    // Miniature & physical craft photography
 
     clay: {
       id: "clay",
@@ -233,9 +221,7 @@ export const VISUAL_STYLES = Object.freeze(
         "[DIGITAL_FLAT: flat vector illustration, digital collage, 3d CGI render], [WRONG_SURFACE: photorealistic human skin, glossy injection-molded plastic, painted canvas, watercolor bleed]",
     },
 
-    // ---------------------------------------------------------------------------------------------
-    // COMIC, PRINT & GRAPHIC DESIGN
-    // ---------------------------------------------------------------------------------------------
+    // Comic, print & graphic design
 
     graphic_print: {
       id: "graphic_print",
@@ -270,9 +256,7 @@ export const VISUAL_STYLES = Object.freeze(
       negative_prompt: "[OPAQUE_MEDIA: photograph, realistic skin, 3d digital render, painted canvas, paper drawing, flat vector]",
     },
 
-    // ---------------------------------------------------------------------------------------------
-    // TRADITIONAL PAINTING & DRAWING
-    // ---------------------------------------------------------------------------------------------
+    // Traditional painting & drawing
 
     oil: {
       id: "oil",
@@ -316,9 +300,7 @@ export const VISUAL_STYLES = Object.freeze(
         "[POLISHED: 3d render, photograph, hyperrealistic detail, polished digital artwork, smooth digital gradients, clean vector, studio lighting]",
     },
 
-    // ---------------------------------------------------------------------------------------------
-    // RETRO-FUTURISM & DIGITAL SUBCULTURE
-    // ---------------------------------------------------------------------------------------------
+    // Retro-futurism & digital subculture
 
     pulp: {
       id: "pulp",

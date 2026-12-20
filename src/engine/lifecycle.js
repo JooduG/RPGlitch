@@ -41,6 +41,31 @@ export async function parse_entity_profile(raw, type = "character", signal = nul
  * @param {Record<string, any>} [options={}]
  * @returns {Promise<any>}
  */
+function schedule_portrait_generation(saved_entity, entity_type, name) {
+  if (typeof visual_engine?.generate !== "function" || typeof window === "undefined") return;
+  try {
+    const parts = fetch_image_prompt_parts(saved_entity);
+    const portrait_prompt = saved_entity.modifiers?.prompt || parts.prompt || saved_entity.summary || saved_entity.name;
+    const portrait_negative = saved_entity.modifiers?.negative_prompt || parts.negative_prompt || "";
+    const portrait_promise = visual_engine
+      .generate(portrait_prompt, { mode: "small_square", negative_prompt: portrait_negative })
+      .then(async (image_result) => {
+        if (!image_result?.image_url || !saved_entity.id) return;
+        if (typeof session.update_entity === "function") {
+          await session.update_entity(entity_type, saved_entity.id, { profile_picture: image_result.image_url });
+        } else {
+          await entities.update(saved_entity.id, { profile_picture: image_result.image_url });
+        }
+        await app.load_entities?.();
+      });
+    if (portrait_promise && typeof portrait_promise.catch === "function") {
+      portrait_promise.catch((error) => console.warn(`[Genesis] Portrait generation for "${name}" failed:`, error?.message || error));
+    }
+  } catch {
+    /* portrait failure must never break genesis */
+  }
+}
+
 export async function create_entity_with_profile(type, draft = {}, options = {}) {
   const entity_type = type === "fractal" ? "fractal" : "character";
   const name = String(draft?.name || "").trim();
@@ -99,30 +124,7 @@ export async function create_entity_with_profile(type, draft = {}, options = {})
   const saved_entity = await entities.upsert(entity);
 
   if (options.generate_portrait !== false) {
-    if (typeof visual_engine?.generate === "function" && typeof window !== "undefined") {
-      try {
-        const parts = fetch_image_prompt_parts(saved_entity);
-        const portrait_prompt = saved_entity.modifiers?.prompt || parts.prompt || saved_entity.summary || saved_entity.name;
-        const portrait_negative = saved_entity.modifiers?.negative_prompt || parts.negative_prompt || "";
-        const portrait_promise = visual_engine
-          .generate(portrait_prompt, { mode: "small_square", negative_prompt: portrait_negative })
-          .then(async (image_result) => {
-            if (image_result?.image_url && saved_entity.id) {
-              if (typeof session.update_entity === "function") {
-                await session.update_entity(entity_type, saved_entity.id, { profile_picture: image_result.image_url });
-              } else {
-                await entities.update(saved_entity.id, { profile_picture: image_result.image_url });
-              }
-              await app.load_entities?.();
-            }
-          });
-        if (portrait_promise && typeof portrait_promise.catch === "function") {
-          portrait_promise.catch((error) => console.warn(`[Genesis] Portrait generation for "${name}" failed:`, error?.message || error));
-        }
-      } catch {
-        /* portrait failure must never break genesis */
-      }
-    }
+    schedule_portrait_generation(saved_entity, entity_type, name);
   }
 
   return saved_entity;

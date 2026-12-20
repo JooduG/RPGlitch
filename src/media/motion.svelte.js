@@ -90,25 +90,22 @@ function create_kinetic_action(node, config) {
     animation = null;
   };
 
-  /** @type {(() => void) | null} */
   let cleanup_effect = null;
   if (typeof window !== "undefined") {
     cleanup_effect = $effect.root(() => {
       $effect(() => {
         const intensity = motion.is_reduced ? 0 : motion.intensity;
-        if (is_hovered) {
-          if (intensity === 0) {
-            if (animation) {
-              animation.cancel();
-              animation = null;
-            }
-          } else if (animation) {
-            animation.playbackRate = intensity;
-          } else {
-            const target = get_target(node);
-            animation = config.animate(target, intensity);
-          }
+        if (!is_hovered) return;
+        if (intensity === 0) {
+          animation?.cancel();
+          animation = null;
+          return;
         }
+        if (animation) {
+          animation.playbackRate = intensity;
+          return;
+        }
+        animation = config.animate(get_target(node), intensity);
       });
     });
   }

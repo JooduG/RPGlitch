@@ -118,47 +118,37 @@ export function parse_character_card(payload_json) {
  * @param {ArrayBuffer | Uint8Array} binary_buffer - Raw binary data of the PNG file.
  * @returns {string | null} Decoded JSON string if present, or null.
  */
+function decode_chara_text_chunk(chunk_data) {
+  const null_separator_index = chunk_data.indexOf(0);
+  if (null_separator_index === -1) return null;
+  const keyword = String.fromCharCode(...chunk_data.slice(0, null_separator_index));
+  if (keyword !== "chara") return null;
+  const base64_payload = String.fromCharCode(...chunk_data.slice(null_separator_index + 1));
+  try {
+    const raw_bytes = Uint8Array.from(atob(base64_payload), (character) => character.charCodeAt(0));
+    return new TextDecoder("utf-8").decode(raw_bytes);
+  } catch {
+    return null;
+  }
+}
+
 export function extract_card_from_png(binary_buffer) {
-  if (!binary_buffer) {
-    return null;
-  }
-
+  if (!binary_buffer) return null;
   const byte_array = binary_buffer instanceof Uint8Array ? binary_buffer : new Uint8Array(binary_buffer);
+  if (byte_array.length < 8) return null;
 
-  if (byte_array.length < 8) {
-    return null;
-  }
-
-  let byte_offset = 8; // Skip standard 8-byte PNG header signature
+  let byte_offset = 8;
+  const data_view = new DataView(byte_array.buffer, byte_array.byteOffset, byte_array.byteLength);
 
   while (byte_offset + 12 <= byte_array.length) {
-    const data_view = new DataView(byte_array.buffer, byte_array.byteOffset, byte_array.byteLength);
-
     const chunk_length = data_view.getUint32(byte_offset, false);
     const chunk_type = String.fromCharCode(byte_array[byte_offset + 4], byte_array[byte_offset + 5], byte_array[byte_offset + 6], byte_array[byte_offset + 7]);
+    const chunk_data_start = byte_offset + 8;
+    const chunk_data_end = chunk_data_start + chunk_length;
 
-    if (chunk_type === "tEXt") {
-      const chunk_data_start = byte_offset + 8;
-      const chunk_data_end = chunk_data_start + chunk_length;
-
-      if (chunk_data_end <= byte_array.length) {
-        const chunk_data = byte_array.slice(chunk_data_start, chunk_data_end);
-        const null_separator_index = chunk_data.indexOf(0);
-
-        if (null_separator_index !== -1) {
-          const keyword = String.fromCharCode(...chunk_data.slice(0, null_separator_index));
-
-          if (keyword === "chara") {
-            const base64_payload = String.fromCharCode(...chunk_data.slice(null_separator_index + 1));
-            try {
-              const raw_bytes = Uint8Array.from(atob(base64_payload), (character) => character.charCodeAt(0));
-              return new TextDecoder("utf-8").decode(raw_bytes);
-            } catch {
-              return null;
-            }
-          }
-        }
-      }
+    if (chunk_type === "tEXt" && chunk_data_end <= byte_array.length) {
+      const decoded = decode_chara_text_chunk(byte_array.slice(chunk_data_start, chunk_data_end));
+      if (decoded !== null) return decoded;
     }
 
     byte_offset += 12 + chunk_length;

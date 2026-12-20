@@ -282,6 +282,46 @@ function detect_opener_streak(narrator_turns) {
  * @param {{ history?: Array<any>, entities?: object, window_size?: number }} [params={}]
  * @returns {{ cue: string, telemetry: object }}
  */
+function collect_turn_ngrams(text, whitelist) {
+  const turn_words = new Set();
+  const turn_bigrams = new Set();
+  for (const seg of text.split(/[.!?\n,;]+/)) {
+    const words = extract_content_words(seg).filter((w) => !whitelist.has(w));
+    for (let i = 0; i < words.length; i++) {
+      turn_words.add(words[i]);
+      if (i + 1 < words.length) turn_bigrams.add(`${words[i]} ${words[i + 1]}`);
+    }
+  }
+  return { turn_words, turn_bigrams };
+}
+
+function detect_cross_turn_repetitions(narrator_turns, whitelist) {
+  if (narrator_turns.length < 3) return { repeated_words: [], repeated_bigrams: [] };
+
+  const word_turn_counts = new Map();
+  const bigram_turn_counts = new Map();
+
+  for (const text of narrator_turns) {
+    const { turn_words, turn_bigrams } = collect_turn_ngrams(text, whitelist);
+    for (const w of turn_words) word_turn_counts.set(w, (word_turn_counts.get(w) || 0) + 1);
+    for (const bg of turn_bigrams) bigram_turn_counts.set(bg, (bigram_turn_counts.get(bg) || 0) + 1);
+  }
+
+  const repeated_words = [...word_turn_counts.entries()]
+    .filter(([, count]) => count >= 3)
+    .map(([word, count]) => ({ word, count }))
+    .sort((a, b) => b.count - a.count || a.word.localeCompare(b.word))
+    .slice(0, 5);
+
+  const repeated_bigrams = [...bigram_turn_counts.entries()]
+    .filter(([, count]) => count >= 2)
+    .map(([bigram, count]) => ({ bigram, count }))
+    .sort((a, b) => b.count - a.count || a.bigram.localeCompare(b.bigram))
+    .slice(0, 3);
+
+  return { repeated_words, repeated_bigrams };
+}
+
 export function analyze_session_hygiene({ history = [], entities = {}, window_size = 5 } = {}) {
   const rows = Array.isArray(history) ? history : [];
   const ai_turns = rows.filter((h) => h?.role === "ai" && typeof h.text === "string" && h.text.trim()).slice(-window_size);
@@ -291,53 +331,12 @@ export function analyze_session_hygiene({ history = [], entities = {}, window_si
   const narrator_turns = ai_turns.map((t) => strip_dialogue_quotes(t.text));
   const whitelist = build_dynamic_whitelist(entities, newest_user_text);
 
-  // 1. Per-turn opener streak (active from Turn 1; 1st-person "i" gets >= 4 threshold)
   const { max_streak, opener_word } = detect_opener_streak(narrator_turns);
   const is_first_person = String(entities?.AI?.pov || "").toLowerCase() === "first";
-  const opener_threshold = is_first_person && opener_word === "i" ? 4 : 3;
-  const opener_tripped = max_streak >= opener_threshold;
+  const opener_tripped = max_streak >= (is_first_person && opener_word === "i" ? 4 : 3);
 
-  // 2 & 3. Cross-turn word & bigram repetition (strictly gated to >= 3 AI turns)
-  const repeated_words = [];
-  const repeated_bigrams = [];
+  const { repeated_words, repeated_bigrams } = detect_cross_turn_repetitions(narrator_turns, whitelist);
 
-  if (narrator_turns.length >= 3) {
-    const word_turn_counts = new Map();
-    const bigram_turn_counts = new Map();
-
-    for (const text of narrator_turns) {
-      const turn_words = new Set();
-      const turn_bigrams = new Set();
-
-      const segments = text.split(/[.!?\n,;]+/);
-      for (const seg of segments) {
-        const words = extract_content_words(seg).filter((w) => !whitelist.has(w));
-        for (let i = 0; i < words.length; i++) {
-          turn_words.add(words[i]);
-          if (i + 1 < words.length) {
-            turn_bigrams.add(`${words[i]} ${words[i + 1]}`);
-          }
-        }
-      }
-
-      for (const w of turn_words) word_turn_counts.set(w, (word_turn_counts.get(w) || 0) + 1);
-      for (const bg of turn_bigrams) bigram_turn_counts.set(bg, (bigram_turn_counts.get(bg) || 0) + 1);
-    }
-
-    for (const [word, count] of word_turn_counts.entries()) {
-      if (count >= 3) repeated_words.push({ word, count });
-    }
-    repeated_words.sort((a, b) => b.count - a.count || a.word.localeCompare(b.word));
-    repeated_words.splice(5);
-
-    for (const [bigram, count] of bigram_turn_counts.entries()) {
-      if (count >= 2) repeated_bigrams.push({ bigram, count });
-    }
-    repeated_bigrams.sort((a, b) => b.count - a.count || a.bigram.localeCompare(b.bigram));
-    repeated_bigrams.splice(3);
-  }
-
-  // 4. Read-only stock-syntax counters (last 3 AI turns, outside quotes)
   const stock_window = narrator_turns.slice(-3).join("\n");
   const stock_counts = {};
   const tripped_stock = [];
@@ -348,18 +347,13 @@ export function analyze_session_hygiene({ history = [], entities = {}, window_si
     if (count >= 2) tripped_stock.push(pat.label);
   }
 
-  // 5. Adaptive length-balloon guard
   const recent_user = user_turns.slice(-3);
   const avg_user_words = recent_user.length > 0 ? recent_user.reduce((s, t) => s + count_words(t.text), 0) / recent_user.length : 0;
   const avg_ai_words = ai_turns.length > 0 ? ai_turns.reduce((s, t) => s + count_words(t.text), 0) / ai_turns.length : 0;
 
   let length_balloon_tripped = false;
   if (ai_turns.length > 0) {
-    if (avg_user_words >= 25) {
-      length_balloon_tripped = avg_ai_words / avg_user_words > 2.5 && avg_ai_words > 180;
-    } else {
-      length_balloon_tripped = avg_ai_words > 300;
-    }
+    length_balloon_tripped = avg_user_words >= 25 ? avg_ai_words / avg_user_words > 2.5 && avg_ai_words > 180 : avg_ai_words > 300;
   }
 
   const issues = [];

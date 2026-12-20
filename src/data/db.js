@@ -209,6 +209,32 @@ const CANONICAL_STORY_ID_FLAG = "story_id_canonical_v1";
  * Heals legacy string story-id refs to canonical numbers, once ever.
  * @returns {Promise<number | false>} rows fixed, or false on failure
  */
+async function heal_table_story_ids(table_name) {
+  if (table_name === "memory_vectors") {
+    let fixed = 0;
+    const rows = await db.memory_vectors.toArray();
+    for (const row of rows) {
+      const value = row?.story_id;
+      if (typeof value !== "string" || value.trim() === "" || Number.isNaN(Number(value))) continue;
+      await db.memory_vectors.delete([row.story_id, row.memory_id, row.model_key]);
+      await db.memory_vectors.put({ ...row, story_id: Number(value) });
+      fixed += 1;
+    }
+    return fixed;
+  }
+  let fixed = 0;
+  await db
+    .table(table_name)
+    .toCollection()
+    .modify((row) => {
+      const value = row?.story_id;
+      if (typeof value !== "string" || value.trim() === "" || Number.isNaN(Number(value))) return;
+      row.story_id = Number(value);
+      fixed += 1;
+    });
+  return fixed;
+}
+
 export async function heal_canonical_story_ids() {
   try {
     const done = await db.kv_settings.get(CANONICAL_STORY_ID_FLAG);
@@ -216,28 +242,7 @@ export async function heal_canonical_story_ids() {
     let fixed = 0;
     for (const table_name of ["simulation_log", "memory_vectors"]) {
       try {
-        if (table_name === "memory_vectors") {
-          const rows = await db.memory_vectors.toArray();
-          for (const row of rows) {
-            const value = row?.story_id;
-            if (typeof value === "string" && value.trim() !== "" && !Number.isNaN(Number(value))) {
-              await db.memory_vectors.delete([row.story_id, row.memory_id, row.model_key]);
-              await db.memory_vectors.put({ ...row, story_id: Number(value) });
-              fixed += 1;
-            }
-          }
-          continue;
-        }
-        await db
-          .table(table_name)
-          .toCollection()
-          .modify((row) => {
-            const value = row?.story_id;
-            if (typeof value === "string" && value.trim() !== "" && !Number.isNaN(Number(value))) {
-              row.story_id = Number(value);
-              fixed += 1;
-            }
-          });
+        fixed += await heal_table_story_ids(table_name);
       } catch {
         /* the table may not exist on very old installs */
       }

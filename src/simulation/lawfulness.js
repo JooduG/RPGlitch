@@ -232,63 +232,11 @@ function collect_secret_exclusions(entities = {}, history = []) {
  *
  * @param {{ prose?: string, think?: string, entities?: object, history?: Array<any> }} [params={}]
  */
-export function audit_turn_lawfulness({ prose = "", think = "", entities = {}, history = [] } = {}) {
-  const raw_prose = String(prose || "");
-  const narration = strip_quotes(raw_prose);
-
-  // 1. Data Sanitization
-  const leaks = [];
-  if (/\[[A-Z][A-Z0-9_ ]{1,24}:[^\]]+\]/.test(raw_prose)) leaks.push("bracket");
-  if (/<\/?(?:think|system|round|character|scenario|memories|task|protocols)\b/i.test(raw_prose)) leaks.push("xml");
-  if (/@[A-Z0-9_-]{2,}/i.test(raw_prose)) leaks.push("@handle");
-  if (/^(?:here is|sure|certainly|as an ai)\b/i.test(raw_prose.trim())) leaks.push("meta");
-
-  // 2. POV Compliance
-  const expected_pov = String(entities?.AI?.pov || "third").toLowerCase();
-  const first_person_hits = (narration.match(/\b(?:i|me|my|myself)\b/gi) || []).length;
-  const pov_ok =
-    narration.trim().length < 15 ? true
-    : expected_pov === "first" ? first_person_hits > 0
-    : first_person_hits === 0;
-  const pov = { expected: expected_pov, ok: pov_ok, first_person_hits };
-
-  // 3. Present-Tense Compliance
-  let present = (narration.match(IRREGULAR_PRESENT_RE) || []).length;
-  let past = (narration.match(IRREGULAR_PAST_RE) || []).length;
-  for (const m of narration.matchAll(REGULAR_PRESENT_RE)) {
-    if (!NON_PRESENT_VERBS.has(m[1].toLowerCase())) present++;
-  }
-  for (const m of narration.matchAll(REGULAR_PAST_RE)) {
-    if (!NON_PAST_WORDS.has(m[1].toLowerCase())) past++;
-  }
-  const pct = present + past > 0 ? Math.round((present / (present + past)) * 100) : 100;
-  const present_tense = { pct, present, past };
-
-  // 4. Anti-Godmoding / Sovereignty
-  const raw_user_first = String(entities?.USER?.name || "")
-    .trim()
-    .split(/\s+/)[0]
-    .replace(/[^a-zA-Z]/g, "");
-  const subject_pat = raw_user_first.length >= 3 ? `(?:you|${escape_regex(raw_user_first)})` : "you";
-  const godmode_re = new RegExp(
-    `\\b${subject_pat}\\s+(?:feel|feels|felt|think|thinks|thought|realize|realizes|realized|decide|decides|decided|want|wants|wanted|wonder|wonders|hesitate|hesitates|flinch|flinches|smile|smiles|nod|nods|blush|blushes|shiver|shivers)\\b`,
-    "gi",
-  );
-  const godmode = [];
-  const seen_godmode = new Set();
-  for (const m of narration.matchAll(godmode_re)) {
-    const hit = m[0].toLowerCase();
-    if (!seen_godmode.has(hit)) {
-      seen_godmode.add(hit);
-      godmode.push(hit);
-      if (godmode.length >= 4) break;
-    }
-  }
-
-  // 5. Epistemic Wall Secret Leakage
+function audit_secret_leakage(raw_prose, entities, history) {
   const exclusions = collect_secret_exclusions(entities, history);
   const secret_tokens = new Set();
   let tracked_secrets = 0;
+
   for (const source of [entities?.USER, entities?.FRACTAL]) {
     if (!source) continue;
     for (const key of TEMPORAL_KEYS) {
@@ -305,21 +253,74 @@ export function audit_turn_lawfulness({ prose = "", think = "", entities = {}, h
       }
     }
   }
+
   const prose_lower = raw_prose.toLowerCase();
   const secret_leaks = [];
   for (const tok of secret_tokens) {
-    if (new RegExp(`\\b${escape_regex(tok)}\\b`).test(prose_lower)) {
-      secret_leaks.push(tok);
-    }
+    if (new RegExp(`\\b${escape_regex(tok)}\\b`).test(prose_lower)) secret_leaks.push(tok);
   }
+  return { secret_leaks, tracked_secrets };
+}
 
-  // 6. Formatting & <think> Budget
+function audit_godmoding(narration, user_name) {
+  const raw_user_first = String(user_name || "")
+    .trim()
+    .split(/\s+/)[0]
+    .replace(/[^a-zA-Z]/g, "");
+  const subject_pat = raw_user_first.length >= 3 ? `(?:you|${escape_regex(raw_user_first)})` : "you";
+  const godmode_re = new RegExp(
+    `\\b${subject_pat}\\s+(?:feel|feels|felt|think|thinks|thought|realize|realizes|realized|decide|decides|decided|want|wants|wanted|wonder|wonders|hesitate|hesitates|flinch|flinches|smile|smiles|nod|nods|blush|blushes|shiver|shivers)\\b`,
+    "gi",
+  );
+  const godmode = [];
+  const seen = new Set();
+  for (const m of narration.matchAll(godmode_re)) {
+    const hit = m[0].toLowerCase();
+    if (seen.has(hit)) continue;
+    seen.add(hit);
+    godmode.push(hit);
+    if (godmode.length >= 4) break;
+  }
+  return godmode;
+}
+
+export function audit_turn_lawfulness({ prose = "", think = "", entities = {}, history = [] } = {}) {
+  const raw_prose = String(prose || "");
+  const narration = strip_quotes(raw_prose);
+
+  const leaks = [];
+  if (/\[[A-Z][A-Z0-9_ ]{1,24}:[^\]]+\]/.test(raw_prose)) leaks.push("bracket");
+  if (/<\/?(?:think|system|round|character|scenario|memories|task|protocols)\b/i.test(raw_prose)) leaks.push("xml");
+  if (/@[A-Z0-9_-]{2,}/i.test(raw_prose)) leaks.push("@handle");
+  if (/^(?:here is|sure|certainly|as an ai)\b/i.test(raw_prose.trim())) leaks.push("meta");
+
+  const expected_pov = String(entities?.AI?.pov || "third").toLowerCase();
+  const first_person_hits = (narration.match(/\b(?:i|me|my|myself)\b/gi) || []).length;
+  const pov_ok =
+    narration.trim().length < 15 ? true
+    : expected_pov === "first" ? first_person_hits > 0
+    : first_person_hits === 0;
+  const pov = { expected: expected_pov, ok: pov_ok, first_person_hits };
+
+  let present = (narration.match(IRREGULAR_PRESENT_RE) || []).length;
+  let past = (narration.match(IRREGULAR_PAST_RE) || []).length;
+  for (const m of narration.matchAll(REGULAR_PRESENT_RE)) {
+    if (!NON_PRESENT_VERBS.has(m[1].toLowerCase())) present++;
+  }
+  for (const m of narration.matchAll(REGULAR_PAST_RE)) {
+    if (!NON_PAST_WORDS.has(m[1].toLowerCase())) past++;
+  }
+  const pct = present + past > 0 ? Math.round((present / (present + past)) * 100) : 100;
+  const present_tense = { pct, present, past };
+
+  const godmode = audit_godmoding(narration, entities?.USER?.name);
+  const { secret_leaks, tracked_secrets } = audit_secret_leakage(raw_prose, entities, history);
+
   const trimmed_think = String(think || "").trim();
   const think_words = trimmed_think ? trimmed_think.split(/\s+/).length : 0;
   const think_over_budget = think_words > 140;
   const complete_ending = /[.!?…"”'’*)\]]$/.test(raw_prose.trim());
 
-  // 7. Summary Verdict
   const issues = [];
   if (leaks.length > 0) issues.push(`Data leak: ${leaks.join(", ")}`);
   if (!pov.ok) issues.push(`POV drift (expected ${pov.expected})`);

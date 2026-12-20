@@ -163,33 +163,15 @@ export function scope_memory_id(owner, key) {
  * @param {{ query_text?: string, query_vector?: number[] | Float32Array | null, active_entity_ids?: string[], cast_map?: Record<string, string> } | null} query_or_options
  * @returns {Array<{ item: any, score: number, length: number }>}
  */
-export function rank_memories(candidates, query_or_options = null) {
-  if (!Array.isArray(candidates) || candidates.length === 0) return [];
-
-  const opts = query_or_options || {};
-  const query_text = typeof opts.query_text === "string" ? opts.query_text : "";
-  const query_vector = opts.query_vector || null;
-  const active_ids = new Set((opts.active_entity_ids || []).map((id) => String(id).toUpperCase()));
-  const cast_map = opts.cast_map || {};
-
-  const has_usable_dense = Boolean(query_vector && candidates.some((c) => Boolean(c?.vector)));
-  const has_signals = Boolean(query_text.trim() || has_usable_dense || active_ids.size > 0);
-  if (!has_signals) {
-    return candidates.map((item) => ({ item, score: 0.5, length: (item.text || "").length })).sort((a, b) => b.score - a.score);
-  }
-
-  // 1. Precompute BM25 document frequencies
+function compute_bm25_scores(candidates, query_text, cast_map) {
   const query_tokens = tokenize_lexical(sanitize_for_embedding(query_text, cast_map));
   const doc_tokens_list = candidates.map((item) => tokenize_lexical(sanitize_for_embedding(item.text, cast_map)));
   const avg_dl = doc_tokens_list.reduce((s, t) => s + t.length, 0) / Math.max(1, candidates.length);
   const df = new Map();
   for (const tokens of doc_tokens_list) {
-    for (const tok of new Set(tokens)) {
-      df.set(tok, (df.get(tok) || 0) + 1);
-    }
+    for (const tok of new Set(tokens)) df.set(tok, (df.get(tok) || 0) + 1);
   }
-
-  const bm25_scores = doc_tokens_list.map((tokens) => {
+  return doc_tokens_list.map((tokens) => {
     if (query_tokens.length === 0 || tokens.length === 0) return 0;
     const tf = new Map();
     for (const t of tokens) tf.set(t, (tf.get(t) || 0) + 1);
@@ -203,69 +185,76 @@ export function rank_memories(candidates, query_or_options = null) {
     }
     return score;
   });
+}
 
-  // 2. Entity handle overlap
+function build_eligible_ranks(scores, eligible_mask) {
+  const indices = [];
+  for (let i = 0; i < scores.length; i++) {
+    if (eligible_mask[i]) indices.push(i);
+  }
+  indices.sort((a, b) => scores[b] - scores[a]);
+  const ranks = Array.from({ length: scores.length }, () => 0);
+  indices.forEach((idx, pos) => {
+    ranks[idx] = pos + 1;
+  });
+  return ranks;
+}
+
+export function rank_memories(candidates, query_or_options = null) {
+  if (!Array.isArray(candidates) || candidates.length === 0) return [];
+
+  const opts = query_or_options || {};
+  const query_text = typeof opts.query_text === "string" ? opts.query_text : "";
+  const query_vector = opts.query_vector || null;
+  const active_ids = new Set((opts.active_entity_ids || []).map((id) => String(id).toUpperCase()));
+  const cast_map = opts.cast_map || {};
+
+  const has_usable_dense = Boolean(query_vector && candidates.some((c) => Boolean(c?.vector)));
+  if (!query_text.trim() && !has_usable_dense && active_ids.size === 0) {
+    return candidates.map((item) => ({ item, score: 0.5, length: (item.text || "").length })).sort((a, b) => b.score - a.score);
+  }
+
+  const bm25_scores = compute_bm25_scores(candidates, query_text, cast_map);
   const ent_scores = candidates.map((item) => {
     if (active_ids.size === 0) return 0;
-    const handles = extract_entity_handles(item.text);
     let hits = 0;
-    for (const h of handles) {
+    for (const h of extract_entity_handles(item.text)) {
       if (active_ids.has(h)) hits++;
     }
     return hits;
   });
 
-  // 3. Dense cosine + per-query z-score standardization
   const raw_cosines = candidates.map((item) => (item.vector && query_vector ? cosine_similarity(item.vector, query_vector) : null));
   const valid_cosines = raw_cosines.filter((c) => c !== null);
   let cos_mean = 0;
   let cos_std = 0;
   if (valid_cosines.length > 0) {
     cos_mean = valid_cosines.reduce((a, b) => a + b, 0) / valid_cosines.length;
-    const variance = valid_cosines.reduce((a, b) => a + (b - cos_mean) ** 2, 0) / valid_cosines.length;
-    cos_std = Math.sqrt(variance);
+    cos_std = Math.sqrt(valid_cosines.reduce((a, b) => a + (b - cos_mean) ** 2, 0) / valid_cosines.length);
   }
-
   const dense_eligible = raw_cosines.map((c) => {
     if (c === null || c < 0.25) return false;
-    if (cos_std > 1e-6) return (c - cos_mean) / cos_std > 0.75;
-    return c > 0.5;
+    return cos_std > 1e-6 ? (c - cos_mean) / cos_std > 0.75 : c > 0.5;
   });
 
-  // Helper: compute 1-indexed ranks strictly among eligible indices
-  const build_ranks = (scores, eligible_mask) => {
-    const indices = [];
-    for (let i = 0; i < scores.length; i++) {
-      if (eligible_mask[i]) indices.push(i);
-    }
-    indices.sort((a, b) => scores[b] - scores[a]);
-    const ranks = Array.from({ length: scores.length }, () => 0);
-    indices.forEach((idx, pos) => {
-      ranks[idx] = pos + 1;
-    });
-    return ranks;
-  };
-
-  const bm25_ranks = build_ranks(
+  const bm25_ranks = build_eligible_ranks(
     bm25_scores,
     bm25_scores.map((s) => s > 0),
   );
-  const ent_ranks = build_ranks(
+  const ent_ranks = build_eligible_ranks(
     ent_scores,
     ent_scores.map((s) => s > 0),
   );
-  const dense_ranks = build_ranks(
+  const dense_ranks = build_eligible_ranks(
     raw_cosines.map((c) => c ?? -Infinity),
     dense_eligible,
   );
 
-  // 4. Signal-Gated Weighted RRF (k = 15, fixed channel weights)
   const scored = candidates.map((item, i) => {
     let rrf = 0;
     if (bm25_ranks[i] > 0) rrf += CHANNEL_WEIGHTS.bm25 / (RRF_K + bm25_ranks[i]);
     if (ent_ranks[i] > 0) rrf += CHANNEL_WEIGHTS.ent / (RRF_K + ent_ranks[i]);
     if (dense_ranks[i] > 0) rrf += CHANNEL_WEIGHTS.dense / (RRF_K + dense_ranks[i]);
-
     return { item, score: rrf, length: (item.text || "").length };
   });
 

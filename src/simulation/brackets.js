@@ -351,19 +351,110 @@ function _reconstruct_entry(entry) {
  * @param {Set<string>|string[]} [options.multi_keys=AGGREGATE_KEYS] - keys that aggregate instead of overwrite
  * @returns {string} merged multiline tagged-field string
  */
+function _apply_single_delta(current, delta, multi_keys) {
+  const delta_key = delta.key;
+  const lower_value = delta.value.trim().toLowerCase();
+
+  if (CLEAR_TOKENS.has(lower_value)) {
+    const is_clothing = delta_key === "CLOTHING";
+    for (let i = current.length - 1; i >= 0; i--) {
+      if (current[i].key === delta_key || (is_clothing && CLOTHING_KEYS.includes(current[i].key))) {
+        current.splice(i, 1);
+      }
+    }
+    return;
+  }
+
+  const normalized_raw = _reconstruct_entry(delta);
+  const normalize_value = (v) =>
+    collapse_whitespace(
+      String(v || "")
+        .trim()
+        .toLowerCase(),
+    );
+  const flag_signature = (raw) => {
+    const hidden = /\|\s*hide\b/i.test(raw);
+    const shown = /\|\s*show\b/i.test(raw);
+    const weight = /w:\s*(\d+)/i.exec(raw);
+    return `${
+      hidden ? "hide"
+      : shown ? "show"
+      : ""
+    }|${weight ? weight[1] : ""}`;
+  };
+  const normalized_delta_value = normalize_value(delta.value);
+  if (normalized_delta_value) {
+    const incoming_weight = typeof delta.weight === "number" ? delta.weight : EMOTIONAL_WEIGHT.DEFAULT_WEIGHT;
+    const delta_flags = flag_signature(normalized_raw);
+    const already_recorded = current.some(
+      (entry) => normalize_value(entry.value) === normalized_delta_value && flag_signature(entry.raw) === delta_flags && entry.weight >= incoming_weight,
+    );
+    if (already_recorded) return;
+  }
+
+  const existing_index = current.findIndex((entry) => entry.key === delta_key);
+
+  if (multi_keys.has(delta_key) || delta_key.startsWith("@")) {
+    const incoming = delta.value
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (existing_index !== -1 && incoming.length > 0) {
+      const merged = _merge_aggregate_value(current[existing_index].value, incoming);
+      current[existing_index] = {
+        key: delta_key,
+        raw: `[${delta_key}: ${merged}]`,
+        value: merged,
+        weight: Math.max(current[existing_index].weight, typeof delta.weight === "number" ? delta.weight : EMOTIONAL_WEIGHT.DEFAULT_WEIGHT),
+      };
+      return;
+    }
+    current.push({
+      key: delta_key,
+      raw: normalized_raw,
+      value: delta.value,
+      weight: typeof delta.weight === "number" ? delta.weight : EMOTIONAL_WEIGHT.DEFAULT_WEIGHT,
+    });
+    return;
+  }
+
+  if (existing_index === -1) {
+    current.push({
+      key: delta_key,
+      raw: normalized_raw,
+      value: delta.value,
+      weight: typeof delta.weight === "number" ? delta.weight : EMOTIONAL_WEIGHT.DEFAULT_WEIGHT,
+    });
+    return;
+  }
+
+  const existing_had_hide = /\|\s*hide\b/i.test(current[existing_index].raw);
+  const incoming_has_show = /\|\s*show\b/i.test(delta.raw || "");
+  const incoming_has_hide = delta.visibility === "hide" || /\|\s*hide\b/i.test(delta.raw || "");
+  let final_raw = normalized_raw;
+  if (existing_had_hide && !incoming_has_show && !incoming_has_hide) {
+    final_raw = _reconstruct_entry({ key: delta_key, value: delta.value, visibility: "hide", weight: delta.weight });
+  } else if (incoming_has_show) {
+    final_raw = _reconstruct_entry({ key: delta_key, value: delta.value, visibility: "show", explicit_show: false, weight: delta.weight });
+  }
+  current[existing_index] = {
+    key: delta_key,
+    raw: final_raw,
+    value: delta.value,
+    weight: typeof delta.weight === "number" ? delta.weight : current[existing_index].weight,
+  };
+}
+
 export function apply_tagged_field_deltas(existing_text, delta_text, options = {}) {
   const multi_keys = options.multi_keys instanceof Set ? options.multi_keys : new Set(options.multi_keys || AGGREGATE_KEYS);
-
   const existing_entries = parse_tagged_fields(existing_text || "");
   const delta_entries = parse_tagged_fields(delta_text || "");
 
-  // Split the delta into bracket directives + unstructured prose remainder.
   let prose_remainder = String(delta_text || "");
   for (const entry of delta_entries) {
     prose_remainder = prose_remainder.replace(entry.raw, " ");
   }
   prose_remainder = prose_remainder.replace(/[\s,;[\]]+/g, " ").trim();
-  // A remainder that is only flag debris (e.g. "| hide") is not prose.
   if (/^[|\s\w:;-]*$/.test(prose_remainder) && !/[a-zA-Z]{3,}/.test(prose_remainder)) prose_remainder = "";
 
   if (delta_entries.length === 0) {
@@ -380,114 +471,9 @@ export function apply_tagged_field_deltas(existing_text, delta_text, options = {
   }));
 
   for (const delta of delta_entries) {
-    const delta_key = delta.key;
-    const lower_value = delta.value.trim().toLowerCase();
-
-    // Atomic clearing: `[KEY: none]` deletes the key; `[CLOTHING: <clear>]`
-    // purges every clothing key at once.
-    if (CLEAR_TOKENS.has(lower_value)) {
-      if (delta_key === "CLOTHING") {
-        for (let i = current.length - 1; i >= 0; i--) {
-          if (current[i].key === delta_key || CLOTHING_KEYS.includes(current[i].key)) current.splice(i, 1);
-        }
-      } else {
-        for (let i = current.length - 1; i >= 0; i--) {
-          if (current[i].key === delta_key) current.splice(i, 1);
-        }
-      }
-      continue;
-    }
-
-    const normalized_raw = _reconstruct_entry(delta);
-
-    // Exact-duplicate suppression: a delta key whose normalized value AND flag
-    // set are already recorded verbatim elsewhere in the field adds no
-    // information (e.g. a re-stated event under a coined near-duplicate key).
-    // Skip it, unless it raises the entry weight. Flag changes (hide/show)
-    // always apply.
-    const normalize_value = (v) =>
-      collapse_whitespace(
-        String(v || "")
-          .trim()
-          .toLowerCase(),
-      );
-    const flag_signature = (raw) => {
-      const hidden = /\|\s*hide\b/i.test(raw);
-      const shown = /\|\s*show\b/i.test(raw);
-      const weight = /w:\s*(\d+)/i.exec(raw);
-      return `${
-        hidden ? "hide"
-        : shown ? "show"
-        : ""
-      }|${weight ? weight[1] : ""}`;
-    };
-    const normalized_delta_value = normalize_value(delta.value);
-    if (normalized_delta_value) {
-      const incoming_weight = typeof delta.weight === "number" ? delta.weight : EMOTIONAL_WEIGHT.DEFAULT_WEIGHT;
-      const delta_flags = flag_signature(normalized_raw);
-      const already_recorded = current.some(
-        (entry) => normalize_value(entry.value) === normalized_delta_value && flag_signature(entry.raw) === delta_flags && entry.weight >= incoming_weight,
-      );
-      if (already_recorded) continue;
-    }
-
-    // Multi-value keys aggregate
-    if (multi_keys.has(delta_key) || delta_key.startsWith("@")) {
-      const incoming = delta.value
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean);
-      const existing_index = current.findIndex((entry) => entry.key === delta_key);
-      if (existing_index !== -1 && incoming.length > 0) {
-        const merged = _merge_aggregate_value(current[existing_index].value, incoming);
-        current[existing_index] = {
-          key: delta_key,
-          raw: `[${delta_key}: ${merged}]`,
-          value: merged,
-          weight: Math.max(current[existing_index].weight, typeof delta.weight === "number" ? delta.weight : EMOTIONAL_WEIGHT.DEFAULT_WEIGHT),
-        };
-      } else {
-        current.push({
-          key: delta_key,
-          raw: normalized_raw,
-          value: delta.value,
-          weight: typeof delta.weight === "number" ? delta.weight : EMOTIONAL_WEIGHT.DEFAULT_WEIGHT,
-        });
-      }
-      continue;
-    }
-
-    // Single-value keys overwrite or append, preserving concealment:
-    // an existing `| hide` survives unless the delta shows or hides explicitly.
-    const existing_index = current.findIndex((entry) => entry.key === delta_key);
-    if (existing_index !== -1) {
-      const existing_had_hide = /\|\s*hide\b/i.test(current[existing_index].raw);
-      const incoming_has_show = /\|\s*show\b/i.test(delta.raw || "");
-      const incoming_has_hide = delta.visibility === "hide" || /\|\s*hide\b/i.test(delta.raw || "");
-      let final_raw = normalized_raw;
-      const final_value = delta.value;
-      if (existing_had_hide && !incoming_has_show && !incoming_has_hide) {
-        final_raw = _reconstruct_entry({ key: delta_key, value: final_value, visibility: "hide", weight: delta.weight });
-      } else if (incoming_has_show) {
-        final_raw = _reconstruct_entry({ key: delta_key, value: final_value, visibility: "show", explicit_show: false, weight: delta.weight });
-      }
-      current[existing_index] = {
-        key: delta_key,
-        raw: final_raw,
-        value: final_value,
-        weight: typeof delta.weight === "number" ? delta.weight : current[existing_index].weight,
-      };
-    } else {
-      current.push({
-        key: delta_key,
-        raw: normalized_raw,
-        value: delta.value,
-        weight: typeof delta.weight === "number" ? delta.weight : EMOTIONAL_WEIGHT.DEFAULT_WEIGHT,
-      });
-    }
+    _apply_single_delta(current, delta, multi_keys);
   }
 
-  // Whole-entry eviction when exceeding FIELD_CAP: evict lowest weights first.
   const join_entries = (entries) => entries.map((entry) => entry.raw).join(", ");
   while (current.length > 1 && join_entries(current).length > LENGTH_THRESHOLDS.FIELD_CAP) {
     let evict_index = -1;
@@ -572,54 +558,55 @@ function _merge_aggregate_value(existing_value, incoming_items) {
  * @param {Object} [ambient_entities={}] - Ambient { USER, AI, FRACTAL }
  * @returns {Map<string, { target_id: string, target_name: string, eternal: string[], present: string[], past: string[], future: string[] }>}
  */
-export function extract_entity_relationships(entity, known_entities = [], perspective = "owner", ambient_entities = {}) {
-  const relationships = new Map();
-  if (!entity || typeof entity !== "object") return relationships;
+const PERSPECTIVE_MACROS = new Set(["ME", "YOU", "SPEAKER", "LISTENER", "OWNER", "TARGET"]);
 
+function _build_entity_slug_map(known_entities) {
   const slug_to_entity = new Map();
-
   for (const item of known_entities || []) {
     if (typeof item === "string") {
       const clean = item.trim().toUpperCase();
       if (clean) slug_to_entity.set(clean, { id: clean, name: item.trim() });
-    } else if (item && typeof item === "object") {
-      const id_slug = item.id ? String(item.id).trim().toUpperCase() : null;
-      const handle_slug = item.handle ? String(item.handle).trim().toUpperCase() : null;
-      const name_slug = item.name ? String(item.name).trim().toUpperCase() : null;
-      const entity_meta = { id: item.id || item.handle || item.name || "", handle: item.handle || "", name: item.name || item.handle || item.id || "" };
-      if (id_slug) slug_to_entity.set(id_slug, entity_meta);
-      if (handle_slug) slug_to_entity.set(handle_slug, entity_meta);
-      if (name_slug) slug_to_entity.set(name_slug, entity_meta);
+      continue;
     }
+    if (!item || typeof item !== "object") continue;
+    const entity_meta = { id: item.id || item.handle || item.name || "", handle: item.handle || "", name: item.name || item.handle || item.id || "" };
+    if (item.id) slug_to_entity.set(String(item.id).trim().toUpperCase(), entity_meta);
+    if (item.handle) slug_to_entity.set(String(item.handle).trim().toUpperCase(), entity_meta);
+    if (item.name) slug_to_entity.set(String(item.name).trim().toUpperCase(), entity_meta);
   }
+  return slug_to_entity;
+}
 
-  const PERSPECTIVE_MACROS = new Set(["ME", "YOU", "SPEAKER", "LISTENER", "OWNER", "TARGET"]);
+function _resolve_relationship_target(raw_key, slug_to_entity, ambient_entities) {
+  const clean = String(raw_key || "")
+    .trim()
+    .replace(/^@/, "")
+    .toUpperCase();
+  if (!clean || PERSPECTIVE_MACROS.has(clean)) return null;
+  if (clean === "USER" && ambient_entities.USER?.name) {
+    const key = String(ambient_entities.USER.id || ambient_entities.USER.name).toUpperCase();
+    return { key, display: ambient_entities.USER.name, id: ambient_entities.USER.id || key };
+  }
+  if (clean === "CHAR" && ambient_entities.AI?.name) {
+    const key = String(ambient_entities.AI.id || ambient_entities.AI.name).toUpperCase();
+    return { key, display: ambient_entities.AI.name, id: ambient_entities.AI.id || key };
+  }
+  if (clean === "FRACTAL" && ambient_entities.FRACTAL?.name) {
+    const key = String(ambient_entities.FRACTAL.id || ambient_entities.FRACTAL.name).toUpperCase();
+    return { key, display: ambient_entities.FRACTAL.name, id: ambient_entities.FRACTAL.id || key };
+  }
+  const meta = slug_to_entity.get(clean);
+  if (!meta) return null;
+  const key = meta.id ? String(meta.id).toUpperCase() : clean;
+  return { key, display: meta.name || clean, id: meta.id || key };
+}
 
-  const resolve_target_token = (raw_key) => {
-    const clean = String(raw_key || "")
-      .trim()
-      .replace(/^@/, "")
-      .toUpperCase();
-    if (!clean || PERSPECTIVE_MACROS.has(clean)) return null;
-    if (clean === "USER" && ambient_entities.USER?.name) {
-      const user_key = String(ambient_entities.USER.id || ambient_entities.USER.name).toUpperCase();
-      return { key: user_key, display: ambient_entities.USER.name, id: ambient_entities.USER.id || user_key };
-    }
-    if (clean === "CHAR" && ambient_entities.AI?.name) {
-      const ai_key = String(ambient_entities.AI.id || ambient_entities.AI.name).toUpperCase();
-      return { key: ai_key, display: ambient_entities.AI.name, id: ambient_entities.AI.id || ai_key };
-    }
-    if (clean === "FRACTAL" && ambient_entities.FRACTAL?.name) {
-      const fractal_key = String(ambient_entities.FRACTAL.id || ambient_entities.FRACTAL.name).toUpperCase();
-      return { key: fractal_key, display: ambient_entities.FRACTAL.name, id: ambient_entities.FRACTAL.id || fractal_key };
-    }
-    const meta = slug_to_entity.get(clean);
-    if (meta) {
-      const key = meta.id ? String(meta.id).toUpperCase() : clean;
-      return { key, display: meta.name || clean, id: meta.id || key };
-    }
-    return null;
-  };
+export function extract_entity_relationships(entity, known_entities = [], perspective = "owner", ambient_entities = {}) {
+  const relationships = new Map();
+  if (!entity || typeof entity !== "object") return relationships;
+
+  const slug_to_entity = _build_entity_slug_map(known_entities);
+  const can_see_hidden = perspective === "owner" || perspective === "omniscient";
 
   const get_or_create_relationship = (target_key, target_id, target_name) => {
     if (!relationships.has(target_key)) {
@@ -633,11 +620,6 @@ export function extract_entity_relationships(entity, known_entities = [], perspe
       });
     }
     return relationships.get(target_key);
-  };
-
-  const is_visible = (entry) => {
-    if (perspective === "owner" || perspective === "omniscient") return true;
-    return entry.visibility !== "hide";
   };
 
   const process_value = (value, target_entity) => {
@@ -657,26 +639,21 @@ export function extract_entity_relationships(entity, known_entities = [], perspe
     });
   };
 
-  const scan_field = (text, field_name) => {
-    if (!text || typeof text !== "string") return;
-    const entries = parse_tagged_fields(text);
-    for (const entry of entries) {
-      if (!is_visible(entry)) continue;
+  for (const key of TEMPORAL_KEYS) {
+    const text = entity[key];
+    if (!text || typeof text !== "string") continue;
+    const field_name = ENTITY_TAXONOMY[key].temporal_quadrant;
+    for (const entry of parse_tagged_fields(text)) {
+      if (!can_see_hidden && entry.visibility === "hide") continue;
       const seen_in_entry = new Set();
-      const token_matches = entry.value.matchAll(MENTION_TOKEN_RE);
-      for (const match of token_matches) {
-        const target = resolve_target_token(match[1]);
+      for (const match of entry.value.matchAll(MENTION_TOKEN_RE)) {
+        const target = _resolve_relationship_target(match[1], slug_to_entity, ambient_entities);
         if (!target || seen_in_entry.has(target.key)) continue;
         seen_in_entry.add(target.key);
         const processed_val = process_value(entry.value, { id: target.id, name: target.display });
-        const record = get_or_create_relationship(target.key, target.id, target.display);
-        record[field_name].push(`[${entry.key}: ${processed_val}]`);
+        get_or_create_relationship(target.key, target.id, target.display)[field_name].push(`[${entry.key}: ${processed_val}]`);
       }
     }
-  };
-
-  for (const key of TEMPORAL_KEYS) {
-    scan_field(entity[key], ENTITY_TAXONOMY[key].temporal_quadrant);
   }
 
   return relationships;

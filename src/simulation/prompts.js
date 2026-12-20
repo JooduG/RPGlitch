@@ -307,6 +307,99 @@ function render_narrative_style_block(style_key) {
  * @param {object} [params.task_options={}]
  * @returns {string} Fully compiled XML prompt string
  */
+function build_recent_block(recent_entries, { ai, user, fractal }) {
+  const round_count = recent_entries.length;
+  const rendered_recent = recent_entries
+    .map((h, idx) => {
+      let recency_attr = "";
+      if (round_count > 1) {
+        if (idx === 0) recency_attr = ' recency="oldest"';
+        else if (idx === round_count - 1) recency_attr = ' recency="newest"';
+      } else if (round_count === 1) {
+        recency_attr = ' recency="newest"';
+      }
+      const origin =
+        h.origin ||
+        (h.role === "user" ? user?.name || "USER"
+        : h.role === "fractal" ? fractal?.name || "WORLD"
+        : h.role === "system" ? "SYSTEM"
+        : ai?.name || "AI");
+      const round_number = h.round !== undefined ? h.round : idx + 1;
+      const round_text = h.role === "user" ? h.text : strip_cognition_blocks(h.text);
+      const context_attr = h.context_only ? ' context_only="true"' : "";
+      return `    <ROUND number="${round_number}" origin="${origin}"${recency_attr}${context_attr}>${round_text}</ROUND>`;
+    })
+    .join("\n");
+
+  return rendered_recent ? `    <RECENT count="${round_count}">\n${rendered_recent}\n    </RECENT>` : "";
+}
+
+function resolve_prompt_memories({ ai, user, fractal, see_hidden, is_fractal_counterpart, recent_entries, task_options, memory_tokens }) {
+  const ai_past = format_tagged_fields(ai?.past || "", { see_hidden, is_counterpart: false });
+  const user_past = format_tagged_fields(user?.past || "", { see_hidden, is_counterpart: true });
+  const fractal_past = format_tagged_fields(fractal?.past || "", { see_hidden, is_counterpart: is_fractal_counterpart });
+  const primary = [
+    ...extract_memory_candidates(ai_past).map((m) => ({ ...m, owner: "AI" })),
+    ...extract_memory_candidates(user_past).map((m) => ({ ...m, owner: "USER" })),
+  ];
+  const lore = extract_memory_candidates(fractal_past).map((m) => ({ ...m, owner: "FRACTAL" }));
+
+  const vector_map = task_options.memory_vectors;
+  if (vector_map) {
+    const attach_vec = (m) => {
+      // Owner-scoped cache ids: `AI:EVENT` and `USER:EVENT` are distinct rows.
+      const scoped_id = scope_memory_id(m.owner, m.key);
+      const vec = vector_map instanceof Map ? vector_map.get(scoped_id) : vector_map[scoped_id];
+      if (vec) m.vector = vec;
+    };
+    primary.forEach(attach_vec);
+    lore.forEach(attach_vec);
+  }
+
+  if (primary.length === 0 && lore.length === 0) return [];
+
+  const query_text = recent_entries
+    .slice(-3)
+    .map((h) => h?.text || "")
+    .filter(Boolean)
+    .join(" ");
+  const active_entity_ids = [ai?.handle || ai?.id, user?.handle || user?.id, fractal?.handle || fractal?.id]
+    .filter(Boolean)
+    .map((id) => String(id).trim().toUpperCase());
+  const cast_map = {};
+  for (const e of [ai, user, fractal]) {
+    const handle = e?.handle || e?.id;
+    if (handle && e?.name) cast_map[String(handle).trim().toUpperCase()] = String(e.name);
+  }
+
+  return select_context_memories({
+    primary_memories: primary,
+    lore_memories: lore,
+    query_vector: task_options.query_vector ?? null,
+    query_text,
+    active_entity_ids,
+    cast_map,
+    total_budget_tokens: memory_tokens,
+  }).selected;
+}
+
+function build_history_block(resolved_memories, recent_block) {
+  const rendered_memories = resolved_memories
+    .map((m) => {
+      const text = (m?.text || "").trim();
+      if (!text) return "";
+      return m?.key ? `[${m.key}: ${text}]` : text;
+    })
+    .filter(Boolean)
+    .map((text) => `    - ${text}`)
+    .join("\n");
+
+  const history_parts = [];
+  if (rendered_memories) history_parts.push(`    <MEMORIES>\n${rendered_memories}\n    </MEMORIES>`);
+  if (recent_block) history_parts.push(recent_block);
+  return history_parts.length > 0 ? `  <HISTORY>\n${history_parts.join("\n")}\n  </HISTORY>` : "";
+}
+
 export function compile_prompt({ core = "character", round = 1, entities = {}, history = [], task_options = {} }) {
   const core_key = String(core || "character").toUpperCase();
   const ai = entities.AI || null;
@@ -338,11 +431,6 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
     })
     .join(", ");
 
-  // Caretaker slimming (bug #6): the consolidation prompt only needs present
-  // state + the target's existing past keys. Full eternals and the
-  // fractal reality block are dropped so guaranteed context stays small even
-  // on long stories; the key inventory keeps Key Reuse enforceable when the
-  // <MEMORIES> budget is exhausted.
   const slim_entities = resolved_core_key === "CARETAKER" && !task_options.input_data;
   let target_past_keys = "";
   if (slim_entities && target_entity?.past) {
@@ -375,176 +463,60 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
     round,
   };
 
-  // Block 1: Byte-Identical System & Protocols
   const b1 = render_block_1_system();
-
   const is_fractal_counterpart = see_hidden === "own";
   const visual_only = see_hidden === "none";
 
-  // Block 2: Reality (World truths)
   let b2 = "";
   if (fractal && !slim_entities) {
     const fractal_eternal_phys = format_tagged_fields(fractal.eternal_physical || "", { see_hidden, is_counterpart: is_fractal_counterpart, visual_only });
     const fractal_eternal_non =
       visual_only ? "" : format_tagged_fields(fractal.eternal_non_physical || "", { see_hidden, is_counterpart: is_fractal_counterpart });
     const reality_content = [fractal_eternal_non, fractal_eternal_phys].filter(Boolean).join(", ").trim();
-    if (reality_content) {
-      b2 = `  <REALITY>${reality_content}</REALITY>`;
-    }
+    if (reality_content) b2 = `  <REALITY>${reality_content}</REALITY>`;
   }
 
-  // Block 3: Main Character & Counterpart
   const characters_list = [];
   if (ai) characters_list.push(render_entity_character(ai, "MAIN_CHARACTER", false, see_hidden, slim_entities));
   if (user) characters_list.push(render_entity_character(user, "COUNTERPART", true, see_hidden, slim_entities));
-
   const characters_block = characters_list.length > 0 ? `  <CHARACTERS>\n${characters_list.join("\n")}\n  </CHARACTERS>` : "";
 
-  // Block 4: Scenario Presence
   let b5_scenario = "";
   if (fractal) {
     const fractal_present =
       visual_only ? `${fractal.present_physical || ""}`.trim() : `${fractal.present_physical || ""} ${fractal.present_non_physical || ""}`.trim();
     const clean_present = format_tagged_fields(fractal_present, { see_hidden, is_counterpart: is_fractal_counterpart, visual_only }).trim();
-
-    if (clean_present) {
-      b5_scenario = `  <SCENARIO id="${fractal.id || "FRACTAL"}" name="${fractal.name || "World"}">${clean_present}</SCENARIO>`;
-    }
+    if (clean_present) b5_scenario = `  <SCENARIO id="${fractal.id || "FRACTAL"}" name="${fractal.name || "World"}">${clean_present}</SCENARIO>`;
   }
 
-  // Block 5: Unified Trajectory
   let trajectory_block = "";
   if (see_hidden !== "none") {
     const traj_items = [fractal?.future, ai?.future]
       .filter(Boolean)
       .map((s) => format_tagged_fields(s, { see_hidden, is_counterpart: is_fractal_counterpart }).trim())
       .filter(Boolean);
-    if (traj_items.length > 0) {
-      trajectory_block = `  <TRAJECTORY>\n    ${traj_items.join(", ")}\n  </TRAJECTORY>`;
-    }
+    if (traj_items.length > 0) trajectory_block = `  <TRAJECTORY>\n    ${traj_items.join(", ")}\n  </TRAJECTORY>`;
   }
 
-  // Block 5b: Story-level narrative style overlay (prose cores only)
-  // Default/unset renders "" so unstyled stories pay zero tokens.
-  // Caretaker and Visualizer stay neutral; voice belongs to character prose.
-  let narrative_style_block = "";
-  if (resolved_core_key === "CHARACTER") {
-    narrative_style_block = render_narrative_style_block(task_options.narrative_style);
-  }
-
-  // Block 6 & 7: Unified History (<RECENT> guaranteed + <MEMORIES> remainder) + Purpose Core
+  const narrative_style_block = resolved_core_key === "CHARACTER" ? render_narrative_style_block(task_options.narrative_style) : "";
   const recent_entries = Array.isArray(history) ? history : [];
-  const round_count = recent_entries.length;
-  const rendered_recent = recent_entries
-    .map((h, idx) => {
-      let recency_attr = "";
-      if (round_count > 1) {
-        if (idx === 0) recency_attr = ' recency="oldest"';
-        else if (idx === round_count - 1) recency_attr = ' recency="newest"';
-      } else if (round_count === 1) {
-        recency_attr = ' recency="newest"';
-      }
-      const origin =
-        h.origin ||
-        (h.role === "user" ? user?.name || "USER"
-        : h.role === "fractal" ? fractal?.name || "WORLD"
-        : h.role === "system" ? "SYSTEM"
-        : ai?.name || "AI");
-      const round_number = h.round !== undefined ? h.round : idx + 1;
-      const round_text = h.role === "user" ? h.text : strip_cognition_blocks(h.text);
-      const context_attr = h.context_only ? ' context_only="true"' : "";
-      return `    <ROUND number="${round_number}" origin="${origin}"${recency_attr}${context_attr}>${round_text}</ROUND>`;
-    })
-    .join("\n");
-
-  const recent_block = rendered_recent ? `    <RECENT count="${round_count}">\n${rendered_recent}\n    </RECENT>` : "";
-
+  const recent_block = build_recent_block(recent_entries, { ai, user, fractal });
   const task_block = `  <TASK round="${round}" identity="${identity}">\n${purpose_core.task_block(core_context)}\n  </TASK>`;
 
   const limit = Math.floor(get_context_window_tokens() * CONTEXT_BUDGET.IDEAL_MAX_MULTIPLIER);
   const guaranteed = count_tokens(
     [b1, b2, characters_block, b5_scenario, trajectory_block, narrative_style_block, recent_block, task_block].filter(Boolean).join("\n\n"),
   );
-  if (guaranteed > limit) {
-    console.warn(`[Prompts] Guaranteed context ${guaranteed} exceeds limit ${limit}.`);
-  }
+  if (guaranteed > limit) console.warn(`[Prompts] Guaranteed context ${guaranteed} exceeds limit ${limit}.`);
   const memory_tokens = Math.max(0, limit - guaranteed);
 
-  let resolved_memories = [];
-  if (see_hidden !== "none" && !slim_entities && memory_tokens > 0) {
-    const ai_past = format_tagged_fields(ai?.past || "", { see_hidden, is_counterpart: false });
-    const user_past = format_tagged_fields(user?.past || "", { see_hidden, is_counterpart: true });
-    const fractal_past = format_tagged_fields(fractal?.past || "", { see_hidden, is_counterpart: is_fractal_counterpart });
-    const primary = [
-      ...extract_memory_candidates(ai_past).map((m) => ({ ...m, owner: "AI" })),
-      ...extract_memory_candidates(user_past).map((m) => ({ ...m, owner: "USER" })),
-    ];
-    const lore = extract_memory_candidates(fractal_past).map((m) => ({ ...m, owner: "FRACTAL" }));
+  const resolved_memories =
+    see_hidden !== "none" && !slim_entities && memory_tokens > 0 ?
+      resolve_prompt_memories({ ai, user, fractal, see_hidden, is_fractal_counterpart, recent_entries, task_options, memory_tokens })
+    : [];
 
-    const vector_map = task_options.memory_vectors;
-    if (vector_map) {
-      const attach_vec = (m) => {
-        // Owner-scoped cache ids: `AI:EVENT` and `USER:EVENT` are distinct rows.
-        const scoped_id = scope_memory_id(m.owner, m.key);
-        const vec = vector_map instanceof Map ? vector_map.get(scoped_id) : vector_map[scoped_id];
-        if (vec) m.vector = vec;
-      };
-      primary.forEach(attach_vec);
-      lore.forEach(attach_vec);
-    }
-
-    if (primary.length > 0 || lore.length > 0) {
-      const query_text = recent_entries
-        .slice(-3)
-        .map((h) => h?.text || "")
-        .filter(Boolean)
-        .join(" ");
-      const active_entity_ids = [ai?.handle || ai?.id, user?.handle || user?.id, fractal?.handle || fractal?.id]
-        .filter(Boolean)
-        .map((id) => String(id).trim().toUpperCase());
-      const cast_map = {};
-      for (const e of [ai, user, fractal]) {
-        const handle = e?.handle || e?.id;
-        if (handle && e?.name) cast_map[String(handle).trim().toUpperCase()] = String(e.name);
-      }
-
-      resolved_memories = select_context_memories({
-        primary_memories: primary,
-        lore_memories: lore,
-        query_vector: task_options.query_vector ?? null,
-        query_text,
-        active_entity_ids,
-        cast_map,
-        total_budget_tokens: memory_tokens,
-      }).selected;
-    }
-  }
-
-  let history_block = "";
-  const rendered_memories = resolved_memories
-    .map((m) => {
-      const text = (m?.text || "").trim();
-      if (!text) return "";
-      return m?.key ? `[${m.key}: ${text}]` : text;
-    })
-    .filter(Boolean)
-    .map((text) => `    - ${text}`)
-    .join("\n");
-
-  const history_parts = [];
-  if (rendered_memories) {
-    history_parts.push(`    <MEMORIES>\n${rendered_memories}\n    </MEMORIES>`);
-  }
-  if (recent_block) {
-    history_parts.push(recent_block);
-  }
-
-  if (history_parts.length > 0) {
-    history_block = `  <HISTORY>\n${history_parts.join("\n")}\n  </HISTORY>`;
-  }
-
+  const history_block = build_history_block(resolved_memories, recent_block);
   const spine_blocks = [b1, b2, characters_block, b5_scenario, trajectory_block, narrative_style_block, history_block, task_block].filter(Boolean);
-
   return `${spine_blocks.join("\n\n")}\n</SYSTEM>`;
 }
 

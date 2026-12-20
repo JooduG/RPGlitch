@@ -15,6 +15,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **aislop Complexity Refactor — Slices 1–3 (`src/engine/`, `src/simulation/`, `src/media/`, `src/data/`, `src/ui/organisms/ImagePreview.svelte.js`, `src/utils/dom.js`)**:
+  - Eliminated all 8 `complexity/deep-nesting` warnings and reduced `complexity/function-too-long` warnings from **13 → 6** via pure internal refactors (early returns and cohesive same-file helpers, zero behavior or API changes).
+  - `aislop scan src` score improved **88 → 93** (Healthy, **0 errors**, **0 fixable warnings**, **17 warnings** remaining).
+
+- **aislop Quick Fixes & Empty-Function Cleanup (`src/definitions/premades.js`, `src/definitions/visual-styles.js`, `src/main.js`, `src/utils/dom.js`)**:
+  - Replaced 10 decorative separator comment blocks (`ai-slop/narrative-comment`) with plain single-line section labels in `premades.js` (1) and `visual-styles.js` (9).
+  - Replaced 2 empty no-op bodies (`ai-slop/empty-function`) with explicit `() => undefined` in `main.js` and `utils/dom.js`.
+  - `aislop scan src` score improved **84 → 88** (0 errors, 0 fixable warnings).
+
 - **Post-Drive Physics Calibration & Novelty Gate Removal (`src/simulation/physics.js`, `src/simulation/physics.test.js`, `src/engine/chrono.svelte.js`, `.agents/skills/simulation/SKILL.md`)**:
   - Calibrated `STALL` from `step_distance < 0.08 && stagnation > 0.93` to `step_distance < 0.11 && stagnation > 0.90` based on the story 18 same-speaker drive.
   - Removed the dead Caretaker novelty gate (`step_distance < 0.045`, never triggered under `AI <-> AI` turns) so `dispatch_consolidation` runs immediately without waiting on `post_physics_promise`.

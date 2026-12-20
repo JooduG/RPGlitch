@@ -110,6 +110,35 @@ export async function refine_image_prompt(text, type = "character", entity = nul
  * @param {boolean} [options.background=false]
  * @returns {Promise<any>}
  */
+async function resolve_story_image_prompt(envision_source, subject, entity, fallback_prompt, signal) {
+  let refined_prompt = fallback_prompt;
+  let enhanced_negative = "";
+  try {
+    const story_style = session.active_story?.visual_style || null;
+    const enhanced = await refine_image_prompt(envision_source, subject, entity, story_style, signal);
+    if (enhanced?.prompt) refined_prompt = enhanced.prompt;
+    if (enhanced?.negative_prompt) enhanced_negative = enhanced.negative_prompt;
+  } catch (envision_err) {
+    console.warn("[capture_story_image] Envision failed, falling back to draft prompt:", envision_err);
+  }
+  return { refined_prompt: refined_prompt || envision_source, enhanced_negative };
+}
+
+async function commit_story_image_result(story_id, placeholder_id, attach_idx, target_mode, refined_prompt, result) {
+  if (session.active_id !== story_id || !placeholder_id) return;
+  if (result?.image_url) {
+    await session.update_attachment(placeholder_id, attach_idx, {
+      src: result.image_url,
+      metadata: { mode: target_mode, ...result.metadata, prompt: refined_prompt },
+    });
+    return;
+  }
+  await session.update_attachment(placeholder_id, attach_idx, {
+    src: null,
+    metadata: { mode: target_mode, prompt: refined_prompt, failed: true, error: "Image generation returned no image" },
+  });
+}
+
 export async function capture_story_image({ subject = "ai", prompt = "", kind = "", target_entity = null, background = false } = {}) {
   if (execution.busy && !background) return null;
 
@@ -153,15 +182,7 @@ export async function capture_story_image({ subject = "ai", prompt = "", kind = 
       owned_controller = true;
     }
 
-    // The context-menu picture items hit BOTH the visualizer LLM and the
-    // image engine. The menu passes no prompt for solo portraits, so fall back
-    // to the entity name; <MAIN_CHARACTER> and <SCENARIO> supply full details.
     const envision_source = (prompt && prompt.trim()) || entity?.name || role_label;
-
-    // Show the "image is generating" visual RIGHT AWAY, before the (slow)
-    // visualizer LLM leg runs. The placeholder row renders a Shimmer while
-    // src is null, so creating it first covers both the prompt-refinement
-    // phase and the diffusion phase with a visible busy state.
     const requested_at = Date.now();
     placeholder_entry = await session.log_message("", subject, role_label, {
       turn_type,
@@ -169,20 +190,9 @@ export async function capture_story_image({ subject = "ai", prompt = "", kind = 
       attachments: [{ src: null, metadata: { mode: target_mode, prompt: envision_source || prompt, requested_at } }],
     });
 
-    let enhanced_negative = "";
-    try {
-      const story_style = session.active_story?.visual_style || null;
-      const enhanced = await refine_image_prompt(envision_source, subject, entity, story_style, signal);
-      if (enhanced?.prompt) refined_prompt = enhanced.prompt;
-      if (enhanced?.negative_prompt) enhanced_negative = enhanced.negative_prompt;
-    } catch (envision_err) {
-      console.warn("[capture_story_image] Envision failed, falling back to draft prompt:", envision_err);
-    }
+    const resolved = await resolve_story_image_prompt(envision_source, subject, entity, prompt, signal);
+    refined_prompt = resolved.refined_prompt;
 
-    if (!refined_prompt) refined_prompt = envision_source;
-
-    // Keep the placeholder metadata honest once the LLM leg settles, so the
-    // Shimmer row already shows the refined prompt before diffusion starts.
     if (placeholder_entry?.id && refined_prompt && refined_prompt !== (envision_source || prompt)) {
       try {
         await session.update_attachment(placeholder_entry.id, attach_idx, { src: null, metadata: { mode: target_mode, prompt: refined_prompt, requested_at } });
@@ -191,27 +201,12 @@ export async function capture_story_image({ subject = "ai", prompt = "", kind = 
       }
     }
 
-    const result = await visual_engine.generate(refined_prompt, { mode: target_mode, negative_prompt: enhanced_negative, signal });
-
-    if (session.active_id === story_id && placeholder_entry?.id) {
-      if (result?.image_url) {
-        await session.update_attachment(placeholder_entry.id, attach_idx, {
-          src: result.image_url,
-          metadata: { mode: target_mode, ...result.metadata, prompt: refined_prompt },
-        });
-      } else {
-        await session.update_attachment(placeholder_entry.id, attach_idx, {
-          src: null,
-          metadata: { mode: target_mode, prompt: refined_prompt, failed: true, error: "Image generation returned no image" },
-        });
-      }
-    }
+    const result = await visual_engine.generate(refined_prompt, { mode: target_mode, negative_prompt: resolved.enhanced_negative, signal });
+    await commit_story_image_result(story_id, placeholder_entry?.id, attach_idx, target_mode, refined_prompt, result);
     return result;
   } catch (err) {
     const aborted = is_abort_error(err, signal);
-    if (!aborted) {
-      console.error(`[capture_story_image: ${subject}]`, err);
-    }
+    if (!aborted) console.error(`[capture_story_image: ${subject}]`, err);
     if (session.active_id === story_id && placeholder_entry?.id) {
       await session.update_attachment(placeholder_entry.id, attach_idx, {
         src: null,
@@ -233,9 +228,7 @@ export async function capture_story_image({ subject = "ai", prompt = "", kind = 
     if (owned_controller && execution.stream.abort_controller === controller) {
       execution.stream.abort_controller = null;
     }
-    if (!background) {
-      execution.complete();
-    }
+    if (!background) execution.complete();
   }
 }
 
