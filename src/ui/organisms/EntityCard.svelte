@@ -234,7 +234,7 @@
         class={[
           "w-full text-center wrap-break-word",
           is_badge ? "text-frisk" : "text-(--color-signature,var(--color-frisk))",
-          is_badge ? "line-clamp-2 text-[0.65rem] leading-tight" : "line-clamp-3",
+          is_badge ? "line-clamp-2" : "line-clamp-3",
           is_library || is_badge ?
             "[text-shadow:0_1px_3px_var(--color-bg-gradient-1),0_2px_6px_var(--color-bg-gradient-1)]"
           : "[text-shadow:0_2px_4px_var(--color-black)]",
