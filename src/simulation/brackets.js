@@ -355,6 +355,8 @@ function _apply_single_delta(current, delta, multi_keys) {
   const delta_key = delta.key;
   const lower_value = delta.value.trim().toLowerCase();
 
+  // Atomic clearing: `[KEY: none]` deletes the key; `[CLOTHING: <clear>]`
+  // purges every clothing key at once.
   if (CLEAR_TOKENS.has(lower_value)) {
     const is_clothing = delta_key === "CLOTHING";
     for (let i = current.length - 1; i >= 0; i--) {
@@ -366,6 +368,8 @@ function _apply_single_delta(current, delta, multi_keys) {
   }
 
   const normalized_raw = _reconstruct_entry(delta);
+  // Exact-duplicate suppression: skip verbatim value+flag repeats unless
+  // weight increases. Flag changes (hide/show) always apply.
   const normalize_value = (v) =>
     collapse_whitespace(
       String(v || "")
@@ -428,6 +432,8 @@ function _apply_single_delta(current, delta, multi_keys) {
     return;
   }
 
+  // Concealment preservation: an existing `| hide` survives overwrites unless
+  // the delta explicitly shows or hides.
   const existing_had_hide = /\|\s*hide\b/i.test(current[existing_index].raw);
   const incoming_has_show = /\|\s*show\b/i.test(delta.raw || "");
   const incoming_has_hide = delta.visibility === "hide" || /\|\s*hide\b/i.test(delta.raw || "");
@@ -474,6 +480,7 @@ export function apply_tagged_field_deltas(existing_text, delta_text, options = {
     _apply_single_delta(current, delta, multi_keys);
   }
 
+  // Whole-entry eviction when exceeding FIELD_CAP: evict lowest weights first.
   const join_entries = (entries) => entries.map((entry) => entry.raw).join(", ");
   while (current.length > 1 && join_entries(current).length > LENGTH_THRESHOLDS.FIELD_CAP) {
     let evict_index = -1;
@@ -570,9 +577,12 @@ function _build_entity_slug_map(known_entities) {
     }
     if (!item || typeof item !== "object") continue;
     const entity_meta = { id: item.id || item.handle || item.name || "", handle: item.handle || "", name: item.name || item.handle || item.id || "" };
-    if (item.id) slug_to_entity.set(String(item.id).trim().toUpperCase(), entity_meta);
-    if (item.handle) slug_to_entity.set(String(item.handle).trim().toUpperCase(), entity_meta);
-    if (item.name) slug_to_entity.set(String(item.name).trim().toUpperCase(), entity_meta);
+    const id_slug = item.id ? String(item.id).trim().toUpperCase() : "";
+    const handle_slug = item.handle ? String(item.handle).trim().toUpperCase() : "";
+    const name_slug = item.name ? String(item.name).trim().toUpperCase() : "";
+    if (id_slug) slug_to_entity.set(id_slug, entity_meta);
+    if (handle_slug) slug_to_entity.set(handle_slug, entity_meta);
+    if (name_slug) slug_to_entity.set(name_slug, entity_meta);
   }
   return slug_to_entity;
 }

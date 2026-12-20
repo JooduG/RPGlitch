@@ -17,7 +17,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - **aislop Complexity Refactor — Slices 1–3 (`src/engine/`, `src/simulation/`, `src/media/`, `src/data/`, `src/ui/organisms/ImagePreview.svelte.js`, `src/utils/dom.js`)**:
   - Eliminated all 8 `complexity/deep-nesting` warnings and reduced `complexity/function-too-long` warnings from **13 → 6** via pure internal refactors (early returns and cohesive same-file helpers, zero behavior or API changes).
-  - `aislop scan src` score improved **88 → 93** (Healthy, **0 errors**, **0 fixable warnings**, **17 warnings** remaining).
+  - Fixed unclosed JSDoc comment in `chrono.svelte.js` (`schedule_post_turn_physics_patch`), restored non-obvious "why" invariant comments in `brackets.js`, `prompts.js`, and `scenography.js`, and tightened whitespace trimming in `_build_entity_slug_map`.
+  - `aislop scan src` score **92 / 100** (Healthy, **0 errors**, **0 `ai-slop/narrative-comment`**, **0 fixable warnings**).
 
 - **aislop Quick Fixes & Empty-Function Cleanup (`src/definitions/premades.js`, `src/definitions/visual-styles.js`, `src/main.js`, `src/utils/dom.js`)**:
   - Replaced 10 decorative separator comment blocks (`ai-slop/narrative-comment`) with plain single-line section labels in `premades.js` (1) and `visual-styles.js` (9).

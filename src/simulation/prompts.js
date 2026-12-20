@@ -431,6 +431,9 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
     })
     .join(", ");
 
+  // Caretaker slimming (bug #6): drop full eternals and the fractal reality
+  // block to keep guaranteed context small on long stories; keep
+  // target_past_keys so Key Reuse remains enforceable when <MEMORIES> fills.
   const slim_entities = resolved_core_key === "CARETAKER" && !task_options.input_data;
   let target_past_keys = "";
   if (slim_entities && target_entity?.past) {
@@ -498,6 +501,8 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
     if (traj_items.length > 0) trajectory_block = `  <TRAJECTORY>\n    ${traj_items.join(", ")}\n  </TRAJECTORY>`;
   }
 
+  // Narrative style overlay (CHARACTER only): default/unset renders "" for
+  // zero tokens; Caretaker and Visualizer stay neutral.
   const narrative_style_block = resolved_core_key === "CHARACTER" ? render_narrative_style_block(task_options.narrative_style) : "";
   const recent_entries = Array.isArray(history) ? history : [];
   const recent_block = build_recent_block(recent_entries, { ai, user, fractal });

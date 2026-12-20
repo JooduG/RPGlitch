@@ -182,18 +182,22 @@ export async function capture_story_image({ subject = "ai", prompt = "", kind = 
       owned_controller = true;
     }
 
-    const envision_source = (prompt && prompt.trim()) || entity?.name || role_label;
+    // Log the Shimmer placeholder BEFORE the slow visualizer LLM leg so both
+    // prompt refinement and diffusion show a visible busy state.
+    const envisioned_source = (prompt && prompt.trim()) || entity?.name || role_label;
     const requested_at = Date.now();
     placeholder_entry = await session.log_message("", subject, role_label, {
       turn_type,
       story_id,
-      attachments: [{ src: null, metadata: { mode: target_mode, prompt: envision_source || prompt, requested_at } }],
+      attachments: [{ src: null, metadata: { mode: target_mode, prompt: envisioned_source || prompt, requested_at } }],
     });
 
-    const resolved = await resolve_story_image_prompt(envision_source, subject, entity, prompt, signal);
+    const resolved = await resolve_story_image_prompt(envisioned_source, subject, entity, prompt, signal);
     refined_prompt = resolved.refined_prompt;
 
-    if (placeholder_entry?.id && refined_prompt && refined_prompt !== (envision_source || prompt)) {
+    // Update placeholder metadata once refinement settles so the Shimmer row
+    // shows the refined prompt before diffusion starts.
+    if (placeholder_entry?.id && refined_prompt && refined_prompt !== (envisioned_source || prompt)) {
       try {
         await session.update_attachment(placeholder_entry.id, attach_idx, { src: null, metadata: { mode: target_mode, prompt: refined_prompt, requested_at } });
       } catch {
