@@ -296,12 +296,9 @@
                   {@const p = engine_telemetry.physics}
                   <div class="flex flex-wrap items-center gap-tight">
                     <span class="text-dev uppercase">Physics</span>
-                    <span class="rounded-sharp border border-white/10 bg-white/5 px-1.5 py-0.5">{p.phase}</span>
-                    <span>sp:{p.space} wt:{p.weight} chg:{p.charge}/sat:{p.saturation}</span>
                     {#if p.step_dist != null}<span>step:{p.step_dist.toFixed(2)}</span>{/if}
                     {#if p.stagnation != null}<span>stag:{p.stagnation.toFixed(2)}</span>{/if}
                     {#if p.future_pull != null}<span>fut:{p.future_pull.toFixed(2)}</span>{/if}
-                    <span>cam:{p.camera_bias}</span>
                     {#each p.flags || [] as flag (flag)}
                       <span class="rounded-sharp border border-dev/40 bg-dev/10 px-1.5 py-0.5 text-dev">{flag}</span>
                     {/each}
@@ -309,6 +306,19 @@
                   {#if engine_telemetry.physics_cue}
                     <div class="text-dev/90">{engine_telemetry.physics_cue}</div>
                   {/if}
+                {/if}
+
+                {#if engine_telemetry.post_physics}
+                  {@const pp = engine_telemetry.post_physics}
+                  <div class="flex flex-wrap items-center gap-tight">
+                    <span class="text-dev uppercase">Post</span>
+                    {#if pp.step_dist != null}<span>step:{pp.step_dist.toFixed(2)}</span>{/if}
+                    {#if pp.stagnation != null}<span>stag:{pp.stagnation.toFixed(2)}</span>{/if}
+                    {#if pp.future_pull != null}<span>fut:{pp.future_pull.toFixed(2)}</span>{/if}
+                    {#each pp.flags || [] as flag (flag)}
+                      <span class="rounded-sharp border border-dev/40 bg-dev/10 px-1.5 py-0.5 text-dev">{flag}</span>
+                    {/each}
+                  </div>
                 {/if}
 
                 {#if engine_telemetry.hygiene}

@@ -428,7 +428,7 @@ export async function run_turn(user_input, _options = {}) {
         try {
           const post_physics_result = await post_physics_promise;
           if (entry_id != null && post_physics_result?.telemetry && typeof session.patch_entry_meta === "function") {
-            await session.patch_entry_meta(entry_id, { telemetry: { physics: post_physics_result.telemetry } });
+            await session.patch_entry_meta(entry_id, { telemetry: { post_physics: post_physics_result.telemetry } });
           }
         } catch {
           // Fail open on async telemetry patch errors.
@@ -559,12 +559,18 @@ async function write_back_turn_state({ ai, fractal, user, round, outcome, post_p
 
   const prose = outcome?.character_turn?.prose || "";
   if (prose.trim() && !options.signal?.aborted) {
+    const dispatched_story_id = session.active_id;
+    const dispatched_round = Number(session.round ?? 0);
     Promise.resolve(post_physics_promise)
       .catch(() => null)
       .then((post_physics_result) => {
-        if (options.signal?.aborted) return;
+        if (options.signal?.aborted || session.active_id !== dispatched_story_id) return;
         const post_step_dist = post_physics_result?.telemetry?.step_dist ?? null;
-        return dispatch_consolidation({ ai, user, fractal, round: Number(session.round ?? 0), step_dist: post_step_dist }, get_transport(), options.signal);
+        return dispatch_consolidation(
+          { ai, user, fractal, story_id: dispatched_story_id, round: dispatched_round, step_dist: post_step_dist },
+          get_transport(),
+          options.signal,
+        );
       })
       .catch((err) => {
         console.warn("[Chrono] Caretaker background execution error:", err);
@@ -576,9 +582,10 @@ async function write_back_turn_state({ ai, fractal, user, round, outcome, post_p
  * Runs Turn 3 Caretaker consolidation in the background and commits updated
  * quadrant brackets to active entity state and IndexedDB.
  */
-async function dispatch_consolidation({ ai, user, fractal, history, round, step_dist = null } = {}, transport, signal = null) {
+async function dispatch_consolidation({ ai, user, fractal, history, story_id = null, round, step_dist = null } = {}, transport, signal = null) {
   if (signal?.aborted) return;
-  const dispatched_story_id = session.active_id;
+  const dispatched_story_id = story_id ?? session.active_id;
+  if (session.active_id !== dispatched_story_id) return;
 
   // Novelty gate: skip Caretaker on near-zero-change filler rounds based on
   // completed post-turn round movement (fail-open when step_dist is null on Tier 0).

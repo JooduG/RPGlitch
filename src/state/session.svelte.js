@@ -70,7 +70,6 @@ export class SessionStore {
   active_story = $state(null);
   round = $state(0);
   turn_type = $state("USER_TURN");
-  last_image_beat_round = $state(-1);
   back_shot_cursor = $state(0);
 
   // ACTIVE CAST & STORY DYNAMICS
@@ -133,7 +132,6 @@ export class SessionStore {
     this.#effects_cleanup = $effect.root(() => {
       $effect(() => {
         const current_round = this.round;
-        void this.last_image_beat_round;
         if (this.#hydrated && !this.#auto_save_suspended && this.active_id) {
           this.#persist_story_snapshot(current_round).catch((err) => console.error("[Session] Auto-save failed:", err));
         }
@@ -161,7 +159,6 @@ export class SessionStore {
     this.active_fractal = null;
     this.round = 0;
     this.turn_type = "USER_TURN";
-    this.last_image_beat_round = -1;
     this.back_shot_cursor = 0;
     this.#last_story_id = null;
     this.feed = [];
@@ -381,7 +378,6 @@ export class SessionStore {
       if (typeof round_override === "number" && round_override > (story.round ?? 0)) {
         this.round = round_override;
       }
-      this.last_image_beat_round = typeof story.last_image_beat_round === "number" ? story.last_image_beat_round : -1;
 
       const [user_data, ai_data, fractal_data] = await Promise.all([
         /** @type {Promise<SimulationEntity | null>} */ (entities.get(story.user_id, "character")),
@@ -425,12 +421,7 @@ export class SessionStore {
    */
   async #persist_story_snapshot(target_round) {
     if (this.active_id == null) return false;
-    await db.stories.update(coerce_numeric_key(this.active_id), {
-      round: target_round,
-      last_played: Date.now(),
-      updated_at: Date.now(),
-      last_image_beat_round: this.last_image_beat_round,
-    });
+    await db.stories.update(coerce_numeric_key(this.active_id), { round: target_round, last_played: Date.now(), updated_at: Date.now() });
     return true;
   }
 

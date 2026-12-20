@@ -114,21 +114,18 @@ describe("SessionStore (session)", () => {
     expect(session.feed.find((e) => String(e.id) === String(written.id))).toBeUndefined();
   });
 
-  it("persists last_image_beat_round across sync and patches entry telemetry metadata", async () => {
+  it("patches entry telemetry metadata without clobbering existing fields", async () => {
     const story_id = await seed_story(2);
     await session.set_active(String(story_id));
 
-    session.last_image_beat_round = 5;
-    await session.save();
-    await session.sync(String(story_id));
-    expect(session.last_image_beat_round).toBe(5);
-
-    const written = await session.log_message("Hello", "ai", "Silas", { meta: { telemetry: { hygiene: { ok: true }, physics: null, image_beat: null } } });
-    await session.patch_entry_meta(written.id, { telemetry: { physics: { tension: 0.8 }, image_beat: { active: true, tier: "story_scene" } } });
+    const written = await session.log_message("Hello", "ai", "Silas", {
+      meta: { telemetry: { hygiene: { ok: true }, physics: { step_dist: 0.2, flags: [] } } },
+    });
+    await session.patch_entry_meta(written.id, { telemetry: { post_physics: { step_dist: 0.05, flags: [] } } });
 
     const updated = session.feed.find((e) => String(e.id) === String(written.id));
     expect(updated?.meta?.telemetry?.hygiene).toEqual({ ok: true });
-    expect(updated?.meta?.telemetry?.physics).toEqual({ tension: 0.8 });
-    expect(updated?.meta?.telemetry?.image_beat).toEqual({ active: true, tier: "story_scene" });
+    expect(updated?.meta?.telemetry?.physics).toEqual({ step_dist: 0.2, flags: [] });
+    expect(updated?.meta?.telemetry?.post_physics).toEqual({ step_dist: 0.05, flags: [] });
   });
 });

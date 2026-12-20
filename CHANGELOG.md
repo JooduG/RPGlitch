@@ -15,6 +15,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Post-Review Non-Physics Sync & Race Fixes (`src/engine/chrono.svelte.js`, `src/ui/Storyboard.svelte.js`, `src/simulation/prompts.js`, `src/definitions/entity-taxonomy.js`, `src/ui/organisms/CardHand.svelte`, `.agents/skills/simulation/scripts/sim-check.js`)**:
+  - **Caretaker Cross-Story Race Fix (`src/engine/chrono.svelte.js`)**: Captured `dispatched_story_id` and `dispatched_round` synchronously before `post_physics_promise` settles in `write_back_turn_state`, and guarded both the `.then()` continuation and `dispatch_consolidation` against story switches.
+  - **Shuffle Safety Timer Fix (`src/ui/Storyboard.svelte.js`)**: Guarded `finish_shuffle` against double execution and committed any unlanded slot picks (plus `regenerate_count`) before restoring card opacity so slow/backgrounded tabs never snap back to stale cards.
+  - **Prompt & Taxonomy Alignment (`src/simulation/prompts.js`, `src/definitions/entity-taxonomy.js`)**: Standardized `@HANDLE` and `UPPER_SNAKE_CASE` terminology, compressed `CARETAKER` directives and `<think>` guidance (`~40` words), and aligned `visual_only` filtering for physical/non-physical fields.
+  - **CardHand & Sim-Check Updates (`src/ui/organisms/CardHand.svelte`, `.agents/skills/simulation/scripts/sim-check.js`)**: Updated fan slot spacing/hover-freeze and modal Escape/pointer guards in `CardHand.svelte`, and synced `sim-check.js` to the 3 live purpose cores and `turns.js` APIs.
+
 - **Calibration & Bugfix Sprint (`src/simulation/`, `src/engine/chrono.svelte.js`, `src/ui/Storymode.svelte`)**:
   - **Physics Calibration (`src/simulation/physics.js`)**: Tuned `heat` sensitivity (`1.25` weight / `0.75` space), lowered `Peak` (`>= 64`) and `FUTURE_HIT` (`> 0.805`), fixed `Afterglow` saturation accumulation/decay (`>= 24 && charge < 62`), removed noisy `PING_PONG` flag/cue while keeping `curvature` telemetry, raised `camera_bias` threshold (`space >= 64`), and added pre-turn `TRUE_STALL` / `Afterglow` carryover when `step_dist <= 0.14`.
   - **Caretaker Vector Persistence & Bracket Flags (`src/engine/chrono.svelte.js`, `src/simulation/brackets.js`)**: Persisted newly embedded `past` candidate vectors immediately to IndexedDB (`upsert_story_vectors`) during `dispatch_consolidation`, and preserved `| show | w:N` formatting across `apply_tagged_field_deltas`.

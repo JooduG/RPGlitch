@@ -115,7 +115,7 @@ export function evaluate_round_physics({ rounds = [], round_vectors = [], future
 
   // Pre-turn carryover: if the final round is an incomplete user turn that didn't
   // break the scene, evaluate TRUE_STALL on the last completed round.
-  if (!rounds[last]?.ai && completed_last_idx >= 1 && (step_dist === null || step_dist <= 0.14)) {
+  if (!rounds[last]?.ai && completed_rounds >= 2 && completed_last_idx >= 1 && (step_dist === null || step_dist <= 0.14)) {
     const comp_v = round_vectors[completed_last_idx];
     const comp_step = 1 - dot(comp_v, round_vectors[completed_last_idx - 1]);
     const comp_stag = dot(comp_v, normalize_vec(mean_vec(round_vectors.slice(Math.max(0, completed_last_idx - 3), completed_last_idx))));

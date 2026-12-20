@@ -107,15 +107,27 @@ export class StoryboardController {
     const viewport = { width: window.innerWidth, height: window.innerHeight };
     let title_done = false;
     let remaining = slots.length;
+    const committed = new Set();
+    let finished = false;
 
     const finish_shuffle = () => {
+      if (finished) return;
+      finished = true;
       clearTimeout(safety_timer);
       for (const s of slots) {
+        if (!committed.has(s.type)) {
+          committed.add(s.type);
+          commit_slot(s.type, picks[s.type]);
+        }
         if (s.root) {
           s.root.style.opacity = "";
           s.root.style.transition = "";
         }
         s.wrap?.classList.add("deal-revealed");
+      }
+      if (!title_done) {
+        title_done = true;
+        app.card_hand.regenerate_count++;
       }
       this.#is_shuffling = false;
     };
@@ -143,7 +155,10 @@ export class StoryboardController {
           tag: "data-deal-in",
           on_clone: (clone) => dress_deal_card(clone, picks[s.type]),
           on_land: async () => {
-            commit_slot(s.type, picks[s.type]);
+            if (!committed.has(s.type)) {
+              committed.add(s.type);
+              commit_slot(s.type, picks[s.type]);
+            }
             await tick();
             if (s.root) {
               const frozen = [s.root, s.root.firstElementChild].filter(Boolean);

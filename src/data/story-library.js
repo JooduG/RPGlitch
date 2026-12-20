@@ -483,7 +483,6 @@ export async function create_from_selection(selection, deps = {}) {
     created_at: now,
     updated_at: now,
     round: 0,
-    last_image_beat_round: -1,
   });
 
   const story_id = coerce_numeric_key(id);
