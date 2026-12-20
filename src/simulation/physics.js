@@ -4,9 +4,9 @@
  * 🌊 STATELESS VECTOR PHYSICS (Rank 1, pure simulation)
  * ============================================================================
  *
- * Stateless round-level narrative movement and future alignment evaluated on
- * the fly from the last <= 8 rounds so retry(), edits, and continue_turn()
- * require zero rollback logic.
+ * Stateless same-speaker narrative movement and future alignment evaluated on
+ * the fly from the last <= 8 turns (`user <-> user` pre-turn, `ai <-> ai`
+ * post-turn) so retry(), edits, and continue_turn() require zero rollback logic.
  *
  * Layer & Purity:
  * - Rank 1 pure simulation: stateless, zero imports, no Svelte runes, no
@@ -46,60 +46,32 @@ function mean_vector(vectors) {
 }
 
 /**
- * Pairs chronological `user` and `ai` turns into rounds, excluding `fractal`
- * and `system`/telemetry entries.
+ * Selects chronological non-empty turns for a single speaker (`"user"` or `"ai"`).
  *
  * @param {Array<any>} [history=[]]
- * @param {number} [max_rounds=8]
- * @returns {Array<{ index: number, user: any | null, ai: any | null }>}
+ * @param {"user" | "ai"} [role="ai"]
+ * @param {number} [max_turns=8]
+ * @returns {Array<any>}
  */
-export function pair_rounds(history = [], max_rounds = 8) {
+export function select_speaker_turns(history = [], role = "ai", max_turns = 8) {
   if (!Array.isArray(history) || history.length === 0) return [];
-
-  const kept = history.filter((h) => (h?.role === "user" || h?.role === "ai") && typeof h.text === "string" && h.text.trim());
-  const rounds = [];
-  let i = 0;
-
-  while (i < kept.length) {
-    const current = kept[i];
-    if (current.role === "ai") {
-      rounds.push({ index: rounds.length, user: null, ai: current });
-      i++;
-      continue;
-    }
-
-    const next = kept[i + 1];
-    if (next && next.role === "ai") {
-      rounds.push({ index: rounds.length, user: current, ai: next });
-      i += 2;
-    } else {
-      rounds.push({ index: rounds.length, user: current, ai: null });
-      i++;
-    }
-  }
-
-  return rounds.slice(-Math.max(1, max_rounds));
+  const kept = history.filter((h) => h?.role === role && typeof h.text === "string" && h.text.trim());
+  return kept.slice(-Math.max(1, max_turns));
 }
 
+const FUTURE_FIRE_THRESHOLD = 0.805;
+const FUTURE_REARM_THRESHOLD = 0.78;
+
 /**
- * Evaluates stateless round-level movement, future alignment, and
- * priority-ordered steering cue.
+ * Evaluates stateless same-speaker movement, future alignment with hysteresis
+ * cooldown, and priority-ordered steering cue.
  */
-export function evaluate_round_physics({ rounds = [], round_vectors = [], future_vectors = [] } = {}) {
-  if (!Array.isArray(rounds) || rounds.length === 0 || round_vectors.length !== rounds.length) {
+export function evaluate_round_physics({ vectors = [], future_vectors = [] } = {}) {
+  if (!Array.isArray(vectors) || vectors.length === 0) {
     return { cue: "", telemetry: null };
   }
 
-  let last_completed_index = -1;
-  let completed_rounds = 0;
-  for (let i = 0; i < rounds.length; i++) {
-    if (rounds[i]?.ai) {
-      last_completed_index = i;
-      completed_rounds++;
-    }
-  }
-
-  const vectors = round_vectors.map((round_vector) => normalize_vector(round_vector));
+  const normalized_vectors = vectors.map((vector) => normalize_vector(vector));
   const normalized_futures =
     Array.isArray(future_vectors) ? future_vectors.map((vector) => normalize_vector(vector)).filter((vector) => vector.length > 0) : [];
 
@@ -113,39 +85,32 @@ export function evaluate_round_physics({ rounds = [], round_vectors = [], future
     return best;
   };
 
-  const last = rounds.length - 1;
-  const current_vector = vectors[last];
-  const step_distance = last > 0 ? 1 - dot(current_vector, vectors[last - 1]) : null;
-  const stagnation = last > 0 ? dot(current_vector, normalize_vector(mean_vector(vectors.slice(Math.max(0, last - 3), last)))) : null;
+  const last = normalized_vectors.length - 1;
+  const current_vector = normalized_vectors[last];
+  const step_distance = last > 0 ? 1 - dot(current_vector, normalized_vectors[last - 1]) : null;
+  const stagnation = last > 0 ? dot(current_vector, normalize_vector(mean_vector(normalized_vectors.slice(Math.max(0, last - 3), last)))) : null;
   const future_alignment = max_alignment(current_vector);
-  const previous_future_alignment = last > 0 ? max_alignment(vectors[last - 1]) : null;
 
   const flags = [];
-  if (completed_rounds >= 3 && stagnation !== null && stagnation > 0.93 && step_distance !== null && step_distance < 0.08) {
+  if (normalized_vectors.length >= 3 && stagnation !== null && stagnation > 0.93 && step_distance !== null && step_distance < 0.08) {
     flags.push("STALL");
   }
-  if (future_alignment !== null && future_alignment > 0.805 && (previous_future_alignment === null || previous_future_alignment <= 0.805)) {
-    flags.push("FUTURE_APPROACH");
-  }
 
-  // Pre-turn carryover: if the final round is an incomplete user turn that didn't
-  // break the scene, evaluate STALL on the last completed round.
-  if (
-    !rounds[last]?.ai &&
-    completed_rounds >= 3 &&
-    last_completed_index >= 1 &&
-    (step_distance === null || step_distance <= 0.1) &&
-    (stagnation === null || stagnation > 0.9)
-  ) {
-    const completed_vector = vectors[last_completed_index];
-    const completed_step_distance = 1 - dot(completed_vector, vectors[last_completed_index - 1]);
-    const completed_stagnation = dot(
-      completed_vector,
-      normalize_vector(mean_vector(vectors.slice(Math.max(0, last_completed_index - 3), last_completed_index))),
-    );
-    if (completed_stagnation > 0.93 && completed_step_distance < 0.08 && !flags.includes("STALL")) {
-      flags.push("STALL");
+  // Stateless hysteresis scan: fires on crossing > 0.805, stays disarmed until <= 0.78.
+  if (normalized_futures.length > 0) {
+    let armed = true;
+    let triggered_now = false;
+    for (let i = 0; i <= last; i++) {
+      const score = max_alignment(normalized_vectors[i]);
+      if (score === null) continue;
+      if (armed && score > FUTURE_FIRE_THRESHOLD) {
+        armed = false;
+        if (i === last) triggered_now = true;
+      } else if (!armed && score <= FUTURE_REARM_THRESHOLD) {
+        armed = true;
+      }
     }
+    if (triggered_now) flags.push("FUTURE_APPROACH");
   }
 
   let cue = "";

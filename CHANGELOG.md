@@ -15,6 +15,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Same-Speaker Vector Physics & `FUTURE_APPROACH` Hysteresis (`src/simulation/physics.js`, `src/simulation/physics.test.js`, `src/engine/chrono.svelte.js`)**:
+  - Replaced blended round vectors (`pair_rounds`) with `select_speaker_turns(history, role, 8)` so pre-turn `physics_cue` compares `user <-> user` turns and post-turn `post_physics` / Caretaker gating compares `ai <-> ai` turns (apples-to-apples, zero extra embeddings).
+  - Added stateless hysteresis to `FUTURE_APPROACH`: fires on crossing `> 0.805` and stays disarmed until a turn drops `<= 0.78` to suppress jitter refires.
+
 - **Post-Review Non-Physics Sync & Race Fixes (`src/engine/chrono.svelte.js`, `src/ui/Storyboard.svelte.js`, `src/simulation/prompts.js`, `src/definitions/entity-taxonomy.js`, `src/ui/organisms/CardHand.svelte`, `.agents/skills/simulation/scripts/sim-check.js`)**:
   - **Caretaker Cross-Story Race Fix (`src/engine/chrono.svelte.js`)**: Captured `dispatched_story_id` and `dispatched_round` synchronously before `post_physics_promise` settles in `write_back_turn_state`, and guarded both the `.then()` continuation and `dispatch_consolidation` against story switches.
   - **Caretaker FIFO Cap & Backlog Override (`src/simulation/history.js`, `src/engine/chrono.svelte.js`)**: Moved `max_eligible: 8` (oldest-first FIFO) and `max_context: 2` (newest-first) into `select_caretaker_history`, removed the inverting `slice(-8)` in `dispatch_consolidation`, and bypassed the `step_dist < 0.045` novelty gate when `eligible_ids.length >= 6` while keeping `back_shot_cursor` held when gated.

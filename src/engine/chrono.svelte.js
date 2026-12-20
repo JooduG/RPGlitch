@@ -27,7 +27,7 @@ import {
   evaluate_round_physics,
   extract_memory_candidates,
   find_superseded_memory_keys,
-  pair_rounds,
+  select_speaker_turns,
   parse_tagged_fields,
   parse_think_block,
   quantize_int8,
@@ -158,26 +158,6 @@ function schedule_vector_backfill(story_id, entities) {
 const _turn_vector_cache = new Map();
 const MAX_TURN_VECTOR_CACHE = 64;
 
-function l2_normalize_mean(vecs) {
-  if (!Array.isArray(vecs) || vecs.length === 0) return null;
-  const len = vecs[0]?.length || 0;
-  if (len === 0) return null;
-  const out = new Float32Array(len);
-  for (const v of vecs) {
-    if (!v || v.length !== len) continue;
-    for (let i = 0; i < len; i++) out[i] += v[i];
-  }
-  let sum_sq = 0;
-  for (let i = 0; i < len; i++) {
-    out[i] /= vecs.length;
-    sum_sq += out[i] * out[i];
-  }
-  const norm = Math.sqrt(sum_sq);
-  if (norm === 0) return null;
-  for (let i = 0; i < len; i++) out[i] /= norm;
-  return out;
-}
-
 function get_cached_masked_vector(text, entities) {
   if (!text || typeof text !== "string") return null;
   const masked = mask_entity_names(text, entities).trim();
@@ -216,41 +196,27 @@ async function embed_masked_texts_cached(texts, entities) {
   }
 }
 
-async function compute_turn_physics(history, entities) {
+async function compute_turn_physics(history, entities, speaker = "ai") {
   if (!embedder.ready) return null;
 
-  const rounds = pair_rounds(history, 8);
-  if (rounds.length === 0) return null;
+  const turns = select_speaker_turns(history, speaker, 8);
+  if (turns.length === 0) return null;
 
   const future_texts = [entities.FRACTAL?.future, entities.AI?.future].map((text) => String(text || "").trim()).filter(Boolean);
 
-  const texts_to_warm = [];
-  for (const round of rounds) {
-    if (round.user?.text) texts_to_warm.push(round.user.text);
-    if (round.ai?.text) texts_to_warm.push(round.ai.text);
-  }
-  texts_to_warm.push(...future_texts);
+  const texts_to_warm = [...turns.map((turn) => turn.text), ...future_texts];
   await embed_masked_texts_cached(texts_to_warm, entities);
 
-  const round_vectors = [];
-  for (const round of rounds) {
-    const turn_vecs = [];
-    if (round.user?.text) {
-      const v = get_cached_masked_vector(round.user.text, entities);
-      if (v) turn_vecs.push(v);
-    }
-    if (round.ai?.text) {
-      const v = get_cached_masked_vector(round.ai.text, entities);
-      if (v) turn_vecs.push(v);
-    }
-    const mean = l2_normalize_mean(turn_vecs);
-    if (!mean) return null;
-    round_vectors.push(mean);
+  const vectors = [];
+  for (const turn of turns) {
+    const vector = get_cached_masked_vector(turn.text, entities);
+    if (!vector) return null;
+    vectors.push(vector);
   }
 
   const future_vectors = future_texts.map((text) => get_cached_masked_vector(text, entities)).filter(Boolean);
 
-  return evaluate_round_physics({ rounds, round_vectors, future_vectors });
+  return evaluate_round_physics({ vectors, future_vectors });
 }
 
 async function hydrate_retrieval_context(story_id, entities, history) {
@@ -374,7 +340,7 @@ export async function run_turn(user_input, _options = {}) {
     const entities_for_turn = { AI: ai_quadrant, USER: user_quadrant, FRACTAL: fractal_quadrant };
     const [{ memory_vectors, query_vector }, physics_result] = await Promise.all([
       hydrate_retrieval_context(session.active_id, entities_for_turn, history),
-      !_options.is_opening_turn ? compute_turn_physics(history, entities_for_turn).catch(() => null) : Promise.resolve(null),
+      !_options.is_opening_turn ? compute_turn_physics(history, entities_for_turn, "user").catch(() => null) : Promise.resolve(null),
     ]);
 
     const outcome = await run_round({
@@ -419,7 +385,7 @@ export async function run_turn(user_input, _options = {}) {
 
     const post_physics_promise =
       prose.trim() && !_options.signal?.aborted ?
-        compute_turn_physics([...history, { role: "ai", text: prose, round: turn_round }], entities_for_turn).catch(() => null)
+        compute_turn_physics([...history, { role: "ai", text: prose, round: turn_round }], entities_for_turn, "ai").catch(() => null)
       : Promise.resolve(null);
 
     if (prose.trim() && !_options.signal?.aborted) {
