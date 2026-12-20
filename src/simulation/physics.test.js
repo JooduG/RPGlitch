@@ -100,4 +100,20 @@ describe("evaluate_round_physics", () => {
     const result = evaluate_round_physics({ rounds, round_vectors: [v, v, v] });
     expect(result.telemetry.flags).not.toContain("TRUE_STALL");
   });
+
+  it("normalizes unnormalized input vectors at entry", () => {
+    const rounds = [
+      { user: { text: "u1" }, ai: { text: "a1" } },
+      { user: { text: "u2" }, ai: { text: "a2" } },
+    ];
+    const raw = evaluate_round_physics({
+      rounds,
+      round_vectors: [new Float32Array([5, 0, 0]), new Float32Array([0, 3, 0])],
+      future_vector: new Float32Array([0, 7, 0]),
+    });
+    expect(raw.telemetry.step_dist).toBeCloseTo(1, 5);
+    expect(raw.telemetry.stagnation).toBeCloseTo(0, 5);
+    expect(raw.telemetry.future_pull).toBeCloseTo(1, 5);
+    expect(raw.telemetry.flags).toContain("FUTURE_HIT");
+  });
 });

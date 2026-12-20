@@ -99,11 +99,14 @@ export function evaluate_round_physics({ rounds = [], round_vectors = [], future
     }
   }
 
+  const vecs = round_vectors.map((rv) => normalize_vec(rv));
+  const norm_future = future_vector ? normalize_vec(future_vector) : null;
+
   const last = rounds.length - 1;
-  const v = round_vectors[last];
-  const step_dist = last > 0 ? 1 - dot(v, round_vectors[last - 1]) : null;
-  const stagnation = last > 0 ? dot(v, normalize_vec(mean_vec(round_vectors.slice(Math.max(0, last - 3), last)))) : null;
-  const future_pull = future_vector ? dot(v, future_vector) : null;
+  const v = vecs[last];
+  const step_dist = last > 0 ? 1 - dot(v, vecs[last - 1]) : null;
+  const stagnation = last > 0 ? dot(v, normalize_vec(mean_vec(vecs.slice(Math.max(0, last - 3), last)))) : null;
+  const future_pull = norm_future ? dot(v, norm_future) : null;
 
   const flags = [];
   if (completed_rounds >= 2 && stagnation !== null && stagnation > 0.93 && step_dist !== null && step_dist < 0.08) {
@@ -116,9 +119,9 @@ export function evaluate_round_physics({ rounds = [], round_vectors = [], future
   // Pre-turn carryover: if the final round is an incomplete user turn that didn't
   // break the scene, evaluate TRUE_STALL on the last completed round.
   if (!rounds[last]?.ai && completed_rounds >= 2 && completed_last_idx >= 1 && (step_dist === null || step_dist <= 0.14)) {
-    const comp_v = round_vectors[completed_last_idx];
-    const comp_step = 1 - dot(comp_v, round_vectors[completed_last_idx - 1]);
-    const comp_stag = dot(comp_v, normalize_vec(mean_vec(round_vectors.slice(Math.max(0, completed_last_idx - 3), completed_last_idx))));
+    const comp_v = vecs[completed_last_idx];
+    const comp_step = 1 - dot(comp_v, vecs[completed_last_idx - 1]);
+    const comp_stag = dot(comp_v, normalize_vec(mean_vec(vecs.slice(Math.max(0, completed_last_idx - 3), completed_last_idx))));
     if (comp_stag > 0.93 && comp_step < 0.08 && !flags.includes("TRUE_STALL")) {
       flags.push("TRUE_STALL");
     }

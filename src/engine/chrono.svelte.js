@@ -587,12 +587,6 @@ async function dispatch_consolidation({ ai, user, fractal, history, story_id = n
   const dispatched_story_id = story_id ?? session.active_id;
   if (session.active_id !== dispatched_story_id) return;
 
-  // Novelty gate: skip Caretaker on near-zero-change filler rounds based on
-  // completed post-turn round movement (fail-open when step_dist is null on Tier 0).
-  if (typeof step_dist === "number" && step_dist < 0.045) {
-    return;
-  }
-
   const entities = { AI: ai ?? session.active_ai, USER: user ?? session.active_user, FRACTAL: fractal ?? session.active_fractal };
   const context_history =
     Array.isArray(history) ? history : reconstruct_history_from_feed(session.feed || [], { user: entities.USER, ai: entities.AI, fractal: entities.FRACTAL });
@@ -600,15 +594,20 @@ async function dispatch_consolidation({ ai, user, fractal, history, story_id = n
 
   try {
     const target_entity_key = resolve_caretaker_target(session.back_shot_cursor ?? 0);
-    const raw_caretaker_history = select_caretaker_history(context_history, { target: target_entity_key, current_round: context_round });
-    const kept_context = new Set(raw_caretaker_history.filter((h) => h?.context_only).slice(-2));
-    const kept_eligible = new Set(raw_caretaker_history.filter((h) => !h?.context_only).slice(-8));
-    let used_history = raw_caretaker_history.filter((h) => kept_context.has(h) || kept_eligible.has(h));
+    let used_history = select_caretaker_history(context_history, { target: target_entity_key, current_round: context_round, max_eligible: 8, max_context: 2 });
 
     const eligible_in = (rows) => rows.filter((h) => !h.context_only && h.id != null).map((h) => h.id);
     let eligible_ids = eligible_in(used_history);
     if (eligible_ids.length === 0) {
       session.back_shot_cursor = (Number(session.back_shot_cursor) || 0) + 1;
+      return;
+    }
+
+    // Novelty gate: skip Caretaker on near-zero-change filler rounds based on
+    // completed post-turn round movement (fail-open when step_dist is null on Tier 0).
+    // Hold the cursor so the gated round retries next dispatch, and force-dispatch
+    // once a backlog of >= 6 eligible rows accumulates.
+    if (typeof step_dist === "number" && step_dist < 0.045 && eligible_ids.length < 6) {
       return;
     }
 

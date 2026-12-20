@@ -148,6 +148,16 @@ describe("select_caretaker_history backlog cap (bug #6)", () => {
     }
   });
 
+  it("enforces max_eligible oldest-first (FIFO) and max_context newest-first", () => {
+    const h = [];
+    for (let r = 1; r <= 12; r++) h.push({ id: `r${r}`, round: r, text: `Turn ${r}`, caretaken: [] });
+    const out = select_caretaker_history(h, { target: "AI", current_round: 12, max_eligible: 3, max_context: 2 });
+    const eligible = out.filter((r) => !r.context_only);
+    const context = out.filter((r) => r.context_only);
+    expect(eligible.map((r) => r.id)).toEqual(["r1", "r2", "r3"]);
+    expect(context.map((r) => r.id)).toEqual(["r11", "r12"]);
+  });
+
   it("returns [] for empty input", () => {
     expect(select_caretaker_history([], { target: "AI", current_round: 5 })).toEqual([]);
   });
