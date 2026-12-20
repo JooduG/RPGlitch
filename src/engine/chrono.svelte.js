@@ -714,6 +714,8 @@ async function dispatch_consolidation({ ai, user, fractal, history, story_id = n
       const entity_type = target_key === "FRACTAL" ? "fractal" : "character";
       await session.save_entity(entity_type, target_entity);
       await emit_caretaker_telemetry_card(target_key, Number(context_round ?? 0), entities, quadrant_updates, caretaker_outcome._thought_process);
+    } else {
+      console.debug(`[Caretaker] No changes for ${target_key} (round ${context_round}, cursor ${session.back_shot_cursor ?? 0})`);
     }
 
     session.back_shot_cursor = (Number(session.back_shot_cursor) || 0) + 1;

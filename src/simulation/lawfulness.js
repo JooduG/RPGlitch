@@ -119,6 +119,7 @@ const SECRET_STOPWORDS = new Set([
   "breath",
   "hands",
   "chest",
+  "clinical",
   "close",
   "quiet",
   "power",

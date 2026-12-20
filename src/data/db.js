@@ -459,7 +459,7 @@ export function clear_round_checkpoint() {
   }
 }
 
-// 4. MEMORY VECTOR CACHE (Int8-quantized 384-d embeddings, per story)
+// 4. MEMORY VECTOR CACHE (Int8-quantized 768-d embeddings, per story)
 // Memory ids are owner-scoped (`SLOT:KEY`, e.g. `AI:EVENT`) so same-named
 // memories from different entities never collide in one story cache.
 //
