@@ -1,6 +1,6 @@
 ---
 name: simulation
-description: Operational runbook for RPGlitch's 3-turn simulation engine (`src/engine/`), prompt compilation, Sieve RAG memory, and deterministic character & fractal physics (`src/simulation/`). Use when modifying `transport.js`, `steps.js`, `turns.js`, `lifecycle.js`, `chrono.svelte.js`, `prompts.js`, `retrieval.js`, or `dynamics.js`. Do NOT use for UI components or runes (use `svelte`), visual tokens/layouts (use `design`), animations (use `motion`), or Web Audio/TTS (use `audio`).
+description: Operational runbook for RPGlitch's simulation engine (`src/engine/`), prompt compilation, Sieve RAG memory, stateless vector physics, stylometry hygiene, and lawfulness auditing (`src/simulation/`). Use when modifying `transport.js`, `turns.js`, `scenography.js`, `lifecycle.js`, `chrono.svelte.js`, `prompts.js`, `retrieval.js`, `physics.js`, `hygiene.js`, `lawfulness.js`, `intake-editor.js`, or `proofreader.js`. Do NOT use for UI components or runes (use `svelte`), visual tokens/layouts (use `design`), animations (use `motion`), or Web Audio/TTS (use `audio`).
 ---
 
 # Simulation Engine Runbook
@@ -16,20 +16,22 @@ description: Operational runbook for RPGlitch's 3-turn simulation engine (`src/e
 ### Rank 4 (`src/engine/`)
 
 - **Transport (`src/engine/transport.js`)**: `get_transport()`, `create_live_stream_fn()`, `is_abort_error()`, `get_mock_message()`; delegates single-flight priority queuing (`LLM_PRIORITY`, `enqueue_llm_job`) to `src/utils/async.js`.
-- **Stateless Steps (`src/engine/steps.js`)**: Zero `@state` imports.
-  - **Turn 1 (Director)**: `run_planner_step` — evaluates dynamics deltas (`[-20, 20]`), delegates `next_action`, and emits `directors_note` + `camera_note`.
-  - **Turn 2 (Character)**: `run_generation_step`, `continue_generation_step`, `run_round`.
-  - **Turn 3 (Caretaker / Schemas)**: `run_memory_consolidation_step`, `run_schema_extraction_step`, `run_image_prompt_step`.
-- **Stateful Turns (`src/engine/turns.js`)**: `run_turn`, `continue_turn`, `persist_turn_rows`, `write_back_turn_state`, `dispatch_consolidation`, `maybe_spawn_turn_image` (clamps dynamics to `[5, 95]` via `step_dynamics`, preserves `dynamics_baseline`, schedules non-blocking `capture_story_image({ ..., background: true })`).
-- **Lifecycle (`src/engine/lifecycle.js`)**: `generate_opening`, `generate_closing`, `refine_image_prompt`, `capture_story_image`, `parse_entity_profile`, `create_entity_with_profile`, `generate_user_draft`.
-- **Facade (`src/engine/chrono.svelte.js`)**: `ChronoEngine` / `chrono_engine` (`start`, `send`, `retry`, `continue`, `advance_turn`, `stop`).
+- **Stateless Turn Steps (`src/engine/turns.js`)**: Zero `@state` imports.
+  - **Character Turn**: `run_generation_step`, `continue_generation_step`, `run_round`, `resolve_continuation_separator`.
+  - **Background / Schemas**: `run_memory_consolidation_step`, `run_schema_extraction_step`, `run_image_prompt_step`.
+- **Scenography (`src/engine/scenography.js`)**: `refine_image_prompt`, `capture_prologue_image`, `capture_story_image`.
+- **Lifecycle (`src/engine/lifecycle.js`)**: `parse_entity_profile`, `create_entity_with_profile`, `generate_user_draft`.
+- **Facade & Orchestration (`src/engine/chrono.svelte.js`)**: `ChronoEngine` / `chrono_engine`, `run_turn`, `continue_turn`, `generate_opening`, `generate_closing`, `write_back_turn_state`, `dispatch_consolidation` (FIFO `max_eligible: 8` / `max_context: 2`, novelty gate `step_distance < 0.045` with `eligible_ids.length < 6` backlog override and synchronous `dispatched_story_id` / `dispatched_round` capture), `compute_turn_physics`, `hydrate_retrieval_context`.
 
 ### Rank 1 (`src/simulation/`)
 
-- **Prompt Compilation (`src/simulation/prompts.js`)**: `PURPOSE_CORES` and `compile_prompt()` assemble the Spatial State Spine (`<SYSTEM>`, `<AXIOMATIC_CONSTITUTION>`, `<PROTOCOLS>`, etc.). Keep the opening prefix byte-identical across turns for KV-cache reuse.
-- **Memory & Budgets (`src/simulation/retrieval.js`, `src/simulation/prompts.js`)**: `compile_prompt()` measures the guaranteed block (fixed blocks + `<RECENT>`) against `CONTEXT_BUDGET.IDEAL_MAX_MULTIPLIER` (`0.85`) of `get_context_window_tokens()` (`idealMaxContextTokens` or `8192`) and passes the remaining budget to Two-Tier Sieve RAG (`select_context_memories()`). `usr_` memories are origin-protected (`1.5x` relevance).
-- **Caretaken Eviction & Lock (`src/simulation/history.js`, `src/data/story-library.js`, `src/engine/turns.js`)**: `select_caretaker_history()` marks rounds within `MIN_RECENT_ROUNDS` (`3`) as `context_only="true"` and omits entries already stamped by the target. `mark_caretaken()` stamps `meta.caretaken` on consolidated rows; the first stamp locks Edit/Delete, and entries stamped by all `CARETAKER_ROTATION` entities are evicted from `reconstruct_history_from_feed()`.
-- **Dynamics & Output (`src/simulation/dynamics.js`, `brackets.js`, `history.js`, `llm-output.js`)**: `step_dynamics` (`"character"` / `"fractal"` scopes), `evaluate_dynamics_directives`, `resolve_image_trigger` (unified `TEMPO_ROUNDS.FAST` cooldown), `resolve_caretaker_target`, `format_tagged_fields`, `clean_generated_prose`, `clean_image_prompts`, `sanitize_visual_text`.
+- **Prompt Compilation (`src/simulation/prompts.js`)**: 3 live `PURPOSE_CORES` (`CHARACTER`, `CARETAKER`, `VISUALIZER`). `compile_prompt()` assembles the Spatial State Spine (`<SYSTEM>`, `<AXIOMATIC_CONSTITUTION>`, `<PROTOCOLS>`, etc.). Keep the opening prefix byte-identical across turns for KV-cache reuse.
+- **Memory & Budgets (`src/simulation/retrieval.js`, `src/simulation/prompts.js`)**: `compile_prompt()` measures the guaranteed block (fixed blocks + `<RECENT>`) against `CONTEXT_BUDGET.IDEAL_MAX_MULTIPLIER` (`0.85`) of `get_context_window_tokens()` (`idealMaxContextTokens` or `8192`) and passes the remaining budget to Two-Tier Sieve RAG (`select_context_memories()`) with MMR diversity reranking and write-time supersede dedup (`find_superseded_memory_keys`). `usr_` memories are origin-protected (`1.5x` relevance).
+- **Caretaken Eviction & Lock (`src/simulation/history.js`, `src/data/story-library.js`, `src/engine/chrono.svelte.js`)**: `select_caretaker_history()` marks rounds within `MIN_RECENT_ROUNDS` (`3`) as `context_only="true"` (keeping newest `max_context`), omits entries already stamped by the target, and caps eligible entries oldest-first FIFO by both `history_budget_tokens` and `max_eligible`. `CARETAKER_ROTATION` and `resolve_caretaker_target()` live in `history.js`. `mark_caretaken()` stamps `meta.caretaken` on consolidated rows; the first stamp locks Edit/Delete, and entries stamped by all rotation entities are evicted from `reconstruct_history_from_feed()`.
+- **Stateless Vector Physics (`src/simulation/physics.js`)**: `pair_rounds()` and `evaluate_round_physics()` normalize input vectors at entry and compute `step_distance`, `stagnation`, `future_alignment`, and flags (`STALL`, `FUTURE_APPROACH`) over the last `<= 8` rounds.
+- **Stylometry Hygiene (`src/simulation/hygiene.js`)**: `analyze_session_hygiene()` runs zero-ML narrator stylometry (opener streak, repeated words/bigrams, stock syntax, length-balloon guard) and emits an ephemeral 1-line `hygiene_cue`.
+- **Lawfulness Audit (`src/simulation/lawfulness.js`)**: `audit_turn_lawfulness()` audits quote-stripped narration for leaks, POV drift, present tense, godmoding, Epistemic Wall secret leaks, `<think>` budget, and complete endings for DevMode telemetry.
+- **Brackets, Cleaning & Rendering (`src/simulation/brackets.js`, `intake-editor.js`, `proofreader.js`)**: `format_tagged_fields`, `apply_tagged_field_deltas`, `parse_think_block`, `sanitize_visual_text`.
 
 ---
 
@@ -37,7 +39,7 @@ description: Operational runbook for RPGlitch's 3-turn simulation engine (`src/e
 
 1. **Ground**: Read [PITFALLS.md](./PITFALLS.md) and the target `src/engine/` or `src/simulation/` module(s).
 2. **Preserve Prefix & Agency**: Keep `<SYSTEM>` / `<AXIOMATIC_CONSTITUTION>` byte-identical across turns and never emit user-persona speech/thoughts.
-3. **Verify Epistemic & Visual Filters**: Ensure `format_tagged_fields` (`src/simulation/brackets.js`, including `strip_inventory: see_hidden === "none"`) remains intact inside `compile_prompt()`.
+3. **Verify Epistemic & Visual Filters**: Ensure `format_tagged_fields` (`src/simulation/brackets.js`, including `visual_only` and `strip_inventory: see_hidden === "none"`) remains intact inside `compile_prompt()`.
 4. **In-Folder Imports**: Use relative `./file.js` imports inside `src/engine/` (never `@engine`).
 5. **Test**: Run `npm run agent:test:simulation` and `npm run test:unit` after edits.
 
@@ -56,7 +58,7 @@ description: Operational runbook for RPGlitch's 3-turn simulation engine (`src/e
 ## 4. Verification Checklist
 
 - [ ] `npm run agent:test:simulation` passes (`sim-check.test.js`).
-- [ ] `npm run audit:layers` reports 0 layer boundary violations.
+- [ ] `npm run audit:aislop` reports 0 layer boundary violations.
 - [ ] `npm run test:unit` passes with 0 regressions.
 
 ## Visualizer Image Prompt Guard

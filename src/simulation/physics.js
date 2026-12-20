@@ -85,7 +85,7 @@ export function pair_rounds(history = [], max_rounds = 8) {
  * Evaluates stateless round-level movement, future alignment, and
  * priority-ordered steering cue.
  */
-export function evaluate_round_physics({ rounds = [], round_vectors = [], future_vector = null } = {}) {
+export function evaluate_round_physics({ rounds = [], round_vectors = [], future_vectors = [] } = {}) {
   if (!Array.isArray(rounds) || rounds.length === 0 || round_vectors.length !== rounds.length) {
     return { cue: "", telemetry: null };
   }
@@ -100,25 +100,43 @@ export function evaluate_round_physics({ rounds = [], round_vectors = [], future
   }
 
   const vectors = round_vectors.map((round_vector) => normalize_vector(round_vector));
-  const normalized_future = future_vector ? normalize_vector(future_vector) : null;
+  const normalized_futures =
+    Array.isArray(future_vectors) ? future_vectors.map((vector) => normalize_vector(vector)).filter((vector) => vector.length > 0) : [];
+
+  const max_alignment = (vector) => {
+    if (normalized_futures.length === 0) return null;
+    let best = -Infinity;
+    for (const target of normalized_futures) {
+      const score = dot(vector, target);
+      if (score > best) best = score;
+    }
+    return best;
+  };
 
   const last = rounds.length - 1;
   const current_vector = vectors[last];
   const step_distance = last > 0 ? 1 - dot(current_vector, vectors[last - 1]) : null;
   const stagnation = last > 0 ? dot(current_vector, normalize_vector(mean_vector(vectors.slice(Math.max(0, last - 3), last)))) : null;
-  const future_alignment = normalized_future ? dot(current_vector, normalized_future) : null;
+  const future_alignment = max_alignment(current_vector);
+  const previous_future_alignment = last > 0 ? max_alignment(vectors[last - 1]) : null;
 
   const flags = [];
-  if (completed_rounds >= 2 && stagnation !== null && stagnation > 0.93 && step_distance !== null && step_distance < 0.08) {
+  if (completed_rounds >= 3 && stagnation !== null && stagnation > 0.93 && step_distance !== null && step_distance < 0.08) {
     flags.push("STALL");
   }
-  if (future_alignment !== null && future_alignment > 0.805) {
+  if (future_alignment !== null && future_alignment > 0.805 && (previous_future_alignment === null || previous_future_alignment <= 0.805)) {
     flags.push("FUTURE_APPROACH");
   }
 
   // Pre-turn carryover: if the final round is an incomplete user turn that didn't
   // break the scene, evaluate STALL on the last completed round.
-  if (!rounds[last]?.ai && completed_rounds >= 2 && last_completed_index >= 1 && (step_distance === null || step_distance <= 0.14)) {
+  if (
+    !rounds[last]?.ai &&
+    completed_rounds >= 3 &&
+    last_completed_index >= 1 &&
+    (step_distance === null || step_distance <= 0.1) &&
+    (stagnation === null || stagnation > 0.9)
+  ) {
     const completed_vector = vectors[last_completed_index];
     const completed_step_distance = 1 - dot(completed_vector, vectors[last_completed_index - 1]);
     const completed_stagnation = dot(

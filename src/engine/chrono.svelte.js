@@ -222,14 +222,14 @@ async function compute_turn_physics(history, entities) {
   const rounds = pair_rounds(history, 8);
   if (rounds.length === 0) return null;
 
-  const future_text = [entities.FRACTAL?.future, entities.AI?.future].filter(Boolean).join(" ").trim();
+  const future_texts = [entities.FRACTAL?.future, entities.AI?.future].map((text) => String(text || "").trim()).filter(Boolean);
 
   const texts_to_warm = [];
   for (const round of rounds) {
     if (round.user?.text) texts_to_warm.push(round.user.text);
     if (round.ai?.text) texts_to_warm.push(round.ai.text);
   }
-  if (future_text) texts_to_warm.push(future_text);
+  texts_to_warm.push(...future_texts);
   await embed_masked_texts_cached(texts_to_warm, entities);
 
   const round_vectors = [];
@@ -248,9 +248,9 @@ async function compute_turn_physics(history, entities) {
     round_vectors.push(mean);
   }
 
-  const future_vector = future_text ? get_cached_masked_vector(future_text, entities) : null;
+  const future_vectors = future_texts.map((text) => get_cached_masked_vector(text, entities)).filter(Boolean);
 
-  return evaluate_round_physics({ rounds, round_vectors, future_vector });
+  return evaluate_round_physics({ rounds, round_vectors, future_vectors });
 }
 
 async function hydrate_retrieval_context(story_id, entities, history) {

@@ -54,12 +54,12 @@ describe("evaluate_round_physics", () => {
     expect(evaluate_round_physics({ rounds: [{ user: null, ai: { text: "a" } }], round_vectors: [] })).toEqual({ cue: "", telemetry: null });
   });
 
-  it("computes step_distance, stagnation, and future_alignment on completed rounds", () => {
+  it("computes step_distance, stagnation, and max future_alignment across distinct future_vectors", () => {
     const rounds = [
       { user: { text: "u1" }, ai: { text: "a1" } },
       { user: { text: "u2" }, ai: { text: "a2" } },
     ];
-    const result = evaluate_round_physics({ rounds, round_vectors: [unit(1, 0), unit(0, 1)], future_vector: unit(0, 1) });
+    const result = evaluate_round_physics({ rounds, round_vectors: [unit(1, 0), unit(0, 1)], future_vectors: [unit(0, 0, 1), unit(0, 1)] });
     expect(result.telemetry.step_distance).toBeCloseTo(1, 5);
     expect(result.telemetry.stagnation).toBeCloseTo(0, 5);
     expect(result.telemetry.future_alignment).toBeCloseTo(1, 5);
@@ -67,37 +67,63 @@ describe("evaluate_round_physics", () => {
     expect(result.cue).toMatch(/Future check/i);
   });
 
-  it("triggers STALL when completed_rounds >= 2 and prioritizes it over FUTURE_APPROACH", () => {
+  it("does not trigger STALL on only 2 completed rounds", () => {
     const rounds = [
       { user: { text: "u1" }, ai: { text: "a1" } },
       { user: { text: "u2" }, ai: { text: "a2" } },
     ];
     const v = unit(1, 0);
-    const result = evaluate_round_physics({ rounds, round_vectors: [v, v], future_vector: v });
+    const result = evaluate_round_physics({ rounds, round_vectors: [v, v], future_vectors: [] });
+    expect(result.telemetry.flags).not.toContain("STALL");
+  });
+
+  it("triggers STALL when completed_rounds >= 3 and prioritizes it over FUTURE_APPROACH", () => {
+    const rounds = [
+      { user: { text: "u1" }, ai: { text: "a1" } },
+      { user: { text: "u2" }, ai: { text: "a2" } },
+      { user: { text: "u3" }, ai: { text: "a3" } },
+    ];
+    const v = unit(1, 0);
+    const result = evaluate_round_physics({ rounds, round_vectors: [unit(0.8, 0.6), v, v], future_vectors: [v] });
     expect(result.telemetry.flags).toContain("STALL");
-    expect(result.telemetry.flags).toContain("FUTURE_APPROACH");
+    expect(result.telemetry.future_alignment).toBeCloseTo(1, 5);
     expect(result.cue).toMatch(/Scene momentum check/i);
   });
 
-  it("carries STALL across an incomplete user turn when completed_rounds >= 2 and step_distance <= 0.14", () => {
+  it("suppresses FUTURE_APPROACH on a 1-round cooldown when the previous round already exceeded 0.805", () => {
     const rounds = [
       { user: { text: "u1" }, ai: { text: "a1" } },
       { user: { text: "u2" }, ai: { text: "a2" } },
-      { user: { text: "u3" }, ai: null },
     ];
-    const result = evaluate_round_physics({ rounds, round_vectors: [unit(1, 0), unit(1, 0), unit(1, 0.3)] });
-    expect(result.telemetry.step_distance).toBeLessThanOrEqual(0.14);
+    const v = unit(1, 0);
+    const result = evaluate_round_physics({ rounds, round_vectors: [v, v], future_vectors: [v] });
+    expect(result.telemetry.future_alignment).toBeCloseTo(1, 5);
+    expect(result.telemetry.flags).not.toContain("FUTURE_APPROACH");
+    expect(result.cue).toBe("");
+  });
+
+  it("carries STALL across an incomplete user turn when completed_rounds >= 3, step_distance <= 0.10, and stagnation > 0.90", () => {
+    const rounds = [
+      { user: { text: "u1" }, ai: { text: "a1" } },
+      { user: { text: "u2" }, ai: { text: "a2" } },
+      { user: { text: "u3" }, ai: { text: "a3" } },
+      { user: { text: "u4" }, ai: null },
+    ];
+    const result = evaluate_round_physics({ rounds, round_vectors: [unit(1, 0), unit(1, 0), unit(1, 0), unit(1, 0.3)] });
+    expect(result.telemetry.step_distance).toBeLessThanOrEqual(0.1);
+    expect(result.telemetry.stagnation).toBeGreaterThan(0.9);
     expect(result.telemetry.flags).toContain("STALL");
   });
 
-  it("does not trigger STALL carryover when completed_rounds < 2 even if last_completed_index >= 1", () => {
+  it("blocks STALL carryover when user escalation exceeds step_distance > 0.10", () => {
     const rounds = [
-      { user: { text: "u0" }, ai: null },
       { user: { text: "u1" }, ai: { text: "a1" } },
-      { user: { text: "u2" }, ai: null },
+      { user: { text: "u2" }, ai: { text: "a2" } },
+      { user: { text: "u3" }, ai: { text: "a3" } },
+      { user: { text: "u4" }, ai: null },
     ];
-    const v = unit(1, 0);
-    const result = evaluate_round_physics({ rounds, round_vectors: [v, v, v] });
+    const result = evaluate_round_physics({ rounds, round_vectors: [unit(1, 0), unit(1, 0), unit(1, 0), unit(1, 0.5)] });
+    expect(result.telemetry.step_distance).toBeGreaterThan(0.1);
     expect(result.telemetry.flags).not.toContain("STALL");
   });
 
@@ -109,7 +135,7 @@ describe("evaluate_round_physics", () => {
     const raw = evaluate_round_physics({
       rounds,
       round_vectors: [new Float32Array([5, 0, 0]), new Float32Array([0, 3, 0])],
-      future_vector: new Float32Array([0, 7, 0]),
+      future_vectors: [new Float32Array([0, 7, 0])],
     });
     expect(raw.telemetry.step_distance).toBeCloseTo(1, 5);
     expect(raw.telemetry.stagnation).toBeCloseTo(0, 5);
