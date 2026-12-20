@@ -189,3 +189,9 @@
 - **Trigger**: Reading or asserting Storymode feed messages in browser/E2E checks where off-screen rows use `content-visibility: auto`.
 - **Wrong Behavior**: Reading `innerText` on the feed container, which silently omits off-screen virtualized messages.
 - **Correct Behavior**: Always use `textContent` when asserting full feed content.
+
+## Pitfall 32: Passing Fixed Size Utilities Directly to `<Avatar>` (Occurrences: 1)
+
+- **Trigger**: Rendering `<Avatar>` as a small inline thumbnail (e.g., inside `Dropdown.svelte` items).
+- **Wrong Behavior**: Passing `class="size-6 shrink-0 ..."` directly to `<Avatar>`, which gets overridden by `Avatar.svelte`'s built-in `h-full w-full` classes, expanding the avatar across the flex row and squashing sibling text.
+- **Correct Behavior**: Wrap `<Avatar>` in a sized container (`<div class="size-6 shrink-0 overflow-hidden ..."><Avatar ... /></div>`) so `h-full w-full` fills the wrapper cleanly.
