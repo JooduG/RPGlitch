@@ -13,6 +13,9 @@ Extends global `GEMINI.md` with RPGlitch's invariant laws, live 6-Rank architect
 - **P5 - Honest Literals & Scoped Scales**: Keep non-prose quotas and hardware limits as honest literals; restrict semantic scales to their domain and ensure every exported `src/config.js` constant has an active consumer.
 - **P6 - Audit Scope Disambiguation**: Distinguish commitments agreed in the active session from parked backlog/proposals in [ROADMAP.md](./ROADMAP.md) or [.agents/skills/architect-blueprint/](./.agents/skills/architect-blueprint/SKILL.md).
 - **P7 - Root-Fix First**: Inspect and repair shared primitives (`Avatar.svelte`, `TextField.svelte`, `@data`, `@media`, `@utils`, or `{@render ...}` snippets) rather than patching symptom workarounds in parent callers.
+- **Terminology Preferences**:
+  - Avoid `"cast"` in new code, prompts, and docs — use `"entities"` / `"active entities"` / `entity_handles`.
+  - Keep `"future"` as the parent term (`future_alignment`, `FUTURE_APPROACH`, `"Future check:"`); `"trajectory"` is a sub-concept and should not name top-level physics/future signals.
 
 ---
 
