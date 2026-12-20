@@ -1,5 +1,4 @@
 <script>
-  import { Avatar, tooltip } from "@atoms";
   import { NARRATIVE_STYLES, VISUAL_STYLES } from "@definitions";
   import { CardSkeleton, Dropdown, StoryboardTitle } from "@molecules";
   import { CardHand, EntityCard } from "@organisms";
@@ -140,12 +139,14 @@
       class="group/trigger pointer-events-auto block cursor-pointer p-0 outline-none data-disabled:cursor-default"
       trigger_style="min-width: var(--spacing-grid-row-unit); min-height: var(--spacing-grid-row-unit); aspect-ratio: 1 / 1;"
       onchange={(val) => (app.selected_narrative_style = typeof val === "string" ? val : null)}>
-      {#snippet trigger_content({ selected_item })}
+      {#snippet trigger_content()}
         {@const active_narrative = (app.selected_narrative_style && NARRATIVE_STYLES[app.selected_narrative_style]) || NARRATIVE_STYLES.default}
-        <div
-          use:tooltip={selected_item?.tooltip || active_narrative.description}
-          class="pointer-events-auto relative flex aspect-square size-full transform-gpu items-center justify-center overflow-hidden rounded-tight border border-solid border-gunmetal bg-black/40 opacity-70 shadow-standard transition-[transform,opacity,border-color,box-shadow,filter] duration-fast ease-out group-data-[state=open]/trigger:scale-lift group-data-[state=open]/trigger:border-white/40 group-data-[state=open]/trigger:opacity-100 hover:scale-lift hover:border-white/25 hover:opacity-100 hover:brightness-110 active:scale-sink">
-          <Avatar src={active_narrative.portrait || ""} alt={active_narrative.name || "Narrative Style"} class="rounded-[inherit]" />
+        <div class="pointer-events-auto aspect-square size-full">
+          <EntityCard
+            variant="badge"
+            role_label="Narrative Style"
+            icon="book"
+            entity={active_narrative.portrait ? { name: active_narrative.name, profile_picture: active_narrative.portrait } : null} />
         </div>
       {/snippet}
     </Dropdown>
@@ -161,12 +162,14 @@
       class="group/trigger pointer-events-auto block cursor-pointer p-0 outline-none data-disabled:cursor-default"
       trigger_style="min-width: var(--spacing-grid-row-unit); min-height: var(--spacing-grid-row-unit); aspect-ratio: 1 / 1;"
       onchange={(val) => (app.selected_visual_style = typeof val === "string" ? val : null)}>
-      {#snippet trigger_content({ selected_item })}
+      {#snippet trigger_content()}
         {@const active_visual = (app.selected_visual_style && VISUAL_STYLES[app.selected_visual_style]) || VISUAL_STYLES.none}
-        <div
-          use:tooltip={selected_item?.tooltip || active_visual.description}
-          class="pointer-events-auto relative flex aspect-square size-full transform-gpu items-center justify-center overflow-hidden rounded-tight border border-solid border-gunmetal bg-black/40 opacity-70 shadow-standard transition-[transform,opacity,border-color,box-shadow,filter] duration-fast ease-out group-data-[state=open]/trigger:scale-lift group-data-[state=open]/trigger:border-white/40 group-data-[state=open]/trigger:opacity-100 hover:scale-lift hover:border-white/25 hover:opacity-100 hover:brightness-110 active:scale-sink">
-          <Avatar src={active_visual.portrait || ""} alt={active_visual.name || "Visual Style"} class="rounded-[inherit]" />
+        <div class="pointer-events-auto aspect-square size-full">
+          <EntityCard
+            variant="badge"
+            role_label="Visual Style"
+            icon="paintbrush"
+            entity={active_visual.portrait ? { name: active_visual.name, profile_picture: active_visual.portrait } : null} />
         </div>
       {/snippet}
     </Dropdown>

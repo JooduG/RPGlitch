@@ -25,7 +25,7 @@
  * @typedef {Object} VisualStyle
  * @property {string} id - Unique identifier matching the registry key
  * @property {string} name - Display title shown in user interface dropdowns
- * @property {string} portrait - Preview thumbnail asset path
+ * @property {string} [portrait] - Preview thumbnail asset path
  * @property {string} description - Detailed aesthetic summary for tooltips
  * @property {string} positive_prompt - Craft-specific `[KEY: value]` prompt tokens with `{A|B}` dynamic variants
  * @property {string} negative_prompt - Deterministic `[KEY: value]` negative exclusion tokens
@@ -39,7 +39,6 @@ export const VISUAL_STYLES = Object.freeze(
     none: {
       id: "none",
       name: "Unstyled Draft",
-      portrait: "https://user.uploads.dev/file/f968b744a4afde6ab81c0e751dc5e972.png",
       description: "Raw prompt generation without visual style tokens, enforcing baseline quality guards.",
       positive_prompt: "",
       negative_prompt: "[ARTIFACTS: blurry, low resolution, compression artifacts, watermark], [ANATOMY: bad anatomy, distorted features]",

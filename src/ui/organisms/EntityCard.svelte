@@ -20,11 +20,12 @@
 
   /**
    * @typedef {Object} Props
-   * @property {"library" | "slot" | "panel" | "message"} [variant]
+   * @property {"library" | "slot" | "panel" | "message" | "badge"} [variant]
    * @property {any} [entity]
    * @property {"ai" | "user" | "fractal"} [type]
    * @property {boolean} [disabled]
    * @property {string} [role_label]
+   * @property {string} [icon]
    * @property {() => void} [onclick]
    * @property {any} [description_owner]
    * @property {Array<{ key: string, value: string, is_hidden?: boolean }> | null} [bracket_items]
@@ -39,6 +40,7 @@
     type = "ai",
     disabled = false,
     role_label = "",
+    icon = "",
     onclick = undefined,
     description_owner = null,
     bracket_items = null,
@@ -55,8 +57,9 @@
   const is_fractal = $derived(type === "fractal");
   const is_library = $derived(variant === "library");
   const is_message = $derived(variant === "message");
-  const is_storymode_fractal = $derived(is_fractal && app.view === "storymode" && !is_library && !is_message);
-  const signature_color = $derived(get_signature_color(entity, is_library ? undefined : "var(--color-gunmetal)"));
+  const is_badge = $derived(variant === "badge");
+  const is_storymode_fractal = $derived(is_fractal && app.view === "storymode" && !is_library && !is_message && !is_badge);
+  const signature_color = $derived(is_badge ? "var(--color-gunmetal)" : get_signature_color(entity, is_library ? undefined : "var(--color-gunmetal)"));
   const name = $derived(entity?.name || "Untitled");
 
   const has_brackets = $derived(Array.isArray(bracket_items) && bracket_items.length > 0);
@@ -64,7 +67,7 @@
     has_brackets ? bracket_items.reduce((sum, item) => sum + String(item?.key || "").length + String(item?.value || "").length, 0) : 0,
   );
   const hide_title_for_brackets = $derived(!incoming_only && is_library && has_brackets && (bracket_items.length > 1 || total_bracket_chars > 75));
-  const show_description = $derived(!is_empty && !incoming_only && !has_brackets && !is_library && !is_message && app.view !== "storymode");
+  const show_description = $derived(!is_empty && !incoming_only && !has_brackets && !is_library && !is_message && !is_badge && app.view !== "storymode");
   const needs_macro_context = $derived(has_brackets || show_description);
 
   const display_entities = $derived.by(() => {
@@ -87,7 +90,8 @@
   );
 
   const empty_icon = $derived(
-    is_library && role_label.toLowerCase().includes("import") ? "download"
+    icon ? icon
+    : is_library && role_label.toLowerCase().includes("import") ? "download"
     : is_library ? "plus"
     : is_fractal ? "fractal"
     : type === "user" ? "user"
@@ -99,10 +103,10 @@
   const transition_name = $derived.by(() => {
     if (app.control_panel_open || app.card_hand.open || app.profile_open || app.suppress_card_transitions) return undefined;
     if (app.transitioning_profile) {
-      if (is_library) return undefined;
+      if (is_library || is_badge) return undefined;
       return entity?.id === app.transition_target_id && my_morph_epoch === morph_epoch ? `card-slot-${type}` : undefined;
     }
-    return is_library || is_message ? undefined : `card-slot-${type}`;
+    return is_library || is_message || is_badge ? undefined : `card-slot-${type}`;
   });
 
   $effect(() => {
@@ -151,27 +155,32 @@
         "h-[calc(var(--spacing-fractal-card-height)*0.5)] w-[calc(var(--spacing-fractal-card-width)*0.5)]"
       : "h-[calc(var(--spacing-character-card-height)*0.5)] w-[calc(var(--spacing-character-card-width)*0.5)]"),
     !is_library && !is_storymode_fractal && "h-full w-full",
+    is_badge &&
+      "aspect-square group-data-[state=open]/trigger:scale-[calc(1+(var(--scale-lift)-1)*5)] group-data-[state=open]/trigger:border-signature group-data-[state=open]/trigger:shadow-[0_0_calc(var(--spacing-unit)*4)_color-mix(in_oklch,var(--color-signature)_15%,transparent)] group-data-[state=open]/trigger:brightness-glow group-data-[state=open]/trigger:after:border-(--color-signature,var(--color-frisk)) group-data-[state=open]/trigger:after:shadow-[inset_0_0_0_1px_var(--color-signature,var(--color-frisk))] hover:scale-[calc(1+(var(--scale-lift)-1)*5)]",
     !is_library &&
       !is_message &&
+      !is_badge &&
       (is_fractal ? app.view !== "storymode" && "md:h-fractal-card-height md:w-fractal-card-width" : "md:h-character-card-height md:w-character-card-width"),
-    app.profile_open && app.editing_entity?.id === entity?.id && !is_library && "opacity-0",
+    app.profile_open && app.editing_entity?.id === entity?.id && !is_library && !is_badge && "opacity-0",
     is_storymode_fractal && "h-auto w-character-card-width",
   ]}
   style:--color-signature={signature_color}
   style:border-width={is_empty ? empty_pen_width : undefined}
   style:view-transition-name={transition_name}
   style:aspect-ratio={is_storymode_fractal ? fractal_storymode_ratio : undefined}
-  role="button"
-  tabindex={disabled || preview ? -1 : 0}
+  role={is_badge ? undefined : "button"}
+  tabindex={is_badge ? undefined
+  : disabled || preview ? -1
+  : 0}
   aria-hidden={preview ? "true" : undefined}
-  aria-label={aria_label}
-  onclick={() => !disabled && !preview && handle_select()}
-  oncontextmenu={handle_contextmenu}
+  aria-label={is_badge ? undefined : aria_label}
+  onclick={() => !is_badge && !disabled && !preview && handle_select()}
+  oncontextmenu={is_badge ? undefined : handle_contextmenu}
   onpointerdown={() => !disabled && !preview && is_library && (is_pressing = true)}
   onpointerup={() => (is_pressing = false)}
   onpointerleave={() => (is_pressing = false)}
   onkeydown={(e) => {
-    if (!preview && (e.key === "Enter" || e.key === " ")) {
+    if (!is_badge && !preview && (e.key === "Enter" || e.key === " ")) {
       e.preventDefault();
       handle_select();
     }
@@ -181,13 +190,24 @@
       "pointer-events-auto relative h-full w-full overflow-hidden rounded-[inherit] transition-opacity duration-standard ease-in-out [&_.avatar-wrapper]:h-full [&_.avatar-wrapper]:w-full [&_.avatar-wrapper]:object-cover [&_.profile-picture]:h-full [&_.profile-picture]:w-full [&_.profile-picture]:object-cover [&_img]:h-full [&_img]:w-full [&_img]:object-cover",
       disabled ? "opacity-20 grayscale filter"
       : incoming_only ? "opacity-muted grayscale"
-      : is_empty ? ["flex flex-col items-center justify-center gap-standard text-frisk opacity-35 group-hover/card:opacity-80", is_library ? "pb-5" : "pb-10"]
+      : is_empty ?
+        [
+          "flex flex-col items-center justify-center gap-standard text-frisk opacity-35 group-hover/card:opacity-80",
+          is_badge ? "pb-3 group-data-[state=open]/trigger:opacity-80"
+          : is_library ? "pb-5"
+          : "pb-10",
+        ]
       : "opacity-100",
     ]}>
     {#if !is_empty}
       <Avatar {...entity_avatar_props(entity)} />
     {:else}
-      <Icon name={empty_icon} class={is_library ? "size-16" : "size-36"} style={`stroke-width: ${empty_pen_width}`} />
+      <Icon
+        name={empty_icon}
+        class={is_badge ? "size-7"
+        : is_library ? "size-16"
+        : "size-36"}
+        style={`stroke-width: ${is_badge ? "calc(var(--text-small) * 0.15)" : empty_pen_width}`} />
     {/if}
   </div>
 
@@ -196,7 +216,8 @@
       "pointer-events-none absolute right-0 bottom-0 left-0 z-10 flex h-auto flex-col items-center justify-end overflow-hidden rounded-b-[inherit] text-center transition-opacity duration-standard ease-in-out",
       !(has_brackets || incoming_only) && "bg-linear-to-t from-black/75 via-black/55 via-45% to-transparent",
       app.view === "storymode" && !is_library ? "opacity-0 group-hover/card:opacity-100" : "opacity-100",
-      is_library ?
+      is_badge ? "min-h-[45%] px-1 pt-2 pb-1.5"
+      : is_library ?
         has_brackets || incoming_only ? "max-h-full px-tight pt-8 pb-tight"
         : is_empty ? "min-h-[45%] px-tight pt-4 pb-4"
         : "min-h-[45%] p-tight"
@@ -208,12 +229,17 @@
     : undefined}>
     {#if !hide_title_for_brackets}
       <svelte:element
-        this={is_library ? "h5" : "h2"}
+        this={is_library || is_badge ? "h5" : "h2"}
         data-card-text
         class={[
-          "line-clamp-3 w-full text-center wrap-break-word text-(--color-signature,var(--color-frisk))",
-          is_library ? "[text-shadow:0_1px_3px_var(--color-bg-gradient-1),0_2px_6px_var(--color-bg-gradient-1)]" : "[text-shadow:0_2px_4px_var(--color-black)]",
-          is_empty && "text-frisk opacity-60 transition-opacity duration-standard ease-in-out group-hover/card:opacity-100",
+          "w-full text-center wrap-break-word",
+          is_badge ? "text-frisk" : "text-(--color-signature,var(--color-frisk))",
+          is_badge ? "line-clamp-2 text-[0.65rem] leading-tight" : "line-clamp-3",
+          is_library || is_badge ?
+            "[text-shadow:0_1px_3px_var(--color-bg-gradient-1),0_2px_6px_var(--color-bg-gradient-1)]"
+          : "[text-shadow:0_2px_4px_var(--color-black)]",
+          is_empty &&
+            "text-frisk opacity-60 transition-opacity duration-standard ease-in-out group-hover/card:opacity-100 group-data-[state=open]/trigger:opacity-100",
         ]}>
         {is_empty ? role_label || "Create New" : name}
       </svelte:element>
