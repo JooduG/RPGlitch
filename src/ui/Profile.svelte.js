@@ -36,6 +36,10 @@ export class ProfileState {
 
   constructor() {
     this.char = normalize(app.editing_entity || session.active_user);
+    if (this.is_unsaved_draft && this.can_edit) {
+      this.is_editing = true;
+      this.sync_identity_drafts();
+    }
   }
 
   get handle_valid() {

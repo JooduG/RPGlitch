@@ -9,6 +9,7 @@
   import { fly_card_in, fly_card_out, motion } from "@media";
   import { Modal, SourceField } from "@molecules";
   import { app, execution } from "@state";
+  import { pick_random, SIGNATURE_COLORS } from "@utils";
   import { tick } from "svelte";
   import { quartOut } from "svelte/easing";
   import EntityCard from "./EntityCard.svelte";
@@ -135,7 +136,7 @@
 
   function handle_create_new() {
     const type = card_hand_type === "fractal" ? "fractal" : "character";
-    const draft = create_new(type, { name: `New ${type === "character" ? "Character" : "Fractal"}` });
+    const draft = create_new(type, { name: `New ${type === "character" ? "Character" : "Fractal"}`, signature_color: pick_random(SIGNATURE_COLORS) });
     app.open_profile(draft, card_hand_type);
     app.close_card_hand();
   }
