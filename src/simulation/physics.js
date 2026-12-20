@@ -92,7 +92,7 @@ export function evaluate_round_physics({ vectors = [], future_vectors = [] } = {
   const future_alignment = max_alignment(current_vector);
 
   const flags = [];
-  if (normalized_vectors.length >= 3 && stagnation !== null && stagnation > 0.93 && step_distance !== null && step_distance < 0.08) {
+  if (normalized_vectors.length >= 3 && stagnation !== null && stagnation > 0.9 && step_distance !== null && step_distance < 0.11) {
     flags.push("STALL");
   }
 

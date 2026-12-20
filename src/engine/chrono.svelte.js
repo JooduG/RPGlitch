@@ -402,15 +402,7 @@ export async function run_turn(user_input, _options = {}) {
       })();
     }
 
-    await write_back_turn_state({
-      ai: ai_quadrant,
-      fractal: fractal_quadrant,
-      user: user_quadrant,
-      round: turn_round,
-      outcome,
-      post_physics_promise,
-      options: _options,
-    });
+    await write_back_turn_state({ ai: ai_quadrant, fractal: fractal_quadrant, user: user_quadrant, round: turn_round, outcome, options: _options });
 
     Audio?.play?.("notification");
 
@@ -510,9 +502,9 @@ export async function continue_turn(target_entry, _options = {}) {
 
 /**
  * Confirms the round counter, persists entities, and dispatches non-blocking
- * Turn 3 Caretaker consolidation gated on post-turn causal-round movement.
+ * Turn 3 Caretaker consolidation.
  */
-async function write_back_turn_state({ ai, fractal, user, round, outcome, post_physics_promise = null, options = {} } = {}) {
+async function write_back_turn_state({ ai, fractal, user, round, outcome, options = {} } = {}) {
   if (typeof round === "number") session.round = round;
 
   const save_promises = [];
@@ -527,20 +519,9 @@ async function write_back_turn_state({ ai, fractal, user, round, outcome, post_p
   if (prose.trim() && !options.signal?.aborted) {
     const dispatched_story_id = session.active_id;
     const dispatched_round = Number(session.round ?? 0);
-    Promise.resolve(post_physics_promise)
-      .catch(() => null)
-      .then((post_physics_result) => {
-        if (options.signal?.aborted || session.active_id !== dispatched_story_id) return;
-        const post_step_distance = post_physics_result?.telemetry?.step_distance ?? null;
-        return dispatch_consolidation(
-          { ai, user, fractal, story_id: dispatched_story_id, round: dispatched_round, step_distance: post_step_distance },
-          get_transport(),
-          options.signal,
-        );
-      })
-      .catch((err) => {
-        console.warn("[Chrono] Caretaker background execution error:", err);
-      });
+    dispatch_consolidation({ ai, user, fractal, story_id: dispatched_story_id, round: dispatched_round }, get_transport(), options.signal).catch((err) => {
+      console.warn("[Chrono] Caretaker background execution error:", err);
+    });
   }
 }
 
@@ -548,7 +529,7 @@ async function write_back_turn_state({ ai, fractal, user, round, outcome, post_p
  * Runs Turn 3 Caretaker consolidation in the background and commits updated
  * quadrant brackets to active entity state and IndexedDB.
  */
-async function dispatch_consolidation({ ai, user, fractal, history, story_id = null, round, step_distance = null } = {}, transport, signal = null) {
+async function dispatch_consolidation({ ai, user, fractal, history, story_id = null, round } = {}, transport, signal = null) {
   if (signal?.aborted) return;
   const dispatched_story_id = story_id ?? session.active_id;
   if (session.active_id !== dispatched_story_id) return;
@@ -566,14 +547,6 @@ async function dispatch_consolidation({ ai, user, fractal, history, story_id = n
     let eligible_ids = eligible_in(used_history);
     if (eligible_ids.length === 0) {
       session.back_shot_cursor = (Number(session.back_shot_cursor) || 0) + 1;
-      return;
-    }
-
-    // Novelty gate: skip Caretaker on near-zero-change filler rounds based on
-    // completed post-turn round movement (fail-open when step_distance is null on Tier 0).
-    // Hold the cursor so the gated round retries next dispatch, and force-dispatch
-    // once a backlog of >= 6 eligible rows accumulates.
-    if (typeof step_distance === "number" && step_distance < 0.045 && eligible_ids.length < 6) {
       return;
     }
 

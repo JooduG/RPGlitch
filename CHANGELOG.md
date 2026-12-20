@@ -15,6 +15,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Post-Drive Physics Calibration & Novelty Gate Removal (`src/simulation/physics.js`, `src/simulation/physics.test.js`, `src/engine/chrono.svelte.js`, `.agents/skills/simulation/SKILL.md`)**:
+  - Calibrated `STALL` from `step_distance < 0.08 && stagnation > 0.93` to `step_distance < 0.11 && stagnation > 0.90` based on the story 18 same-speaker drive.
+  - Removed the dead Caretaker novelty gate (`step_distance < 0.045`, never triggered under `AI <-> AI` turns) so `dispatch_consolidation` runs immediately without waiting on `post_physics_promise`.
+
 - **Same-Speaker Vector Physics & `FUTURE_APPROACH` Hysteresis (`src/simulation/physics.js`, `src/simulation/physics.test.js`, `src/engine/chrono.svelte.js`)**:
   - Replaced blended round vectors (`pair_rounds`) with `select_speaker_turns(history, role, 8)` so pre-turn `physics_cue` compares `user <-> user` turns and post-turn `post_physics` / Caretaker gating compares `ai <-> ai` turns (apples-to-apples, zero extra embeddings).
   - Added stateless hysteresis to `FUTURE_APPROACH`: fires on crossing `> 0.805` and stays disarmed until a turn drops `<= 0.78` to suppress jitter refires.

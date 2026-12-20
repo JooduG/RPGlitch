@@ -69,6 +69,13 @@ describe("evaluate_round_physics", () => {
     expect(result.cue).toMatch(/Scene momentum check/i);
   });
 
+  it("triggers STALL under the calibrated 0.11 step / 0.90 stagnation thresholds", () => {
+    const result = evaluate_round_physics({ vectors: [unit(1, 0), unit(1, 0), with_dot(0.91)] });
+    expect(result.telemetry.step_distance).toBeCloseTo(0.09, 4);
+    expect(result.telemetry.stagnation).toBeCloseTo(0.91, 4);
+    expect(result.telemetry.flags).toContain("STALL");
+  });
+
   it("suppresses FUTURE_APPROACH jitter refire until alignment drops <= 0.78", () => {
     const future = [unit(1, 0)];
 

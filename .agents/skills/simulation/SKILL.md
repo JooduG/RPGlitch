@@ -21,7 +21,7 @@ description: Operational runbook for RPGlitch's simulation engine (`src/engine/`
   - **Background / Schemas**: `run_memory_consolidation_step`, `run_schema_extraction_step`, `run_image_prompt_step`.
 - **Scenography (`src/engine/scenography.js`)**: `refine_image_prompt`, `capture_prologue_image`, `capture_story_image`.
 - **Lifecycle (`src/engine/lifecycle.js`)**: `parse_entity_profile`, `create_entity_with_profile`, `generate_user_draft`.
-- **Facade & Orchestration (`src/engine/chrono.svelte.js`)**: `ChronoEngine` / `chrono_engine`, `run_turn`, `continue_turn`, `generate_opening`, `generate_closing`, `write_back_turn_state`, `dispatch_consolidation` (FIFO `max_eligible: 8` / `max_context: 2`, novelty gate `step_distance < 0.045` with `eligible_ids.length < 6` backlog override and synchronous `dispatched_story_id` / `dispatched_round` capture), `compute_turn_physics`, `hydrate_retrieval_context`.
+- **Facade & Orchestration (`src/engine/chrono.svelte.js`)**: `ChronoEngine` / `chrono_engine`, `run_turn`, `continue_turn`, `generate_opening`, `generate_closing`, `write_back_turn_state`, `dispatch_consolidation` (FIFO `max_eligible: 8` / `max_context: 2` and synchronous `dispatched_story_id` / `dispatched_round` capture), `compute_turn_physics`, `hydrate_retrieval_context`.
 
 ### Rank 1 (`src/simulation/`)
 
