@@ -146,7 +146,7 @@
             variant="badge"
             role_label="Narrative Style"
             icon="book"
-            entity={active_narrative.portrait ? { name: active_narrative.name, profile_picture: active_narrative.portrait } : null} />
+            entity={active_narrative.id !== "default" ? { name: active_narrative.name, profile_picture: active_narrative.portrait } : null} />
         </div>
       {/snippet}
     </Dropdown>
@@ -169,7 +169,7 @@
             variant="badge"
             role_label="Visual Style"
             icon="paintbrush"
-            entity={active_visual.portrait ? { name: active_visual.name, profile_picture: active_visual.portrait } : null} />
+            entity={active_visual.id !== "none" ? { name: active_visual.name, profile_picture: active_visual.portrait } : null} />
         </div>
       {/snippet}
     </Dropdown>

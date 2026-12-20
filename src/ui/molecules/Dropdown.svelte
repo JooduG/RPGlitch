@@ -3,7 +3,7 @@
    * @file src/ui/molecules/Dropdown.svelte
    * Dropdown select molecule wrapping bits-ui Select and @atoms.
    */
-  import { Icon, tooltip } from "@atoms";
+  import { Avatar, Icon, tooltip } from "@atoms";
   import { motion } from "@media";
   import { Select } from "bits-ui";
   import { scale } from "svelte/transition";
@@ -25,6 +25,7 @@
   } = $props();
 
   const selected_item = $derived(items.find((item) => item.value === value));
+  const has_portraits = $derived(items.some((i) => Boolean(i.portrait)));
 </script>
 
 <Select.Root type="single" bind:value onValueChange={(val) => onchange?.(val)} {disabled}>
@@ -41,7 +42,7 @@
       {@render trigger_content({ selected_item, label })}
     {:else}
       {#if selected_item?.portrait}
-        <img src={selected_item.portrait} alt="" class="size-6 shrink-0 rounded-sharp object-cover shadow-whisper" />
+        <Avatar src={selected_item.portrait} alt={selected_item.label} class="size-6 shrink-0 rounded-sharp shadow-whisper" />
       {/if}
       <span class="flex-1 truncate">
         {selected_item ? selected_item.label : label}
@@ -76,8 +77,8 @@
                   value={item.value}
                   label={item.label}
                   disabled={item.disabled}>
-                  {#if item.portrait}
-                    <img src={item.portrait} alt="" class="size-6 shrink-0 rounded-sharp object-cover shadow-whisper" />
+                  {#if item.portrait || (has_portraits && item.tag !== "DEFAULT")}
+                    <Avatar src={item.portrait} alt={item.label} class="size-6 shrink-0 rounded-sharp shadow-whisper" />
                   {/if}
                   <span use:tooltip={item.tooltip ? { text: item.tooltip, placement: "left" } : undefined} class="flex-1 truncate">
                     {item.label}
