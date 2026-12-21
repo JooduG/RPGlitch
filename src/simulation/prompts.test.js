@@ -179,3 +179,47 @@ describe("caretaker slim rendering (bug #6)", () => {
     expect(parts.negative_prompt).toContain(VISUAL_STYLES.cyberpunk.negative_prompt);
   });
 });
+
+describe("eternal quadrant formatting (byte-pinned)", () => {
+  const eternal_fractal = { ...fractal(), eternal_non_physical: "  [VIBE: ETERNAL_MARKER_AURA]  " };
+
+  it("renders fractal REALITY with the untrimmed non-physical quadrant joined before the physical", () => {
+    const out = compile_prompt({
+      core: "CHARACTER",
+      round: 10,
+      entities: { AI: entity(), USER: entity({ id: "E2", handle: "YOU" }), FRACTAL: eternal_fractal },
+      history: hist,
+      task_options: {},
+    });
+    expect(out).toContain("  <REALITY>[VIBE: ETERNAL_MARKER_AURA]  , [SIZE: ETERNAL_MARKER_WORLD]</REALITY>");
+  });
+
+  it("trims character non-physical eternals and joins appearance eternal-before-present", () => {
+    const out = compile_prompt({
+      core: "CHARACTER",
+      round: 10,
+      entities: {
+        AI: entity({ eternal_non_physical: "  [PERSONA: ETERNAL_MARKER_MIND]  " }),
+        USER: entity({ id: "E2", handle: "YOU" }),
+        FRACTAL: eternal_fractal,
+      },
+      history: hist,
+      task_options: {},
+    });
+    expect(out).toContain("      [PERSONA: ETERNAL_MARKER_MIND]");
+    expect(out).toContain("      [HEIGHT: ETERNAL_MARKER_BODY], [LOCATION: PRESENT_MARKER_HERE]");
+  });
+
+  it("renders physical-only REALITY and drops non-physical eternals under VISUALIZER", () => {
+    const out = compile_prompt({
+      core: "VISUALIZER",
+      round: 10,
+      entities: { AI: entity(), USER: entity({ id: "E2", handle: "YOU" }), FRACTAL: eternal_fractal },
+      history: hist,
+      task_options: {},
+    });
+    expect(out).toContain("  <REALITY>[SIZE: ETERNAL_MARKER_WORLD]</REALITY>");
+    expect(out).not.toContain("ETERNAL_MARKER_MIND");
+    expect(out).not.toContain("ETERNAL_MARKER_AURA");
+  });
+});

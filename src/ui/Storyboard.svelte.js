@@ -5,7 +5,7 @@
 import { stories } from "@data";
 import { NARRATIVE_STYLES, VISUAL_STYLES } from "@definitions";
 import { chrono_engine } from "@engine";
-import { fly_card_in, fly_card_out, motion } from "@media";
+import { fly_card_in, fly_card_out, freeze_card_transitions, motion } from "@media";
 import { app, execution } from "@state";
 import { compute_initials, get_signature_color, pick_random } from "@utils";
 import { tick } from "svelte";
@@ -57,18 +57,9 @@ function pick_unclaimed(list, exclude_id = null) {
 
 export class StoryboardController {
   #is_shuffling = $state(false);
-  #begin_flight_started = $state(false);
 
   get is_shuffling() {
     return this.#is_shuffling;
-  }
-
-  get begin_flight_started() {
-    return this.#begin_flight_started;
-  }
-
-  set begin_flight_started(val) {
-    this.#begin_flight_started = Boolean(val);
   }
 
   async shuffle() {
@@ -161,15 +152,8 @@ export class StoryboardController {
             }
             await tick();
             if (s.root) {
-              const frozen = [s.root, s.root.firstElementChild].filter(Boolean);
-              frozen.forEach((node) => (node.style.transition = "none"));
               s.root.style.opacity = "";
-              void s.root.offsetWidth;
-              requestAnimationFrame(() =>
-                requestAnimationFrame(() => {
-                  frozen.forEach((node) => (node.style.transition = ""));
-                }),
-              );
+              freeze_card_transitions(s.root);
             }
             s.wrap?.classList.add("deal-revealed");
             if (!title_done) {
@@ -184,7 +168,6 @@ export class StoryboardController {
   }
 
   async begin() {
-    this.#begin_flight_started = false;
     if (!app.selected_ai || !app.selected_user || !app.selected_fractal) return;
     const claimed = await stories.active_entity_ids();
     const locked = claimed_entity_lock([app.selected_ai, app.selected_user, app.selected_fractal], claimed);

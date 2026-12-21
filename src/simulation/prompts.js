@@ -240,14 +240,33 @@ function render_block_1_system() {
   </PROTOCOLS>`;
 }
 
+/**
+ * Formats an entity's two eternal quadrants under one visibility perspective.
+ * The non-physical quadrant is trimmed unless trim_non_physical is false
+ * (the fractal REALITY block historically renders it untrimmed).
+ */
+function format_eternal_quadrants(entity, { see_hidden, is_counterpart, visual_only = false, include_eternals = true, trim_non_physical = true }) {
+  const eternal_physical = include_eternals ? format_tagged_fields(entity.eternal_physical || "", { see_hidden, is_counterpart, visual_only }) : "";
+  let eternal_non_physical = "";
+  if (include_eternals && !visual_only) {
+    const formatted = format_tagged_fields(entity.eternal_non_physical || "", { see_hidden, is_counterpart });
+    eternal_non_physical = trim_non_physical ? formatted.trim() : formatted;
+  }
+  return { eternal_physical, eternal_non_physical };
+}
+
 function render_entity_character(entity, tag_name, is_counterpart, see_hidden, slim = false) {
   const visual_only = see_hidden === "none";
   const pres_phys = format_tagged_fields(entity.present_physical || "", { see_hidden, is_counterpart, visual_only });
   // Slim (Caretaker) render: present state only. Eternals
   // (appearance/personality) are dead weight in a consolidation prompt and
   // grow the guaranteed block past the context window on long stories.
-  const eter_phys = slim ? "" : format_tagged_fields(entity.eternal_physical || "", { see_hidden, is_counterpart, visual_only });
-  const eter_non = slim || visual_only ? "" : format_tagged_fields(entity.eternal_non_physical || "", { see_hidden, is_counterpart }).trim();
+  const { eternal_physical: eter_phys, eternal_non_physical: eter_non } = format_eternal_quadrants(entity, {
+    see_hidden,
+    is_counterpart,
+    visual_only,
+    include_eternals: !slim,
+  });
   const pres_non = visual_only ? "" : format_tagged_fields(entity.present_non_physical || "", { see_hidden, is_counterpart }).trim();
 
   const children = [];
@@ -439,9 +458,12 @@ function build_prompt_core_context({ entities, ai, user, fractal, see_hidden, sl
 function build_world_blocks({ fractal, ai, user, see_hidden, is_fractal_counterpart, visual_only, slim_entities }) {
   let b2 = "";
   if (fractal && !slim_entities) {
-    const fractal_eternal_phys = format_tagged_fields(fractal.eternal_physical || "", { see_hidden, is_counterpart: is_fractal_counterpart, visual_only });
-    const fractal_eternal_non =
-      visual_only ? "" : format_tagged_fields(fractal.eternal_non_physical || "", { see_hidden, is_counterpart: is_fractal_counterpart });
+    const { eternal_physical: fractal_eternal_phys, eternal_non_physical: fractal_eternal_non } = format_eternal_quadrants(fractal, {
+      see_hidden,
+      is_counterpart: is_fractal_counterpart,
+      visual_only,
+      trim_non_physical: false,
+    });
     const reality_content = [fractal_eternal_non, fractal_eternal_phys].filter(Boolean).join(", ").trim();
     if (reality_content) b2 = `  <REALITY>${reality_content}</REALITY>`;
   }

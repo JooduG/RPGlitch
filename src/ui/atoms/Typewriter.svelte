@@ -91,7 +91,7 @@
   });
 
   const active_speed = $derived.by(() => {
-    if (motion.is_reduced || motion.intensity <= 0) return 0;
+    if (motion.is_reduced) return 0;
     const remaining = total_length - current_char_index;
     const base_speed =
       remaining > 300 ? 0.3
@@ -99,7 +99,7 @@
       : remaining > 50 ? 0.08
       : remaining < 15 ? 0.01
       : 0.02;
-    return base_speed * motion.intensity;
+    return base_speed;
   });
 
   // Plain snapshots read inside rAF (avoids extra $state allocations and derived_inert warnings)
@@ -118,13 +118,13 @@
   // Reveal immediately under reduced motion instead of freezing at 0 chars
   $effect(() => {
     if (!target_html) return;
-    if (motion.is_reduced || motion.intensity <= 0) {
+    if (motion.is_reduced) {
       current_char_index = total_length;
       if (!is_finished) is_finished = true;
     }
   });
 
-  const needs_animation = $derived(Boolean(target_html) && !motion.is_reduced && motion.intensity > 0 && current_char_index < total_length);
+  const needs_animation = $derived(Boolean(target_html) && !motion.is_reduced && current_char_index < total_length);
 
   $effect(() => {
     if (!needs_animation) return;

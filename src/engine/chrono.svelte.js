@@ -1,53 +1,21 @@
 /**
  * @file src/engine/chrono.svelte.js
  * Unified turn chrono: session facade (start/send/retry/continue/stop) plus
- * stateful turn orchestration (execution, persistence, caretaker) plus
- * opening/closing beats. Single re-entrancy guard, no orphan retry, no
+ * stateful turn orchestration (execution, persistence) plus
+ * opening/closing beats; vector retrieval in vectors.js, caretaker in caretaker.js.
+ * Single re-entrancy guard, no orphan retry, no
  * escalation timer — the transport gate owns reliability.
  */
 
-import {
-  coerce_numeric_key,
-  normalize_entity,
-  load_story_vectors,
-  prune_legacy_vectors,
-  upsert_story_vectors,
-  create_from_selection,
-  regenerate as regenerate_trailing_turns,
-  send as send_user_turn,
-} from "@data";
-import { CONTEXT_BUDGET } from "@config";
-import { ENTITY_TAXONOMY, TEMPORAL_KEYS } from "@definitions";
-import { Audio, embedder } from "@media";
-import {
-  apply_tagged_field_deltas,
-  build_cast_map,
-  compile_prompt,
-  dequantize_int8,
-  evaluate_round_physics,
-  extract_memory_candidates,
-  find_superseded_memory_keys,
-  select_speaker_turns,
-  parse_tagged_fields,
-  parse_think_block,
-  quantize_int8,
-  reconstruct_history_from_feed,
-  resolve_caretaker_target,
-  sanitize_for_embedding,
-  scope_memory_id,
-  select_caretaker_history,
-} from "@simulation";
+import { normalize_entity, create_from_selection, regenerate as regenerate_trailing_turns, send as send_user_turn } from "@data";
+import { Audio } from "@media";
+import { compile_prompt, parse_think_block, reconstruct_history_from_feed } from "@simulation";
 import { app, execution, session } from "@state";
-import { fnv1a_hash, mask_entity_names } from "@utils";
-import { capture_prologue_image } from "./scenography.js";
-import {
-  continue_generation_step,
-  create_prefill_suppressing_writer,
-  resolve_continuation_separator,
-  run_generation_step,
-  run_memory_consolidation_step,
-} from "./turns.js";
+import { continue_generation_step, create_prefill_suppressing_writer, resolve_continuation_separator, run_generation_step } from "./turns.js";
 import { get_transport, is_abort_error } from "./transport.js";
+import { capture_prologue_image } from "./scenography.js";
+import { create_first_chunk_stager, compute_turn_physics, hydrate_retrieval_context } from "./vectors.js";
+import { write_back_turn_state } from "./caretaker.js";
 
 // 1. Single turn guard
 
@@ -62,211 +30,14 @@ function end_turn_scope() {
   _turn_in_flight = false;
 }
 
+/** Ends the turn scope and closes the stream, optionally releasing the execution lock. */
+function close_turn_scope(release_lock = false) {
+  end_turn_scope();
+  if (release_lock) execution.unlock();
+  execution.end_stream();
+}
+
 // 2. Turn context + persistence helpers
-
-async function load_dequantized_vectors(story_id) {
-  const map = new Map();
-  if (!story_id) return map;
-  const cached = await load_story_vectors(story_id, embedder.get_model_key());
-  for (const row of cached) {
-    if (row?.memory_id && row?.vec_i8?.length > 0) {
-      map.set(row.memory_id, dequantize_int8(row.vec_i8, row.scale));
-    }
-  }
-  return map;
-}
-
-function create_first_chunk_stager(ai_quadrant) {
-  let staged = false;
-  return () => {
-    if (staged) return;
-    staged = true;
-    execution.generating_entity = {
-      type: "ai",
-      name: ai_quadrant.name || "AI",
-      avatar: ai_quadrant.profile_picture || null,
-      color: ai_quadrant.signature_color || null,
-    };
-  };
-}
-
-function combine_weighted_vectors(user_vec, ai_vec, user_weight = 0.65, ai_weight = 0.35) {
-  if (!user_vec || !ai_vec || user_vec.length !== ai_vec.length) return user_vec || ai_vec || null;
-  const out = new Float32Array(user_vec.length);
-  let sum_sq = 0;
-  for (let i = 0; i < user_vec.length; i++) {
-    const v = user_weight * user_vec[i] + ai_weight * ai_vec[i];
-    out[i] = v;
-    sum_sq += v * v;
-  }
-  const norm = Math.sqrt(sum_sq);
-  if (norm === 0) return null;
-  for (let i = 0; i < out.length; i++) out[i] /= norm;
-  return out;
-}
-
-function schedule_vector_backfill(story_id, entities) {
-  if (!story_id || typeof window === "undefined") return;
-  const model_key = embedder.get_model_key();
-  const cast_map = build_cast_map([entities.AI, entities.USER, entities.FRACTAL]);
-  // Owner-tagged candidates: memory keys are scoped per entity slot
-  // (`AI:EVENT` vs `USER:EVENT`) so same-named memories never collide.
-  const tag_owner = (list, owner) => list.map((c) => ({ ...c, owner }));
-  const all_candidates = [
-    ...tag_owner(extract_memory_candidates(entities.AI?.past || ""), "AI"),
-    ...tag_owner(extract_memory_candidates(entities.USER?.past || ""), "USER"),
-    ...tag_owner(extract_memory_candidates(entities.FRACTAL?.past || ""), "FRACTAL"),
-  ];
-  if (all_candidates.length === 0) return;
-
-  Promise.resolve()
-    .then(async () => {
-      const cached = await load_story_vectors(story_id, model_key);
-      // One-time migration: drop bare-key rows superseded by scoped ids.
-      await prune_legacy_vectors(story_id, model_key);
-      const hash_by_id = new Map(cached.filter((r) => r.vec_i8?.length > 0).map((r) => [r.memory_id, r.text_hash]));
-      const stale = [];
-      for (const c of all_candidates) {
-        const clean = sanitize_for_embedding(c.text, cast_map);
-        if (!clean) continue;
-        const text_hash = fnv1a_hash(clean);
-        const scoped_id = scope_memory_id(c.owner, c.key);
-        if (hash_by_id.get(scoped_id) !== text_hash) {
-          stale.push({ key: scoped_id, clean, text_hash });
-        }
-      }
-      if (stale.length === 0) return;
-      for (let i = 0; i < stale.length; i += 8) {
-        const chunk = stale.slice(i, i + 8);
-        const vecs = await embedder.embed(chunk.map((x) => x.clean));
-        if (!vecs) return;
-        const now = Date.now();
-        await upsert_story_vectors(
-          chunk.map((item, idx) => {
-            const { vec_i8, scale } = quantize_int8(vecs[idx]);
-            return { memory_id: item.key, story_id: coerce_numeric_key(story_id), model_key, text_hash: item.text_hash, scale, vec_i8, updated_at: now };
-          }),
-        );
-      }
-    })
-    .catch(() => {});
-}
-
-const _turn_vector_cache = new Map();
-const MAX_TURN_VECTOR_CACHE = 64;
-
-function get_cached_masked_vector(text, entities) {
-  if (!text || typeof text !== "string") return null;
-  const masked = mask_entity_names(text, entities).trim();
-  if (!masked) return null;
-  return _turn_vector_cache.get(fnv1a_hash(masked)) || null;
-}
-
-async function embed_masked_texts_cached(texts, entities) {
-  if (!embedder.ready || !Array.isArray(texts) || texts.length === 0) return;
-  const uncached_by_key = new Map();
-  for (const text of texts) {
-    if (!text || typeof text !== "string") continue;
-    const masked = mask_entity_names(text, entities).trim();
-    if (!masked) continue;
-    const key = fnv1a_hash(masked);
-    if (!_turn_vector_cache.has(key) && !uncached_by_key.has(key)) {
-      uncached_by_key.set(key, masked);
-    }
-  }
-  if (uncached_by_key.size === 0) return;
-
-  const entries = [...uncached_by_key.entries()];
-  for (let i = 0; i < entries.length; i += 16) {
-    const chunk = entries.slice(i, i + 16);
-    const vecs = await embedder.embed(chunk.map(([, masked]) => masked));
-    if (!vecs) return;
-    for (let j = 0; j < chunk.length; j++) {
-      const vec = vecs[j];
-      if (!vec) continue;
-      if (_turn_vector_cache.size >= MAX_TURN_VECTOR_CACHE) {
-        const oldest_key = _turn_vector_cache.keys().next().value;
-        if (oldest_key !== undefined) _turn_vector_cache.delete(oldest_key);
-      }
-      _turn_vector_cache.set(chunk[j][0], vec);
-    }
-  }
-}
-
-async function compute_turn_physics(history, entities, speaker = "ai") {
-  if (!embedder.ready) return null;
-
-  const turns = select_speaker_turns(history, speaker, 8);
-  if (turns.length === 0) return null;
-
-  const future_texts = [entities.FRACTAL?.future, entities.AI?.future].map((text) => String(text || "").trim()).filter(Boolean);
-
-  const texts_to_warm = [...turns.map((turn) => turn.text), ...future_texts];
-  await embed_masked_texts_cached(texts_to_warm, entities);
-
-  const vectors = [];
-  for (const turn of turns) {
-    const vector = get_cached_masked_vector(turn.text, entities);
-    if (!vector) return null;
-    vectors.push(vector);
-  }
-
-  const future_vectors = future_texts.map((text) => get_cached_masked_vector(text, entities)).filter(Boolean);
-
-  return evaluate_round_physics({ vectors, future_vectors });
-}
-
-async function hydrate_retrieval_context(story_id, entities, history) {
-  let memory_vectors = new Map();
-  let query_vector = null;
-  if (story_id) {
-    try {
-      memory_vectors = await load_dequantized_vectors(story_id);
-    } catch {
-      // Ignore vector cache read errors; Tier 0 remains active.
-    }
-  }
-  const cast_map = build_cast_map([entities.AI, entities.USER, entities.FRACTAL]);
-  const rows = Array.isArray(history) ? history : [];
-  let user_idx = -1;
-  for (let i = rows.length - 1; i >= 0; i--) {
-    if (rows[i]?.role === "user" && typeof rows[i].text === "string" && rows[i].text.trim()) {
-      user_idx = i;
-      break;
-    }
-  }
-  let ai_idx = -1;
-  if (user_idx > 0) {
-    for (let i = user_idx - 1; i >= 0; i--) {
-      if (rows[i]?.role === "ai" && typeof rows[i].text === "string" && rows[i].text.trim()) {
-        ai_idx = i;
-        break;
-      }
-    }
-  }
-
-  if (user_idx !== -1 && ai_idx !== -1) {
-    const user_clean = sanitize_for_embedding(rows[user_idx].text, cast_map);
-    const ai_clean = sanitize_for_embedding(rows[ai_idx].text, cast_map);
-    const [user_vec, ai_vec] = await Promise.all([
-      user_clean ? embedder.embed_query(user_clean, 400) : Promise.resolve(null),
-      ai_clean ? embedder.embed_query(ai_clean, 400) : Promise.resolve(null),
-    ]);
-    query_vector = user_vec && ai_vec ? combine_weighted_vectors(user_vec, ai_vec, 0.65, 0.35) : user_vec || ai_vec || null;
-  } else {
-    const raw_query = rows
-      .slice(-3)
-      .map((h) => h?.text || "")
-      .filter(Boolean)
-      .join(" ");
-    const clean_query = sanitize_for_embedding(raw_query, cast_map);
-    if (clean_query) {
-      query_vector = await embedder.embed_query(clean_query, 400);
-    }
-  }
-  schedule_vector_backfill(story_id, entities);
-  return { memory_vectors, query_vector };
-}
 
 /**
  * Builds transient turn context: normalized quadrant copies plus reconstructed history.
@@ -394,8 +165,7 @@ async function run_turn(user_input, _options = {}) {
     session.round = previous_round;
     throw err;
   } finally {
-    end_turn_scope();
-    execution.end_stream();
+    close_turn_scope();
   }
 }
 
@@ -478,230 +248,27 @@ async function continue_turn(target_entry, _options = {}) {
     Audio?.play?.("notification");
     return outcome;
   } finally {
-    end_turn_scope();
-    execution.end_stream();
-  }
-}
-
-/**
- * Confirms the round counter, persists entities, and dispatches non-blocking
- * Turn 3 Caretaker consolidation.
- */
-async function write_back_turn_state({ ai, fractal, user, round, outcome, options = {} } = {}) {
-  if (typeof round === "number") session.round = round;
-
-  const save_promises = [session.active_ai, session.active_fractal, session.active_user]
-    .filter((entity) => entity)
-    .map((entity) => session.save_entity(entity));
-  save_promises.push(session.save(session.round));
-
-  await Promise.allSettled(save_promises);
-
-  const prose = outcome?.character_turn?.prose || "";
-  if (prose.trim() && !options.signal?.aborted) {
-    const dispatched_story_id = session.active_id;
-    const dispatched_round = Number(session.round ?? 0);
-    dispatch_consolidation({ ai, user, fractal, story_id: dispatched_story_id, round: dispatched_round }, get_transport(), options.signal).catch((err) => {
-      console.warn("[Chrono] Caretaker background execution error:", err);
-    });
-  }
-}
-
-function eligible_ids_in(rows) {
-  return rows.filter((h) => !h.context_only && h.id != null).map((h) => h.id);
-}
-
-async function run_caretaker_with_retry({ transport, round, entities, used_history, target_entity_key, signal }) {
-  let caretaker_outcome = await run_memory_consolidation_step({ transport, round, entities, history: used_history, target_entity_key, signal });
-
-  if (caretaker_outcome?.parse_succeeded || signal?.aborted) {
-    return { caretaker_outcome, eligible_ids: eligible_ids_in(used_history) };
-  }
-
-  // Single shrink-retry (bug #6): an unparseable response on a long story
-  // usually means truncation ate the format spec — retry once with the
-  // context window plus only the newest eligible rows.
-  const context_only = used_history.filter((h) => h?.context_only);
-  const eligible_turns = used_history.filter((h) => !h?.context_only);
-  const retry_rounds = new Set([...new Set(eligible_turns.map((h) => Number(h?.round)))].slice(-CONTEXT_BUDGET.MIN_RECENT_ROUNDS));
-  const slim_history = [...context_only, ...eligible_turns.filter((h) => retry_rounds.has(Number(h?.round)))];
-  if (slim_history.length >= used_history.length) {
-    return { caretaker_outcome, eligible_ids: eligible_ids_in(used_history) };
-  }
-
-  console.warn(`[Caretaker] Retrying ${target_entity_key} with slim history (${slim_history.length}/${used_history.length} rows).`);
-  caretaker_outcome = await run_memory_consolidation_step({ transport, round, entities, history: slim_history, target_entity_key, signal });
-  return { caretaker_outcome, eligible_ids: eligible_ids_in(slim_history) };
-}
-
-async function dedup_and_embed_past_memories(current, delta, target_key, entities) {
-  if (!embedder.ready || !session.active_id) return current;
-  try {
-    const existing_vectors_map = await load_dequantized_vectors(session.active_id);
-    if (existing_vectors_map.size === 0) return current;
-
-    const cast_map = build_cast_map([entities.AI, entities.USER, entities.FRACTAL]);
-    const existing_entries = parse_tagged_fields(current);
-    const existing_keys = new Set(existing_entries.map((e) => e.key));
-    const new_candidates = [];
-    for (const candidate of extract_memory_candidates(delta)) {
-      if (existing_keys.has(candidate.key.toUpperCase())) continue;
-      const clean = sanitize_for_embedding(candidate.text, cast_map);
-      if (!clean) continue;
-      new_candidates.push({ candidate, clean });
-    }
-    if (new_candidates.length === 0) return current;
-
-    const vecs = await embedder.embed(new_candidates.map((item) => item.clean));
-    if (!Array.isArray(vecs)) return current;
-
-    const model_key = embedder.get_model_key();
-    const story_id_num = coerce_numeric_key(session.active_id);
-    const now = Date.now();
-    const superseded_keys = new Set();
-    const vectors_to_upsert = [];
-
-    for (let idx = 0; idx < new_candidates.length; idx++) {
-      const vec = vecs[idx];
-      if (!vec) continue;
-      const { candidate, clean } = new_candidates[idx];
-      for (const old_key of find_superseded_memory_keys(vec, existing_vectors_map, target_key, 0.87, candidate.key)) {
-        superseded_keys.add(old_key.toUpperCase());
-      }
-      const scoped_id = scope_memory_id(target_key, candidate.key);
-      existing_vectors_map.set(scoped_id, vec);
-      const { vec_i8, scale } = quantize_int8(vec);
-      vectors_to_upsert.push({ memory_id: scoped_id, story_id: story_id_num, model_key, text_hash: fnv1a_hash(clean), scale, vec_i8, updated_at: now });
-    }
-
-    if (vectors_to_upsert.length > 0) {
-      await upsert_story_vectors(vectors_to_upsert);
-    }
-
-    if (superseded_keys.size === 0) return current;
-
-    let pruned = current;
-    for (let i = existing_entries.length - 1; i >= 0; i--) {
-      const entry = existing_entries[i];
-      if (superseded_keys.has(entry.key)) {
-        pruned = `${pruned.slice(0, entry.start_index)}${pruned.slice(entry.end_index)}`;
-      }
-    }
-    return pruned.replace(/\s{2,}/g, " ").trim();
-  } catch {
-    // Skip supersede dedup silently on vector cache or embedder error.
-    return current;
-  }
-}
-
-async function emit_caretaker_telemetry_card(target_key, entry_round, entities, quadrant_updates, thought_process) {
-  if (!session.active_id) return;
-  try {
-    await session.log_message("", "system", "Caretaker", {
-      turn_type: "SYSTEM_TURN",
-      round: entry_round,
-      story_id: session.active_id,
-      snapshots: { AI: entities.AI, USER: entities.USER, FRACTAL: entities.FRACTAL },
-      meta: {
-        type: "CONTINUUM_FORMATION",
-        target: target_key,
-        eternal: quadrant_updates.eternal.join(" "),
-        present: quadrant_updates.present.join(" "),
-        future: quadrant_updates.future.join(" "),
-        past: quadrant_updates.past.join(" "),
-        thought_process: thought_process || "",
-      },
-    });
-  } catch (card_err) {
-    console.warn("[Chrono] Failed to emit caretaker telemetry card:", card_err);
-  }
-}
-
-/**
- * Runs Turn 3 Caretaker consolidation in the background and commits updated
- * quadrant brackets to active entity state and IndexedDB.
- */
-async function dispatch_consolidation({ ai, user, fractal, history, story_id = null, round } = {}, transport, signal = null) {
-  if (signal?.aborted) return;
-  const dispatched_story_id = story_id ?? session.active_id;
-  if (session.active_id !== dispatched_story_id) return;
-
-  const entities = { AI: ai ?? session.active_ai, USER: user ?? session.active_user, FRACTAL: fractal ?? session.active_fractal };
-  const context_history =
-    Array.isArray(history) ? history : reconstruct_history_from_feed(session.feed || [], { user: entities.USER, ai: entities.AI, fractal: entities.FRACTAL });
-  const context_round = typeof round === "number" ? round : Number(session.round ?? 0);
-
-  try {
-    const target_entity_key = resolve_caretaker_target(session.back_shot_cursor ?? 0);
-    const used_history = select_caretaker_history(context_history, {
-      target: target_entity_key,
-      current_round: context_round,
-      max_rounds: CONTEXT_BUDGET.MAX_BATCH_ROUNDS,
-    });
-
-    if (eligible_ids_in(used_history).length === 0) {
-      session.back_shot_cursor = (Number(session.back_shot_cursor) || 0) + 1;
-      return;
-    }
-
-    const { caretaker_outcome, eligible_ids } = await run_caretaker_with_retry({
-      transport,
-      round: context_round,
-      entities,
-      used_history,
-      target_entity_key,
-      signal,
-    });
-
-    if (!caretaker_outcome?.target) return;
-
-    if (!caretaker_outcome.parse_succeeded) {
-      console.warn(`[Caretaker] Caretaker response unparseable for ${caretaker_outcome.target} — advancing cursor to prevent slot starvation.`, {
-        raw_length: caretaker_outcome.raw?.length || 0,
-        raw_preview: caretaker_outcome.raw?.slice(0, 120) || "",
-      });
-      session.back_shot_cursor = (Number(session.back_shot_cursor) || 0) + 1;
-      return;
-    }
-
-    if (dispatched_story_id != null && String(session.active_id) !== String(dispatched_story_id)) return;
-
-    await session.mark_caretaken?.(eligible_ids, target_entity_key);
-
-    const target_key = caretaker_outcome.target.toUpperCase();
-    const target_entity =
-      target_key === "USER" ? session.active_user
-      : target_key === "FRACTAL" ? session.active_fractal
-      : session.active_ai;
-    if (!target_entity) return;
-
-    let has_changes = false;
-    const quadrant_updates = { eternal: [], present: [], future: [], past: [] };
-
-    for (const key of TEMPORAL_KEYS) {
-      const delta = caretaker_outcome.fields?.[key] || "";
-      if (!delta) continue;
-      let current = typeof target_entity[key] === "string" ? target_entity[key] : "";
-      if (key === "past") {
-        current = await dedup_and_embed_past_memories(current, delta, target_key, entities);
-      }
-      target_entity[key] = apply_tagged_field_deltas(current, delta);
-      quadrant_updates[ENTITY_TAXONOMY[key].temporal_quadrant].push(delta);
-      has_changes = true;
-    }
-
-    if (has_changes) {
-      await session.save_entity(target_entity);
-      await emit_caretaker_telemetry_card(target_key, Number(context_round ?? 0), entities, quadrant_updates, caretaker_outcome._thought_process);
-    }
-
-    session.back_shot_cursor = (Number(session.back_shot_cursor) || 0) + 1;
-  } catch (caretaker_err) {
-    console.warn(`[Caretaker] Caretaker execution warning: ${caretaker_err?.message || caretaker_err}`);
+    close_turn_scope();
   }
 }
 
 // 4. Opening / closing beats
+
+/**
+ * Streams one fractal beat (prologue or epilogue) and splits think from prose.
+ * @param {string} prompt
+ * @param {{ node_id: string, signal?: AbortSignal | null, start_with?: string | null, silent?: boolean }} [options]
+ * @returns {Promise<{ raw: string, think: string, prose: string } >}
+ */
+async function stream_fractal_beat(prompt, { node_id, signal = null, start_with = null, silent = false } = {}) {
+  const stream_options = { role: "fractal", node_id };
+  if (signal) stream_options.signal = signal;
+  if (start_with) stream_options.startWith = start_with;
+  if (silent) stream_options.silent = true;
+  const raw = await get_transport().stream(prompt, stream_options);
+  const { think, prose } = parse_think_block(raw || "");
+  return { raw: raw || "", think, prose };
+}
 
 /**
  * Executes the Turn 0 Fractal prologue and opening AI character turn.
@@ -719,7 +286,6 @@ async function generate_opening(story_id, { signal = null } = {}) {
     const user_quadrant = normalize_entity(session.active_user || app.selected_user || {});
     const fractal_quadrant = normalize_entity(session.active_fractal || app.selected_fractal || {});
 
-    const live_transport = get_transport();
     const node_id = `prologue-${Date.now()}`;
     const fractal_name = fractal_quadrant?.name || "Fractal Entity";
 
@@ -739,8 +305,11 @@ async function generate_opening(story_id, { signal = null } = {}) {
       task_options: { narrative_style: session.active_story?.narrative_style ?? null },
     });
 
-    const raw_prologue = await live_transport.stream(prologue_prompt, { role: "fractal", node_id, startWith: "<think>\n", signal });
-    const { think: prologue_think, prose: prologue_body } = parse_think_block(raw_prologue);
+    const {
+      raw: raw_prologue,
+      think: prologue_think,
+      prose: prologue_body,
+    } = await stream_fractal_beat(prologue_prompt, { node_id, signal, start_with: "<think>\n" });
     const prologue_text = prologue_body || raw_prologue || "".trim();
 
     await session.edit_entry(node_id, prologue_text, { think: prologue_think });
@@ -759,8 +328,7 @@ async function generate_opening(story_id, { signal = null } = {}) {
     throw e;
   } finally {
     execution.set_loading(false);
-    execution.end_stream();
-    execution.complete();
+    execution.finish_generation();
   }
 }
 
@@ -788,9 +356,8 @@ export async function generate_closing(story_id, conclusion_status = "CONCLUDED"
       task_options: { narrative_style: session.active_story?.narrative_style ?? null },
     });
 
-    const response = await get_transport().stream(prompt, { role: "fractal", node_id, silent: true });
-
-    const prose = (parse_think_block(response || "").prose || "").trim();
+    const { prose: beat_prose } = await stream_fractal_beat(prompt, { node_id, silent: true });
+    const prose = (beat_prose || "").trim();
 
     if (prose && prose.trim()) {
       await session.log_message(prose, "fractal", fractal_name, {
@@ -802,9 +369,7 @@ export async function generate_closing(story_id, conclusion_status = "CONCLUDED"
 
     return prose;
   } finally {
-    end_turn_scope();
-    execution.unlock();
-    execution.end_stream();
+    close_turn_scope(true);
   }
 }
 
@@ -956,8 +521,7 @@ class ChronoEngine {
           console.error("[Chrono] Prologue Failed:", e);
           throw e;
         } finally {
-          execution.complete();
-          execution.end_stream();
+          execution.finish_generation();
         }
 
         if (app.begin_story_pending && !app.begin_flight_claimed) {
@@ -1073,8 +637,7 @@ class ChronoEngine {
         }
         throw e;
       } finally {
-        execution.complete();
-        execution.end_stream();
+        execution.finish_generation();
       }
 
       return true;

@@ -84,18 +84,9 @@ describe("claimed_entity_lock", () => {
 // STORYBOARD CONTROLLER REACTIVITY TESTS
 
 describe("StoryboardController", () => {
-  it("initializes with default non-shuffling, non-flight state", () => {
+  it("initializes with default non-shuffling state", () => {
     const controller = new StoryboardController();
     expect(controller.is_shuffling).toBe(false);
-    expect(controller.begin_flight_started).toBe(false);
-  });
-
-  it("allows setting and reading begin_flight_started flag", () => {
-    const controller = new StoryboardController();
-    controller.begin_flight_started = true;
-    expect(controller.begin_flight_started).toBe(true);
-    controller.begin_flight_started = false;
-    expect(controller.begin_flight_started).toBe(false);
   });
 
   it("exports a singleton storyboard instance with reactive properties", () => {
@@ -108,6 +99,6 @@ describe("StoryboardController", () => {
 
 /**
  * CHANGELOG:
- * - 2026-09-24: Added unit tests for StoryboardController reactive properties (is_shuffling, begin_flight_started).
+ * - 2026-09-24: Added unit tests for StoryboardController reactive properties (is_shuffling).
  * - 2026-06-15: Initialized unit tests for deck_geometry and claimed_entity_lock.
  */

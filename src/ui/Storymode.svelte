@@ -2,7 +2,7 @@
   import { Button, ScrollArea } from "@atoms";
   import { TIMING_MS } from "@config";
   import { chrono_engine } from "@engine";
-  import { clear_card_location, item_in, motion, update_card_scrub } from "@media";
+  import { item_in, motion } from "@media";
   import { CardSkeleton, Dialog, UndoToast } from "@molecules";
   import { ChatBubble, DevBubble, ImageBubble } from "@organisms";
   import { canonicalize_role, is_telemetry_meta } from "@simulation";
@@ -74,7 +74,6 @@
   /** @type {HTMLElement | null} */
   let viewport_el = $state(null);
   let user_scrolled_up = $state(false);
-  let scrub_raf = 0;
   let follow_raf = 0;
   let is_programmatic_scroll = false;
 
@@ -83,14 +82,6 @@
       cancelAnimationFrame(follow_raf);
       follow_raf = 0;
     }
-  }
-
-  function schedule_scrub() {
-    if (scrub_raf) return;
-    scrub_raf = requestAnimationFrame(() => {
-      scrub_raf = 0;
-      update_card_scrub({ pending: app.begin_story_pending });
-    });
   }
 
   function snap_to_bottom() {
@@ -133,7 +124,6 @@
       const now_top = vp.scrollTop;
       if (is_programmatic_scroll) {
         last_scroll_top = now_top;
-        schedule_scrub();
         return;
       }
       const moving_up = now_top < last_scroll_top - 1;
@@ -144,7 +134,6 @@
       } else if (vp.scrollHeight - now_top - vp.clientHeight <= AUTO_SCROLL_SLACK) {
         user_scrolled_up = false;
       }
-      schedule_scrub();
     };
 
     const on_user_pointer_or_touch = () => {
@@ -183,7 +172,6 @@
     };
 
     const ro = new ResizeObserver(() => {
-      schedule_scrub();
       if (!user_scrolled_up) start_follow();
     });
     const mo = new MutationObserver(() => {
@@ -201,7 +189,6 @@
     mo.observe(vp, { childList: true, subtree: true, characterData: true });
 
     tick().then(snap_to_bottom);
-    schedule_scrub();
 
     return () => {
       vp.removeEventListener("scroll", on_scroll);
@@ -239,7 +226,6 @@
       prev_feed_len = feed_len;
       prev_stream_active = stream_active;
       tick().then(() => requestAnimationFrame(snap_to_bottom));
-      schedule_scrub();
       return;
     }
 
@@ -256,14 +242,11 @@
       : stream_just_ended || !user_scrolled_up ? start_follow
       : undefined,
     );
-    schedule_scrub();
   });
 
   onDestroy(() => {
-    if (scrub_raf) cancelAnimationFrame(scrub_raf);
     if (follow_raf) cancelAnimationFrame(follow_raf);
     for (const pending of Object.values(pending_deletes)) clearTimeout(pending.timer);
-    clear_card_location();
   });
 
   // --- DELETE & EDIT OPERATIONS ---

@@ -110,6 +110,14 @@ export class ExecutionStore {
   }
 
   /**
+   * Concludes the active generation cycle and its stream in one step.
+   */
+  finish_generation() {
+    this.complete();
+    this.end_stream();
+  }
+
+  /**
    * Aborts the in-flight request via AbortController.
    */
   interrupt() {
@@ -140,8 +148,7 @@ export class ExecutionStore {
     this.intent_active = false;
     this.loading = false;
     this.stream.abort_controller = null;
-    this.complete();
-    this.end_stream();
+    this.finish_generation();
 
     if (controller) {
       try {

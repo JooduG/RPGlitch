@@ -9,19 +9,10 @@
   import { motion } from "@media";
   import { BracketList, Dialog, MacroText, Modal, TextField } from "@molecules";
   import { DevWing, RelationalGraph, VisualWing } from "@organisms"; // AudioWing disabled - saved for later
-  import { parse_tagged_fields } from "@simulation";
   import { app, execution, session } from "@state";
-  import {
-    auto_resize,
-    download_json_file,
-    entity_avatar_props,
-    get_signature_color,
-    normalize_comma_spacing,
-    resolve_entity_type,
-    sanitize_entity_id,
-  } from "@utils";
+  import { auto_resize, download_json_file, entity_avatar_props, get_signature_color, resolve_entity_type, sanitize_entity_id } from "@utils";
   import { fade } from "svelte/transition";
-  import { ProfileState } from "./Profile.svelte.js";
+  import { ProfileState, normalize_field_value, parse_bracket_field } from "./Profile.svelte.js";
 
   /** @type {{ entity_type?: "character" | "fractal" }} */
   let { entity_type = "character" } = $props();
@@ -172,37 +163,6 @@
   });
 
   // --- HELPERS ---
-  function normalize_field_value(raw_val) {
-    if (typeof raw_val === "string") return raw_val;
-    if (Array.isArray(raw_val)) {
-      return raw_val
-        .map((item) => (typeof item === "object" ? item?.content || item?.directive || "" : String(item || "")))
-        .filter(Boolean)
-        .join("\n");
-    }
-    return raw_val || "";
-  }
-
-  function parse_bracket_field(raw) {
-    if (!raw || typeof raw !== "string") return null;
-    const entries = parse_tagged_fields(raw);
-    if (!entries.length) return null;
-    const standardized = {};
-    for (const entry of entries) {
-      const value = normalize_comma_spacing(entry.value);
-      const formatted = entry.visibility === "hide" ? `${value} | hide` : value;
-      const existing = standardized[entry.key];
-      if (existing === undefined) {
-        standardized[entry.key] = formatted;
-      } else if (Array.isArray(existing)) {
-        existing.push(formatted);
-      } else {
-        standardized[entry.key] = [existing, formatted];
-      }
-    }
-    return standardized;
-  }
-
   function should_show_bracket_tip(field_key, value) {
     if (!profile_state.is_editing || !value || !TEMPORAL_KEYS.includes(field_key)) return false;
     const trimmed = String(value).trim();
@@ -385,90 +345,7 @@
           <div
             data-testid="profile-fragments"
             class={["min-w-0 grow px-standard", "flex flex-col gap-standard md:grid md:grid-cols-[2rem_1fr] md:items-center md:gap-x-tight md:gap-y-standard"]}>
-            {#each active_sections as section (section.id)}
-              {@render SectionLabel(section.id, section.label, section.fields[0]?.key)}
-
-              <div class={["relative my-auto grid min-w-0 items-stretch gap-standard", section.fields.length === 2 ? "grid-cols-2" : "grid-cols-1"]}>
-                <Icon
-                  name={QUADRANT_ICONS[section.id]}
-                  class="pointer-events-none absolute inset-0 z-0 m-auto size-56 stroke-[0.9] text-signature/6 select-none" />
-                {#each section.fields as field (field.key)}
-                  {@const field_id = `field-${field.key}`}
-                  {@const raw = normalize_field_value(profile_state.get_safe_value(field.key))}
-                  {@const parsed = parse_bracket_field(raw)}
-                  <div class="relative z-10 flex h-full w-full min-w-0 flex-col gap-tight">
-                    {#if field.column_label}
-                      <Label
-                        class="justify-center text-signature drop-shadow-standard"
-                        disabled={!profile_state.is_editing}
-                        for={profile_state.is_editing ? field_id : undefined}>
-                        {field.column_label}
-                      </Label>
-                    {/if}
-
-                    {#snippet bracketed_content()}
-                      <BracketList record={parsed} owner={profile_state.char} entities={session.display_entities} on_select={(ent) => app.open_profile(ent)} />
-                    {/snippet}
-
-                    <TextField
-                      id={field_id}
-                      is_edit={profile_state.is_editing}
-                      active={profile_state.active_field === field.key}
-                      sync_id={section.label}
-                      {signature_color}
-                      placeholder={field.description}
-                      value={raw}
-                      inline_snippet={inline_macro_text}
-                      content={!profile_state.is_editing && parsed ? bracketed_content : undefined}
-                      oninput={(e) => profile_state.set_field_value(field.key, e.target.value)}
-                      busy={profile_state.busy_fields.has(field.key)}
-                      onfocus={() => profile_state.set_active_field(field.key)}>
-                      {#snippet status()}
-                        {#if field.label}
-                          <span
-                            class={[
-                              "block max-w-full truncate type-interact whitespace-nowrap text-white/90 shadow-standard",
-                              field.description ? "cursor-help" : "cursor-default",
-                            ]}
-                            use:tooltip
-                            aria-label={field.description}>
-                            {field.label}
-                          </span>
-                        {/if}
-                      {/snippet}
-
-                      {#snippet header_actions()}
-                        {#if profile_state.is_editing}
-                          <Button
-                            variant="invisible"
-                            size="small"
-                            square={true}
-                            aria-label={`Enhance ${field.label || section.label || "field"} with AI`}
-                            actions={[tooltip]}
-                            disabled={profile_state.busy_fields.has(field.key) || !profile_state.get_safe_value(field.key)}
-                            onclick={() => profile_state.enhance(field.key, profile_state.get_safe_value(field.key))}
-                            class={[
-                              "text-white/70 transition duration-fast hover:text-white",
-                              profile_state.active_field === field.key ? "opacity-100" : "opacity-0 group-data-[expanded=true]/textfield:opacity-100",
-                            ]}>
-                            <Icon name="teardrop-fill-up" class="size-icon-small" />
-                          </Button>
-                        {/if}
-                      {/snippet}
-                    </TextField>
-
-                    {#if should_show_bracket_tip(field.key, raw)}
-                      <p
-                        class="m-0 flex items-center gap-tight rounded-tight border border-dev/20 bg-dev/20 px-tight py-1 text-whisper text-dev/80"
-                        transition:fade={{ duration: 150 }}>
-                        <span class="shrink-0 type-uppercase-label text-dev">Tip</span>
-                        <span>The engine reasons best with multiple bracketed directives <code class="text-dev">[KEY: value]</code> or distinct lines.</span>
-                      </p>
-                    {/if}
-                  </div>
-                {/each}
-              </div>
-            {/each}
+            {@render temporal_grid()}
 
             {@render SectionLabel("relationships", "Relationships")}
 
@@ -477,166 +354,7 @@
             </div>
           </div>
 
-          <!-- Sticky Frosted Footer: Unified Readonly & Edit Geometry -->
-          <footer
-            class={[
-              "sticky bottom-0 z-30 mt-auto flex shrink-0 items-center justify-between gap-tight overflow-hidden px-standard py-standard",
-              "max-md:flex-wrap",
-            ]}>
-            <!-- Mirrored photographic frost backdrop -->
-            <div aria-hidden="true" class="pointer-events-none absolute inset-0 z-0 flex overflow-hidden select-none">
-              {#if profile_state.char.profile_picture}
-                {#each [0, 1, 2, 3, 4, 5] as tile (tile)}
-                  <img
-                    src={profile_state.char.profile_picture}
-                    alt=""
-                    draggable={false}
-                    class={[
-                      "h-full min-w-0 flex-1 object-cover object-bottom opacity-70 blur-frost saturate-200",
-                      tile % 2 === 0 ? "scale-125" : "scale-[-1.25_1.25]",
-                    ]} />
-                {/each}
-              {/if}
-              <div
-                class="absolute inset-0 backdrop-blur-mist"
-                style:background={!is_fractal && !is_mobile ?
-                  "linear-gradient(to right, transparent 0%, color-mix(in oklch, oklch(from var(--color-chalk) l c h / var(--opacity-muted)) 65%, transparent) 35%, color-mix(in oklch, oklch(from var(--color-chalk) l c h / var(--opacity-muted)) 65%, transparent) 100%)"
-                : "color-mix(in oklch, oklch(from var(--color-chalk) l c h / var(--opacity-muted)) 65%, transparent)"}>
-              </div>
-            </div>
-
-            <!-- Left: Single Unified @handle · POV Pill -->
-            <div class="relative z-10 flex min-w-0 flex-col gap-1 md:ml-[calc(2rem+var(--spacing-tight))]">
-              {#if profile_state.is_editing || profile_state.char.handle}
-                <div
-                  class={[
-                    "inline-flex max-w-full items-center gap-tight rounded-tight border bg-black/25 px-2.5 py-1 type-uppercase-label whitespace-nowrap transition-colors",
-                    profile_state.identity_error ? "border-red/60" : "border-white/10",
-                    profile_state.is_editing && "focus-within:border-white/35",
-                  ]}>
-                  <span class="inline-flex min-w-0 items-center" style:color={signature_color}>
-                    <span aria-hidden="true">@</span>
-                    {#if profile_state.is_editing}
-                      <input
-                        type="text"
-                        value={profile_state.draft_handle ?? profile_state.char.handle ?? ""}
-                        placeholder="SLUG"
-                        minlength={ENTITY_TAXONOMY.id.min_length}
-                        maxlength={ENTITY_TAXONOMY.id.max_length}
-                        size={Math.max(4, (profile_state.draft_handle ?? profile_state.char.handle ?? "").length)}
-                        aria-label={ENTITY_TAXONOMY.id.label}
-                        use:tooltip={ENTITY_TAXONOMY.id.description}
-                        class="field-sizing-content max-w-36 min-w-6 border-none bg-transparent p-0 text-inherit uppercase outline-none placeholder:text-frozen"
-                        oninput={(e) => {
-                          const el = e.currentTarget;
-                          const start = el.selectionStart;
-                          const sanitized = sanitize_entity_id(el.value, { trim_trailing: false });
-                          profile_state.draft_handle = sanitized;
-                          if (el.value !== sanitized) {
-                            const delta = el.value.length - sanitized.length;
-                            el.value = sanitized;
-                            if (start != null) el.setSelectionRange(Math.max(0, start - delta), Math.max(0, start - delta));
-                          }
-                          profile_state.identity_error = "";
-                          profile_state.mark_mutated();
-                        }}
-                        onblur={() => {
-                          profile_state.commit_draft_handle();
-                        }} />
-                    {:else}
-                      <span class="cursor-help" use:tooltip={ENTITY_TAXONOMY.id.description}>{profile_state.char.handle.toUpperCase()}</span>
-                    {/if}
-                  </span>
-
-                  {#if !is_fractal}
-                    {@const active_pov = ENTITY_TAXONOMY.pov[profile_state.char.pov === "first" ? "first" : "third"]}
-                    <span aria-hidden="true" class="text-frozen">·</span>
-
-                    <button
-                      type="button"
-                      aria-label={ENTITY_TAXONOMY.pov.label}
-                      aria-disabled={!profile_state.is_editing}
-                      tabindex={profile_state.is_editing ? 0 : -1}
-                      use:tooltip={active_pov.description}
-                      class={[
-                        "border-none bg-transparent p-0 type-uppercase-label transition-colors outline-none",
-                        profile_state.is_editing ? "cursor-pointer text-white hover:text-signature focus-visible:underline" : "cursor-help text-frisk/80",
-                      ]}
-                      onclick={() => {
-                        if (!profile_state.is_editing) return;
-                        profile_state.char.pov = profile_state.char.pov === "third" ? "first" : "third";
-                        profile_state.mark_mutated();
-                      }}>
-                      {active_pov.label}
-                    </button>
-                  {/if}
-                </div>
-              {/if}
-
-              {#if profile_state.is_editing && profile_state.identity_error}
-                <p role="alert" class="m-0 type-data text-red/95">{profile_state.identity_error}</p>
-              {/if}
-            </div>
-
-            <!-- Right: Action Controls -->
-            <div class="relative z-10 ml-auto flex shrink-0 items-center gap-tight">
-              {#if profile_state.is_editing}
-                <Button
-                  variant="secondary"
-                  square={true}
-                  actions={[tooltip]}
-                  aria-label="Enhance Profile with AI - overwrites all fields (macros preserved)"
-                  disabled={profile_state.is_saving || profile_state.busy_fields.size > 0}
-                  onclick={() => profile_state.enhance_profile(entity_type)}
-                  class="touch-target-coarse">
-                  <Icon
-                    name="teardrop-fill-up"
-                    class={["size-5", Array.from(profile_state.busy_fields).some((f) => f !== "visual-prompt") && "animate-pulse"]} />
-                </Button>
-                <Button
-                  variant="secondary"
-                  square={true}
-                  actions={[tooltip]}
-                  aria-label={`Export ${is_fractal ? "Fractal" : "Character"} (V2 Card or RPGlitch JSON)`}
-                  disabled={profile_state.is_saving}
-                  onclick={() => (show_export_modal = true)}
-                  class="touch-target-coarse">
-                  <Icon name="download" class="size-5" />
-                </Button>
-                <Button
-                  variant="secondary"
-                  square={true}
-                  actions={[tooltip]}
-                  aria-label="Discard unsaved edits and exit editing"
-                  disabled={profile_state.is_saving}
-                  onclick={() => profile_state.cancel()}
-                  class="touch-target-coarse">
-                  <Icon name="reset" class="size-5" />
-                </Button>
-                <span aria-hidden="true" class="mx-0.5 h-5 w-px bg-white/10"></span>
-                <Button
-                  variant="danger"
-                  square={true}
-                  actions={[tooltip]}
-                  aria-label="Delete this entity"
-                  onclick={() => (profile_state.show_delete_confirm = true)}
-                  class="touch-target-coarse">
-                  <Icon name="trash" class="size-5" />
-                </Button>
-              {:else}
-                <Button
-                  variant="secondary"
-                  square={true}
-                  actions={[tooltip]}
-                  disabled={execution.busy || !profile_state.can_edit}
-                  aria-label={!profile_state.can_edit ? "Edit locked - entity is in an active story. Enable DevMode to override." : "Edit"}
-                  onclick={enter_edit_mode}
-                  class="touch-target-coarse">
-                  <Icon name="edit" class="size-5" />
-                </Button>
-              {/if}
-            </div>
-          </footer>
+          {@render sticky_footer()}
         </div>
       </article>
 
@@ -682,6 +400,249 @@
     </div>
   </Modal>
 {/if}
+
+{#snippet temporal_grid()}
+  {#each active_sections as section (section.id)}
+    {@render SectionLabel(section.id, section.label, section.fields[0]?.key)}
+
+    <div class={["relative my-auto grid min-w-0 items-stretch gap-standard", section.fields.length === 2 ? "grid-cols-2" : "grid-cols-1"]}>
+      <Icon name={QUADRANT_ICONS[section.id]} class="pointer-events-none absolute inset-0 z-0 m-auto size-56 stroke-[0.9] text-signature/6 select-none" />
+      {#each section.fields as field (field.key)}
+        {@const field_id = `field-${field.key}`}
+        {@const raw = normalize_field_value(profile_state.get_safe_value(field.key))}
+        {@const parsed = parse_bracket_field(raw)}
+        <div class="relative z-10 flex h-full w-full min-w-0 flex-col gap-tight">
+          {#if field.column_label}
+            <Label
+              class="justify-center text-signature drop-shadow-standard"
+              disabled={!profile_state.is_editing}
+              for={profile_state.is_editing ? field_id : undefined}>
+              {field.column_label}
+            </Label>
+          {/if}
+
+          {#snippet bracketed_content()}
+            <BracketList record={parsed} owner={profile_state.char} entities={session.display_entities} on_select={(ent) => app.open_profile(ent)} />
+          {/snippet}
+
+          <TextField
+            id={field_id}
+            is_edit={profile_state.is_editing}
+            active={profile_state.active_field === field.key}
+            sync_id={section.label}
+            {signature_color}
+            placeholder={field.description}
+            value={raw}
+            inline_snippet={inline_macro_text}
+            content={!profile_state.is_editing && parsed ? bracketed_content : undefined}
+            oninput={(e) => profile_state.set_field_value(field.key, e.target.value)}
+            busy={profile_state.busy_fields.has(field.key)}
+            onfocus={() => profile_state.set_active_field(field.key)}>
+            {#snippet status()}
+              {#if field.label}
+                <span
+                  class={[
+                    "block max-w-full truncate type-interact whitespace-nowrap text-white/90 shadow-standard",
+                    field.description ? "cursor-help" : "cursor-default",
+                  ]}
+                  use:tooltip
+                  aria-label={field.description}>
+                  {field.label}
+                </span>
+              {/if}
+            {/snippet}
+
+            {#snippet header_actions()}
+              {#if profile_state.is_editing}
+                <Button
+                  variant="invisible"
+                  size="small"
+                  square={true}
+                  aria-label={`Enhance ${field.label || section.label || "field"} with AI`}
+                  actions={[tooltip]}
+                  disabled={profile_state.busy_fields.has(field.key) || !profile_state.get_safe_value(field.key)}
+                  onclick={() => profile_state.enhance(field.key, profile_state.get_safe_value(field.key))}
+                  class={[
+                    "text-white/70 transition duration-fast hover:text-white",
+                    profile_state.active_field === field.key ? "opacity-100" : "opacity-0 group-data-[expanded=true]/textfield:opacity-100",
+                  ]}>
+                  <Icon name="teardrop-fill-up" class="size-icon-small" />
+                </Button>
+              {/if}
+            {/snippet}
+          </TextField>
+
+          {#if should_show_bracket_tip(field.key, raw)}
+            <p
+              class="m-0 flex items-center gap-tight rounded-tight border border-dev/20 bg-dev/20 px-tight py-1 text-whisper text-dev/80"
+              transition:fade={{ duration: 150 }}>
+              <span class="shrink-0 type-uppercase-label text-dev">Tip</span>
+              <span>The engine reasons best with multiple bracketed directives <code class="text-dev">[KEY: value]</code> or distinct lines.</span>
+            </p>
+          {/if}
+        </div>
+      {/each}
+    </div>
+  {/each}
+{/snippet}
+
+{#snippet sticky_footer()}
+  <!-- Sticky Frosted Footer: Unified Readonly & Edit Geometry -->
+  <footer
+    class={["sticky bottom-0 z-30 mt-auto flex shrink-0 items-center justify-between gap-tight overflow-hidden px-standard py-standard", "max-md:flex-wrap"]}>
+    <!-- Mirrored photographic frost backdrop -->
+    <div aria-hidden="true" class="pointer-events-none absolute inset-0 z-0 flex overflow-hidden select-none">
+      {#if profile_state.char.profile_picture}
+        {#each [0, 1, 2, 3, 4, 5] as tile (tile)}
+          <img
+            src={profile_state.char.profile_picture}
+            alt=""
+            draggable={false}
+            class={[
+              "h-full min-w-0 flex-1 object-cover object-bottom opacity-70 blur-frost saturate-200",
+              tile % 2 === 0 ? "scale-125" : "scale-[-1.25_1.25]",
+            ]} />
+        {/each}
+      {/if}
+      <div
+        class="absolute inset-0 backdrop-blur-mist"
+        style:background={!is_fractal && !is_mobile ?
+          "linear-gradient(to right, transparent 0%, color-mix(in oklch, oklch(from var(--color-chalk) l c h / var(--opacity-muted)) 65%, transparent) 35%, color-mix(in oklch, oklch(from var(--color-chalk) l c h / var(--opacity-muted)) 65%, transparent) 100%)"
+        : "color-mix(in oklch, oklch(from var(--color-chalk) l c h / var(--opacity-muted)) 65%, transparent)"}>
+      </div>
+    </div>
+
+    <!-- Left: Single Unified @handle · POV Pill -->
+    <div class="relative z-10 flex min-w-0 flex-col gap-1 md:ml-[calc(2rem+var(--spacing-tight))]">
+      {#if profile_state.is_editing || profile_state.char.handle}
+        <div
+          class={[
+            "inline-flex max-w-full items-center gap-tight rounded-tight border bg-black/25 px-2.5 py-1 type-uppercase-label whitespace-nowrap transition-colors",
+            profile_state.identity_error ? "border-red/60" : "border-white/10",
+            profile_state.is_editing && "focus-within:border-white/35",
+          ]}>
+          <span class="inline-flex min-w-0 items-center" style:color={signature_color}>
+            <span aria-hidden="true">@</span>
+            {#if profile_state.is_editing}
+              <input
+                type="text"
+                value={profile_state.draft_handle ?? profile_state.char.handle ?? ""}
+                placeholder="SLUG"
+                minlength={ENTITY_TAXONOMY.id.min_length}
+                maxlength={ENTITY_TAXONOMY.id.max_length}
+                size={Math.max(4, (profile_state.draft_handle ?? profile_state.char.handle ?? "").length)}
+                aria-label={ENTITY_TAXONOMY.id.label}
+                use:tooltip={ENTITY_TAXONOMY.id.description}
+                class="field-sizing-content max-w-36 min-w-6 border-none bg-transparent p-0 text-inherit uppercase outline-none placeholder:text-frozen"
+                oninput={(e) => {
+                  const el = e.currentTarget;
+                  const start = el.selectionStart;
+                  const sanitized = sanitize_entity_id(el.value, { trim_trailing: false });
+                  profile_state.draft_handle = sanitized;
+                  if (el.value !== sanitized) {
+                    const delta = el.value.length - sanitized.length;
+                    el.value = sanitized;
+                    if (start != null) el.setSelectionRange(Math.max(0, start - delta), Math.max(0, start - delta));
+                  }
+                  profile_state.identity_error = "";
+                  profile_state.mark_mutated();
+                }}
+                onblur={() => {
+                  profile_state.commit_draft_handle();
+                }} />
+            {:else}
+              <span class="cursor-help" use:tooltip={ENTITY_TAXONOMY.id.description}>{profile_state.char.handle.toUpperCase()}</span>
+            {/if}
+          </span>
+
+          {#if !is_fractal}
+            {@const active_pov = ENTITY_TAXONOMY.pov[profile_state.char.pov === "first" ? "first" : "third"]}
+            <span aria-hidden="true" class="text-frozen">·</span>
+
+            <button
+              type="button"
+              aria-label={ENTITY_TAXONOMY.pov.label}
+              aria-disabled={!profile_state.is_editing}
+              tabindex={profile_state.is_editing ? 0 : -1}
+              use:tooltip={active_pov.description}
+              class={[
+                "border-none bg-transparent p-0 type-uppercase-label transition-colors outline-none",
+                profile_state.is_editing ? "cursor-pointer text-white hover:text-signature focus-visible:underline" : "cursor-help text-frisk/80",
+              ]}
+              onclick={() => {
+                if (!profile_state.is_editing) return;
+                profile_state.char.pov = profile_state.char.pov === "third" ? "first" : "third";
+                profile_state.mark_mutated();
+              }}>
+              {active_pov.label}
+            </button>
+          {/if}
+        </div>
+      {/if}
+
+      {#if profile_state.is_editing && profile_state.identity_error}
+        <p role="alert" class="m-0 type-data text-red/95">{profile_state.identity_error}</p>
+      {/if}
+    </div>
+
+    <!-- Right: Action Controls -->
+    <div class="relative z-10 ml-auto flex shrink-0 items-center gap-tight">
+      {#if profile_state.is_editing}
+        <Button
+          variant="secondary"
+          square={true}
+          actions={[tooltip]}
+          aria-label="Enhance Profile with AI - overwrites all fields (macros preserved)"
+          disabled={profile_state.is_saving || profile_state.busy_fields.size > 0}
+          onclick={() => profile_state.enhance_profile(entity_type)}
+          class="touch-target-coarse">
+          <Icon name="teardrop-fill-up" class={["size-5", Array.from(profile_state.busy_fields).some((f) => f !== "visual-prompt") && "animate-pulse"]} />
+        </Button>
+        <Button
+          variant="secondary"
+          square={true}
+          actions={[tooltip]}
+          aria-label={`Export ${is_fractal ? "Fractal" : "Character"} (V2 Card or RPGlitch JSON)`}
+          disabled={profile_state.is_saving}
+          onclick={() => (show_export_modal = true)}
+          class="touch-target-coarse">
+          <Icon name="download" class="size-5" />
+        </Button>
+        <Button
+          variant="secondary"
+          square={true}
+          actions={[tooltip]}
+          aria-label="Discard unsaved edits and exit editing"
+          disabled={profile_state.is_saving}
+          onclick={() => profile_state.cancel()}
+          class="touch-target-coarse">
+          <Icon name="reset" class="size-5" />
+        </Button>
+        <span aria-hidden="true" class="mx-0.5 h-5 w-px bg-white/10"></span>
+        <Button
+          variant="danger"
+          square={true}
+          actions={[tooltip]}
+          aria-label="Delete this entity"
+          onclick={() => (profile_state.show_delete_confirm = true)}
+          class="touch-target-coarse">
+          <Icon name="trash" class="size-5" />
+        </Button>
+      {:else}
+        <Button
+          variant="secondary"
+          square={true}
+          actions={[tooltip]}
+          disabled={execution.busy || !profile_state.can_edit}
+          aria-label={!profile_state.can_edit ? "Edit locked - entity is in an active story. Enable DevMode to override." : "Edit"}
+          onclick={enter_edit_mode}
+          class="touch-target-coarse">
+          <Icon name="edit" class="size-5" />
+        </Button>
+      {/if}
+    </div>
+  </footer>
+{/snippet}
 
 {#snippet SectionLabel(id, label, first_field_key = "")}
   <h6

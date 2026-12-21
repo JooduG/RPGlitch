@@ -18,11 +18,6 @@
   const active_fractal = $derived(session.active_fractal || app.selected_fractal);
   const fractal_url = $derived(active_fractal?.profile_picture || "");
 
-  // Restore physics intensity whenever streaming starts
-  $effect(() => {
-    if (execution.stream.active) motion.intensity = 1.0;
-  });
-
   // Warm embedder in background on boot; suspend AudioContexts + embedder on unmount and pagehide
   onMount(() => {
     embedder.init().catch(() => {});
@@ -40,14 +35,13 @@
 
   // Begin-story flight watcher: flies storyboard title + cards into prologue once streaming produces visible prose
   $effect(() => {
-    if (!app.begin_story_pending || storyboard.begin_flight_started || app.begin_flight_claimed) return;
+    if (!app.begin_story_pending || app.begin_flight_claimed) return;
     if (!session.feed.some((entry) => entry.meta?.is_prologue)) return;
     if (!execution.stream.active || !execution.stream.content) return;
 
     const content = String(execution.stream.content);
     if (!/<\/think\s*>/i.test(content) && !parse_think_block(content).content.trim()) return;
 
-    storyboard.begin_flight_started = true;
     app.begin_flight_claimed = true;
     const assets = capture_storyboard_flight();
 

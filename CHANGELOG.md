@@ -15,6 +15,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Motion Title-Flight Fix**:
+  - Fixed `no-undef` error in `src/media/motion.svelte.js` (`fly_storyboard_cards_into_prologue`) by replacing the undefined `msg_title()` call with `document.querySelector("[data-msg-prologue] [data-msg-title]")`.
+
 - **ImagePreview Story-Reset Cleanup**:
   - Replaced the `schedule_story_reset()` getter side-effect microtask hack in `src/ui/organisms/ImagePreview.svelte.js` (along with `_last_story_id`, `_reset_queued`, `is_story_stale()`, and `check_story_reset()`) with an `$effect` watching `session.active_id` in `src/ui/organisms/ImagePreview.svelte` that calls `close_image_preview()` and `close_regenerate()` inside `untrack(...)` when switching stories.
 

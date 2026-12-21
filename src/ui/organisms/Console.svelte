@@ -4,55 +4,35 @@
    * Persistent glass pill console: storyboard bar, storymode composer, settings control panel, and story conclusion controls.
    */
   import { Accordion, Backdrop, Button, Icon, ProgressBar, ScrollArea, Shimmer, Slider, Toggle, tooltip } from "@atoms";
-  import { export_story_record, reset_database, stories } from "@data";
-  import { chrono_engine, generate_closing, generate_user_draft } from "@engine";
   import { Audio, embedder, pulse, roll, shimmy, stab } from "@media";
   import { Dialog, TextField } from "@molecules";
   import { app, execution, session } from "@state";
-  import { download_markdown_file, get_signature_color } from "@utils";
-  import { tick } from "svelte";
+  import { get_signature_color } from "@utils";
   import StoryLibrary from "./StoryLibrary.svelte";
+  import { ConsoleState, is_active_epilogue } from "./Console.svelte.js";
 
   const PROLOGUE_PHRASES = ["INITIALIZING SIMULATION...", "SETTING THE STAGE...", "ONCE UPON A TIMING...", "WRITING PROLOGUE..."];
 
   /** @type {{ on_shuffle?: () => void; on_begin?: () => void; is_shuffling?: boolean }} */
   let { on_shuffle = () => {}, on_begin = () => {}, is_shuffling = false } = $props();
 
-  // --- COMPOSER STATE ---
-  let value = $state(app.composer_draft);
-  let is_ghostwriting = $state(false);
-  /** @type {string[]} */
-  let pending = $state([]);
-  /** @type {HTMLTextAreaElement | undefined} */
-  let textarea = $state();
+  const console_state = new ConsoleState();
 
-  // --- AUDIO & MODAL STATE ---
+  // --- AUDIO STATE ---
   let previous_volume = $state(1.0);
   let explicitly_muted = $state(true);
-  let show_end_story_modal = $state(false);
-  let is_ending_story = $state(false);
-  let is_exporting = $state(false);
-  let is_rewinding = $state(false);
-  let is_confirming_reset = $state(false);
   let phrase_index = $state(0);
-
-  let handled_ghostwrite_req = 0;
-  let ghostwrite_generation = 0;
-  /** @type {AbortController | null} */
-  let ghostwrite_controller = null;
-  let is_draining = false;
 
   // --- DERIVED ---
   const is_storymode = $derived(app.view === "storymode");
   const panel_open = $derived(app.control_panel_open);
-  const has_text = $derived(value.length > 0);
+  const has_text = $derived(console_state.value.length > 0);
   const is_muted = $derived(Audio.volume === 0 || explicitly_muted);
   const has_active_story = $derived(Boolean(session.active_id));
   const ready_to_begin = $derived(has_active_story || (app.selected_ai !== null && app.selected_user !== null && app.selected_fractal !== null));
   const send_blocked = $derived(execution.busy || execution.loading || panel_open);
   const signature_color = $derived(get_signature_color(session.active_user || app.selected_user, "var(--color-gunmetal)"));
 
-  const is_active_epilogue = (e) => Boolean(e?.meta?.is_epilogue && (e.story_id === undefined || String(e.story_id) === String(session.active_id)));
   const story_concluded = $derived(session.feed.some(is_active_epilogue));
   const story_locked = $derived(execution.phase === "locked" || story_concluded);
 
@@ -65,7 +45,7 @@
 
   // --- EFFECTS ---
   $effect(() => {
-    app.composer_draft = value;
+    app.composer_draft = console_state.value;
   });
 
   $effect(() => {
@@ -80,104 +60,21 @@
   });
 
   $effect(() => {
-    if (is_storymode && textarea && !panel_open) textarea.focus();
+    if (is_storymode && console_state.textarea && !panel_open) console_state.textarea.focus();
   });
 
   $effect(() => {
-    if (!send_blocked && pending.length > 0) drain_pending_queue();
+    if (!send_blocked && console_state.pending.length > 0) console_state.drain_pending_queue();
   });
 
   // Ghostwriter trigger watcher
   $effect(() => {
     const req = app.ghostwrite_request;
-    if (req === 0 || req === handled_ghostwrite_req || is_ghostwriting || execution.busy) return;
-
-    handled_ghostwrite_req = req;
-    const my_generation = ++ghostwrite_generation;
-    const previous_text = value;
-    is_ghostwriting = true;
-    value = "";
-
-    const controller = new AbortController();
-    ghostwrite_controller = controller;
-
-    generate_user_draft(previous_text, { signal: controller.signal })
-      .then((generated) => {
-        if (my_generation !== ghostwrite_generation || controller.signal.aborted) return;
-        value = generated?.trim() ? generated : previous_text;
-      })
-      .catch((err) => {
-        if (my_generation !== ghostwrite_generation || controller.signal.aborted) return;
-        console.error("Ghostwriter failed:", err);
-        value = previous_text;
-      })
-      .finally(async () => {
-        if (my_generation !== ghostwrite_generation) return;
-        ghostwrite_controller = null;
-        is_ghostwriting = false;
-        await tick();
-        adjust_height();
-        drain_pending_queue();
-      });
+    if (req === 0 || req === console_state.handled_ghostwrite_req || console_state.is_ghostwriting || execution.busy) return;
+    console_state.run_ghostwrite(req);
   });
 
-  // --- COMPOSER ACTIONS ---
-  function adjust_height() {
-    if (!textarea || CSS.supports("field-sizing", "content")) return;
-    textarea.style.height = "auto";
-    const next_height = Math.min(textarea.scrollHeight, 240);
-    textarea.style.height = `${next_height}px`;
-    textarea.style.overflowY = textarea.scrollHeight > 240 ? "auto" : "hidden";
-  }
-
-  async function handle_send() {
-    const text = value.trim();
-    if (!text) return;
-
-    value = "";
-    await tick();
-    adjust_height();
-
-    if (send_blocked) {
-      pending.push(text);
-      return;
-    }
-
-    try {
-      const accepted = await chrono_engine.send(text);
-      if (!accepted) value = text;
-    } catch (e) {
-      console.error("Failed to send message:", e);
-      value = text;
-    }
-  }
-
-  async function drain_pending_queue() {
-    if (is_draining || send_blocked || pending.length === 0) return;
-    is_draining = true;
-    try {
-      while (!send_blocked && pending.length > 0) {
-        const accepted = await chrono_engine.send(pending[0]);
-        if (accepted) pending.shift();
-        else break;
-      }
-    } catch (e) {
-      console.error("Failed to drain pending queue:", e);
-    } finally {
-      is_draining = false;
-    }
-  }
-
-  function handle_stop() {
-    ghostwrite_generation += 1;
-    handled_ghostwrite_req = app.ghostwrite_request;
-    is_ghostwriting = false;
-    ghostwrite_controller?.abort();
-    ghostwrite_controller = null;
-    chrono_engine.abort();
-  }
-
-  // --- AUDIO & STORY ACTIONS ---
+  // --- AUDIO ACTIONS ---
   function unmute_audio() {
     explicitly_muted = false;
     Audio.volume = previous_volume || 1.0;
@@ -199,67 +96,12 @@
     if (has_active_story) app.set_view("storymode");
     else if (ready_to_begin && !execution.loading) on_begin();
   }
-
-  async function handle_rewind() {
-    if (is_rewinding || !session.active_id) return;
-    is_rewinding = true;
-    try {
-      const epilogues = session.feed.filter(is_active_epilogue);
-      for (const ep of epilogues) {
-        if (ep?.id != null) await session.delete_entry(String(ep.id));
-      }
-      execution.phase = "idle";
-      await stories.update(session.active_id, { is_concluded: 0, conclusion_status: null });
-      await session.set_active(session.active_id);
-    } catch (err) {
-      console.error("[Rewind Error]", err);
-    } finally {
-      is_rewinding = false;
-    }
-  }
-
-  async function handle_export_story() {
-    if (is_exporting || !session.active_id) return;
-    is_exporting = true;
-    try {
-      const { markdown, filename } = await export_story_record(session.active_id, session.active_story);
-      download_markdown_file(filename, markdown);
-    } catch (err) {
-      console.error("[Export Error]", err);
-    } finally {
-      is_exporting = false;
-    }
-  }
-
-  async function conclude_story(with_epilogue) {
-    if (is_ending_story) return;
-    is_ending_story = true;
-    try {
-      app.control_panel_open = false;
-      if (with_epilogue) await generate_closing(session.active_id);
-      if (session.active_id) {
-        await stories.conclude(session.active_id);
-        if (!with_epilogue) await chrono_engine.stop?.();
-        await app.load_entities();
-      }
-    } catch (err) {
-      console.error("[End Story Error]", err);
-    } finally {
-      is_ending_story = false;
-      show_end_story_modal = false;
-    }
-  }
-
-  async function hard_reset() {
-    await reset_database();
-    setTimeout(() => window.location.reload(), 150);
-  }
 </script>
 
 <svelte:window
   onkeydown={(e) => {
     if (e.key !== "Escape" || !panel_open) return;
-    if (is_confirming_reset || show_end_story_modal || document.querySelector('[role="alertdialog"], [role="dialog"]')) return;
+    if (console_state.is_confirming_reset || console_state.show_end_story_modal || document.querySelector('[role="alertdialog"], [role="dialog"]')) return;
     app.control_panel_open = false;
   }} />
 
@@ -319,32 +161,32 @@
 
 {#snippet storymode_bar()}
   <textarea
-    bind:this={textarea}
+    bind:this={console_state.textarea}
     name="message-composer"
     class="m-0 box-border field-sizing-content max-h-60 flex-1 resize-none border-none bg-transparent p-standard type-body text-frisk outline-none placeholder:text-frozen disabled:cursor-wait disabled:opacity-30"
-    bind:value
+    bind:value={console_state.value}
     onkeydown={(e) => {
       if (e.key === "Enter" && !e.shiftKey) {
         e.preventDefault();
-        handle_send();
+        console_state.handle_send();
       }
     }}
-    oninput={adjust_height}
+    oninput={console_state.adjust_height}
     placeholder={panel_open ? ""
-    : is_ghostwriting ? "Ghostwriting..."
+    : console_state.is_ghostwriting ? "Ghostwriting..."
     : "Type a message..."}
     rows="1"
-    disabled={panel_open || is_ghostwriting}
+    disabled={panel_open || console_state.is_ghostwriting}
     aria-label="Input message"></textarea>
 
-  {#if pending.length > 0}
+  {#if console_state.pending.length > 0}
     <span
       class="flex shrink-0 items-center gap-tight type-uppercase-label text-yellow"
-      use:tooltip={pending.length > 1 ?
-        `${pending.length} messages queued; they send when the current turn finishes.`
+      use:tooltip={console_state.pending.length > 1 ?
+        `${console_state.pending.length} messages queued; they send when the current turn finishes.`
       : "Message queued; it sends when the current turn finishes."}>
       <span class="inline-block size-1.5 shrink-0 animate-pulse rounded-full bg-yellow" role="status" aria-label="Status indicator"></span>
-      {pending.length > 1 ? `${pending.length} queued` : "Queued"}
+      {console_state.pending.length > 1 ? `${console_state.pending.length} queued` : "Queued"}
     </span>
   {/if}
 
@@ -352,7 +194,7 @@
     <Button
       variant="invisible"
       disabled={panel_open}
-      onclick={handle_stop}
+      onclick={console_state.handle_stop}
       aria-label="Stop Generation"
       actions={[[roll, -1], tooltip]}
       class="touch-target-coarse text-frisk/60 hover:text-red!">
@@ -362,8 +204,8 @@
   {:else}
     <Button
       variant="invisible"
-      onclick={handle_send}
-      disabled={!value.trim() || send_blocked}
+      onclick={console_state.handle_send}
+      disabled={!console_state.value.trim() || send_blocked}
       aria-label="Send Message"
       actions={[stab, tooltip]}
       class="touch-target-coarse">
@@ -432,9 +274,9 @@
                 label="END STORY"
                 variant="danger"
                 size="small"
-                busy={is_ending_story}
-                disabled={is_ending_story || execution.busy}
-                onclick={() => (show_end_story_modal = true)} />
+                busy={console_state.is_ending_story}
+                disabled={console_state.is_ending_story || execution.busy}
+                onclick={() => (console_state.show_end_story_modal = true)} />
             </Accordion>
           {/if}
 
@@ -445,7 +287,7 @@
           <Accordion label="Advanced" content_class="flex w-full flex-wrap items-center justify-between gap-standard">
             <Toggle label="DEVMODE" bind:value={app.settings.dev_mode} onchange={() => app.save_settings()} />
             <Toggle label="GRID" bind:value={app.settings.dev_grid_visible} onchange={() => app.save_settings()} />
-            <Button variant="danger" size="small" onclick={() => (is_confirming_reset = true)} title="Delete All">
+            <Button variant="danger" size="small" onclick={() => (console_state.is_confirming_reset = true)} title="Delete All">
               <Icon name="trash" class="size-3.5 -translate-y-kinetic-shimmy-y" />
               <span>Delete All</span>
             </Button>
@@ -474,7 +316,7 @@
     style:view-transition-name="unified-console"
     style:width={!panel_open && story_locked ? "fit-content" : null}
     data-testid="unified-console">
-    {#if execution.loading || execution.busy || is_ghostwriting}
+    {#if execution.loading || execution.busy || console_state.is_ghostwriting}
       <Shimmer />
     {/if}
 
@@ -500,8 +342,13 @@
                 await session.clear_active();
                 app.set_view("storyboard");
               }} />
-            <Button label="Export Story" variant="primary" size="small" busy={is_exporting} onclick={handle_export_story} />
-            <Button label={is_rewinding ? "Rewinding…" : "⟲ Keep Chatting"} variant="secondary" size="small" busy={is_rewinding} onclick={handle_rewind} />
+            <Button label="Export Story" variant="primary" size="small" busy={console_state.is_exporting} onclick={console_state.handle_export_story} />
+            <Button
+              label={console_state.is_rewinding ? "Rewinding…" : "⟲ Keep Chatting"}
+              variant="secondary"
+              size="small"
+              busy={console_state.is_rewinding}
+              onclick={console_state.handle_rewind} />
           </div>
         </div>
       {:else}
@@ -515,19 +362,23 @@
 <!-- Modals (mounted at root, never inside accordions) -->
 <Dialog
   type="confirm"
-  bind:open={is_confirming_reset}
+  bind:open={console_state.is_confirming_reset}
   title="Wipe Data?"
   message="This will permanently delete all stories, characters, and logs. This action cannot be undone."
   confirm_label="Erase All"
-  on_confirm={hard_reset} />
+  on_confirm={console_state.hard_reset} />
 
 <Dialog
-  bind:open={show_end_story_modal}
+  bind:open={console_state.show_end_story_modal}
   title="Conclude Active Story"
   message="Would you like to author a final epilogue before concluding, or conclude immediately?"
-  busy={is_ending_story}>
+  busy={console_state.is_ending_story}>
   {#snippet footer()}
-    <Button variant="primary" onclick={() => conclude_story(true)} label="Generate Epilogue & Conclude" disabled={is_ending_story} />
-    <Button variant="danger" onclick={() => conclude_story(false)} label="Conclude Immediately" disabled={is_ending_story} />
+    <Button
+      variant="primary"
+      onclick={() => console_state.conclude_story(true)}
+      label="Generate Epilogue & Conclude"
+      disabled={console_state.is_ending_story} />
+    <Button variant="danger" onclick={() => console_state.conclude_story(false)} label="Conclude Immediately" disabled={console_state.is_ending_story} />
   {/snippet}
 </Dialog>

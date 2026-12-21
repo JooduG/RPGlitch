@@ -6,7 +6,7 @@
   import { Backdrop, Button, Icon, Toggle, tooltip } from "@atoms";
   import { create_entity as create_new, extract_card_from_png } from "@data";
   import { import_entities } from "@engine";
-  import { fly_card_in, fly_card_out, motion } from "@media";
+  import { fly_card_in, fly_card_out, freeze_card_transitions, motion } from "@media";
   import { Modal, SourceField } from "@molecules";
   import { app, execution } from "@state";
   import { pick_random, SIGNATURE_COLORS } from "@utils";
@@ -210,18 +210,8 @@
           old_root.style.opacity = "";
           old_root.style.transition = "";
         }
-        // The slot card transitions opacity/border/brightness from its empty state; snap it to final so the opaque clone hands off seamlessly.
         const slot_card = document.querySelector(`[data-slot-type="${card_hand_type}"] [data-card-root]`);
-        if (slot_card) {
-          const frozen = [slot_card, slot_card.firstElementChild].filter(Boolean);
-          frozen.forEach((node) => (node.style.transition = "none"));
-          void slot_card.offsetWidth;
-          requestAnimationFrame(() =>
-            requestAnimationFrame(() => {
-              frozen.forEach((node) => (node.style.transition = ""));
-            }),
-          );
-        }
+        if (slot_card) freeze_card_transitions(slot_card);
         if (!motion.is_reduced) {
           target.querySelectorAll("[data-card-text]").forEach((node) => {
             node.style.transition = "none";

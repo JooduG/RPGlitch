@@ -124,7 +124,7 @@
 
   function handle_source_field(info) {
     if (info.kind === "image" && info.data_url) {
-      profile_state.setImage(info.data_url);
+      profile_state.set_image(info.data_url);
     } else if (info.kind === "error") {
       generate_error = info.message || "Unknown error";
       console.error(`Image failed: ${generate_error}`);

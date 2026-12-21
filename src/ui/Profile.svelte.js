@@ -7,10 +7,44 @@ import { ENTITY_TAXONOMY, TEMPORAL_KEYS } from "@definitions";
 import { parse_entity_profile } from "@engine";
 import { motion } from "@media";
 import { app, session } from "@state";
-import { sanitize_entity_id, resolve_entity_type, is_reserved_macro_token, normalize_relational_brackets } from "@utils";
+import { parse_tagged_fields } from "@simulation";
+import { sanitize_entity_id, resolve_entity_type, is_reserved_macro_token, normalize_relational_brackets, normalize_comma_spacing } from "@utils";
 import { SvelteSet } from "svelte/reactivity";
 
 const DEFAULT_FIELD = "visual-prompt";
+
+/** Normalizes a raw field value (string, array of entries, or scalar) to plain text. */
+export function normalize_field_value(raw_val) {
+  if (typeof raw_val === "string") return raw_val;
+  if (Array.isArray(raw_val)) {
+    return raw_val
+      .map((item) => (typeof item === "object" ? item?.content || item?.directive || "" : String(item || "")))
+      .filter(Boolean)
+      .join("\n");
+  }
+  return raw_val || "";
+}
+
+/** Parses bracketed field text into a standardized key -> value(s) record with visibility markers. */
+export function parse_bracket_field(raw) {
+  if (!raw || typeof raw !== "string") return null;
+  const entries = parse_tagged_fields(raw);
+  if (!entries.length) return null;
+  const standardized = {};
+  for (const entry of entries) {
+    const value = normalize_comma_spacing(entry.value);
+    const formatted = entry.visibility === "hide" ? `${value} | hide` : value;
+    const existing = standardized[entry.key];
+    if (existing === undefined) {
+      standardized[entry.key] = formatted;
+    } else if (Array.isArray(existing)) {
+      existing.push(formatted);
+    } else {
+      standardized[entry.key] = [existing, formatted];
+    }
+  }
+  return standardized;
+}
 
 export class ProfileState {
   is_editing = $state(false);
@@ -383,7 +417,7 @@ export class ProfileState {
     }
   }
 
-  async setImage(data_url) {
+  async set_image(data_url) {
     if (!this.char || typeof data_url !== "string") return;
     const clean_url = data_url.trim();
     this.char.profile_picture = clean_url;

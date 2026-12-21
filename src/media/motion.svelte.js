@@ -25,13 +25,11 @@ if (media_query) {
 }
 
 /**
- * Global motion state engine tracking visual intensity and accessibility states.
+ * Global motion state engine tracking accessibility states.
  * @namespace
- * @property {number} intensity - Global animation speed/play multiplier (0.0 to 1.0).
  * @property {boolean} is_reduced - Evaluates to true if hardware or user requests reduced motion.
  */
 export const motion = $state({
-  intensity: 1.0,
   get is_reduced() {
     return is_reduced_state;
   },
@@ -68,7 +66,7 @@ function create_kinetic_action(node, config) {
     is_hovered = true;
     node.dataset.kinetic = "true";
 
-    const intensity = motion.is_reduced ? 0 : motion.intensity;
+    const intensity = motion.is_reduced ? 0 : 1;
     if (intensity === 0) return;
 
     const target = get_target(node);
@@ -94,7 +92,7 @@ function create_kinetic_action(node, config) {
   if (typeof window !== "undefined") {
     cleanup_effect = $effect.root(() => {
       $effect(() => {
-        const intensity = motion.is_reduced ? 0 : motion.intensity;
+        const intensity = motion.is_reduced ? 0 : 1;
         if (!is_hovered) return;
         if (intensity === 0) {
           animation?.cancel();
@@ -205,7 +203,7 @@ export function roll(node, direction = 1) {
   const target = get_target(node);
 
   const trigger = () => {
-    const intensity = motion.is_reduced ? 0 : motion.intensity;
+    const intensity = motion.is_reduced ? 0 : 1;
     if (intensity === 0) return;
     node.dataset.kinetic = "true";
     angle_spring.target = 360 * direction;
@@ -220,7 +218,7 @@ export function roll(node, direction = 1) {
   if (typeof window !== "undefined") {
     cleanup_effect = $effect.root(() => {
       $effect(() => {
-        const intensity = motion.is_reduced ? 0 : motion.intensity;
+        const intensity = motion.is_reduced ? 0 : 1;
         if (intensity === 0) {
           angle_spring.set(0, { instant: true });
           target.style.transform = "rotate(0deg)";
@@ -565,9 +563,6 @@ function cover_flight(source_el, from_rect, to_rect, options = {}) {
 function msg_card(type) {
   return document.querySelector(`[data-msg-prologue] [data-msg-card="${type}"] [data-card-root]`);
 }
-function panel_card(type) {
-  return document.querySelector(`[data-panel-card="${type}"] [data-card-root]`);
-}
 
 function ensure_scrub_style() {
   if (scrub_style_injected || typeof document === "undefined") return;
@@ -598,22 +593,6 @@ function show_card(el) {
   if (prev !== null) el.setAttribute("tabindex", prev);
   el.removeAttribute("data-scrub-prev-tabindex");
   el.removeAttribute("data-scrub-hidden");
-}
-
-function hide_panels() {
-  for (const type of CARD_TYPES) hide_card(panel_card(type));
-}
-function show_msg_cards() {
-  for (const type of CARD_TYPES) show_card(msg_card(type));
-}
-
-function msg_title() {
-  const row = document.querySelector("[data-msg-prologue]");
-  return row?.parentElement?.querySelector("[data-msg-title]") ?? null;
-}
-
-function reset_title(title) {
-  if (title) title.style.transform = "";
 }
 
 /**
@@ -662,18 +641,22 @@ function fly_title_element(source_el, from_rect, to_rect, options = {}) {
   });
 }
 
-export function clear_card_location() {
-  if (typeof document === "undefined") return;
-  document.querySelectorAll("[data-card-root], [data-msg-title]").forEach(show_card);
-  reset_title(msg_title());
-}
-
-export function update_card_scrub() {
-  if (typeof document === "undefined" || _begin_flight_running) return;
-  show_msg_cards();
-  hide_panels();
-  show_card(msg_title());
-  reset_title(msg_title());
+/**
+ * Freezes a landed card's transitions for one frame pair, then restores them.
+ * The slot card transitions opacity/border/brightness from its empty state;
+ * snapping it to final lets the opaque flight clone hand off seamlessly.
+ * @param {HTMLElement} root
+ */
+export function freeze_card_transitions(root) {
+  if (!root) return;
+  const frozen = [root, root.firstElementChild].filter(Boolean);
+  frozen.forEach((node) => (node.style.transition = "none"));
+  void root.offsetWidth;
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      frozen.forEach((node) => (node.style.transition = ""));
+    }),
+  );
 }
 
 export function capture_storyboard_flight() {
@@ -728,7 +711,7 @@ export async function fly_storyboard_cards_into_prologue(assets, dst_rects = {})
 
   const title_src = assets.title?.clone;
   const title_from = assets.title?.rect;
-  const title_dst = /** @type {HTMLElement | null} */ (msg_title());
+  const title_dst = /** @type {HTMLElement | null} */ (document.querySelector("[data-msg-prologue] [data-msg-title]"));
   if (title_src && title_from && title_dst) {
     hide_card(title_dst);
     jobs.push(

@@ -7,8 +7,6 @@ import {
   fly_card_in,
   fly_card_out,
   guarded_transition,
-  update_card_scrub,
-  clear_card_location,
   capture_storyboard_flight,
   fly_storyboard_cards_into_prologue,
 } from "./motion.svelte.js";
@@ -19,7 +17,6 @@ describe("kinetic utilities", () => {
 
   beforeEach(() => {
     motion.is_reduced = false;
-    motion.intensity = 1.0;
     node = document.createElement("div");
     node.animate = vi.fn().mockReturnValue({ cancel: vi.fn(), play: vi.fn(), onfinish: null });
     document.body.appendChild(node);
@@ -116,12 +113,7 @@ describe("kinetic utilities", () => {
     });
   });
 
-  describe("storyboard & prologue card scrub and flight", () => {
-    it("update_card_scrub and clear_card_location do not throw", () => {
-      expect(() => update_card_scrub()).not.toThrow();
-      expect(() => clear_card_location()).not.toThrow();
-    });
-
+  describe("storyboard & prologue card flight", () => {
     it("fly_card_in and fly_card_out respect motion.is_reduced without spawning clones", async () => {
       motion.is_reduced = true;
       const on_land = vi.fn();

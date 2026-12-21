@@ -37,7 +37,7 @@ vi.mock("@data", async (importOriginal) => {
   return { ...actual, db: { entities: { update: vi.fn().mockResolvedValue(true) } }, normalize_entity: vi.fn((char) => char) };
 });
 
-describe("ProfileState setImage", () => {
+describe("ProfileState set_image", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -46,7 +46,7 @@ describe("ProfileState setImage", () => {
     const state = new ProfileState();
     const mock_data_url = "  data:image/png;base64,trimmed123 \n ";
 
-    await state.setImage(mock_data_url);
+    await state.set_image(mock_data_url);
 
     // Assert state update and defensive trim edge-case guard
     expect(state.char.profile_picture).toBe("data:image/png;base64,trimmed123");
