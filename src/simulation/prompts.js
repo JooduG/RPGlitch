@@ -162,8 +162,13 @@ Output **strict JSON** starting with { and ending with }. No prose, comments, or
     see_hidden: "none",
     start_with: () => "<think>\n",
     task_block: (context) => {
-      const camera_note = context.camera_note?.trim();
-      const brief_block = camera_note ? `\n### Scene & Style Brief\n${camera_note}\n` : "";
+      const image_prompt = context.image_prompt?.trim();
+      const brief_block = image_prompt ? `\n### Scene & Style Brief\n${image_prompt}\n` : "";
+      const image_negative_prompt = context.image_negative_prompt?.trim();
+      const negative_rule = (fallback) =>
+        image_negative_prompt ?
+          `Preserve and refine these exclusions without duplicating terms: ${image_negative_prompt}. Append any obvious scene opposites (e.g. "modern, cars" for a fantasy setting).`
+        : fallback;
 
       if (context.target_type === "fractal") {
         return `You are a **cinematographer** turning the current location into an image prompt.
@@ -176,7 +181,7 @@ ${brief_block}
 - **Exterior Only**: Stick strictly to what a camera can see. Omit thoughts, lore, and hidden items.
 
 ### Negative Prompt
-List global artifacts first ("blurry, low quality, distorted, text, watermark"), then obvious scene opposites (e.g. "modern, cars" for a fantasy setting).
+${negative_rule('List global artifacts first ("blurry, low quality, distorted, text, watermark"), then obvious scene opposites (e.g. "modern, cars" for a fantasy setting).')}
 
 ### Thinking Mode
 Inside <think> (under ~100 words, close </think> before JSON):
@@ -203,7 +208,7 @@ ${brief_block}
 - **Exterior Only**: Stick strictly to what a camera can see. Omit internal thoughts, personality traits, and concealed inventory.
 
 ### Negative Prompt
-List global artifacts first ("blurry, low quality, distorted, bad anatomy, bad hands, missing fingers, text, watermark"), then obvious scene opposites (e.g. "modern, cars" for a fantasy setting).
+${negative_rule('List global artifacts first ("blurry, low quality, distorted, bad anatomy, bad hands, missing fingers, text, watermark"), then obvious scene opposites (e.g. "modern, cars" for a fantasy setting).')}
 
 ### Thinking Mode
 Inside <think> (under ~100 words, close </think> before JSON):
@@ -439,7 +444,8 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
     entity_handles,
     input_data: task_options.input_data || "",
     pov: ai?.pov || fractal?.pov || "third",
-    camera_note: task_options.camera_note || "",
+    image_prompt: task_options.image_prompt || "",
+    image_negative_prompt: task_options.image_negative_prompt || "",
     physics_cue: typeof task_options.physics_cue === "string" ? task_options.physics_cue.trim() : "",
     round,
   };
@@ -528,7 +534,9 @@ export function fetch_image_prompt_parts(entity = {}, style_key = null) {
 
   const style = resolve_style_entry(style_key, VISUAL_STYLES);
   if (style?.prompt) parts.push(style.prompt);
-  const negative_prompt = style?.negative_prompt?.trim() || "";
+  const base_negative = VISUAL_STYLES.default?.negative_prompt?.trim() || "";
+  const style_negative = style?.id && style.id !== "default" ? style.negative_prompt?.trim() || "" : "";
+  const negative_prompt = [base_negative, style_negative].filter(Boolean).join(", ");
 
   const color_label = get_signature_label(entity);
   if (color_label) {

@@ -199,7 +199,7 @@ async function refine_regeneration_prompt(prompt, mode, negative_prompt, refiner
   try {
     const story_style = session.active_story?.visual_style || null;
     const refined = await Promise.race([
-      refiner(prompt, mode, null, story_style, refine_controller.signal),
+      refiner(prompt, mode, null, story_style, refine_controller.signal, { negative_prompt }),
       new Promise((_, reject) => {
         refine_controller.signal.addEventListener("abort", () => reject(new Error("Prompt refinement timed out.")), { once: true });
       }),

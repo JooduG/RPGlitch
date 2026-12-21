@@ -1,5 +1,6 @@
+import { VISUAL_STYLES } from "@definitions";
 import { describe, expect, it } from "vitest";
-import { compile_prompt } from "./prompts.js";
+import { compile_prompt, fetch_image_prompt_parts } from "./prompts.js";
 
 const entity = (over = {}) => ({
   id: "E1",
@@ -153,5 +154,28 @@ describe("caretaker slim rendering (bug #6)", () => {
     expect(out).not.toContain(ai_uuid);
     expect(out).not.toContain(user_uuid);
     expect(out).not.toContain(fractal_uuid);
+  });
+
+  it("compiles VISUALIZER is_draft prompts with only SYSTEM and TASK blocks plus image_negative_prompt", () => {
+    const out = compile_prompt({
+      core: "VISUALIZER",
+      round: 1,
+      entities: {},
+      task_options: { image_prompt: "poop poopie", image_negative_prompt: "blurry, watermark", target_type: "character" },
+    });
+
+    expect(out).toContain("<SYSTEM>");
+    expect(out).toContain("<TASK ");
+    expect(out).toContain("poop poopie");
+    expect(out).toContain("blurry, watermark");
+    expect(out).not.toContain("<CHARACTERS>");
+    expect(out).not.toContain("<REALITY>");
+    expect(out).not.toContain("<SCENARIO");
+  });
+
+  it("composes fetch_image_prompt_parts negative_prompt from default baseline plus selected style", () => {
+    const parts = fetch_image_prompt_parts(entity(), "cyberpunk");
+    expect(parts.negative_prompt).toContain(VISUAL_STYLES.default.negative_prompt);
+    expect(parts.negative_prompt).toContain(VISUAL_STYLES.cyberpunk.negative_prompt);
   });
 });

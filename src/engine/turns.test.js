@@ -180,7 +180,7 @@ Delta: Infiltrated perimeter, found lockpick.
       },
     };
 
-    const result = await run_image_prompt_step({ transport: mock_transport, round: 1, entities, camera_note: "Neon alley" });
+    const result = await run_image_prompt_step({ transport: mock_transport, round: 1, entities, image_prompt: "Neon alley" });
 
     expect(result.prompt).toBe("Neon alley, ALICE in shadow rain");
     expect(result.negative_prompt).toBe("blurry text");

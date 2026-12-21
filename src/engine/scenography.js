@@ -14,6 +14,22 @@ import { merge_abort_signals, resolve_style_entry } from "@utils";
 import { run_image_prompt_step } from "./turns.js";
 import { get_transport, is_abort_error } from "./transport.js";
 
+function merge_negative_terms(...parts) {
+  const seen = new Set();
+  const terms = [];
+  for (const part of parts) {
+    if (typeof part !== "string" || !part.trim()) continue;
+    for (const raw of part.split(",")) {
+      const term = raw.trim();
+      const key = term.toLowerCase();
+      if (!term || seen.has(key)) continue;
+      seen.add(key);
+      terms.push(term);
+    }
+  }
+  return terms.join(", ");
+}
+
 /**
  * Refines a draft description or camera note into a visual prompt via the
  * visualizer purpose core.
@@ -23,47 +39,55 @@ import { get_transport, is_abort_error } from "./transport.js";
  * @param {object | null} [entity=null]
  * @param {string | null} [explicit_style=null] - story-level visual style key
  * @param {AbortSignal | null} [signal=null]
- * @param {{ include_world?: boolean }} [options={}]
+ * @param {{ is_draft?: boolean, negative_prompt?: string }} [options={}]
  * @returns {Promise<{ prompt: string, negative_prompt: string }>}
  */
-export async function refine_image_prompt(text, type = "character", entity = null, explicit_style = null, signal = null, { include_world = true } = {}) {
+export async function refine_image_prompt(
+  text,
+  type = "character",
+  entity = null,
+  explicit_style = null,
+  signal = null,
+  { is_draft = false, negative_prompt = "" } = {},
+) {
   if (!text || typeof text !== "string") {
     return { prompt: "", negative_prompt: "" };
   }
 
-  const style_def = resolve_style_entry(explicit_style, VISUAL_STYLES);
+  const trimmed_text = text.trim();
+  const trimmed_negative = typeof negative_prompt === "string" ? negative_prompt.trim() : "";
+  const style_def = is_draft ? null : resolve_style_entry(explicit_style, VISUAL_STYLES);
+  const default_negative = VISUAL_STYLES.default?.negative_prompt?.trim() || "";
+  const style_negative = style_def?.id && style_def.id !== "default" ? style_def.negative_prompt?.trim() || "" : "";
+  const base_negative = is_draft ? trimmed_negative : merge_negative_terms(default_negative, style_negative, trimmed_negative);
 
   try {
-    const target_entity = entity || (type === "fractal" ? session.active_fractal : session.active_ai);
-    const style_cues = style_def?.prompt || "";
-    const trimmed_text = text.trim();
-    const camera_note = style_cues && !trimmed_text.includes(style_cues) ? `${trimmed_text} | Aesthetic Style: ${style_cues}` : trimmed_text;
+    let image_prompt = trimmed_text;
+    let target_type = type === "fractal" ? "fractal" : "character";
+    let visualizer_entities = {};
 
-    let target_type = "character";
-    if (type === "fractal") {
-      target_type = "fractal";
-    } else if (type === "story") {
-      const active_names = [session.active_ai?.name, session.active_user?.name].filter(Boolean);
-      const mentions_character = active_names.some((name) => trimmed_text.toLowerCase().includes(name.toLowerCase()));
-      if (!mentions_character) {
-        target_type = "fractal";
+    if (!is_draft) {
+      const target_entity = entity || (type === "fractal" ? session.active_fractal : session.active_ai);
+      const style_cues = style_def?.prompt || "";
+      image_prompt = style_cues && !trimmed_text.includes(style_cues) ? `${trimmed_text} | Aesthetic Style: ${style_cues}` : trimmed_text;
+
+      if (type === "story") {
+        const active_names = [session.active_ai?.name, session.active_user?.name].filter(Boolean);
+        const mentions_character = active_names.some((name) => trimmed_text.toLowerCase().includes(name.toLowerCase()));
+        target_type = mentions_character ? "character" : "fractal";
       }
-    }
 
-    const is_fractal_only = type === "fractal" || (target_entity?.type === "fractal" && type !== "story");
-    const visualizer_entities =
-      is_fractal_only ? { AI: null, USER: null, FRACTAL: normalize_entity(target_entity || {}) }
-      : type === "story" ?
-        {
-          AI: session.active_ai ? normalize_entity(session.active_ai) : null,
-          USER: session.active_user ? normalize_entity(session.active_user) : null,
-          FRACTAL: session.active_fractal ? normalize_entity(session.active_fractal) : normalize_entity(target_entity || {}),
-        }
-      : {
-          AI: normalize_entity(target_entity || {}),
-          USER: null,
-          FRACTAL: include_world && session.active_fractal ? normalize_entity(session.active_fractal) : null,
-        };
+      const is_fractal_only = type === "fractal" || (target_entity?.type === "fractal" && type !== "story");
+      visualizer_entities =
+        is_fractal_only ? { AI: null, USER: null, FRACTAL: normalize_entity(target_entity || {}) }
+        : type === "story" ?
+          {
+            AI: session.active_ai ? normalize_entity(session.active_ai) : null,
+            USER: session.active_user ? normalize_entity(session.active_user) : null,
+            FRACTAL: session.active_fractal ? normalize_entity(session.active_fractal) : normalize_entity(target_entity || {}),
+          }
+        : { AI: normalize_entity(target_entity || {}), USER: null, FRACTAL: session.active_fractal ? normalize_entity(session.active_fractal) : null };
+    }
 
     const timeout_controller = new AbortController();
     const effective_signal = merge_abort_signals(signal, timeout_controller.signal);
@@ -75,7 +99,8 @@ export async function refine_image_prompt(text, type = "character", entity = nul
           transport: get_transport(),
           round: Number(session.round || 1),
           entities: visualizer_entities,
-          camera_note,
+          image_prompt,
+          image_negative_prompt: base_negative,
           target_type,
           signal: effective_signal,
         }),
@@ -87,20 +112,22 @@ export async function refine_image_prompt(text, type = "character", entity = nul
       clearTimeout(refine_timer);
     }
 
-    const base_negative = style_def?.negative_prompt || "";
     const prompt = result.prompt || (type === "story" ? "" : trimmed_text);
-    const negative_prompt = [base_negative, result.negative_prompt].filter(Boolean).join(", ");
+    const out_negative = result.negative_prompt || base_negative;
 
     if (!prompt && type === "story") {
-      return { prompt: "", negative_prompt, error: "Visualizer returned empty prompt" };
+      return { prompt: "", negative_prompt: out_negative, error: "Visualizer returned empty prompt" };
     }
 
-    return { prompt, negative_prompt };
+    return { prompt, negative_prompt: out_negative };
   } catch (err) {
     if (is_abort_error(err, signal)) throw err;
     return {
-      prompt: type === "story" ? "" : [style_def?.prompt, text.trim()].filter(Boolean).join(", "),
-      negative_prompt: style_def?.negative_prompt || "",
+      prompt:
+        is_draft ? trimmed_text
+        : type === "story" ? ""
+        : [style_def?.prompt, trimmed_text].filter(Boolean).join(", "),
+      negative_prompt: base_negative,
       error: err?.message || String(err),
     };
   }

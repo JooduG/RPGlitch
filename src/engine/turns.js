@@ -160,12 +160,20 @@ export async function run_memory_consolidation_step({ transport, round = 1, enti
  * Direct parsed output only — no raw-text rescue. Empty parse yields empty
  * prompts and the caller falls back to its draft.
  */
-export async function run_image_prompt_step({ transport, round = 1, entities = {}, camera_note = "", target_type = "character", signal = null }) {
+export async function run_image_prompt_step({
+  transport,
+  round = 1,
+  entities = {},
+  image_prompt = "",
+  image_negative_prompt = "",
+  target_type = "character",
+  signal = null,
+}) {
   if (signal?.aborted) {
     throw new Error("Stream aborted by user.");
   }
 
-  const prompt = compile_prompt({ core: "VISUALIZER", round, entities, task_options: { camera_note, target_type } });
+  const prompt = compile_prompt({ core: "VISUALIZER", round, entities, task_options: { image_prompt, image_negative_prompt, target_type } });
   const start_prefix = PURPOSE_CORES.VISUALIZER.start_with();
   const { raw, think, parsed } = await run_json_step({ transport, prompt, start_prefix, signal, priority: "background" });
 
