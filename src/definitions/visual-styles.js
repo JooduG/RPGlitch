@@ -48,9 +48,9 @@ export const VISUAL_STYLES = Object.freeze(
       name: "RAW Photography",
       portrait: "https://user.uploads.dev/file/f3cf9efe77281754064a6629e354d799.png",
       prompt:
-        "[CAPTURE: unposed candid documentary photograph, authentic real-life snapshot], [STREET_OPTICS: {35mm|28mm} prime lens, eye-level framing, crisp natural focus, true optical depth of field], [AMBIENT_LIGHT: unedited natural {daylight|overcast shade|everyday ambient light}, neutral color balance], [RAW_SURFACE: organic skin micro-textures, fine material weave, unretouched natural imperfections]",
+        "[CAPTURE: crisp modern unposed candid digital photograph, authentic documentary snapshot], [STREET_OPTICS: {35mm|28mm} prime lens, eye-level framing, razor-sharp natural focus, true optical depth of field], [AMBIENT_LIGHT: clean neutral daylight, zero color cast, ungraded natural exposure], [RAW_SURFACE: ultra-clean digital micro-texture, organic skin pores, fine material weave, zero film grain]",
       negative_prompt:
-        "[STUDIO_POLISH: studio lighting, beauty dish, commercial retouching, airbrushed skin, heavy flash glare], [DEVICE_UI: mirror selfie, selfie arm, smartphone camera overlay, CCTV surveillance], [NON_PHOTO: anime, illustration, 3d render, cartoon, painting, cel-shaded, vector]",
+        "[STUDIO_POLISH: studio lighting, beauty dish, commercial retouching, airbrushed skin, heavy flash glare, film grain], [DEVICE_UI: mirror selfie, selfie arm, smartphone camera overlay, CCTV surveillance], [NON_PHOTO: anime, illustration, 3d render, cartoon, painting, cel-shaded, vector]",
     },
 
     fashion: {
@@ -58,9 +58,9 @@ export const VISUAL_STYLES = Object.freeze(
       name: "Fashion Magazine",
       portrait: "https://user.uploads.dev/file/2112636b40fd390a0a7654395f608c59.png",
       prompt:
-        "[EDITORIAL: high-fashion editorial magazine photography, poised sculpted styling], [PORTRAIT_LENS: {85mm|105mm} editorial telephoto lens, razor-sharp focal plane, creamy background falloff], [STUDIO_RIG: sculpted beauty-dish key light, dramatic rim separation], [LUXURY_GRADE: rich editorial color depth, opulent metallic specular accents], [PRINT_FINISH: glossy magazine print clarity, immaculate retouched finish]",
+        "[EDITORIAL: high-key editorial fashion magazine photography, poised sculpted styling], [PORTRAIT_LENS: {85mm|105mm} editorial telephoto lens, razor-sharp focal plane, creamy background falloff], [STUDIO_RIG: clinical high-key studio flash, sculpted beauty-dish key light, crisp glossy specular highlights, zero atmospheric haze], [LUXURY_GRADE: vivid editorial color depth, clean metallic specular accents], [PRINT_FINISH: glossy magazine print clarity, immaculate retouched finish]",
       negative_prompt:
-        "[AMATEUR: rugged grunge texture, casual snapshot, plain white e-commerce cutout, watermark], [NON_PHOTO: anime, illustration, 3d render, drawing, painting, cel-shaded, vector, CCTV surveillance]",
+        "[AMATEUR: rugged grunge texture, casual snapshot, atmospheric haze, plain white e-commerce cutout, watermark], [NON_PHOTO: anime, illustration, 3d render, drawing, painting, cel-shaded, vector, CCTV surveillance]",
     },
 
     cinematic: {
@@ -78,7 +78,7 @@ export const VISUAL_STYLES = Object.freeze(
       name: "Film Noir",
       portrait: "https://user.uploads.dev/file/26f37e3915eaabab9248491fc3687f2e.png",
       prompt:
-        "[FILM_STOCK: monochrome cinema frame, silver gelatin theatrical print], [CHIAROSCURO: harsh directional key light, ink-black shadow voids, luminous silver midtones, {razor-hard directional shadows|dramatic geometric light shafts}], [NOIR_FRAMING: 35mm cinema lens, {subtle dutch-angle tilt|low-angle dramatic framing}], [SILVER_GRAIN: medium organic film grain, {drifting atmospheric haze|wet specular surface gleam}]",
+        "[FILM_STOCK: classic film noir monochrome cinema frame, silver gelatin theatrical print], [CHIAROSCURO: harsh directional key light, ink-black shadow voids, luminous silver midtones, {razor-hard directional shadows|dramatic geometric light shafts}], [NOIR_FRAMING: 35mm cinema lens, {subtle dutch-angle tilt|low-angle dramatic framing}], [SILVER_GRAIN: medium organic film grain, {drifting atmospheric haze|wet specular surface gleam}]",
       negative_prompt:
         "[COLOR: color tint, vibrant hues, saturation], [MODERN_DIGITAL: modern digital polish, flat lighting, CCTV surveillance], [NON_PHOTO: anime, cartoon, illustration, 3d render, painting, cel-shaded, vector]",
     },
@@ -110,7 +110,7 @@ export const VISUAL_STYLES = Object.freeze(
       name: "Anime & Manga",
       portrait: "https://user.uploads.dev/file/293e5b0c1e675dd32d6f0eb968a47e50.png",
       prompt:
-        "[KEYFRAME: Japanese anime and manga 2D production keyframe, stylized expressive proportions], [ACTION_STAGING: {dynamic foreshortened perspective|dramatic low-angle keyframe composition}, strong focal silhouette], [CEL_COLOR: vibrant saturated palette, clean flat cel shadows, sharp specular rim highlights], [INK_CONTOUR: crisp variable-weight dark ink line art, smooth color fills with subtle gradient accents]",
+        "[KEYFRAME: sharp high-contrast modern Japanese anime and manga 2D production keyframe, stylized expressive proportions], [ACTION_STAGING: {dynamic foreshortened perspective|dramatic low-angle keyframe composition}, strong focal silhouette], [CEL_COLOR: vibrant saturated palette, hard-edged flat cel shadows, bold specular rim highlights], [INK_CONTOUR: crisp variable-weight black ink line art, sharp shadow cut lines]",
       negative_prompt:
         "[REALISM: photograph, raw photo, realistic human skin pores], [TRADITIONAL_3D: 3d render, oil painting, watercolor, rough charcoal sketch, crosshatching]",
     },
@@ -120,26 +120,26 @@ export const VISUAL_STYLES = Object.freeze(
       name: "Studio Ghibli",
       portrait: "https://user.uploads.dev/file/4aaf95f0ba916c7498c960abb4ecd87e.png",
       prompt:
-        "[MATTE_ANIME: nostalgic hand-painted Studio Ghibli 2D anime film still], [SCENIC_LAYOUT: {wide establishing environmental composition|intimate character framing with soft painterly background depth}], [PASTORAL_LIGHT: warm earthy palette, gentle {golden-hour sunbeams|soft pastel sky light}, whimsical nostalgic warmth], [BRUSH_AND_CEL: hand-painted watercolor and poster-color background brushwork, soft understated character cel shading]",
+        "[MATTE_ANIME: soft airy hand-painted Studio Ghibli 2D anime film still], [SCENIC_LAYOUT: {wide establishing environmental composition|intimate character framing with soft painterly background depth}], [ATMOSPHERIC_LIGHT: muted natural earth tones, gentle {golden-hour sunbeams|soft overcast sky light}, quiet atmospheric warmth], [BRUSH_AND_CEL: loose hand-painted watercolor and poster-color backgrounds, thin understated brown and graphite outlines, soft cel washes]",
       negative_prompt: "[REALISM: photograph, photorealism, 3d render], [DIGITAL_ANIME: flat sterile modern anime linework, glossy vector shading]",
     },
 
     disney: {
       id: "disney",
-      name: "Classic 2D (Disney)",
+      name: "Classic Disney",
       portrait: "https://user.uploads.dev/file/ab3d3721f029e356d540c524df0d876d.png",
       prompt:
-        "[CEL_FEATURE: golden-age classic Walt Disney hand-drawn 2D feature animation cel], [THEATRICAL_STAGE: expressive storytelling staging, sweeping organic curves, readable theatrical silhouette], [THEATRICAL_LIGHT: warm theatrical key lighting, luminous jewel tones, soft pastel background washes], [INK_AND_GOUACHE: clean hand-inked cel outlines, matte painted gouache backdrops, subtle analog film-scan warmth]",
+        "[CEL_FEATURE: Classic Walt Disney hand-drawn 2D feature animation cel, bold theatrical storybook charm], [THEATRICAL_STAGE: expressive storytelling staging, sweeping fluid organic curves, readable theatrical silhouette], [THEATRICAL_LIGHT: rich jewel-toned theatrical lighting, luminous warm key light, matte painted background depth], [INK_AND_GOUACHE: clean hand-inked cel outlines, rich opaque gouache backdrops, subtle analog film-scan warmth]",
       negative_prompt:
         "[DIGITAL_3D: 3d render, CGI, modern 3d animation, low poly, sharp digital vector], [REALISM: photorealistic, raw photograph], [STYLE_CLASH: modern anime cel shading, noisy artifacts]",
     },
 
     pixar: {
       id: "pixar",
-      name: "3D Animation (Pixar)",
+      name: "Pixar Animation",
       portrait: "https://user.uploads.dev/file/27615c2c471da91f2052c4505a945053.png",
       prompt:
-        "[FEATURE_CGI: stylized Pixar 3D animated feature film render, warm sculptural character appeal], [VIRTUAL_OPTICS: 35mm virtual cinema camera, shallow depth of field, soft ambient occlusion depth], [GLOBAL_ILLUM: ray-traced global illumination, warm key light, soft rim glow, {gentle volumetric light shafts|harmonious warm color bounce}], [TACTILE_SHADERS: soft subsurface skin scattering, velvety micro-woven fabrics, finely groomed hair, physically based materials]",
+        "[FEATURE_CGI: stylized Pixar Animation 3D CGI feature film render, warm sculptural character appeal], [VIRTUAL_OPTICS: 35mm virtual cinema camera, shallow depth of field, soft ambient occlusion depth], [GLOBAL_ILLUM: ray-traced global illumination, warm key light, soft rim glow, {gentle volumetric light shafts|harmonious warm color bounce}], [TACTILE_SHADERS: soft subsurface skin scattering, velvety micro-woven fabrics, finely groomed hair, physically based materials]",
       negative_prompt:
         "[LIVE_PHOTO: photograph, raw film grain, realistic human skin pores], [FLAT_MEDIA: 2d drawing, line art, vector, flat shading, rough oil impasto]",
     },
@@ -264,7 +264,7 @@ export const VISUAL_STYLES = Object.freeze(
       name: "Notebook Doodle",
       portrait: "https://user.uploads.dev/file/34dc78c445a2749a4cc1dff08db37033.png",
       prompt:
-        "[MARGIN_DOODLE: raw unedited ballpoint pen sketch, casual spontaneous sketchbook energy], [QUIRKY_LAYOUT: loose asymmetric doodle layout, playful exaggerated proportions], [BALLPOINT_INK: {blue|black} ballpoint pen scribbles and loose hatching, tiny {yellow|pink} highlighter accents, natural ink-tip bleed pooling], [PAPER_SHEET: textured matte sketch paper, soft page creases]",
+        "[MARGIN_DOODLE: raw unedited {ballpoint pen|graphite pencil} sketch, casual spontaneous sketchbook energy], [QUIRKY_LAYOUT: loose asymmetric doodle layout, playful exaggerated proportions], [SCRIBBLE_INK: {blue|black} ballpoint pen scribbles or loose graphite hatching, bright {yellow|pink} highlighter accents, natural tip bleed pooling], [PAPER_SHEET: textured matte sketch paper, soft page creases]",
       negative_prompt:
         "[POLISHED: 3d render, photograph, hyperrealistic detail, polished digital artwork, smooth digital gradients, clean vector, studio lighting]",
     },
@@ -276,7 +276,7 @@ export const VISUAL_STYLES = Object.freeze(
       name: "Retro Pulp Cover",
       portrait: "https://user.uploads.dev/file/a166f0706f17833ab3990b791d9937ab.png",
       prompt:
-        "[PULP_COVER: painted gouache cover illustration in the spirit of Frank Frazetta], [HEROIC_ACTION: dynamic diagonal action composition, theatrical staging, bold dramatic silhouette], [GOUACHE_LIGHT: vivid saturated primary accents, glowing warm highlights against deep cool shadows, sharp theatrical rim light], [PAPERBACK_STOCK: visible opaque gouache brushwork, matte paperboard tooth, subtle newsprint color bleed]",
+        "[PULP_COVER: loud high-chroma opaque gouache cover illustration in the spirit of Frank Frazetta], [HEROIC_ACTION: dynamic diagonal action composition, bold dramatic silhouette], [GOUACHE_LIGHT: vivid saturated primary accents, blazing warm highlights against punchy cool shadows, sharp theatrical rim light], [PAPERBACK_STOCK: visible opaque gouache brushwork, matte paperboard tooth, subtle newsprint color bleed]",
       negative_prompt:
         "[MODERN_CLEAN: modern 3d render, photograph, clean digital vector, minimalist flat design, anime], [TEXT_OVERLAY: magazine title text, cover typography, printed logo, barcode]",
     },
@@ -286,7 +286,7 @@ export const VISUAL_STYLES = Object.freeze(
       name: "Cyberpunk",
       portrait: "https://user.uploads.dev/file/643e256027b322312bea15c98e3f937e.png",
       prompt:
-        "[CYBER_CONCEPT: neon-drenched high-contrast digital concept art, atmospheric matte painting], [ANAMORPHIC_LOW: wide-angle anamorphic lens, dramatic low-angle perspective, streaked cyan-and-magenta optical flares], [NEON_SPECTRUM: harsh electric cyan-and-magenta glow, deep noir-black shadows, iridescent holographic light spill], [WET_SPECULAR: wet reflective surfaces, specular light streaks, brushed metallic sheen, subtle optical noise]",
+        "[CYBER_CONCEPT: wet gritty high-contrast cyberpunk digital concept art, atmospheric matte painting], [ANAMORPHIC_LOW: wide-angle anamorphic lens, dramatic low-angle perspective, streaked cyan-and-magenta optical flares], [NEON_SPECTRUM: harsh electric glare, deep noir-black shadows, iridescent holographic light spill], [WET_SPECULAR: oil-slick wet reflective surfaces, specular light streaks, brushed metallic sheen, dense atmospheric grit]",
       negative_prompt: "[TRADITIONAL_ART: watercolor, classical oil painting, pastel sketch]",
     },
 
@@ -295,8 +295,8 @@ export const VISUAL_STYLES = Object.freeze(
       name: "Synthwave",
       portrait: "https://user.uploads.dev/file/f2150b87f7133e099c38bbe384a7eaa1.png",
       prompt:
-        "[RETRO_WAVE: {retro-futuristic digital airbrush art|surreal layered digital collage}], [HORIZON_STAGE: symmetrical poster framing, {low vanishing-point perspective|layered geometric multi-plane composition}], [NEON_TWILIGHT: glowing electric cyan and magenta twilight gradients, warm horizon glow, dreamy pastel atmosphere], [CHROME_CRT: mirrored liquid-chrome reflections, glowing neon light accents, subtle CRT scanlines and stepped gradient banding]",
-      negative_prompt: "[TRADITIONAL_PAINT: documentary photograph, watercolor, classical oil painting, traditional portrait]",
+        "[RETRO_WAVE: clean dreamy airbrushed {synthwave|vaporwave} digital poster surrealism], [HORIZON_STAGE: symmetrical poster framing, {low vanishing-point perspective|layered geometric multi-plane composition}], [NEON_TWILIGHT: smooth glowing violet, magenta, and peach twilight gradients, warm horizon glow, dreamy atmosphere], [CHROME_CRT: mirror-smooth liquid-chrome reflections, clean neon light accents, subtle stepped CRT gradient banding, zero grime]",
+      negative_prompt: "[TRADITIONAL_PAINT: documentary photograph, watercolor, classical oil painting, traditional portrait, grime]",
     },
   }),
 );

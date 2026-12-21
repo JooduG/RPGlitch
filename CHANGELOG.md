@@ -15,6 +15,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Visual Style Dispersion & Naming (`src/definitions/visual-styles.js`)**:
+  - Renamed `disney` to `Classic Disney` and `pixar` to `Pixar Animation`, ensured named styles keep their anchor names in `prompt` (`Studio Ghibli`, `Classic Walt Disney`, `Pixar Animation`, `film noir`, `cyberpunk`, `{synthwave|vaporwave}`), and updated `doodle` to `{ballpoint pen|graphite pencil}`.
+  - Sharpened contrast across overlap clusters (`photo` vs `vintage`, `fashion` vs `cinematic`, `anime` vs `ghibli` vs `disney`, `cyberpunk` vs `synthwave`, and `oil` vs `pulp`).
+
 - **Unified Style Resolution & UI Loops (`src/utils/text.js`, `src/utils/text.test.js`, `src/engine/scenography.js`, `src/simulation/prompts.js`, `src/ui/Storyboard.svelte`, `src/ui/organisms/ChatBubble.svelte`)**:
   - Added `resolve_style_entry(key, registry, fallback)` in `utils/text.js` and replaced duplicated lookup expressions in `scenography.js`, `prompts.js`, `Storyboard.svelte`, and `ChatBubble.svelte`.
   - Collapsed the duplicated narrative/visual style `<Dropdown>` pickers in `Storyboard.svelte` and prologue style badges in `ChatBubble.svelte` into single `{#each}` loops.
