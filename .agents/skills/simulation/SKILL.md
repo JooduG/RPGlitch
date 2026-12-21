@@ -61,6 +61,9 @@ description: Operational runbook for RPGlitch's simulation engine (`src/engine/`
 - [ ] `npm run audit:aislop` reports 0 layer boundary violations.
 - [ ] `npm run test:unit` passes with 0 regressions.
 
-## Visualizer Image Prompt Guard
+## Visualizer & Image-Refine Contract
 
-- Never fall back to raw narrative prose for `"story_scene"` image generation when `VISUALIZER` fails—return `prompt: ""` and mark the attachment `failed: true` so quoted dialogue is never sent verbatim to diffusion.
+- **VisualWing (`is_draft: true`)**: After Fetch populates `modifiers.prompt` and `modifiers.negative_prompt`, those two text fields are the sole source of truth. `VisualWing` Refine must pass `{ is_draft: true, negative_prompt }` with `entity = null` and `explicit_style = null`, compiling strictly `<SYSTEM>` + `<TASK>` (zero `<CHARACTERS>`, `<REALITY>`, `<SCENARIO>`, and zero style re-injection).
+- **Storymode & `ImagePreview` (`is_draft: false`)**: Include active story entities (`session.active_fractal` as background for characters; `{ AI, USER, FRACTAL }` for `"story"` shots), forward `session.active_story.visual_style`, pass deduplicated `default + style` exclusions via `image_negative_prompt`, and re-merge `base_negative` with LLM output via `merge_negative_terms()`.
+- **Coupled Names & Story Guard**: Keep `image_prompt` / `image_negative_prompt` coupled across `scenography.js`, `turns.js`, and `prompts.js`. Never fall back to raw narrative prose inside `refine_image_prompt()` for `"story"` shots—return `prompt: ""` so callers handle retry/fallback explicitly.
+- **XML Handles**: Emit `handle="..."` (never raw UUID `entity.id`) on `<MAIN_CHARACTER>`, `<COUNTERPART>`, and `<SCENARIO>`.

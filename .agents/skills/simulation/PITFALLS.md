@@ -46,11 +46,11 @@
 - **Wrong Behavior**: Passing `AI: fractal_quadrant` into `compile_prompt()` during the prologue (which anthropomorphizes the Fractal as `<MAIN_CHARACTER>` and duplicates `<TRAJECTORY>`/`<MEMORIES>`), or passing `prologue_text` into `run_turn()` as a `user` message.
 - **Correct Behavior**: Omit `AI` in `generate_opening()` (`entities: { USER: user_quadrant, FRACTAL: fractal_quadrant }`) and call `run_turn("", { is_opening_turn: true })` without pushing a `user` history entry.
 
-## 8. Story vs. Profile Visual Style Ownership (Occurrences: 1)
+## 8. VisualWing `is_draft` Leak & Storymode Image-Refine Routing (Occurrences: 1)
 
-- **Trigger**: Editing `capture_story_image()` or `refine_image_prompt()` (`src/engine/lifecycle.js`).
-- **Wrong Behavior**: Calling `extract_aesthetic_traits(entity)` inside `capture_story_image()`, which duplicates `<MAIN_CHARACTER>` appearance and injects the character's portrait `visual_style` alongside the Fractal's `Aesthetic Style`.
-- **Correct Behavior**: Inside a story, the Fractal owns the aesthetic style—pass `(prompt && prompt.trim()) || entity?.name || role_label` in `capture_story_image()`. Reserve Character `visual_style` for Profile Picture generation in `VisualWing.svelte`.
+- **Trigger**: Editing `refine_image_prompt()` (`src/engine/scenography.js`), `VisualWing.svelte`, `ContextMenu.svelte`, or `ImagePreview.svelte.js`.
+- **Wrong Behavior**: Sending entity blocks or `wing_visual_style` during `VisualWing` Refine (duplicates Fetch traits and overrides user edits), omitting `image_negative_prompt` so the Visualizer refines negatives blind, forwarding `subject` (`"fractal"`) instead of `target_mode` (`"story"`) on `"Generate Story Image"` (strips both characters), or passing `explicit_style = null` in `ImagePreview` regeneration.
+- **Correct Behavior**: Run `VisualWing` Refine with `{ is_draft: true, negative_prompt }` (`<SYSTEM>` + `<TASK>` only, strictly from the two text fields). Keep Storymode/`ImagePreview` `is_draft: false` with `session.active_fractal` as character background, `session.active_story.visual_style`, and deduplicated `default + style` negatives passed via `image_negative_prompt` and re-merged via `merge_negative_terms()`.
 
 ## 9. Dropped `rule.directive` & Orphaned Suppression Guards in `DYNAMICS_RULES` (Occurrences: 1)
 
@@ -111,3 +111,15 @@
 - **Trigger**: Designing or slicing history windows (`MIN_RECENT_ROUNDS`, Caretaker cutoffs, or `<RECENT>` floors) in `src/simulation/history.js` or `src/simulation/prompts.js`.
 - **Wrong Behavior**: Treating `history.length` or `history.slice(-N)` as a round count. A **turn** produces an individual message/entry; a **round** spans all turns/entries until ended by the user sending a message.
 - **Correct Behavior**: Group or filter by `entry.round` (e.g., `entry.round > current_round - CONTEXT_BUDGET.MIN_RECENT_ROUNDS`) whenever enforcing a round-based floor or cutoff.
+
+## 19. Bracketed `negative_prompt` Prefix Leaks & Dropped Named Style Anchors (Occurrences: 1)
+
+- **Trigger**: Editing `src/definitions/visual-styles.js`, `sanitize_visual_text()` (`src/simulation/intake-editor.js`), or `PURPOSE_CORES.VISUALIZER` (`src/simulation/prompts.js`).
+- **Wrong Behavior**: Wrapping `VISUAL_STYLES.*.negative_prompt` in `[KEY: value]` brackets (stripping `[`/`]` leaks literal `ARTIFACTS:` / `ANATOMY:` prefixes into diffusion), or letting the Visualizer's "Skip buzzwords" rule paraphrase named style/studio/artist anchors (e.g., `"Pixar"`, `"Studio Ghibli"`, `"Classic Walt Disney"`) out of the refined prompt.
+- **Correct Behavior**: Keep `VISUAL_STYLES.*.negative_prompt` as flat, deterministic comma-separated tokens, strip `[A-Z][A-Z0-9_]*:\s*` prefixes in `sanitize_visual_text()`, and instruct `PURPOSE_CORES.VISUALIZER` to preserve named styles, studios, and artists from the brief verbatim.
+
+## 20. Leaking Raw UUID `entity.id` into Prompt XML Tags (Occurrences: 1)
+
+- **Trigger**: Editing entity XML rendering in `src/simulation/prompts.js` (`render_entity_character`, `<SCENARIO>`).
+- **Wrong Behavior**: Emitting `id="${entity.id}"` on `<MAIN_CHARACTER>`, `<COUNTERPART>`, or `<SCENARIO>`, which leaks opaque backend UUIDs into the LLM prompt instead of `@HANDLE` slugs.
+- **Correct Behavior**: Emit `handle="${entity.handle || tag_name}"` (and `handle="${fractal.handle || "FRACTAL"}"`) so prompt XML aligns with `@HANDLE` tokens.
