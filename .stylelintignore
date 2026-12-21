@@ -34,3 +34,7 @@
 **/tmp/**
 **/.prettiercache
 **/.stylelintcache
+**/.perchance/**
+imports/**
+scratch/**
+AGENTS.md

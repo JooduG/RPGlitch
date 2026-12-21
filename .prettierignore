@@ -34,7 +34,11 @@
 **/tmp/**
 **/.prettiercache
 **/.stylelintcache
-dist/index.html
+**/.perchance/**
+imports/**
+scratch/**
+AGENTS.md
+/index.html
 **/suggestion*
 package-lock.json
 package.json

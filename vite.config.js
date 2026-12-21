@@ -35,7 +35,7 @@ function perchanceBase64Vault() {
   return {
     name: "perchance-base64-vault",
     closeBundle() {
-      const targetOutput = path.resolve(import.meta.dirname, "dist/index.html");
+      const targetOutput = path.resolve(import.meta.dirname, "index.html");
       try {
         if (fs.existsSync(targetOutput)) {
           let html = fs.readFileSync(targetOutput, "utf8");
@@ -133,8 +133,8 @@ export default defineConfig(({ command, mode }) => {
     },
     build: {
       target: "esnext",
-      outDir: "../dist",
-      emptyOutDir: true,
+      outDir: "..",
+      emptyOutDir: false,
       cssCodeSplit: false,
       minify: "esbuild",
       sourcemap: mode === "development",

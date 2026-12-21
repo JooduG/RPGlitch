@@ -34,5 +34,9 @@
 **/tmp/**
 **/.prettiercache
 **/.stylelintcache
+**/.perchance/**
+imports/**
+scratch/**
+AGENTS.md
 **/modern-web-guidance/guides/**
 **/suggestion*

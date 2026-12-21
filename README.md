@@ -44,14 +44,14 @@ flowchart TD
 - **UI & Reactivity**: **Svelte 5 Runes** (`$state()`, `$derived()`, `$effect()`, `{@render ...}` snippets, `SvelteSet`). Legacy stores (`writable`, `readable`) and `$:` are forbidden.
 - **Persistence Engine**: **Dexie.js 4 (IndexedDB)** (`"rpglitch"`, schema `version(6)`) for `entities` (with `handle` index), `stories`, `simulation_log`, `kv_settings`, and `memory_vectors` in [src/data/db.js](./src/data/db.js). `localStorage` is forbidden.
 - **Audio & Sensory Output**: Web Audio turn-completion notification chime controller (`Audio` / `play_sfx`) in [src/media/audio.svelte.js](./src/media/audio.svelte.js), paired with reduced-motion-aware physics in [src/media/motion.svelte.js](./src/media/motion.svelte.js).
-- **Single-File Bundle Ceiling**: Production builds via [vite.config.js](./vite.config.js) package into `dist/index.html` (`<= 4.00 MB`).
+- **Single-File Bundle Ceiling**: Production builds via [vite.config.js](./vite.config.js) package into `index.html` (`<= 4.00 MB`).
 
 ## Entry Points, Shell & Configuration (`src/`)
 
 - [src/main.js](./src/main.js): Composition root exposing `app_bootstrap` (`{ async init() }`) and test-only `reset_bootstrap_guard()`. Hardens environment (`install_environment_hardening`), ensures theme tokens (`ensure_theme_tokens`), awaits `seed_premades()`, hydrates stores/audio/entities, and mounts `<App />`.
 - [src/App.svelte](./src/App.svelte): Root Svelte 5 shell hosting the backdrop, `<ImagePreview />`, 12-column stage (`<Storyboard />` or `<Storymode />`), persistent `<footer>` `<Console />`, `<Profile />`, `<Tooltip />`, and `<LayoutGrid />`.
 - [src/config.js](./src/config.js): Zero-dependency frozen constants leaf exporting `TIMING_MS`, `PATIENCE_POLICY`, `LLM_PRIORITY`, `LENGTH_THRESHOLDS`, `EMOTIONAL_WEIGHT`, `CONTEXT_BUDGET`, `IMAGE_POLICY`, and `ROLES`.
-- [src/main.pjs](./src/main.pjs) & [src/index.html](./src/index.html): Perchance generator metadata and `data-no-vault` `capturePlugins()` polling (`generate_text`, `generate_image`, `fetch_web`).
+- [main.pjs](./main.pjs) & [src/index.html](./src/index.html): Perchance generator metadata and `data-no-vault` `capturePlugins()` polling (`generate_text`, `generate_image`, `fetch_web`).
 - **Tooling**: [package.json](./package.json), [vite.config.js](./vite.config.js), [vitest.config.js](./vitest.config.js), [eslint.config.js](./eslint.config.js), [.markdownlint-cli2.mjs](./.markdownlint-cli2.mjs), and [tsconfig.json](./tsconfig.json).
 
 ## Subsystem Contracts (Rank 5 -> Rank 0)
@@ -124,4 +124,4 @@ Pure deterministic domain logic (zero Svelte runes, zero I/O) exposed via [src/s
 
 - **Full Local CI Gate**: `npm run verify` (runs `lint`, `audit`, and `test`)
 - **Test Suite**: `npm test` (Vitest across `src/` and `.agents/skills/*/scripts/`)
-- **Production Bundle**: `npm run build` (outputs single-file `dist/index.html` `<= 4.00 MB`)
+- **Production Bundle**: `npm run build` (outputs single-file `index.html` `<= 4.00 MB`)

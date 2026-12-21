@@ -1,5 +1,15 @@
 {
-  "antigravityignore": ["!**/*.env", "!**/*.git/**", "!**/*scribbles**", "!**/*scrabbles**", "!**/templates/**", "!**/test-results/**", "!**/tmp/**"],
+  "antigravityignore": [
+    "!**/*.env",
+    "!**/*.git/**",
+    "!**/.perchance/**",
+    "!**/scratch/**",
+    "!**/*scribbles**",
+    "!**/*scrabbles**",
+    "!**/templates/**",
+    "!**/test-results/**",
+    "!**/tmp/**"
+  ],
   "common": [
     "*.bak",
     "*.log",
@@ -36,9 +46,13 @@
     "**/yarn.lock",
     "**/tmp/**",
     "**/.prettiercache",
-    "**/.stylelintcache"
+    "**/.stylelintcache",
+    "**/.perchance/**",
+    "imports/**",
+    "scratch/**",
+    "AGENTS.md"
   ],
-  "gitignore": ["!.env.example", "!package-lock.json", "!**/*main.pjs", "!**/templates/**", "act_output.log", "gha-creds-*.json"],
+  "gitignore": ["!.env.example", "!package-lock.json", "!**/*main.pjs", "!**/templates/**", "/index.html", "act_output.log", "gha-creds-*.json"],
   "tsconfig": {
     "exclude": [
       "**/.agents/**",
@@ -58,7 +72,7 @@
     "eslint": [],
     "markdownlint": ["**/modern-web-guidance/guides/**", "**/suggestion*"],
     "prettier": [
-      "dist/index.html",
+      "/index.html",
       "**/suggestion*",
       "package-lock.json",
       "package.json",
@@ -79,8 +93,7 @@
       "**/pnpm-lock.yaml": true,
       "**/src/**/index.js": true,
       "**/Thumbs.db": true,
-      "**/yarn.lock": true,
-      "**/.aislop/**": true
+      "**/yarn.lock": true
     }
   }
 }

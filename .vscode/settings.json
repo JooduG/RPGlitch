@@ -34,8 +34,7 @@
     "**/pnpm-lock.yaml": true,
     "**/src/**/index.js": true,
     "**/Thumbs.db": true,
-    "**/yarn.lock": true,
-    "**/.aislop/**": true
+    "**/yarn.lock": true
   },
   "files.insertFinalNewline": true,
   "files.trimFinalNewlines": true,

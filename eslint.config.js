@@ -51,7 +51,11 @@ export default defineConfig([
       "**/yarn.lock",
       "**/tmp/**",
       "**/.prettiercache",
-      "**/.stylelintcache"
+      "**/.stylelintcache",
+      "**/.perchance/**",
+      "imports/**",
+      "scratch/**",
+      "AGENTS.md"
     ],
     // @agent:ignore-end
   },

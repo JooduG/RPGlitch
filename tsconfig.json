@@ -2,7 +2,6 @@
   "compilerOptions": {
     "allowJs": true,
     "checkJs": false,
-    "esModuleInterop": true,
     "module": "ESNext",
     "moduleResolution": "bundler",
     "paths": {
@@ -86,8 +85,6 @@
     "skipLibCheck": true,
     "sourceMap": true,
     "target": "ESNext",
-    "baseUrl": ".",
-    "ignoreDeprecations": "6.0",
     "noEmit": true
   },
   "exclude": [

@@ -34,9 +34,14 @@
 **/tmp/**
 **/.prettiercache
 **/.stylelintcache
+**/.perchance/**
+imports/**
+scratch/**
+AGENTS.md
 !.env.example
 !package-lock.json
 !**/*main.pjs
 !**/templates/**
+/index.html
 act_output.log
 gha-creds-*.json

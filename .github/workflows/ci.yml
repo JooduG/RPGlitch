@@ -33,7 +33,7 @@ jobs:
       - name: "Verify Production Bundle Build"
         run: npm run build
       - name: "Verify Perchance Bundle Ceiling (<= 4.00 MB)"
-        run: node -e "const size = require('fs').statSync('dist/index.html').size; const mb = (size / (1024 * 1024)).toFixed(2); console.log('Bundle size:', mb, 'MB'); if (size > 4 * 1024 * 1024) { console.error('Exceeds 4.00 MB ceiling'); process.exit(1); }"
+        run: node -e "const size = require('fs').statSync('index.html').size; const mb = (size / (1024 * 1024)).toFixed(2); console.log('Bundle size:', mb, 'MB'); if (size > 4 * 1024 * 1024) { console.error('Exceeds 4.00 MB ceiling'); process.exit(1); }"
       - name: "Verify Git Cleanliness (Zero Artifact Drift)"
         run: git diff --exit-code
 

@@ -37,6 +37,6 @@ RPGlitch has no backend server; all state lives locally in the browser (IndexedD
 ## 3. Environment & Repository Hygiene
 
 - **Sandbox Hardening (`src/utils/dom.js`)**: `install_environment_hardening()` (wired in `src/main.js`) catches and silences sandbox-boundary rejections on initialization.
-- **Zero-Secret Client Bundle**: The single-file `dist/index.html` bundle has no runtime `.env` access and must contain zero secrets.
+- **Zero-Secret Client Bundle**: The single-file `index.html` bundle has no runtime `.env` access and must contain zero secrets.
 - **Local-Only Persistence**: All story and entity state is confined to browser IndexedDB (`Dexie.js`) with zero `localStorage` usage and zero outbound telemetry.
 - **Hygiene Gate**: `npm run audit:hygiene` (part of `npm run verify`) scans for accidental secret leaks (`SECURITY_SECRET_LEAK`) and `DOMPurify` configuration regressions.

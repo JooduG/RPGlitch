@@ -1,1 +1,341 @@
-C:/Users/johng/.crossnote/style.less
+/* Please visit the URL below for more information: */
+/*   https://shd101wyy.github.io/markdown-preview-enhanced/#/customize-css */
+@import url("https://fonts.googleapis.com/css2?family=Ubuntu:wght@500;700&display=swap");
+
+body.vscode-body,
+.markdown-preview.markdown-preview {
+  /* stylelint-disable custom-property-pattern */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background-color: var(--vscode-editor-background);
+  color: var(--vscode-editor-foreground);
+  font-family:
+    "Segoe UI",
+    Inter,
+    system-ui,
+    -apple-system,
+    sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+  width: 100%;
+  max-width: 1200px;
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: 1rem;
+  justify-self: center;
+
+  > :not(table, .mermaid) {
+    max-width: 860px;
+    margin-left: auto;
+    margin-right: auto;
+    box-sizing: border-box;
+  }
+
+  ul,
+  ol {
+    padding-left: 1.5rem;
+  }
+
+  p,
+  li,
+  blockquote,
+  table,
+  td,
+  th {
+    font-family: inherit;
+  }
+
+  p {
+    margin-block: 0 1rem;
+  }
+
+  /* Headings (whitespace & color hierarchy, no underlines) */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5 {
+    font-family: "Ubuntu", "Segoe UI", Inter, system-ui, sans-serif;
+    font-weight: 700;
+    line-height: 1.2;
+    margin-block: 2rem 0.5rem;
+  }
+
+  h1 {
+    color: #df6ebb;
+    font-size: 2rem;
+    letter-spacing: -0.05rem;
+  }
+
+  h2 {
+    color: #db85c0;
+    font-size: 1.5rem;
+    letter-spacing: -0.025rem;
+  }
+
+  h3 {
+    color: #c789b3;
+    font-size: 1.25rem;
+    letter-spacing: -0.015rem;
+  }
+
+  h4 {
+    color: #7eabdd;
+    font-size: 1rem;
+    letter-spacing: -0.01rem;
+  }
+
+  h5 {
+    color: #7eabdd;
+    font-size: 0.9rem;
+    letter-spacing: -0.01rem;
+  }
+
+  h6 {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    margin-block: 1rem 0.3rem;
+    color: #c5ce79;
+  }
+
+  /* Links & Lists */
+  a {
+    color: #7eabdd;
+    text-decoration: none;
+  }
+
+  a:hover {
+    text-decoration: underline;
+  }
+
+  li {
+    margin: 0.3rem 0;
+  }
+
+  input[type="checkbox"] {
+    accent-color: #db85c0;
+  }
+
+  /* Inline Code & Code Blocks */
+  code {
+    font-family: "JetBrains Mono", monospace;
+    color: #c5ce79;
+    background-color: var(--vscode-textCodeBlock-background, rgb(255 255 255 / 0.05));
+    padding: 0.15rem 0.35rem;
+    border-radius: 4px;
+    font-size: 0.9rem;
+  }
+
+  pre,
+  pre[class*="language-"] {
+    background-color: rgb(0 0 0 / 0.25);
+    border: 1px solid rgb(255 255 255 / 0.05);
+    border-radius: 12px;
+    box-shadow: 0 4px 16px rgb(0 0 0 / 0.2);
+    padding: 1rem 1.25rem;
+    margin-block: 1.25rem;
+    overflow-x: auto;
+    line-height: 1.5;
+  }
+
+  pre code,
+  pre[class*="language-"] code {
+    font-family: "JetBrains Mono", monospace;
+    color: var(--vscode-editor-foreground);
+    background: transparent;
+    padding: 0;
+    font-size: 0.85rem;
+  }
+
+  /* Blockquotes */
+  blockquote {
+    background-color: rgb(255 255 255 / 0.025);
+    border: 1px solid rgb(255 255 255 / 0.05);
+    border-left: 4px solid rgb(219 133 192 / 0.5);
+    border-radius: 12px;
+    box-shadow: 0 4px 16px rgb(0 0 0 / 0.15);
+    padding: 0.75rem 1rem;
+    margin-block: 1.25rem;
+    color: var(--vscode-descriptionForeground, var(--vscode-editor-foreground));
+
+    p:first-child {
+      margin-top: 0;
+    }
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  /* GitHub Alerts / Callouts (5 unique muted SynthWave colors via --callout-color) */
+  .callout {
+    border: 1px solid rgb(255 255 255 / 0.05);
+    border-left: 4px solid rgb(var(--callout-color));
+    border-radius: 12px;
+    box-shadow: 0 4px 16px rgb(0 0 0 / 0.15);
+    background-color: rgba(var(--callout-color), 0.05);
+    padding: 0.75rem 1rem;
+    margin-block: 1.25rem;
+
+    .callout-title {
+      font-weight: 600;
+      font-size: 0.9rem;
+      letter-spacing: 0.01rem;
+      margin: 0 0 0.35rem;
+      color: rgb(var(--callout-color));
+
+      &::before {
+        color: rgb(var(--callout-color));
+      }
+    }
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  .callout[data-callout="note"] {
+    --callout-color: 126, 171, 221;
+  }
+
+  .callout[data-callout="tip"] {
+    --callout-color: 110, 219, 217;
+  }
+
+  .callout[data-callout="important"] {
+    --callout-color: 183, 142, 230;
+  }
+
+  .callout[data-callout="warning"] {
+    --callout-color: 229, 201, 110;
+  }
+
+  .callout[data-callout="caution"] {
+    --callout-color: 232, 120, 138;
+  }
+
+  /* Normal Tables (Tonal card, single header line, no row borders) */
+  table {
+    border-collapse: separate;
+    border-spacing: 0;
+    width: 100%;
+    max-width: 1200px;
+    margin: 1.25rem auto;
+    font-size: 0.95rem;
+    font-variant-numeric: tabular-nums;
+    background-color: rgb(0 0 0 / 0.15);
+    border: 1px solid rgb(255 255 255 / 0.05);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 16px rgb(0 0 0 / 0.15);
+  }
+
+  th {
+    background: transparent;
+    color: #7eabdd;
+    font-weight: 500;
+    text-align: left;
+    padding: 0.75rem 1.2rem;
+    border-bottom: 1px solid rgb(126 171 221 / 0.2);
+  }
+
+  td {
+    padding: 0.6rem 1.2rem;
+    border-bottom: none;
+  }
+
+  tbody tr:last-child td {
+    padding-bottom: 0.8rem;
+  }
+
+  tbody tr:hover {
+    background-color: rgb(255 255 255 / 0.025);
+  }
+
+  /* Frontmatter Vertical Table (Direct-child Metadata Sheet) */
+  > table:first-child:not(:has(thead)),
+  > table.front-matter {
+    background-color: rgb(0 0 0 / 0.2);
+    border: 1px solid rgb(255 255 255 / 0.05);
+    border-radius: 12px;
+    border-collapse: separate;
+    border-spacing: 0;
+    box-shadow: 0 4px 16px rgb(0 0 0 / 0.2);
+    max-width: 860px;
+    margin: 0 auto 1.5rem;
+    padding: 0.5rem 0;
+    font-size: 0.85rem;
+
+    > tbody > tr > th:first-child,
+    > tbody > tr > td:first-child {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05rem;
+      color: var(--vscode-descriptionForeground, #7eabdd);
+      width: 1%;
+      white-space: nowrap;
+      padding: 0.35rem 1rem 0.35rem 1rem;
+      border-bottom: none;
+      vertical-align: middle;
+    }
+
+    > tbody > tr > td:last-child {
+      padding: 0.35rem 1rem;
+      border-bottom: none;
+    }
+
+    /* Reset nested tables (YAML arrays) into inline SynthWave pills */
+    table {
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+      margin: 0;
+      width: auto;
+      overflow: visible;
+
+      td {
+        display: inline-block;
+        background-color: var(--vscode-textCodeBlock-background, rgb(255 255 255 / 0.05));
+        color: #c5ce79;
+        border-radius: 4px;
+        padding: 0.15rem 0.5rem;
+        margin: 0.1rem 0.3rem 0.1rem 0;
+        font-size: 0.85rem;
+        font-family: "JetBrains Mono", monospace;
+        text-transform: none;
+        letter-spacing: 0;
+        width: auto;
+      }
+    }
+  }
+
+  hr {
+    border: none;
+    border-top: 1px solid rgb(255 255 255 / 0.05);
+    margin-block: 2rem;
+  }
+
+  /* Mermaid Diagrams (Tonal card matching pre/table) */
+  .mermaid {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    max-width: 1200px;
+    box-sizing: border-box;
+    background-color: rgb(0 0 0 / 0.25);
+    border: 1px solid rgb(255 255 255 / 0.05);
+    border-radius: 12px;
+    box-shadow: 0 4px 16px rgb(0 0 0 / 0.2);
+    padding: 1.25rem;
+    margin: 1.25rem auto;
+    overflow-x: auto;
+
+    svg {
+      max-width: 100%;
+      height: auto;
+    }
+  }
+}
