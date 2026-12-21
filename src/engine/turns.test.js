@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   continue_generation_step,
+  create_prefill_suppressing_writer,
   resolve_continuation_separator,
   run_generation_step,
   run_image_prompt_step,
@@ -197,5 +198,17 @@ Delta: Infiltrated perimeter, found lockpick.
     const result = await run_schema_extraction_step({ transport: mock_transport, input_data: "Wiry scout", type: "character" });
 
     expect(result).toEqual({ eternal_physical: "[BUILD: wiry]", present_non_physical: "[MOOD: calm]" });
+  });
+});
+
+describe("create_prefill_suppressing_writer", () => {
+  it("strips leading prefill echo without dropping subsequent matching substrings or post-</think> chars", () => {
+    const writer = create_prefill_suppressing_writer({ prose: "Yes.", strip_think: false });
+    expect(writer("Yes. And then")).toBe("And then");
+    expect(writer("Yes. Indeed.")).toBe("Yes. Indeed.");
+
+    const think_writer = create_prefill_suppressing_writer({ strip_think: true });
+    expect(think_writer("Hello ")).toBe("Hello ");
+    expect(think_writer("<think>thought</think>World!")).toBe("World!");
   });
 });

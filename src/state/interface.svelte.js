@@ -5,7 +5,8 @@
  */
 
 import { db, entities, normalize_entity as normalize, stories } from "@data";
-import { get_signature_color, guarded_transition, resolve_px } from "@utils";
+import { guarded_transition } from "@media";
+import { get_signature_color, resolve_px } from "@utils";
 import { flushSync } from "svelte";
 import { SvelteSet } from "svelte/reactivity";
 

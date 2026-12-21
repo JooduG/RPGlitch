@@ -9,7 +9,7 @@
    */
   import { Button, Icon, Shimmer, tooltip } from "@atoms";
   import { motion } from "@media";
-  import { auto_resize, parse_markdown } from "@utils";
+  import { auto_resize, tokenize_inline_markdown } from "@utils";
   import { onDestroy, untrack } from "svelte";
   import { fade } from "svelte/transition";
 
@@ -52,7 +52,7 @@
     : size === "md" ? "text-standard"
     : "text-small",
   );
-  const paragraphs = $derived(!is_edit && !content && value && String(value).trim() ? parse_markdown(value) : []);
+  const paragraphs = $derived(!is_edit && !content && value && String(value).trim() ? tokenize_inline_markdown(value) : []);
   const is_expanded = $derived(
     (is_focused || is_sync_focused || active || busy || is_edit || Boolean(status)) && (Boolean(header_actions) || Boolean(status) || is_edit),
   );

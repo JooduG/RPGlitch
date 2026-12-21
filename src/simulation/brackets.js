@@ -17,19 +17,16 @@
  * - Relational constellation harvesting (`extract_entity_relationships`,
  *   `has_bracket_bond`, `parse_relationship_brackets`): extracts `@TARGET`
  *   edges across entity fields for the relational graph.
- * - Pseudo-JSON recovery (`safe_parse_pseudo_json`).
  *
  * Layer & Purity:
  * - Rank 1 pure simulation: stateless, no Svelte runes, no IndexedDB, no DOM.
- * - Imports only Rank 0 (`@config`, `@definitions`, `@utils`) and sibling
- *   `./intake-editor.js`.
+ * - Imports only Rank 0 (`@config`, `@definitions`, `@utils`).
  * ============================================================================
  */
 
 import { LENGTH_THRESHOLDS, EMOTIONAL_WEIGHT } from "@config";
-import { ENTITY_TAXONOMY, TEMPORAL_KEYS } from "@definitions";
+import { CLEAR_TOKENS, CLOTHING_KEYS, ENTITY_TAXONOMY, TEMPORAL_KEYS, VISUAL_EXCLUDED_KEYS } from "@definitions";
 import { MENTION_TOKEN_RE, collapse_whitespace, create_relational_context, parse_macros } from "@utils";
-import { strip_cognition_blocks } from "./intake-editor.js";
 
 /**
  * Bracket Format: [KEY: VALUE | flags]
@@ -351,6 +348,35 @@ function _reconstruct_entry(entry) {
  * @param {Set<string>|string[]} [options.multi_keys=AGGREGATE_KEYS] - keys that aggregate instead of overwrite
  * @returns {string} merged multiline tagged-field string
  */
+function _normalize_delta_value(value) {
+  return collapse_whitespace(
+    String(value || "")
+      .trim()
+      .toLowerCase(),
+  );
+}
+
+function _flag_signature(raw) {
+  const hidden = /\|\s*hide\b/i.test(raw);
+  const shown = /\|\s*show\b/i.test(raw);
+  const weight = /w:\s*(\d+)/i.exec(raw);
+  return `${
+    hidden ? "hide"
+    : shown ? "show"
+    : ""
+  }|${weight ? weight[1] : ""}`;
+}
+
+function _is_duplicate_delta(current, delta, normalized_raw) {
+  const normalized_delta_value = _normalize_delta_value(delta.value);
+  if (!normalized_delta_value) return false;
+  const incoming_weight = typeof delta.weight === "number" ? delta.weight : EMOTIONAL_WEIGHT.DEFAULT_WEIGHT;
+  const delta_flags = _flag_signature(normalized_raw);
+  return current.some(
+    (entry) => _normalize_delta_value(entry.value) === normalized_delta_value && _flag_signature(entry.raw) === delta_flags && entry.weight >= incoming_weight,
+  );
+}
+
 function _apply_single_delta(current, delta, multi_keys) {
   const delta_key = delta.key;
   const lower_value = delta.value.trim().toLowerCase();
@@ -370,31 +396,7 @@ function _apply_single_delta(current, delta, multi_keys) {
   const normalized_raw = _reconstruct_entry(delta);
   // Exact-duplicate suppression: skip verbatim value+flag repeats unless
   // weight increases. Flag changes (hide/show) always apply.
-  const normalize_value = (v) =>
-    collapse_whitespace(
-      String(v || "")
-        .trim()
-        .toLowerCase(),
-    );
-  const flag_signature = (raw) => {
-    const hidden = /\|\s*hide\b/i.test(raw);
-    const shown = /\|\s*show\b/i.test(raw);
-    const weight = /w:\s*(\d+)/i.exec(raw);
-    return `${
-      hidden ? "hide"
-      : shown ? "show"
-      : ""
-    }|${weight ? weight[1] : ""}`;
-  };
-  const normalized_delta_value = normalize_value(delta.value);
-  if (normalized_delta_value) {
-    const incoming_weight = typeof delta.weight === "number" ? delta.weight : EMOTIONAL_WEIGHT.DEFAULT_WEIGHT;
-    const delta_flags = flag_signature(normalized_raw);
-    const already_recorded = current.some(
-      (entry) => normalize_value(entry.value) === normalized_delta_value && flag_signature(entry.raw) === delta_flags && entry.weight >= incoming_weight,
-    );
-    if (already_recorded) return;
-  }
+  if (_is_duplicate_delta(current, delta, normalized_raw)) return;
 
   const existing_index = current.findIndex((entry) => entry.key === delta_key);
 
@@ -672,152 +674,10 @@ export function extract_entity_relationships(entity, known_entities = [], perspe
 // [SECTION 1: CONSTANTS & TOKEN SETS]
 
 /**
- * Universal atomic-clearing tokens - emitting `[KEY: one of these]` deletes KEY
- * from the present-state dictionary (e.g. `[HELD: none]`, `[INJURY: healed]`,
- * `[STATUS: normal]`, `[SECRET: cleared]`).
- * @type {ReadonlySet<string>}
- */
-export const CLEAR_TOKENS = Object.freeze(new Set(["none", "bare", "naked", "off", "removed", "disrobed", "healed", "cleared", "normal"]));
-
-/**
  * Keys whose repeated brackets aggregate into a single multi-item array.
  * @type {ReadonlySet<string>}
  */
 const AGGREGATE_KEYS = Object.freeze(new Set(["INVENTORY", "STASH"]));
-
-/**
- * Keys that must NEVER reach an image-generation prompt (private state or physical inventory).
- * @type {ReadonlySet<string>}
- */
-export const VISUAL_EXCLUDED_KEYS = Object.freeze(new Set(["INVENTORY", "STASH", "SECRET", "PLAN", "STATUS"]));
-
-/**
- * Splits a bracket body into its constituent `KEY: value` segments, so a value
- * that swallowed a following key (e.g. `[HAIR: … temples DENTAL_FEATURES: …]`)
- * never merges keys or loses a key's opening bracket.
- * @param {string} content - Inner text of a `[...]` block.
- * @returns {{ key: string, value: string }[]}
- */
-function _split_key_value_segments(content) {
-  const text = String(content || "").trim();
-  const lead = text.match(/^([^:[\]]+?)\s*:\s*/);
-  if (!lead) return [];
-  const segments = [{ key: lead[1], value: "" }];
-  const rest = text.slice(lead[0].length);
-  PSEUDO_JSON_KEY_REGEX.lastIndex = 0;
-  const marks = [];
-  let match;
-  while ((match = PSEUDO_JSON_KEY_REGEX.exec(rest)) !== null) {
-    if (rest.slice(PSEUDO_JSON_KEY_REGEX.lastIndex, PSEUDO_JSON_KEY_REGEX.lastIndex + 2) === "//") continue;
-    marks.push({ key: match[1], start: match.index, value_start: PSEUDO_JSON_KEY_REGEX.lastIndex });
-  }
-  segments[0].value = (marks.length ? rest.slice(0, marks[0].start) : rest).trim();
-  for (let i = 0; i < marks.length; i++) {
-    const end = i + 1 < marks.length ? marks[i + 1].start : rest.length;
-    segments.push({ key: marks[i].key, value: rest.slice(marks[i].value_start, end).trim() });
-  }
-  return segments;
-}
-
-/**
- * Stores a parsed pseudo-JSON entry, applying universal atomic clearing
- * (`CLEAR_TOKENS`) and multi-item aggregation (`AGGREGATE_KEYS`).
- * @param {Record<string, string | string[]>} target
- * @param {string} k
- * @param {string} v
- */
-function _store_parsed_entry(target, k, v) {
-  if (!k || !v) return;
-  if (CLEAR_TOKENS.has(v.toLowerCase())) {
-    delete target[k];
-    return;
-  }
-  if (AGGREGATE_KEYS.has(k) || k.startsWith("@")) {
-    const items =
-      AGGREGATE_KEYS.has(k) ?
-        v
-          .split(",")
-          .map((s) => s.trim())
-          .filter(Boolean)
-      : [v];
-    const existing = target[k];
-    const list =
-      Array.isArray(existing) ? existing
-      : existing ? [existing]
-      : [];
-    for (const item of items) {
-      if (item && !list.includes(item)) list.push(item);
-    }
-    target[k] = list;
-    return;
-  }
-  target[k] = v;
-}
-const PSEUDO_JSON_KEY_REGEX = /\b([A-Z][A-Z0-9_]*(?:\s+[A-Z][A-Z0-9_]*)*)\s*:/g;
-
-// [SECTION 2: PSEUDO-JSON & FIELD MERGING]
-
-/**
- * High-fidelity parser that extracts pseudo-JSON configurations.
- * Exclusively parses bracketed `[KEY: VALUE]` parameters.
- * @param {string | null | undefined} raw - Raw input text.
- * @returns {Record<string, string | string[]>} Extracted key-value pairs.
- */
-export const safe_parse_pseudo_json = (raw) => {
-  if (!raw || typeof raw !== "string") return {};
-  const clean_raw = strip_cognition_blocks(raw).trim();
-  if (!clean_raw) return {};
-
-  // Tier 1: Process bracketed configuration [KEY: VALUE] or [KEY: VALUE] [KEY2: VALUE2]
-  const blocks = _scan_bracket_blocks(clean_raw);
-  if (blocks.length > 0) {
-    /** @type {Record<string, string | string[]>} */
-    const bracket_extracted = {};
-    let matched_any = false;
-
-    for (const block of blocks) {
-      for (const segment of _split_key_value_segments(block.inner)) {
-        matched_any = true;
-        const k = segment.key.replace(/["']/g, "").trim().replace(/\s+/g, "_");
-        const v = segment.value.replace(/^["']|["']$/g, "").trim();
-        _store_parsed_entry(bracket_extracted, k, v);
-      }
-    }
-
-    if (matched_any) return bracket_extracted;
-  }
-
-  // Tier 2: Process quoted key-value pairs "KEY": "VALUE" or JSON {"KEY": "VALUE"}
-  if (clean_raw.includes('"') && clean_raw.includes(":")) {
-    /** @type {Record<string, string[]>} */
-    const quoted_extracted = {};
-    const quoted_regex = /"([^"]+)"\s*:\s*"([^"]*)"/g;
-    let match;
-    while ((match = quoted_regex.exec(clean_raw)) !== null) {
-      const k = match[1].trim().replace(/\s+/g, "_");
-      const v = match[2].trim();
-      if (k && v) quoted_extracted[k] = v;
-    }
-    if (Object.keys(quoted_extracted).length > 0) return quoted_extracted;
-  }
-
-  // Tier 2.5: Process unbracketed uppercase key-value pairs KEY: VALUE (e.g. "CLOTHING: tight tank top EXPRESSION: grin")
-  if (clean_raw.includes(":")) {
-    const unbracketed_regex = /\b([A-Z][A-Z0-9_]*(?:\s+[A-Z][A-Z0-9_]*)*)\s*:\s*([^:]+?)(?=\s+[A-Z][A-Z0-9_]*(?:\s+[A-Z][A-Z0-9_]*)*\s*:|$)/g;
-    /** @type {Record<string, string | string[]>} */
-    const unbracketed_extracted = {};
-    let match;
-    while ((match = unbracketed_regex.exec(clean_raw)) !== null) {
-      const k = match[1].trim().replace(/\s+/g, "_");
-      const v = match[2].trim();
-      _store_parsed_entry(unbracketed_extracted, k, v);
-    }
-    if (Object.keys(unbracketed_extracted).length > 0) return unbracketed_extracted;
-  }
-
-  // Tier 3: No structured keys found - preserve raw prose sentinel.
-  return { __raw_prose__: clean_raw };
-};
 
 /**
  * Checks whether an entity has a directed bracket bond ([@target: ...]) or key targeting
@@ -860,41 +720,6 @@ export function has_bracket_bond(entity, target_identifier_or_entity) {
 }
 
 // [SECTION 3: CONSTANTS & CLOTHING KEYS]
-
-/**
- * Canonical clothing tag keys (brackets-internal) for the `[CLOTHING: <clear>]`
- * atomic purge inside delta merges.
- * @type {ReadonlyArray<string>}
- */
-export const CLOTHING_KEYS = Object.freeze([
-  "SHIRT",
-  "PANTS",
-  "SUIT",
-  "JACKET",
-  "DRESS",
-  "SKIRT",
-  "COAT",
-  "SHOES",
-  "BOOTS",
-  "GLOVES",
-  "HAT",
-  "ARMOR",
-  "ROBE",
-  "ROBES",
-  "APPAREL",
-  "UNDERWEAR",
-  "OUTFIT",
-  "CLOTHING",
-  "CLOAK",
-  "BOTTOMS",
-  "TOPS",
-  "ACCESSORIES",
-  "HARNESS",
-  "SCRUBS",
-  "HARDWARE",
-  "EQUIPMENT",
-  "GEAR",
-]);
 
 // [SECTION 4: RELATIONAL VECTOR CODECS]
 

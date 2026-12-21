@@ -791,3 +791,45 @@ export async function fly_storyboard_cards_into_prologue(assets, dst_rects = {})
   await Promise.all(jobs);
   _begin_flight_running = false;
 }
+
+const _transition_state = { active: false };
+
+/**
+ * Wraps `document.startViewTransition()` with a single-flight concurrency lock
+ * and synchronous fallback when transitions are active or unsupported.
+ * @param {() => void | Promise<void>} callback
+ * @param {{ className?: string }} [options={}]
+ * @returns {Promise<any>}
+ */
+export function guarded_transition(callback, options = {}) {
+  if (typeof document === "undefined" || !document.startViewTransition || _transition_state.active) {
+    callback();
+    return Promise.resolve();
+  }
+
+  _transition_state.active = true;
+  if (options.className) {
+    document.documentElement.classList.add(options.className);
+  }
+
+  const transition = document.startViewTransition(async () => {
+    try {
+      await callback();
+    } catch (err) {
+      console.error("[TransitionGuard] Callback error during view transition:", err);
+    }
+  });
+
+  const done_promise = transition.finished.finally(() => {
+    if (options.className) {
+      document.documentElement.classList.remove(options.className);
+    }
+    _transition_state.active = false;
+  });
+
+  transition.finished.catch(() => {});
+  transition.ready.catch(() => {});
+  transition.updateCallbackDone.catch(() => {});
+
+  return done_promise;
+}

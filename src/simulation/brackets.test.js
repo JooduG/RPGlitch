@@ -1,15 +1,12 @@
+import { CLEAR_TOKENS, CLOTHING_KEYS, VISUAL_EXCLUDED_KEYS } from "@definitions";
 import { describe, expect, it } from "vitest";
 import {
   apply_tagged_field_deltas,
-  CLEAR_TOKENS,
-  CLOTHING_KEYS,
   extract_entity_relationships,
   format_tagged_fields,
   has_bracket_bond,
   parse_relationship_brackets,
   parse_tagged_fields,
-  safe_parse_pseudo_json,
-  VISUAL_EXCLUDED_KEYS,
 } from "./brackets.js";
 
 describe("parse_tagged_fields", () => {
@@ -83,63 +80,6 @@ describe("CLOTHING_KEYS", () => {
     expect(CLOTHING_KEYS).toContain("ARMOR");
     expect(CLOTHING_KEYS).toContain("CLOTHING");
     expect(Object.isFrozen(CLOTHING_KEYS)).toBe(true);
-  });
-});
-
-describe("safe_parse_pseudo_json", () => {
-  it("extracts bracketed key value pairs", () => {
-    const parsed = safe_parse_pseudo_json("[SHIRT: leather jacket] [LOCATION: tavern]");
-    expect(parsed).toEqual({ SHIRT: "leather jacket", LOCATION: "tavern" });
-  });
-
-  it("applies atomic clearing tokens by deleting the key", () => {
-    const parsed = safe_parse_pseudo_json("[SHIRT: leather jacket] [HELD: none] [INJURY: healed]");
-    expect(parsed).toEqual({ SHIRT: "leather jacket" });
-  });
-
-  it("aggregates repeated INVENTORY / STASH entries", () => {
-    const parsed = safe_parse_pseudo_json("[INVENTORY: potion, map] [INVENTORY: dagger]");
-    expect(parsed.INVENTORY).toEqual(["potion", "map", "dagger"]);
-  });
-
-  it("aggregates multiple relational @-prefixed entries under the same target", () => {
-    const parsed = safe_parse_pseudo_json("[@ASHENWEALD: high court birthplace] [@ASHENWEALD: site of public stripping of princehood]");
-    expect(parsed["@ASHENWEALD"]).toEqual(["high court birthplace", "site of public stripping of princehood"]);
-  });
-
-  it("falls back to quoted JSON or raw prose", () => {
-    expect(safe_parse_pseudo_json('"STATUS": "active"')).toEqual({ STATUS: "active" });
-    expect(safe_parse_pseudo_json("Just raw narrative prose.")).toEqual({ __raw_prose__: "Just raw narrative prose." });
-  });
-
-  it("keeps multi-word uppercase keys separate when unbracketed (tag-name leak regression)", () => {
-    const parsed = safe_parse_pseudo_json("HAIR: dark with silver streaks at the temples DENTAL FEATURES: perfectly white sharp fangs HEIGHT: 193 cm");
-    expect(parsed).toEqual({ HAIR: "dark with silver streaks at the temples", DENTAL_FEATURES: "perfectly white sharp fangs", HEIGHT: "193 cm" });
-  });
-
-  it("never merges a following key into the previous value across unbracketed keys", () => {
-    const parsed = safe_parse_pseudo_json("LANDMARKS: rows of vat tanks VISUAL_THEME: sterile chrome and cold blue light");
-    expect(parsed).toEqual({ LANDMARKS: "rows of vat tanks", VISUAL_THEME: "sterile chrome and cold blue light" });
-  });
-
-  it("does not let a bracket value swallow the next bracket's key", () => {
-    const parsed = safe_parse_pseudo_json("[HAIR: silver streaks] [DENTAL_FEATURES: sharp fangs]");
-    expect(parsed).toEqual({ HAIR: "silver streaks", DENTAL_FEATURES: "sharp fangs" });
-  });
-
-  it("splits a following uppercase key swallowed inside a single bracket (tag-name leak regression)", () => {
-    const parsed = safe_parse_pseudo_json("[HAIR: dark with silver streaks at the temples DENTAL FEATURES: perfectly white sharp fangs]");
-    expect(parsed).toEqual({ HAIR: "dark with silver streaks at the temples", DENTAL_FEATURES: "perfectly white sharp fangs" });
-  });
-
-  it("splits multiple keys inside one bracket", () => {
-    const parsed = safe_parse_pseudo_json("[STATE: protective, possessive SECRET: he fears being owned]");
-    expect(parsed).toEqual({ STATE: "protective, possessive", SECRET: "he fears being owned" });
-  });
-
-  it("preserves lowercase keys and URL values while splitting embedded keys", () => {
-    expect(safe_parse_pseudo_json("[location: tavern]")).toEqual({ location: "tavern" });
-    expect(safe_parse_pseudo_json("[NOTE: see HTTP://example.com]")).toEqual({ NOTE: "see HTTP://example.com" });
   });
 });
 

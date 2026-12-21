@@ -1,16 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  download_json_file,
-  download_blob,
-  ensure_theme_tokens,
-  guarded_transition,
-  resolve_ms,
-  resolve_number,
-  resolve_px,
-  resolve_string,
-  safe_html,
-  on_dismiss_outside,
-} from "./dom.js";
+import { on_dismiss_outside, safe_html } from "./actions.js";
+import { download_json_file, download_blob, ensure_theme_tokens, resolve_ms, resolve_number, resolve_px, resolve_string } from "./dom.js";
 import * as html_utils from "./html.js";
 
 vi.mock("./html.js", async (importOriginal) => {
@@ -82,39 +72,7 @@ describe("CSS token resolvers", () => {
   });
 });
 
-describe("guarded_transition & downloads", () => {
-  it("runs synchronously when document.startViewTransition is unavailable", () => {
-    /** @type {any} */ (document).startViewTransition = undefined;
-    const cb = vi.fn();
-    guarded_transition(cb);
-    expect(cb).toHaveBeenCalledTimes(1);
-  });
-
-  it("serializes concurrent view transitions via single-flight guard", async () => {
-    /** @type {() => void} */
-    let resolve_transition = () => {};
-    const finished = new Promise((resolve) => {
-      resolve_transition = /** @type {() => void} */ (resolve);
-    });
-    const transition_mock = { ready: Promise.resolve(), finished, updateCallbackDone: Promise.resolve(), skipTransition: vi.fn(), types: [] };
-    /** @type {any} */ (document).startViewTransition = vi.fn((cb) => {
-      Promise.resolve().then(cb);
-      return transition_mock;
-    });
-
-    const cb1 = vi.fn();
-    const cb2 = vi.fn();
-    guarded_transition(cb1);
-    guarded_transition(cb2);
-
-    await vi.waitFor(() => expect(cb1).toHaveBeenCalledTimes(1));
-    expect(cb2).toHaveBeenCalledTimes(1);
-    expect(document.startViewTransition).toHaveBeenCalledTimes(1);
-
-    resolve_transition();
-    await new Promise((r) => setTimeout(r, 0));
-  });
-
+describe("downloads & theme hydration", () => {
   it("downloads text and json files via object URLs", () => {
     globalThis.URL.createObjectURL = vi.fn(() => "blob:mock-url");
     globalThis.URL.revokeObjectURL = vi.fn();

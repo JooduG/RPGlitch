@@ -143,88 +143,99 @@ function l2_normalize(result) {
   return arr;
 }
 
-export function create_embedder(options = {}) {
-  let engine = null;
-  let init_promise = null;
-  let queue = Promise.resolve();
+class Embedder {
+  #engine = null;
+  #init_promise = null;
+  #queue = Promise.resolve();
+  #options = {};
 
-  let ready = $state(false);
-  let status = $state("idle"); // "idle" | "warming" | "ready" | "degraded"
-  let progress = $state(null); // 0..100 | null (indeterminate)
-  let last_error = $state(null);
+  ready = $state(false);
+  status = $state("idle"); // "idle" | "warming" | "ready" | "degraded"
+  progress = $state(null); // 0..100 | null (indeterminate)
+  last_error = $state(null);
 
-  function enqueue(fn) {
-    const next = queue.then(fn, fn);
-    queue = next.catch(() => {});
+  evict_cache = evict_opfs_model;
+  get_model_key = () => MODEL_KEY;
+  is_ready = () => this.ready;
+  get_status = () => this.status;
+  get_last_error = () => this.last_error;
+
+  constructor(options = {}) {
+    this.#options = options;
+  }
+
+  #enqueue(fn) {
+    const next = this.#queue.then(fn, fn);
+    this.#queue = next.catch(() => {});
     return next;
   }
 
-  async function recycle() {
-    const active = engine;
-    engine = null;
-    ready = false;
-    status = "idle";
-    progress = null;
-    last_error = null;
-    init_promise = null;
+  async recycle() {
+    const active = this.#engine;
+    this.#engine = null;
+    this.ready = false;
+    this.status = "idle";
+    this.progress = null;
+    this.last_error = null;
+    this.#init_promise = null;
     if (active && typeof active.delete === "function") {
       await active.delete().catch(() => {});
     }
   }
 
-  async function init() {
-    if (ready) return true;
-    if (status === "degraded") return false;
-    if (init_promise) return init_promise;
+  async init() {
+    if (this.ready) return true;
+    if (this.status === "degraded") return false;
+    if (this.#init_promise) return this.#init_promise;
 
-    status = "warming";
-    progress = null;
+    this.status = "warming";
+    this.progress = null;
 
-    init_promise = (async () => {
+    this.#init_promise = (async () => {
       const probe = await probe_webgpu_and_opfs();
       if (!probe.ok) {
-        status = "degraded";
-        last_error = probe.reason;
-        console.warn("[Embedder] Tier 1 degraded to Tier 0:", last_error);
+        this.status = "degraded";
+        this.last_error = probe.reason;
+        console.warn("[Embedder] Tier 1 degraded to Tier 0:", this.last_error);
         return false;
       }
 
       try {
         const model_file = await load_or_fetch_opfs_model((loaded, total) => {
-          progress = total > 0 ? Math.min(90, Math.round((loaded / total) * 90)) : null;
-          options.on_progress?.({ loaded, total });
+          this.progress = total > 0 ? Math.min(90, Math.round((loaded / total) * 90)) : null;
+          this.#options.on_progress?.({ loaded, total });
         });
-        progress = 95; // Runtime import + WebGPU shader compilation
+        this.progress = 95; // Runtime import + WebGPU shader compilation
 
         const { Backend, EmbeddingEngine } = await import(/* @vite-ignore */ LITERT_CORE_URL);
-        engine = await EmbeddingEngine.create({ model: model_file, backend: Backend.GPU, maxInputLength: 512 });
-        await engine.computeEmbedding("warmup");
-        ready = true;
-        status = "ready";
-        progress = 100;
-        last_error = null;
+        this.#engine = await EmbeddingEngine.create({ model: model_file, backend: Backend.GPU, maxInputLength: 512 });
+        await this.#engine.computeEmbedding("warmup");
+        this.ready = true;
+        this.status = "ready";
+        this.progress = 100;
+        this.last_error = null;
         return true;
       } catch (err) {
-        await recycle();
-        status = "degraded";
-        last_error = String(err?.message || err || "WebGPU embedder initialization failed");
-        console.warn("[Embedder] Tier 1 degraded to Tier 0:", last_error);
+        await this.recycle();
+        this.status = "degraded";
+        this.last_error = String(err?.message || err || "WebGPU embedder initialization failed");
+        console.warn("[Embedder] Tier 1 degraded to Tier 0:", this.last_error);
         return false;
       }
     })();
 
-    return init_promise;
+    return this.#init_promise;
   }
 
-  async function embed(texts) {
+  async embed(texts) {
     if (!Array.isArray(texts) || texts.length === 0) return [];
-    const ok = await init();
-    if (!ok || !engine) return null;
+    const ok = await this.init();
+    if (!ok || !this.#engine) return null;
     try {
-      return await enqueue(async () => {
+      return await this.#enqueue(async () => {
         const results = [];
         for (const text of texts) {
-          const vec = l2_normalize(await engine.computeEmbedding(String(text)));
+          const vec = l2_normalize(await this.#engine.computeEmbedding(String(text)));
           if (!vec) return null;
           results.push(vec);
         }
@@ -235,16 +246,16 @@ export function create_embedder(options = {}) {
     }
   }
 
-  async function embed_query(text, timeout_ms = 400) {
+  async embed_query(text, timeout_ms = 400) {
     if (!text || typeof text !== "string") return null;
-    if (!ready || !engine) {
-      if (status === "idle") init().catch(() => {});
+    if (!this.ready || !this.#engine) {
+      if (this.status === "idle") this.init().catch(() => {});
       return null;
     }
     let timer = null;
     try {
-      const work = enqueue(async () => {
-        const vec = await engine.computeEmbedding(text);
+      const work = this.#enqueue(async () => {
+        const vec = await this.#engine.computeEmbedding(text);
         return l2_normalize(vec);
       });
       const timeout = new Promise((_, reject) => {
@@ -257,30 +268,10 @@ export function create_embedder(options = {}) {
       if (timer !== null) clearTimeout(timer);
     }
   }
+}
 
-  return {
-    get status() {
-      return status;
-    },
-    get progress() {
-      return progress;
-    },
-    get ready() {
-      return ready;
-    },
-    get last_error() {
-      return last_error;
-    },
-    init,
-    embed,
-    embed_query,
-    recycle,
-    evict_cache: evict_opfs_model,
-    get_model_key: () => MODEL_KEY,
-    is_ready: () => ready,
-    get_status: () => status,
-    get_last_error: () => last_error,
-  };
+export function create_embedder(options = {}) {
+  return new Embedder(options);
 }
 
 export const embedder = create_embedder();

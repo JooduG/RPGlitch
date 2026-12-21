@@ -9,7 +9,7 @@
   import { motion } from "@media";
   import { BracketList, Dialog, MacroText, Modal, TextField } from "@molecules";
   import { DevWing, RelationalGraph, VisualWing } from "@organisms"; // AudioWing disabled - saved for later
-  import { safe_parse_pseudo_json } from "@simulation";
+  import { parse_tagged_fields } from "@simulation";
   import { app, execution, session } from "@state";
   import {
     auto_resize,
@@ -185,11 +185,21 @@
   }
 
   function parse_bracket_field(raw) {
-    const res = safe_parse_pseudo_json(raw);
-    if (!res || !Object.keys(res).length || res.__raw_prose__) return null;
+    if (!raw || typeof raw !== "string") return null;
+    const entries = parse_tagged_fields(raw);
+    if (!entries.length) return null;
     const standardized = {};
-    for (const [k, v] of Object.entries(res)) {
-      standardized[k] = typeof v === "string" ? normalize_comma_spacing(v) : v;
+    for (const entry of entries) {
+      const value = normalize_comma_spacing(entry.value);
+      const formatted = entry.visibility === "hide" ? `${value} | hide` : value;
+      const existing = standardized[entry.key];
+      if (existing === undefined) {
+        standardized[entry.key] = formatted;
+      } else if (Array.isArray(existing)) {
+        existing.push(formatted);
+      } else {
+        standardized[entry.key] = [existing, formatted];
+      }
     }
     return standardized;
   }

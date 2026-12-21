@@ -4,12 +4,11 @@ import {
   collapse_whitespace,
   compute_initials,
   count_tokens,
-  create_prefill_suppressing_writer,
   format_datetime,
   get_context_window_tokens,
   normalize_comma_spacing,
   parse_bracket_display_flags,
-  parse_markdown,
+  tokenize_inline_markdown,
   resolve_style,
   resolve_style_entry,
   to_style_dropdown_items,
@@ -206,29 +205,29 @@ describe("to_style_dropdown_items", () => {
   });
 });
 
-describe("parse_markdown", () => {
+describe("tokenize_inline_markdown", () => {
   it("returns an empty array for empty, null, undefined, or whitespace-only inputs", () => {
-    expect(parse_markdown("")).toEqual([]);
-    expect(parse_markdown(null)).toEqual([]);
-    expect(parse_markdown(undefined)).toEqual([]);
-    expect(parse_markdown("   \n\n   ")).toEqual([]);
+    expect(tokenize_inline_markdown("")).toEqual([]);
+    expect(tokenize_inline_markdown(null)).toEqual([]);
+    expect(tokenize_inline_markdown(undefined)).toEqual([]);
+    expect(tokenize_inline_markdown("   \n\n   ")).toEqual([]);
   });
 
   it("parses plain text without inline markdown markers", () => {
-    const result = parse_markdown("Hello world");
+    const result = tokenize_inline_markdown("Hello world");
     expect(result).toEqual([[{ type: "text", content: "Hello world" }]]);
   });
 
   it("splits multiple paragraphs separated by double newlines", () => {
     const text = "First paragraph line 1.\nFirst paragraph line 2.\n\nSecond paragraph.";
-    const result = parse_markdown(text);
+    const result = tokenize_inline_markdown(text);
     expect(result).toHaveLength(2);
     expect(result[0]).toEqual([{ type: "text", content: "First paragraph line 1. First paragraph line 2." }]);
     expect(result[1]).toEqual([{ type: "text", content: "Second paragraph." }]);
   });
 
   it("parses bold (**strong**) tokens", () => {
-    const result = parse_markdown("This is **important** info.");
+    const result = tokenize_inline_markdown("This is **important** info.");
     expect(result).toEqual([
       [
         { type: "text", content: "This is " },
@@ -239,7 +238,7 @@ describe("parse_markdown", () => {
   });
 
   it("parses italic (*em*) tokens", () => {
-    const result = parse_markdown("A *whisper* in the dark.");
+    const result = tokenize_inline_markdown("A *whisper* in the dark.");
     expect(result).toEqual([
       [
         { type: "text", content: "A " },
@@ -250,7 +249,7 @@ describe("parse_markdown", () => {
   });
 
   it("parses bold-italic (***strong-em***) tokens", () => {
-    const result = parse_markdown("A ***critical alert*** sounded.");
+    const result = tokenize_inline_markdown("A ***critical alert*** sounded.");
     expect(result).toEqual([
       [
         { type: "text", content: "A " },
@@ -261,7 +260,7 @@ describe("parse_markdown", () => {
   });
 
   it('parses dialogue quote ("speech") tokens', () => {
-    const result = parse_markdown('She whispered, "Stay alert."');
+    const result = tokenize_inline_markdown('She whispered, "Stay alert."');
     expect(result).toEqual([
       [
         { type: "text", content: "She whispered, " },
@@ -272,7 +271,7 @@ describe("parse_markdown", () => {
 
   it("parses complex mixed tokens within a single paragraph", () => {
     const text = 'She said, "Look at ***this***!" while **running** into the *woods*.';
-    const result = parse_markdown(text);
+    const result = tokenize_inline_markdown(text);
     expect(result).toEqual([
       [
         { type: "text", content: "She said, " },
@@ -288,20 +287,8 @@ describe("parse_markdown", () => {
 
   it("converts non-string inputs to string before parsing", () => {
     // @ts-ignore
-    const result = parse_markdown(12345);
+    const result = tokenize_inline_markdown(12345);
     expect(result).toEqual([[{ type: "text", content: "12345" }]]);
-  });
-});
-
-describe("create_prefill_suppressing_writer", () => {
-  it("strips leading prefill echo without dropping subsequent matching substrings or post-</think> chars", () => {
-    const writer = create_prefill_suppressing_writer({ prose: "Yes.", strip_think: false });
-    expect(writer("Yes. And then")).toBe("And then");
-    expect(writer("Yes. Indeed.")).toBe("Yes. Indeed.");
-
-    const think_writer = create_prefill_suppressing_writer({ strip_think: true });
-    expect(think_writer("Hello ")).toBe("Hello ");
-    expect(think_writer("<think>thought</think>World!")).toBe("World!");
   });
 });
 

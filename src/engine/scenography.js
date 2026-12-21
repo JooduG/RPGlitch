@@ -173,12 +173,7 @@ async function commit_story_image_result(story_id, placeholder_id, attach_idx, t
   });
 }
 
-export async function capture_story_image({ subject = "ai", prompt = "", kind = "", target_entity = null, background = false } = {}) {
-  if (execution.busy && !background) return null;
-
-  const story_id = session.active_id;
-  if (!story_id) return null;
-
+function resolve_capture_target(subject, kind, target_entity) {
   const entity_map = {
     ai: session.active_ai || app.selected_ai,
     user: session.active_user || app.selected_user,
@@ -188,10 +183,43 @@ export async function capture_story_image({ subject = "ai", prompt = "", kind = 
   const turn_map = { ai: "AI_TURN", user: "USER_TURN", fractal: "SYSTEM_TURN" };
 
   const entity = target_entity || entity_map[subject];
-  const role_label = entity?.name || label_map[subject] || subject;
-  const turn_type = turn_map[subject] || "AI_TURN";
-  const target_mode = kind || (subject === "fractal" ? "fractal" : "character");
+  return {
+    entity,
+    role_label: entity?.name || label_map[subject] || subject,
+    turn_type: turn_map[subject] || "AI_TURN",
+    target_mode: kind || (subject === "fractal" ? "fractal" : "character"),
+  };
+}
 
+async function handle_capture_error(err, { subject, story_id, placeholder_entry, attach_idx, target_mode, refined_prompt, prompt, signal }) {
+  const aborted = is_abort_error(err, signal);
+  if (!aborted) console.error(`[capture_story_image: ${subject}]`, err);
+  if (session.active_id === story_id && placeholder_entry?.id) {
+    await session.update_attachment(placeholder_entry.id, attach_idx, {
+      src: null,
+      metadata: {
+        mode: target_mode,
+        prompt: refined_prompt || prompt,
+        failed: true,
+        error: aborted ? "Interrupted by user." : err?.message || "Image generation failed",
+      },
+    });
+  }
+  if (aborted) {
+    const abort_err = new Error("Image capture aborted by user.");
+    abort_err.name = "AbortError";
+    throw abort_err;
+  }
+  throw err;
+}
+
+export async function capture_story_image({ subject = "ai", prompt = "", kind = "", target_entity = null, background = false } = {}) {
+  if (execution.busy && !background) return null;
+
+  const story_id = session.active_id;
+  if (!story_id) return null;
+
+  const { entity, role_label, turn_type, target_mode } = resolve_capture_target(subject, kind, target_entity);
   let placeholder_entry = null;
   const attach_idx = 0;
 
@@ -243,25 +271,7 @@ export async function capture_story_image({ subject = "ai", prompt = "", kind = 
     await commit_story_image_result(story_id, placeholder_entry?.id, attach_idx, target_mode, refined_prompt, result);
     return result;
   } catch (err) {
-    const aborted = is_abort_error(err, signal);
-    if (!aborted) console.error(`[capture_story_image: ${subject}]`, err);
-    if (session.active_id === story_id && placeholder_entry?.id) {
-      await session.update_attachment(placeholder_entry.id, attach_idx, {
-        src: null,
-        metadata: {
-          mode: target_mode,
-          prompt: refined_prompt || prompt,
-          failed: true,
-          error: aborted ? "Interrupted by user." : err?.message || "Image generation failed",
-        },
-      });
-    }
-    if (aborted) {
-      const abort_err = new Error("Image capture aborted by user.");
-      abort_err.name = "AbortError";
-      throw abort_err;
-    }
-    throw err;
+    await handle_capture_error(err, { subject, story_id, placeholder_entry, attach_idx, target_mode, refined_prompt, prompt, signal });
   } finally {
     if (owned_controller && execution.stream.abort_controller === controller) {
       execution.stream.abort_controller = null;

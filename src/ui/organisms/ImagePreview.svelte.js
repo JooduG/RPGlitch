@@ -217,24 +217,7 @@ async function refine_regeneration_prompt(prompt, mode, negative_prompt, refiner
   }
 }
 
-export async function run_image_regeneration(options = {}) {
-  check_story_reset();
-  const { in_picker = false } = options;
-
-  const key = options.key || picker_state.regenerating_key;
-  if (!key && !in_picker) {
-    set_regenerate_error("No image context available to regenerate.");
-    return;
-  }
-
-  _request_id += 1;
-  const current_req = _request_id;
-  const signature_color = options.signature_color ?? picker_state.signature_color;
-  const regenerate_count = options.regenerate_count ?? 0;
-  const mode = options.mode || (in_picker ? picker_state.last_mode : "character");
-  const prompt = options.prompt ?? (in_picker ? _persisted_prompt : "");
-  const negative_prompt = options.negative_prompt ?? (in_picker ? _persisted_negative : "");
-
+function prepare_regeneration_state(options, { in_picker, key, signature_color, current_req }) {
   if (in_picker) {
     const first_meta = picker_state.candidates[0]?.metadata;
     if (first_meta?.prompt && !_persisted_prompt) {
@@ -256,6 +239,50 @@ export async function run_image_regeneration(options = {}) {
       request_id: current_req,
     });
   }
+}
+
+async function generate_candidates_with_timeout(final_prompt, { mode, negative_prompt, controller }) {
+  let timed_out = false;
+  const gen_timer = setTimeout(() => {
+    timed_out = true;
+    controller.abort();
+  }, TIMING_MS.CEILING);
+
+  try {
+    return await Promise.race([
+      visual_engine.generate_candidates(final_prompt, { mode, negative_prompt, count: 3, signal: controller.signal }),
+      new Promise((_, reject) => {
+        controller.signal.addEventListener(
+          "abort",
+          () => reject(new Error(timed_out ? "Image generation timed out. Please try again." : "Image generation aborted.")),
+          { once: true },
+        );
+      }),
+    ]);
+  } finally {
+    clearTimeout(gen_timer);
+  }
+}
+
+export async function run_image_regeneration(options = {}) {
+  check_story_reset();
+  const { in_picker = false } = options;
+
+  const key = options.key || picker_state.regenerating_key;
+  if (!key && !in_picker) {
+    set_regenerate_error("No image context available to regenerate.");
+    return;
+  }
+
+  _request_id += 1;
+  const current_req = _request_id;
+  const signature_color = options.signature_color ?? picker_state.signature_color;
+  const regenerate_count = options.regenerate_count ?? 0;
+  const mode = options.mode || (in_picker ? picker_state.last_mode : "character");
+  const prompt = options.prompt ?? (in_picker ? _persisted_prompt : "");
+  const negative_prompt = options.negative_prompt ?? (in_picker ? _persisted_negative : "");
+
+  prepare_regeneration_state(options, { in_picker, key, signature_color, current_req });
 
   if (!prompt) {
     set_regenerate_error("No prompt found for this image. Cannot regenerate.");
@@ -265,7 +292,6 @@ export async function run_image_regeneration(options = {}) {
   _active_controller?.abort();
   const controller = new AbortController();
   _active_controller = controller;
-  let gen_timer = null;
 
   try {
     let final_prompt = prompt;
@@ -280,22 +306,7 @@ export async function run_image_regeneration(options = {}) {
       final_negative = refined.negative_prompt;
     }
 
-    let timed_out = false;
-    gen_timer = setTimeout(() => {
-      timed_out = true;
-      controller.abort();
-    }, TIMING_MS.CEILING);
-
-    const raw_candidates = await Promise.race([
-      visual_engine.generate_candidates(final_prompt, { mode, negative_prompt: final_negative, count: 3, signal: controller.signal }),
-      new Promise((_, reject) => {
-        controller.signal.addEventListener(
-          "abort",
-          () => reject(new Error(timed_out ? "Image generation timed out. Please try again." : "Image generation aborted.")),
-          { once: true },
-        );
-      }),
-    ]);
+    const raw_candidates = await generate_candidates_with_timeout(final_prompt, { mode, negative_prompt: final_negative, controller });
     if (current_req !== _request_id) return;
 
     const candidates = (Array.isArray(raw_candidates) ? raw_candidates : []).filter((c) => Boolean(c?.url));
@@ -316,7 +327,6 @@ export async function run_image_regeneration(options = {}) {
     const msg = first_line_error(err, "Image generation failed. Please try again.");
     set_regenerate_error(msg.includes("timed out") ? msg : `Regenerate failed: ${msg}`);
   } finally {
-    if (gen_timer) clearTimeout(gen_timer);
     if (_active_controller === controller) _active_controller = null;
   }
 }

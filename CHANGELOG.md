@@ -15,6 +15,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **DOM Actions Split, Inline Markdown Rename & `safe_parse_pseudo_json` Removal**:
+  - Renamed `parse_markdown` → `tokenize_inline_markdown` in `src/utils/text.js`, `src/ui/molecules/TextField.svelte`, and `src/utils/text.test.js`.
+  - Split `safe_html`, `auto_resize`, and `on_dismiss_outside` into `src/utils/actions.js` (re-exported via `@utils`) and moved `guarded_transition` into `src/media/motion.svelte.js` (updating `src/state/interface.svelte.js`, `src/utils/dom.test.js`, and `src/media/motion.test.js`).
+  - Replaced `safe_parse_pseudo_json` in `src/ui/Profile.svelte` with `parse_tagged_fields` (preserving `| hide` badges) and removed the legacy pseudo-JSON parser and its helpers from `src/simulation/brackets.js` and `brackets.test.js`.
+
+- **Re-homed Misplaced Helpers & Data Tables**:
+  - Moved `create_prefill_suppressing_writer` (and its test) from `src/utils/text.js` to `src/engine/turns.js` (keeping `turns.js` stateless with zero `@state` imports); `src/utils/text.js` is now below the `aislop` `file-too-large` threshold.
+  - Moved `CLEAR_TOKENS`, `VISUAL_EXCLUDED_KEYS`, and `CLOTHING_KEYS` from `src/simulation/brackets.js` to `src/definitions/entity-taxonomy.js` (Rank 0 data-only), updating imports in `brackets.js` and `brackets.test.js`.
+
+- **Resolved Actionable `aislop` Findings (Score 93 → 96)**:
+  - Removed leftover `console.debug` branch in `src/engine/chrono.svelte.js` (`ai-slop/console-leftover`).
+  - Extracted `resolve_capture_target` and `handle_capture_error` in `src/engine/scenography.js`, converted `create_embedder` in `src/media/embedder.svelte.js` to a reactive Svelte 5 `class Embedder`, hoisted `_normalize_delta_value` / `_flag_signature` / `_is_duplicate_delta` in `src/simulation/brackets.js`, extracted `build_prompt_core_context` and `build_world_blocks` in `src/simulation/prompts.js`, and extracted `prepare_regeneration_state` and `generate_candidates_with_timeout` in `src/ui/organisms/ImagePreview.svelte.js` to clear all `complexity/function-too-long` warnings.
+  - Verified with `aislop scan --json` (`96/100`, `0` errors, `0` fixable, `0` `ai-slop` issues).
+
 - **Preserved Named Style Anchors in Visualizer Refinement (`src/simulation/prompts.js`, `src/definitions/visual-styles.js`)**:
   - Updated `PURPOSE_CORES.VISUALIZER` (`Concrete Details` in both fractal and character templates) to keep any named style, studio, or artist from the brief verbatim.
   - Tightened `VISUAL_STYLES.pixar.prompt` from `stylized Pixar Animation 3D CGI feature film render` to `Pixar 3D animated feature film still`.

@@ -386,26 +386,13 @@ function build_history_block(resolved_memories, recent_block) {
   return history_parts.length > 0 ? `  <HISTORY>\n${history_parts.join("\n")}\n  </HISTORY>` : "";
 }
 
-export function compile_prompt({ core = "character", round = 1, entities = {}, history = [], task_options = {} }) {
-  const core_key = String(core || "character").toUpperCase();
-  const ai = entities.AI || null;
-  const user = entities.USER || null;
-  const fractal = entities.FRACTAL || null;
-
+function build_prompt_core_context({ entities, ai, user, fractal, see_hidden, slim_entities, task_options, round }) {
   const speaker_name = ai?.name || "AI";
   const listener_name = user?.name || "USER";
   const fractal_name = fractal?.name || "World";
   const target_entity = task_options.target_entity_key ? entities[task_options.target_entity_key] : ai;
   const target_name = target_entity?.name || task_options.target_name || task_options.target_entity_key || speaker_name;
   const target_type = task_options.target_type || target_entity?.type || (task_options.target_entity_key === "FRACTAL" ? "fractal" : "character");
-
-  const resolved_core_key = PURPOSE_CORES[core_key] ? core_key : "CHARACTER";
-  if (resolved_core_key !== core_key) {
-    console.warn(`[Prompts] Unknown prompt core "${core_key}" — falling back to CHARACTER.`);
-  }
-  const purpose_core = PURPOSE_CORES[resolved_core_key];
-  const see_hidden = purpose_core.see_hidden;
-  const identity = resolved_core_key.toLowerCase();
 
   const entity_handles = [ai, user, fractal]
     .filter((e) => e && (e.handle || e.id || e.name))
@@ -420,7 +407,6 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
   // Caretaker slimming (bug #6): drop full eternals and the fractal reality
   // block to keep guaranteed context small on long stories; keep
   // target_past_keys so Key Reuse remains enforceable when <MEMORIES> fills.
-  const slim_entities = resolved_core_key === "CARETAKER" && !task_options.input_data;
   let target_past_keys = "";
   if (slim_entities && target_entity?.past) {
     try {
@@ -434,7 +420,7 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
     }
   }
 
-  const core_context = {
+  return {
     speaker_name,
     listener_name,
     fractal_name,
@@ -449,11 +435,9 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
     physics_cue: typeof task_options.physics_cue === "string" ? task_options.physics_cue.trim() : "",
     round,
   };
+}
 
-  const b1 = render_block_1_system();
-  const is_fractal_counterpart = see_hidden === "own";
-  const visual_only = see_hidden === "none";
-
+function build_world_blocks({ fractal, ai, user, see_hidden, is_fractal_counterpart, visual_only, slim_entities }) {
   let b2 = "";
   if (fractal && !slim_entities) {
     const fractal_eternal_phys = format_tagged_fields(fractal.eternal_physical || "", { see_hidden, is_counterpart: is_fractal_counterpart, visual_only });
@@ -484,6 +468,39 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
       .filter(Boolean);
     if (traj_items.length > 0) trajectory_block = `  <TRAJECTORY>\n    ${traj_items.join(", ")}\n  </TRAJECTORY>`;
   }
+
+  return { b2, characters_block, b5_scenario, trajectory_block };
+}
+
+export function compile_prompt({ core = "character", round = 1, entities = {}, history = [], task_options = {} }) {
+  const core_key = String(core || "character").toUpperCase();
+  const ai = entities.AI || null;
+  const user = entities.USER || null;
+  const fractal = entities.FRACTAL || null;
+
+  const resolved_core_key = PURPOSE_CORES[core_key] ? core_key : "CHARACTER";
+  if (resolved_core_key !== core_key) {
+    console.warn(`[Prompts] Unknown prompt core "${core_key}" — falling back to CHARACTER.`);
+  }
+  const purpose_core = PURPOSE_CORES[resolved_core_key];
+  const see_hidden = purpose_core.see_hidden;
+  const identity = resolved_core_key.toLowerCase();
+  const slim_entities = resolved_core_key === "CARETAKER" && !task_options.input_data;
+
+  const core_context = build_prompt_core_context({ entities, ai, user, fractal, see_hidden, slim_entities, task_options, round });
+
+  const b1 = render_block_1_system();
+  const is_fractal_counterpart = see_hidden === "own";
+  const visual_only = see_hidden === "none";
+  const { b2, characters_block, b5_scenario, trajectory_block } = build_world_blocks({
+    fractal,
+    ai,
+    user,
+    see_hidden,
+    is_fractal_counterpart,
+    visual_only,
+    slim_entities,
+  });
 
   // Narrative style overlay (CHARACTER only): default/unset renders "" for
   // zero tokens; Caretaker and Visualizer stay neutral.

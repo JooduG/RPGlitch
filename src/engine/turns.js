@@ -31,6 +31,74 @@ export function resolve_continuation_separator(prose) {
   return { ends_with_terminal, separator: ends_with_terminal ? "\n\n" : " " };
 }
 
+/**
+ * Creates a streaming prefill-echo suppressor shared by the continuation
+ * feed path and the ghostwrite/draft composer path. Chunks echoing `prose` or
+ * `think` are swallowed. With `strip_think` (default), `<think>...</think>`
+ * blocks are held back and only the post-`</think>` prose delta is emitted.
+ *
+ * @param {{ prose?: string, think?: string, strip_think?: boolean, on_emit?: ((delta: string, is_first: boolean) => void) | null }} [options={}]
+ * @returns {(chunk: string) => string} handler returning the emitted delta ("" when swallowed)
+ */
+export function create_prefill_suppressing_writer({ prose = "", think = "", strip_think = true, on_emit = null } = {}) {
+  const clean_prose = String(prose || "").trim();
+  const clean_think = String(think || "").trim();
+  let full_accumulated = "";
+  let pre_think_emitted_len = 0;
+  let post_think_emitted_len = 0;
+  let has_emitted_any = false;
+
+  return (chunk) => {
+    if (!chunk) return "";
+
+    let out_chunk = chunk;
+    if (!has_emitted_any) {
+      if (clean_think && out_chunk.trimStart().startsWith(clean_think)) {
+        out_chunk = out_chunk.trimStart().slice(clean_think.length).trimStart();
+      }
+      if (clean_prose && out_chunk.trimStart().startsWith(clean_prose)) {
+        out_chunk = out_chunk.trimStart().slice(clean_prose.length).trimStart();
+      }
+      if (!out_chunk) return "";
+    }
+
+    if (!strip_think) {
+      const is_first = !has_emitted_any;
+      has_emitted_any = true;
+      if (typeof on_emit === "function") on_emit(out_chunk, is_first);
+      return out_chunk;
+    }
+
+    full_accumulated += out_chunk;
+    const close_match = /<\/think\s*>/i.exec(full_accumulated);
+    if (!close_match) {
+      const opened =
+        /<think[\s>]/i.test(full_accumulated) || full_accumulated.trimStart() === "<" || /<t(?:h(?:i(?:n(?:k)?)?)?)?$/i.test(full_accumulated.trimEnd());
+      if (opened) return "";
+      const cleaned = full_accumulated.trimStart();
+      const delta = cleaned.slice(pre_think_emitted_len);
+      if (delta) {
+        const is_first = !has_emitted_any;
+        has_emitted_any = true;
+        pre_think_emitted_len = cleaned.length;
+        if (typeof on_emit === "function") on_emit(delta, is_first);
+        return delta;
+      }
+      return "";
+    }
+    const cleaned = full_accumulated.slice(close_match.index + close_match[0].length).trimStart();
+    const delta = cleaned.slice(post_think_emitted_len);
+    if (delta) {
+      const is_first = !has_emitted_any;
+      has_emitted_any = true;
+      post_think_emitted_len = cleaned.length;
+      if (typeof on_emit === "function") on_emit(delta, is_first);
+      return delta;
+    }
+    return "";
+  };
+}
+
 function extract_think_and_body(raw, start_with = "") {
   const { think, prose } = parse_think_block(raw, start_with);
   return { think: think || "", body: (prose || "").trim() };

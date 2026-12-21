@@ -124,3 +124,51 @@ export const ENTITY_TAXONOMY = Object.freeze({
 
 /** Canonical ordered list of the 6 temporal field keys, derived directly from `ENTITY_TAXONOMY`. */
 export const TEMPORAL_KEYS = Object.freeze(Object.keys(ENTITY_TAXONOMY).filter((key) => Boolean(ENTITY_TAXONOMY[key]?.temporal_quadrant)));
+
+/**
+ * Universal atomic-clearing tokens - emitting `[KEY: one of these]` deletes KEY
+ * from the present-state dictionary (e.g. `[HELD: none]`, `[INJURY: healed]`,
+ * `[STATUS: normal]`, `[SECRET: cleared]`).
+ * @type {ReadonlySet<string>}
+ */
+export const CLEAR_TOKENS = Object.freeze(new Set(["none", "bare", "naked", "off", "removed", "disrobed", "healed", "cleared", "normal"]));
+
+/**
+ * Keys that must NEVER reach an image-generation prompt (private state or physical inventory).
+ * @type {ReadonlySet<string>}
+ */
+export const VISUAL_EXCLUDED_KEYS = Object.freeze(new Set(["INVENTORY", "STASH", "SECRET", "PLAN", "STATUS"]));
+
+/**
+ * Canonical clothing tag keys for the `[CLOTHING: <clear>]` atomic purge inside delta merges.
+ * @type {ReadonlyArray<string>}
+ */
+export const CLOTHING_KEYS = Object.freeze([
+  "SHIRT",
+  "PANTS",
+  "SUIT",
+  "JACKET",
+  "DRESS",
+  "SKIRT",
+  "COAT",
+  "SHOES",
+  "BOOTS",
+  "GLOVES",
+  "HAT",
+  "ARMOR",
+  "ROBE",
+  "ROBES",
+  "APPAREL",
+  "UNDERWEAR",
+  "OUTFIT",
+  "CLOTHING",
+  "CLOAK",
+  "BOTTOMS",
+  "TOPS",
+  "ACCESSORIES",
+  "HARNESS",
+  "SCRUBS",
+  "HARDWARE",
+  "EQUIPMENT",
+  "GEAR",
+]);
