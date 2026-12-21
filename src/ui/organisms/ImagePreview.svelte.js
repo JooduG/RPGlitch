@@ -323,13 +323,12 @@ export async function run_image_regeneration(options = {}) {
 }
 
 export async function regenerate_image(ctx) {
-  const { prompt, negative_prompt, mode = "character", log_id, attach_idx = 0, signature_color, regenerate_count = 0 } = ctx;
+  const { prompt, negative_prompt, mode = "character", log_id, attach_idx = 0, regenerate_count = 0 } = ctx;
   await run_image_regeneration({
     key: `${log_id}:${attach_idx}`,
     prompt,
     negative_prompt,
     mode,
-    signature_color,
     regenerate_count,
     on_select: (candidate) => {
       if (log_id) {

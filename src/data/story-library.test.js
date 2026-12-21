@@ -117,7 +117,7 @@ describe("src/data/db.js & story-library.js", () => {
 
   describe("create_from_selection", () => {
     it("returns the canonical numeric id and writes STORY_START", async () => {
-      await db.entities.add({ id: "c-wanderer", type: "character", name: "Wren", is_wanderer: true });
+      await db.entities.add({ id: "c-wanderer", type: "character", name: "Wren" });
       let activated = null;
       const story_id = await create_from_selection(
         { ai_id: null, user_id: undefined, fractal_id: null, story_title: "Fresh" },

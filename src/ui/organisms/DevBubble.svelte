@@ -143,7 +143,7 @@
         {:else}
           {#if meta.trigger_image === true}
             {@const disp = meta.image_signals?.displacement || 0}
-            {@const disp_thresh = meta.image_signals?.displacement_threshold || 0}
+            {@const disp_thresh = meta.image_signals?.displacement_threshold}
             <div class="flex flex-wrap items-center gap-tight rounded-sharp border border-signature/20 bg-black/40 px-3 py-tight type-data">
               <span class="size-1.5 animate-pulse rounded-full bg-signature shadow-glow"></span>
               <span class="type-uppercase-label text-signature">Trigger Image</span>
@@ -157,7 +157,7 @@
                 {@const be = meta.image_signals.band_entry}
                 <span class="type-data text-frisk/60">· Band: {be.axis} {be.from} → {be.to} ({be.band})</span>
               {/if}
-              {#if disp > 0 && disp >= disp_thresh}
+              {#if disp > 0 && disp_thresh > 0 && disp >= disp_thresh}
                 <span class="type-data text-frisk/60">· Displacement: {disp}/{disp_thresh}</span>
               {/if}
             </div>

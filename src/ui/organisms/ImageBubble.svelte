@@ -39,7 +39,6 @@
           mode: opts.metadata.mode || (is_fractal ? "fractal" : "character"),
           log_id: id,
           attach_idx,
-          signature_color,
           regenerate_count: opts.metadata.regenerate_count || 0,
         });
     }

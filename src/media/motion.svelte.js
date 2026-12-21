@@ -607,22 +607,9 @@ function show_msg_cards() {
   for (const type of CARD_TYPES) show_card(msg_card(type));
 }
 
-function msg_badge() {
-  return document.querySelector("[data-msg-prologue] [data-msg-style-badge]");
-}
-function panel_badge() {
-  return document.querySelector("[data-panel-style-badge]");
-}
 function msg_title() {
   const row = document.querySelector("[data-msg-prologue]");
   return row?.parentElement?.querySelector("[data-msg-title]") ?? null;
-}
-
-function show_msg_badge() {
-  show_card(msg_badge());
-}
-function hide_panel_badge() {
-  hide_card(panel_badge());
 }
 
 function reset_title(title) {
@@ -677,7 +664,7 @@ function fly_title_element(source_el, from_rect, to_rect, options = {}) {
 
 export function clear_card_location() {
   if (typeof document === "undefined") return;
-  document.querySelectorAll("[data-card-root], [data-msg-style-badge], [data-panel-style-badge], [data-msg-title]").forEach(show_card);
+  document.querySelectorAll("[data-card-root], [data-msg-title]").forEach(show_card);
   reset_title(msg_title());
 }
 
@@ -685,8 +672,6 @@ export function update_card_scrub() {
   if (typeof document === "undefined" || _begin_flight_running) return;
   show_msg_cards();
   hide_panels();
-  show_msg_badge();
-  hide_panel_badge();
   show_card(msg_title());
   reset_title(msg_title());
 }

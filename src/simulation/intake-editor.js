@@ -5,8 +5,8 @@
  * ============================================================================
  *
  * Core Responsibilities:
- * - Cognition & XML cleanup (`strip_cognition_blocks`, `parse_think_block`,
- *   `sanitize_llm`): separates `<think>` reasoning from visible narrative
+ * - Cognition & XML cleanup (`strip_cognition_blocks`, `parse_think_block`):
+ *   separates `<think>` reasoning from visible narrative
  *   and strips leaked XML/bracket artifacts.
  * - Structured JSON recovery (`safe_parse_json`): extracts and repairs JSON
  *   payloads from Caretaker and Visualizer responses.

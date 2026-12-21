@@ -54,7 +54,7 @@ async function probe_webgpu_and_opfs() {
   return { ok: true };
 }
 
-async function load_or_fetch_opfs_model() {
+async function load_or_fetch_opfs_model(on_progress) {
   const root = await navigator.storage.getDirectory();
   const dir = await root.getDirectoryHandle(OPFS_DIR_NAME, { create: true });
   const tmp_name = `${MODEL_FILENAME}.tmp`;
@@ -66,6 +66,7 @@ async function load_or_fetch_opfs_model() {
     const existing_handle = await dir.getFileHandle(MODEL_FILENAME);
     const existing_file = await existing_handle.getFile();
     if (existing_file.size === EXPECTED_MODEL_BYTES) {
+      on_progress?.(existing_file.size, existing_file.size);
       return existing_file;
     }
     await dir.removeEntry(MODEL_FILENAME).catch(() => {});
@@ -78,6 +79,7 @@ async function load_or_fetch_opfs_model() {
     throw new Error(`Model fetch failed (${res.status})`);
   }
 
+  const total = Number(res.headers.get("content-length") ?? EXPECTED_MODEL_BYTES);
   const tmp_handle = await dir.getFileHandle(tmp_name, { create: true });
   const writable = await tmp_handle.createWritable();
   const reader = res.body.getReader();
@@ -89,6 +91,7 @@ async function load_or_fetch_opfs_model() {
       if (done) break;
       await writable.write(value);
       loaded += value.byteLength;
+      on_progress?.(loaded, total);
     }
     await writable.close();
     if (loaded !== EXPECTED_MODEL_BYTES) {
@@ -178,7 +181,9 @@ class Embedder {
       }
 
       try {
-        const model_file = await load_or_fetch_opfs_model();
+        const model_file = await load_or_fetch_opfs_model((loaded, total) => {
+          this.progress = total > 0 ? Math.min(90, Math.round((loaded / total) * 90)) : null;
+        });
         this.progress = 95; // Runtime import + WebGPU shader compilation
 
         const { Backend, EmbeddingEngine } = await import(/* @vite-ignore */ LITERT_CORE_URL);

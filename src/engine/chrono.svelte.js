@@ -108,7 +108,7 @@ function combine_weighted_vectors(user_vec, ai_vec, user_weight = 0.65, ai_weigh
 function schedule_vector_backfill(story_id, entities) {
   if (!story_id || typeof window === "undefined") return;
   const model_key = embedder.get_model_key();
-  const cast_map = build_cast_map(entities);
+  const cast_map = build_cast_map([entities.AI, entities.USER, entities.FRACTAL]);
   // Owner-tagged candidates: memory keys are scoped per entity slot
   // (`AI:EVENT` vs `USER:EVENT`) so same-named memories never collide.
   const tag_owner = (list, owner) => list.map((c) => ({ ...c, owner }));
@@ -996,10 +996,14 @@ class ChronoEngine {
    */
   async retry() {
     if (execution.busy || !session.active_id) return;
-    await this.#with_stream_lock(async (controller) => {
-      await regenerate_trailing_turns({ active_id: session.active_id, log_store: session });
-      await this.#run_advance_turn(null, { is_retry: true }, controller);
-    });
+    try {
+      await this.#with_stream_lock(async (controller) => {
+        await regenerate_trailing_turns({ active_id: session.active_id, log_store: session });
+        await this.#run_advance_turn(null, { is_retry: true }, controller);
+      });
+    } catch (e) {
+      console.error("[Chrono] Retry Failed:", e);
+    }
   }
 
   /**
@@ -1008,22 +1012,26 @@ class ChronoEngine {
    */
   async continue(target_id = null) {
     if (execution.busy || !session.active_id) return;
-    await this.#with_stream_lock(async (controller) => {
-      if (!session.feed?.length) {
-        await session.refresh_feed();
-      }
-
-      if (target_id) {
-        const feed = session.feed || [];
-        const target_entry = feed.find((e) => String(e.id) === String(target_id));
-        if (target_entry) {
-          await continue_turn(target_entry, { signal: controller.signal });
-          return;
+    try {
+      await this.#with_stream_lock(async (controller) => {
+        if (!session.feed?.length) {
+          await session.refresh_feed();
         }
-      }
 
-      await this.#run_advance_turn(null, { is_continue: true }, controller);
-    });
+        if (target_id) {
+          const feed = session.feed || [];
+          const target_entry = feed.find((e) => String(e.id) === String(target_id));
+          if (target_entry) {
+            await continue_turn(target_entry, { signal: controller.signal });
+            return;
+          }
+        }
+
+        await this.#run_advance_turn(null, { is_continue: true }, controller);
+      });
+    } catch (e) {
+      console.error("[Chrono] Continue Failed:", e);
+    }
   }
 
   /**
