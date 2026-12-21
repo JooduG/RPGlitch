@@ -26,8 +26,6 @@
   /** @type {{ entity_type?: "character" | "fractal" }} */
   let { entity_type = "character" } = $props();
 
-  const TEMPORAL_FIELDS = new Set(TEMPORAL_KEYS);
-
   // --- ORCHESTRATION ---
   const profile_state = new ProfileState();
   /** @type {HTMLElement | undefined} */
@@ -197,7 +195,7 @@
   }
 
   function should_show_bracket_tip(field_key, value) {
-    if (!profile_state.is_editing || !value || !TEMPORAL_FIELDS.has(field_key)) return false;
+    if (!profile_state.is_editing || !value || !TEMPORAL_KEYS.includes(field_key)) return false;
     const trimmed = String(value).trim();
     return trimmed.length >= 120 && !trimmed.includes("\n") && !trimmed.includes("[");
   }

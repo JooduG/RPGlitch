@@ -15,6 +15,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Removed Redundant `TEMPORAL_FIELDS` Set Wrapper (`src/ui/Profile.svelte`)**:
+  - Replaced `const TEMPORAL_FIELDS = new Set(TEMPORAL_KEYS)` with direct `TEMPORAL_KEYS.includes(field_key)`.
+
+- **Centralized Handle Length Bounds (`src/config.js`, `src/definitions/entity-taxonomy.js`, `src/utils/macros.js`)**:
+  - Added `LENGTH_THRESHOLDS.HANDLE_MIN` (`2`) and `LENGTH_THRESHOLDS.HANDLE_MAX` (`36`) in `config.js` and replaced duplicated local `ID_*` / `ENTITY_ID_*` constants in `entity-taxonomy.js` and `macros.js`.
+
 - **Consolidated `IMAGE_POLICY.RESOLUTIONS` Modes (`src/config.js`, `src/engine/scenography.js`, `src/media/image-generation.js`, `src/media/image-generation.test.js`, `src/ui/organisms/ContextMenu.svelte`, `src/ui/organisms/ImageBubble.svelte`, `src/ui/organisms/ImagePreview.svelte.js`, `src/ui/organisms/ImagePreview.test.js`, `src/ui/organisms/VisualWing.svelte`)**:
   - Removed `story_scene`, `solo_entity`, `story_character`, and `story_entities` from `IMAGE_POLICY.RESOLUTIONS` in favor of `character` (`portrait`), `fractal` (`landscape`), and `story` (`landscape`).
 

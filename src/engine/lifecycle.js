@@ -136,16 +136,16 @@ export async function import_entities(raw_text, options = {}) {
       if (format === "rpglitch") {
         const merged = { ...parsed };
         if (image_data) merged.profile_picture = image_data;
-        created[type] = await create_entity_with_profile(type, merged, { run_sorter: false, generate_portrait: false });
+        created[type] = await create_entity_with_profile(type, merged, { run_sorter: false });
       } else {
         const flat = parse_character_card(parsed);
         if (image_data) flat.profile_picture = image_data;
-        created[type] = await create_entity_with_profile(type, flat, { generate_portrait: !image_data });
+        created[type] = await create_entity_with_profile(type, flat);
       }
     } else {
       const draft = { summary: raw_text };
       if (image_data) draft.profile_picture = image_data;
-      created[type] = await create_entity_with_profile(type, draft, { run_sorter: true, generate_portrait: !image_data });
+      created[type] = await create_entity_with_profile(type, draft, { run_sorter: true });
     }
   }
 

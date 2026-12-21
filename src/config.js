@@ -44,6 +44,8 @@ export const LLM_PRIORITY = Object.freeze({ FOREGROUND: 10, BACKGROUND: 1 });
 
 /** Canonical string-length thresholds across simulation, ingestion, and bracketed fields. */
 export const LENGTH_THRESHOLDS = Object.freeze({
+  HANDLE_MIN: 2, // Min canonical @HANDLE length
+  HANDLE_MAX: 36, // Max canonical @HANDLE length
   COMPACT: 200, // Physical & agenda baseline floor
   MEDIUM: 300, // Psychological & past memory floor
   EXPANSIVE: 500, // Core personality floor & expansive input cadence (>= 500)
