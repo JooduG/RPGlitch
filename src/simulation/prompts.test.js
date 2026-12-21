@@ -1,6 +1,6 @@
 import { VISUAL_STYLES } from "@definitions";
 import { describe, expect, it } from "vitest";
-import { compile_prompt, fetch_image_prompt_parts } from "./prompts.js";
+import { PURPOSE_CORES, compile_prompt, fetch_image_prompt_parts, unwrap_taxonomy_keys } from "./prompts.js";
 
 const entity = (over = {}) => ({
   id: "E1",
@@ -177,6 +177,35 @@ describe("caretaker slim rendering (bug #6)", () => {
     const parts = fetch_image_prompt_parts(entity(), "cyberpunk");
     expect(parts.negative_prompt).toContain(VISUAL_STYLES.default.negative_prompt);
     expect(parts.negative_prompt).toContain(VISUAL_STYLES.cyberpunk.negative_prompt);
+  });
+
+  it("strips taxonomy bracket keys from style prompts before they reach the visualizer", () => {
+    expect(unwrap_taxonomy_keys("[PULP_COVER: loud gouache], [HEROIC_ACTION: dynamic composition], plain tail")).toBe(
+      "loud gouache, dynamic composition, plain tail",
+    );
+    expect(unwrap_taxonomy_keys("no brackets here")).toBe("no brackets here");
+    expect(unwrap_taxonomy_keys("")).toBe("");
+    const parts = fetch_image_prompt_parts(entity(), "pulp");
+    expect(parts.prompt).not.toContain("[PULP_COVER:");
+    expect(parts.prompt).not.toContain("[SIGNATURE_COLOR:");
+    expect(parts.prompt).toContain("gouache");
+  });
+
+  it("compiles VISUALIZER prompts without the narrative constitution/protocols block", () => {
+    const out = compile_prompt({
+      core: "VISUALIZER",
+      round: 1,
+      entities: { AI: entity() },
+      task_options: { image_prompt: "a hero", target_type: "character" },
+    });
+    expect(out).toContain("<SYSTEM>");
+    expect(out).not.toContain("<AXIOMATIC_CONSTITUTION>");
+    expect(out).not.toContain("<PROTOCOLS>");
+    expect(out).not.toContain("`eternal_physical`");
+  });
+
+  it("prefills CHARACTER think blocks without the trailing parenthesis", () => {
+    expect(PURPOSE_CORES.CHARACTER.start_with()).toBe("<think>\n");
   });
 });
 

@@ -166,10 +166,45 @@ async function emit_caretaker_telemetry_card(target_key, entry_round, entities, 
  * Runs Turn 3 Caretaker consolidation in the background and commits updated
  * quadrant brackets to active entity state and IndexedDB.
  */
-export async function dispatch_consolidation({ ai, user, fractal, history, story_id = null, round } = {}, transport, signal = null) {
-  if (signal?.aborted) return;
+// Single-flight consolidation: at most one Caretaker generation runs at a
+// time. Dispatches arriving mid-run coalesce into a single follow-up pass
+// over the freshest feed (latest request wins), and runs are decoupled from
+// the originating turn's AbortSignal so a fast next send cannot kill them
+// mid-stream. The rotation cursor is claimed synchronously at pass start so
+// concurrent dispatches can never pick the same target, and passes apply
+// strictly in dispatch order so older state can never overwrite newer.
+let caretaker_active_run = null;
+let caretaker_pending_request = null;
+const caretaker_last_applied_round = new Map();
+
+export function dispatch_consolidation({ ai, user, fractal, history, story_id = null, round } = {}, transport, _signal = null) {
+  const request = { ai, user, fractal, history, story_id, round, transport };
+  if (caretaker_active_run) {
+    caretaker_pending_request = request;
+    return caretaker_active_run;
+  }
+  caretaker_active_run = (async () => {
+    let current = request;
+    try {
+      while (current) {
+        await run_consolidation_pass(current);
+        current = caretaker_pending_request;
+        caretaker_pending_request = null;
+        if (current && current.story_id != null && String(session.active_id) !== String(current.story_id)) current = null;
+      }
+    } finally {
+      caretaker_active_run = null;
+    }
+  })();
+  return caretaker_active_run;
+}
+
+async function run_consolidation_pass({ ai, user, fractal, history, story_id = null, round, transport } = {}) {
   const dispatched_story_id = story_id ?? session.active_id;
   if (session.active_id !== dispatched_story_id) return;
+
+  const claimed_cursor = Number(session.back_shot_cursor) || 0;
+  session.back_shot_cursor = claimed_cursor + 1;
 
   const entities = { AI: ai ?? session.active_ai, USER: user ?? session.active_user, FRACTAL: fractal ?? session.active_fractal };
   const context_history =
@@ -177,7 +212,7 @@ export async function dispatch_consolidation({ ai, user, fractal, history, story
   const context_round = typeof round === "number" ? round : Number(session.round ?? 0);
 
   try {
-    const target_entity_key = resolve_caretaker_target(session.back_shot_cursor ?? 0);
+    const target_entity_key = resolve_caretaker_target(claimed_cursor);
     const used_history = select_caretaker_history(context_history, {
       target: target_entity_key,
       current_round: context_round,
@@ -185,7 +220,6 @@ export async function dispatch_consolidation({ ai, user, fractal, history, story
     });
 
     if (eligible_ids_in(used_history).length === 0) {
-      session.back_shot_cursor = (Number(session.back_shot_cursor) || 0) + 1;
       return;
     }
 
@@ -195,7 +229,7 @@ export async function dispatch_consolidation({ ai, user, fractal, history, story
       entities,
       used_history,
       target_entity_key,
-      signal,
+      signal: null,
     });
 
     if (!caretaker_outcome?.target) return;
@@ -205,13 +239,16 @@ export async function dispatch_consolidation({ ai, user, fractal, history, story
         raw_length: caretaker_outcome.raw?.length || 0,
         raw_preview: caretaker_outcome.raw?.slice(0, 120) || "",
       });
-      session.back_shot_cursor = (Number(session.back_shot_cursor) || 0) + 1;
       return;
     }
 
     if (dispatched_story_id != null && String(session.active_id) !== String(dispatched_story_id)) return;
 
+    const last_applied_round = caretaker_last_applied_round.get(target_entity_key) ?? -1;
+    if (context_round < last_applied_round) return;
+
     await session.mark_caretaken?.(eligible_ids, target_entity_key);
+    caretaker_last_applied_round.set(target_entity_key, context_round);
 
     const target_key = caretaker_outcome.target.toUpperCase();
     const target_entity =
@@ -239,8 +276,6 @@ export async function dispatch_consolidation({ ai, user, fractal, history, story
       await session.save_entity(target_entity);
       await emit_caretaker_telemetry_card(target_key, Number(context_round ?? 0), entities, quadrant_updates, caretaker_outcome._thought_process);
     }
-
-    session.back_shot_cursor = (Number(session.back_shot_cursor) || 0) + 1;
   } catch (caretaker_err) {
     console.warn(`[Caretaker] Caretaker execution warning: ${caretaker_err?.message || caretaker_err}`);
   }

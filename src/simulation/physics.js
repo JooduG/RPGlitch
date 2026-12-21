@@ -59,8 +59,10 @@ export function select_speaker_turns(history = [], role = "ai", max_turns = 8) {
   return kept.slice(-Math.max(1, max_turns));
 }
 
-const FUTURE_FIRE_THRESHOLD = 0.805;
-const FUTURE_REARM_THRESHOLD = 0.78;
+const FUTURE_FIRE_THRESHOLD = 0.785;
+const FUTURE_REARM_THRESHOLD = 0.755;
+const STALL_STAGNATION_THRESHOLD = 0.86;
+const STALL_STEP_THRESHOLD = 0.18;
 
 /**
  * Evaluates stateless same-speaker movement, future alignment with hysteresis
@@ -92,11 +94,17 @@ export function evaluate_round_physics({ vectors = [], future_vectors = [] } = {
   const future_alignment = max_alignment(current_vector);
 
   const flags = [];
-  if (normalized_vectors.length >= 3 && stagnation !== null && stagnation > 0.9 && step_distance !== null && step_distance < 0.11) {
+  if (
+    normalized_vectors.length >= 3 &&
+    stagnation !== null &&
+    stagnation > STALL_STAGNATION_THRESHOLD &&
+    step_distance !== null &&
+    step_distance < STALL_STEP_THRESHOLD
+  ) {
     flags.push("STALL");
   }
 
-  // Stateless hysteresis scan: fires on crossing > 0.805, stays disarmed until <= 0.78.
+  // Stateless hysteresis scan: fires on crossing > 0.785, stays disarmed until <= 0.755.
   if (normalized_futures.length > 0) {
     let armed = true;
     let triggered_now = false;

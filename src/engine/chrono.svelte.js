@@ -326,9 +326,13 @@ async function generate_opening(story_id, { signal = null } = {}) {
     const opening = await run_turn("", { is_opening_turn: true, signal });
 
     // Prologue image runs fire-and-forget after the opening turn so it never contends
-    // with Turn 0 or shares the foreground turn's AbortSignal.
+    // with Turn 0 or shares the foreground turn's AbortSignal. The brief
+    // combines the fractal opening text with the AI opening prose so the
+    // visualizer can stage the actual first scene, not just the static brief.
     if (!signal?.aborted) {
-      capture_prologue_image(story_id, prologue_text).catch(() => {});
+      const opening_prose = typeof opening?.character_turn?.prose === "string" ? opening.character_turn.prose.trim() : "";
+      const image_brief = [String(prologue_text || "").trim(), opening_prose].filter(Boolean).join("\n").slice(0, 1600);
+      capture_prologue_image(story_id, image_brief).catch(() => {});
     }
 
     return opening;

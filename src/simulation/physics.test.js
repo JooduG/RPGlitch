@@ -76,20 +76,28 @@ describe("evaluate_round_physics", () => {
     expect(result.telemetry.flags).toContain("STALL");
   });
 
-  it("suppresses FUTURE_APPROACH jitter refire until alignment drops <= 0.78", () => {
+  it("triggers STALL inside the recalibrated band (stagnation 0.88 / step 0.12) that the old 0.90/0.11 gate missed", () => {
+    const result = evaluate_round_physics({ vectors: [unit(1, 0), unit(1, 0), with_dot(0.88)] });
+    expect(result.telemetry.stagnation).toBeCloseTo(0.88, 4);
+    expect(result.telemetry.step_distance).toBeCloseTo(0.12, 4);
+    expect(result.telemetry.flags).toContain("STALL");
+    expect(result.cue).toMatch(/Scene momentum check/i);
+  });
+
+  it("suppresses FUTURE_APPROACH jitter refire until alignment drops <= 0.755", () => {
     const future = [unit(1, 0)];
 
-    // Fires on initial crossing > 0.805
+    // Fires on initial crossing > 0.785
     const initial = evaluate_round_physics({ vectors: [with_dot(0.7), with_dot(0.82)], future_vectors: future });
     expect(initial.telemetry.flags).toContain("FUTURE_APPROACH");
 
-    // Dip only to 0.79 stays disarmed -> recross to 0.81 must NOT refire
-    const jitter = evaluate_round_physics({ vectors: [with_dot(0.82), with_dot(0.79), with_dot(0.81)], future_vectors: future });
+    // Dip only to 0.77 stays disarmed -> recross to 0.81 must NOT refire
+    const jitter = evaluate_round_physics({ vectors: [with_dot(0.82), with_dot(0.77), with_dot(0.81)], future_vectors: future });
     expect(jitter.telemetry.future_alignment).toBeCloseTo(0.81, 4);
     expect(jitter.telemetry.flags).not.toContain("FUTURE_APPROACH");
 
-    // Dip to 0.78 re-arms -> recross to 0.81 FIRES again
-    const rearmed = evaluate_round_physics({ vectors: [with_dot(0.82), with_dot(0.78), with_dot(0.81)], future_vectors: future });
+    // Dip to 0.75 re-arms -> recross to 0.81 FIRES again
+    const rearmed = evaluate_round_physics({ vectors: [with_dot(0.82), with_dot(0.75), with_dot(0.81)], future_vectors: future });
     expect(rearmed.telemetry.flags).toContain("FUTURE_APPROACH");
   });
 

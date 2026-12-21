@@ -41,7 +41,7 @@ import { extract_memory_candidates, scope_memory_id, select_context_memories } f
 export const PURPOSE_CORES = Object.freeze({
   CHARACTER: {
     see_hidden: "own",
-    start_with: () => "<think>\n(",
+    start_with: () => "<think>\n",
     task_block: (context) => {
       const pov = context.pov || "third";
       const cue_block = context.physics_cue ? `\n\n${context.physics_cue}` : "";
@@ -137,6 +137,7 @@ Output **strict JSON** starting with { and ending with }. No prose, comments, or
 - **Continuity**: Ongoing conditions, injuries, locations, and promises persist until explicitly reversed. Emit \`[LOCATION: ...]\` when the scene moves, and \`[KEY: none]\` when an item or state is lost, spent, or removed (\`[CLOTHING: none]\` clears all worn clothing).
 - **Explicit Facts Only**: Record only what the rounds explicitly show—never infer unstated names, motives, or relations.
 - **Key Reuse**: Record each distinct event once in \`past\`. Reuse existing keys verbatim when updating a matching event.${keys_line}
+- **Real Values Only**: Never emit placeholder values ("previously established", "see above") — record the concrete fact or leave the field "". One fact carries one key: when an event matches an existing past key, reuse that exact key even if you would phrase it differently.
 - **Syntax**: ${TEMPORAL_FIELD_SYNTAX} Use alphanumeric \`UPPER_SNAKE_CASE\` keys only (\`A–Z\`, \`0–9\`, \`_\`). Matching keys overwrite old values except \`INVENTORY\` and \`STASH\` (which append).${entity_handles_line}
 
 ### Thinking Mode
@@ -174,7 +175,7 @@ Output **strict JSON** starting with { and ending with }. No prose, comments, or
       const subject_rule =
         is_fractal ?
           "Make the location itself the focal point—architecture, spatial depth, surfaces, and lighting. Keep the frame empty of people unless the brief explicitly names one."
-        : "Always prioritize depicting the primary character themselves—face, expression, upper body, and attire from `eternal_physical` and `present_physical`—before any loose props or background details.\n- **Anchor Fidelity**: Keep declared hair color, eye color, scars, and signature details intact. Never let ambient lighting recolor established traits.";
+        : "Always prioritize depicting the primary character themselves—face, expression, upper body, and attire from the Appearance block above—before any loose props or background details.\n- **Anchor Fidelity**: Keep declared hair color, eye color, scars, and signature details intact. Never let ambient lighting recolor established traits.";
       const affirmative_example = is_fractal ? '("softly moonlit room", not "no daylight")' : '("dimly lit hall", not "no windows")';
       const detail_prefix = is_fractal ? "real materials, weather, and light sources" : "fabric drape, skin texture, surfaces, and real light sources";
       const exterior_omit = is_fractal ? "thoughts, lore, and hidden items" : "internal thoughts, personality traits, and concealed inventory";
@@ -238,6 +239,16 @@ function render_block_1_system() {
     - **Data Sanitization**: Emit only in-story content. Never leak internal [KEY: value] brackets, XML tags, @-tokens, debug meters, or conversational preambles into output.
     - **Recency Precedence**: If RECENT contradicts an older bracket in CHARACTERS or SCENARIO, RECENT is authoritative.
   </PROTOCOLS>`;
+}
+
+/**
+ * Slim Block 1 for the VISUALIZER core: the cinematographer does not need the
+ * narrative constitution/protocols (permission loops, Recency Precedence
+ * against a RECENT block that is not rendered for this core, etc.).
+ */
+function render_block_1_visualizer_system() {
+  return `<SYSTEM>
+  <ROLE>Visual prompt cinematographer. Emit only the requested JSON image prompt.</ROLE>`;
 }
 
 /**
@@ -510,7 +521,7 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
 
   const core_context = build_prompt_core_context({ entities, ai, user, fractal, see_hidden, slim_entities, task_options, round });
 
-  const b1 = render_block_1_system();
+  const b1 = resolved_core_key === "VISUALIZER" ? render_block_1_visualizer_system() : render_block_1_system();
   const is_fractal_counterpart = see_hidden === "own";
   const visual_only = see_hidden === "none";
   const { b2, characters_block, b5_scenario, trajectory_block } = build_world_blocks({
@@ -566,19 +577,31 @@ export function resolve_image_resolution(item, fallback_mode = "character") {
   return IMAGE_POLICY.RESOLUTIONS[key] || IMAGE_POLICY.RESOLUTIONS.portrait;
 }
 
+/**
+ * Strips internal `[TAXONOMY_KEY: value]` wrappers from style prompt text,
+ * leaving plain descriptive phrases for the visualizer/diffusion model.
+ * Style entries are authored in bracket-key form shared with entity
+ * profiles; those keys are internal taxonomy and must never leak into
+ * image prompts.
+ */
+export function unwrap_taxonomy_keys(text) {
+  if (typeof text !== "string" || !text) return "";
+  return text.replace(/\[([A-Z][A-Z0-9_]*):\s*([^\]]+)\]/g, "$2").trim();
+}
+
 export function fetch_image_prompt_parts(entity = {}, style_key = null) {
   if (!entity) return { prompt: "", negative_prompt: "" };
   const parts = [];
 
   const style = resolve_style_entry(style_key, VISUAL_STYLES);
-  if (style?.prompt) parts.push(style.prompt);
+  if (style?.prompt) parts.push(unwrap_taxonomy_keys(style.prompt));
   const base_negative = VISUAL_STYLES.default?.negative_prompt?.trim() || "";
   const style_negative = style?.id && style.id !== "default" ? style.negative_prompt?.trim() || "" : "";
   const negative_prompt = [base_negative, style_negative].filter(Boolean).join(", ");
 
   const color_label = get_signature_label(entity);
   if (color_label) {
-    parts.push(`[SIGNATURE_COLOR: ${color_label}]`);
+    parts.push(color_label);
   }
 
   if (entity.type !== "fractal") {

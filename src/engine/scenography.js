@@ -9,6 +9,7 @@ import { normalize_entity } from "@data";
 import { VISUAL_STYLES } from "@definitions";
 import { visual_engine } from "@media";
 import { app, execution, session } from "@state";
+import { unwrap_taxonomy_keys } from "@simulation";
 import { resolve_style_entry } from "@utils";
 import { run_image_prompt_step } from "./turns.js";
 import { get_transport, is_abort_error } from "./transport.js";
@@ -67,7 +68,7 @@ export async function refine_image_prompt(
 
     if (!is_draft) {
       const target_entity = entity || (type === "fractal" ? session.active_fractal : session.active_ai);
-      const style_cues = style_def?.prompt || "";
+      const style_cues = style_def?.prompt ? unwrap_taxonomy_keys(style_def.prompt) : "";
       image_prompt = style_cues && !trimmed_text.includes(style_cues) ? `${trimmed_text} | Aesthetic Style: ${style_cues}` : trimmed_text;
 
       if (type === "story") {
@@ -112,7 +113,7 @@ export async function refine_image_prompt(
       prompt:
         is_draft ? trimmed_text
         : type === "story" ? ""
-        : [style_def?.prompt, trimmed_text].filter(Boolean).join(", "),
+        : [style_def?.prompt ? unwrap_taxonomy_keys(style_def.prompt) : "", trimmed_text].filter(Boolean).join(", "),
       negative_prompt: base_negative,
       error: error?.message || String(error),
     };
