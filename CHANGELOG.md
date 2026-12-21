@@ -15,8 +15,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
-- **Motion Title-Flight Fix**:
-  - Fixed `no-undef` error in `src/media/motion.svelte.js` (`fly_storyboard_cards_into_prologue`) by replacing the undefined `msg_title()` call with `document.querySelector("[data-msg-prologue] [data-msg-title]")`.
+- **Queued Big Refactors Completed (Engine, Motion, UI, State & Prompts)**:
+  - **Engine (`chrono.svelte.js` split)**: Split vector retrieval into `src/engine/vectors.js` (`create_first_chunk_stager`, `compute_turn_physics`, `hydrate_retrieval_context`) and turn write-back into `src/engine/caretaker.js` (`write_back_turn_state`), consolidated stream/loading/round cleanup, and extracted shared `stream_fractal_beat()` for `generate_opening` and `generate_closing`.
+  - **Media & Motion (`motion.svelte.js`)**: Removed dead `motion.intensity` across `src/media/motion.svelte.js`, `src/App.svelte`, and `src/ui/atoms/Typewriter.svelte`; removed vestigial `update_card_scrub` / `clear_card_location` and the `src/ui/Storymode.svelte` scroll-rAF loop; extracted shared `freeze_card_transitions()` for `CardHand` / `Storyboard`; fixed `no-undef` error in `fly_storyboard_cards_into_prologue()` by replacing the undefined `msg_title()` call with `document.querySelector("[data-msg-prologue] [data-msg-title]")`.
+  - **UI (`Profile.svelte`, `Console.svelte`)**: Moved pure helpers into `src/ui/Profile.svelte.js` (`setImage` → `set_image`) and split `temporal_grid` / `sticky_footer` snippets in `src/ui/Profile.svelte`; extracted composer queue, ghostwrite abort lifecycle, and story actions into `src/ui/organisms/Console.svelte.js`.
+  - **State & Flight Handshake**: Removed duplicate `storyboard.begin_flight_started` and unified on `app.begin_flight_claimed` across `src/state/interface.svelte.js`, `src/App.svelte`, `src/engine/chrono.svelte.js`, and `src/ui/Storyboard.svelte.js`.
+  - **Simulation (`prompts.js`)**: Extracted shared `format_eternal_quadrants()` between `render_entity_character` and `build_world_blocks`, gated by byte-pinned KV-cache stability tests in `src/simulation/prompts.test.js`.
 
 - **ImagePreview Story-Reset Cleanup**:
   - Replaced the `schedule_story_reset()` getter side-effect microtask hack in `src/ui/organisms/ImagePreview.svelte.js` (along with `_last_story_id`, `_reset_queued`, `is_story_stale()`, and `check_story_reset()`) with an `$effect` watching `session.active_id` in `src/ui/organisms/ImagePreview.svelte` that calls `close_image_preview()` and `close_regenerate()` inside `untrack(...)` when switching stories.
