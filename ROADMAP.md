@@ -24,3 +24,16 @@ _None currently queued — see Parking Lot below._
   9. **1-line state setters**: `execution.svelte.js` (`set_loading`, `set_intent_active`, `lock`) and `interface.svelte.js` (`open_card_hand`, `close_card_hand`). Keep for readability or inline.
   10. **`err.message` vs `first_line_error()` standardization**: 7 user-facing sites show raw `err.message` instead of the existing `first_line_error()` helper in `@utils`. Standardize?
   11. **`console.info` success logs** (`main.js`, `chrono.svelte.js`, `CardHand.svelte`): keep as intentional runtime telemetry or trim to `warn`/`error` only?
+
+Operator input:
+1. approved
+2. So the original thinking here was like if the user had a specific beginning in mind to the story that this text field was like supposed to sort of overwrite the llm-generated beginning with whatever the user put in that text field so that the story started exactly how the user wanted it to start. What do you think, should we re-implement this like in the fractal character prompt or something? Or just double down on the fractal prologue and purge this?
+3. purge the stuff but not audiowing, we're implementing tts and call and all that at some point, all I know is that whatever we had isn't good enough so it's fine to purge it
+4. ehm, sure?
+5. ehm.. don't know what this means, you decide
+6. sure?
+7. I literary don't lmpw shit about tests, I leave this entirely to you
+8. I don't know what this means but I want to make the decision here, ui is important to me..
+9. I don't care, fuck readability do whatever is the best?
+10. Well I fucking hate abbreviations so whatever is using the full word "error" is the correct one
+11. Trim trim trim
