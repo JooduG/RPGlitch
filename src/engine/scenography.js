@@ -113,7 +113,7 @@ export async function refine_image_prompt(
     }
 
     const prompt = result.prompt || (type === "story" ? "" : trimmed_text);
-    const out_negative = result.negative_prompt || base_negative;
+    const out_negative = is_draft ? result.negative_prompt || base_negative : merge_negative_terms(base_negative, result.negative_prompt);
 
     if (!prompt && type === "story") {
       return { prompt: "", negative_prompt: out_negative, error: "Visualizer returned empty prompt" };
