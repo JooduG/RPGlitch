@@ -15,6 +15,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Consolidated `IMAGE_POLICY.RESOLUTIONS` Modes (`src/config.js`, `src/engine/scenography.js`, `src/media/image-generation.js`, `src/media/image-generation.test.js`, `src/ui/organisms/ContextMenu.svelte`, `src/ui/organisms/ImageBubble.svelte`, `src/ui/organisms/ImagePreview.svelte.js`, `src/ui/organisms/ImagePreview.test.js`, `src/ui/organisms/VisualWing.svelte`)**:
+  - Removed `story_scene`, `solo_entity`, `story_character`, and `story_entities` from `IMAGE_POLICY.RESOLUTIONS` in favor of `character` (`portrait`), `fractal` (`landscape`), and `story` (`landscape`).
+
+- **Purged Fractal-Only Story Narration & Merged `subject_kind` → `target_type` (`src/simulation/prompts.js`, `src/engine/turns.js`, `src/engine/scenography.js`)**:
+  - Removed `is_character` and the fractal-only storyteller branch from `PURPOSE_CORES.CHARACTER`, assuming every story has two characters and one fractal.
+  - Renamed `subject_kind` (`"character" | "place"`) to `target_type` (`"character" | "fractal"`) across `prompts.js`, `turns.js`, and `scenography.js`.
+
+- **Removed Auto Portrait Generation on Entity Create (`src/engine/lifecycle.js`)**:
+  - Deleted `schedule_portrait_generation()` and its unused `@media`, `@simulation`, and `@state` imports so entities save cleanly without firing background image generation.
+
+- **Dropdown / Tooltip Z-Index Fix (`src/ui/molecules/Dropdown.svelte`)**:
+  - Changed `Select.Content` portal wrapper from `var(--z-index-tooltip)` (`500`) to `calc(var(--z-index-modal) + 1)` (`401`) so dropdowns stay above modals (`400`) and strictly below tooltips (`500`).
+
 - **Visual Style Dispersion & Naming (`src/definitions/visual-styles.js`)**:
   - Renamed `disney` to `Classic Disney` and `pixar` to `Pixar Animation`, ensured named styles keep their anchor names in `prompt` (`Studio Ghibli`, `Classic Walt Disney`, `Pixar Animation`, `film noir`, `cyberpunk`, `{synthwave|vaporwave}`), and updated `doodle` to `{ballpoint pen|graphite pencil}`.
   - Sharpened contrast across overlap clusters (`photo` vs `vintage`, `fashion` vs `cinematic`, `anime` vs `ghibli` vs `disney`, `cyberpunk` vs `synthwave`, and `oil` vs `pulp`).

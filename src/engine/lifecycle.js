@@ -1,14 +1,12 @@
 /**
  * @file src/engine/lifecycle.js
- * Entity birth + import orchestration (engine rank): Caretaker structuring,
- * IndexedDB persistence, and portrait generation. Pure record shapes live
- * in `@data`; all LLM inference stays here in the engine.
+ * Entity birth + import orchestration (engine rank): Caretaker structuring
+ * and IndexedDB persistence. Pure record shapes live in `@data`; all LLM
+ * inference stays here in the engine.
  */
 
 import { apply_profile_to_entity, create_entity, detect_card_format, entities, normalize_entity, parse_character_card } from "@data";
-import { visual_engine } from "@media";
-import { fetch_image_prompt_parts } from "@simulation";
-import { app, session } from "@state";
+import { app } from "@state";
 import { extract_entity_name } from "@utils";
 import { run_schema_extraction_step } from "./turns.js";
 import { get_transport } from "./transport.js";
@@ -34,38 +32,13 @@ export async function parse_entity_profile(raw, type = "character", signal = nul
 
 /**
  * Creates a character or fractal entity, optionally structures raw prose via
- * Caretaker, persists to IndexedDB, and triggers portrait generation.
+ * Caretaker, and persists to IndexedDB.
  *
  * @param {"character" | "fractal"} type
  * @param {Record<string, any>} [draft={}]
  * @param {Record<string, any>} [options={}]
  * @returns {Promise<any>}
  */
-function schedule_portrait_generation(saved_entity, entity_type, name) {
-  if (typeof visual_engine?.generate !== "function" || typeof window === "undefined") return;
-  try {
-    const parts = fetch_image_prompt_parts(saved_entity);
-    const portrait_prompt = saved_entity.modifiers?.prompt || parts.prompt || saved_entity.summary || saved_entity.name;
-    const portrait_negative = saved_entity.modifiers?.negative_prompt || parts.negative_prompt || "";
-    const portrait_promise = visual_engine
-      .generate(portrait_prompt, { mode: "small_square", negative_prompt: portrait_negative })
-      .then(async (image_result) => {
-        if (!image_result?.image_url || !saved_entity.id) return;
-        if (typeof session.update_entity === "function") {
-          await session.update_entity(entity_type, saved_entity.id, { profile_picture: image_result.image_url });
-        } else {
-          await entities.update(saved_entity.id, { profile_picture: image_result.image_url });
-        }
-        await app.load_entities?.();
-      });
-    if (portrait_promise && typeof portrait_promise.catch === "function") {
-      portrait_promise.catch((error) => console.warn(`[Genesis] Portrait generation for "${name}" failed:`, error?.message || error));
-    }
-  } catch {
-    /* portrait failure must never break genesis */
-  }
-}
-
 export async function create_entity_with_profile(type, draft = {}, options = {}) {
   const entity_type = type === "fractal" ? "fractal" : "character";
   const name = String(draft?.name || "").trim();
@@ -121,13 +94,7 @@ export async function create_entity_with_profile(type, draft = {}, options = {})
   if (summary && !entity.summary) entity.summary = summary;
   if (raw_color) entity.signature_color = raw_color;
 
-  const saved_entity = await entities.upsert(entity);
-
-  if (options.generate_portrait !== false) {
-    schedule_portrait_generation(saved_entity, entity_type, name);
-  }
-
-  return saved_entity;
+  return entities.upsert(entity);
 }
 
 /**

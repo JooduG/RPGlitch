@@ -27,7 +27,7 @@ describe("image-generation", () => {
     const mock_fn = vi.fn().mockResolvedValue({ dataUrl: "data:image/png;base64,AAA", inputs: { seed: 4242 } });
     window.generate_image = mock_fn;
 
-    const res = await visual_engine.generate("A {rainy} [street] @AI", { mode: "story_scene" });
+    const res = await visual_engine.generate("A {rainy} [street] @AI", { mode: "story" });
     expect(mock_fn).toHaveBeenCalledTimes(1);
     const sent = mock_fn.mock.calls[0][0];
     expect(sent.prompt).not.toContain("{");

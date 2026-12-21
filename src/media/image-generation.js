@@ -82,7 +82,7 @@ export const visual_engine = {
    * Dispatches a single Perchance image generation request (or offline SVG fallback).
    * @param {string} prompt
    * @param {Object} [options={}]
-   * @param {string} [options.mode="solo_entity"]
+   * @param {string} [options.mode="character"]
    * @param {string} [options.negative_prompt=""]
    * @param {string} [options.resolution]
    * @param {number} [options.seed]
@@ -91,7 +91,7 @@ export const visual_engine = {
    * @returns {Promise<{ image_url: string, seed: number, metadata: Record<string, any> }>}
    */
   async generate(prompt, options = {}) {
-    const dims = resolve_image_resolution(options.mode || "solo_entity");
+    const dims = resolve_image_resolution(options.mode || "character");
     const resolution = options.resolution || `${dims.width}x${dims.height}`;
     // The host image plugin evaluates prompt text as Perchance template syntax
     // (`{...}` / `[...]` are structural). Sanitize first so a persisted raw-JSON
@@ -132,7 +132,7 @@ export const visual_engine = {
   async generate_candidates(prompt, options = {}) {
     const count = options.count ?? 3;
     const base_options = {
-      mode: options.mode || "solo_entity",
+      mode: options.mode || "character",
       negative_prompt: options.negative_prompt,
       resolution: options.resolution,
       signal: options.signal,

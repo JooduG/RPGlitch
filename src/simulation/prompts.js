@@ -41,27 +41,9 @@ import { extract_memory_candidates, scope_memory_id, select_context_memories } f
 export const PURPOSE_CORES = Object.freeze({
   CHARACTER: {
     see_hidden: "own",
-    start_with: (context) => {
-      const opener = context?.is_character === false ? "" : "(";
-      return `<think>\n${opener}`;
-    },
+    start_with: () => "<think>\n(",
     task_block: (context) => {
       const pov = context.pov || "third";
-      if (context.is_character === false) {
-        return `You are the **storyteller** of ${context.fractal_name}, narrating the scene. Describe the environment and atmosphere; never speak as a character.
-
-### Pacing & Style
-- **Tense**: Write in **present tense**.
-- **POV**: ${ENTITY_TAXONOMY.pov[pov].description}
-- **Notation & Choice**: Use *italics* for subtle nuance and **bold** for emphasis. End on complete punctuation.
-
-### Thinking Mode
-Inside <think> (under ~80 words, close </think> before visible output):
-- Plan concrete **physical actions** and detailed **environmental shifts**.
-- Specifically plan a clear hook the **protagonist** can act on.
-- Stay **objective**—no inner monologue in visible prose.`;
-      }
-
       const cue_block = context.physics_cue ? `\n\n${context.physics_cue}` : "";
       return `You are ${context.speaker_name}, the **main character** of ${context.fractal_name}. ${context.listener_name} is also here.
 
@@ -183,7 +165,7 @@ Output **strict JSON** starting with { and ending with }. No prose, comments, or
       const camera_note = context.camera_note?.trim();
       const brief_block = camera_note ? `\n### Scene & Style Brief\n${camera_note}\n` : "";
 
-      if (context.subject_kind === "place") {
+      if (context.target_type === "fractal") {
         return `You are a **cinematographer** turning the current location into an image prompt.
 ${brief_block}
 ### Prompt Rules
@@ -457,9 +439,7 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
     entity_handles,
     input_data: task_options.input_data || "",
     pov: ai?.pov || fractal?.pov || "third",
-    is_character: Boolean(ai && ai.type !== "fractal"),
     camera_note: task_options.camera_note || "",
-    subject_kind: task_options.subject_kind || "character",
     physics_cue: typeof task_options.physics_cue === "string" ? task_options.physics_cue.trim() : "",
     round,
   };

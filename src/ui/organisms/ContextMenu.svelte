@@ -76,18 +76,14 @@
 
       items.push({
         label: PHOTO_LABELS[type] || PHOTO_LABELS.fractal,
-        onSelect: fire_capture({ subject: type, kind: type === "fractal" ? "story_scene" : "story_character" }),
+        onSelect: fire_capture({ subject: type, kind: type === "fractal" ? "fractal" : "character" }),
         disabled: execution.busy,
       });
 
       if (type === "fractal") {
         items.push({
           label: "Generate Story Image",
-          onSelect: fire_capture({
-            subject: "fractal",
-            prompt: "A scene featuring both the AI character and the user persona together",
-            kind: "story_entities",
-          }),
+          onSelect: fire_capture({ subject: "fractal", prompt: "A scene featuring both the AI character and the user persona together", kind: "story" }),
           disabled: execution.busy,
         });
       }

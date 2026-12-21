@@ -230,7 +230,7 @@ export async function run_image_regeneration(options = {}) {
   const current_req = _request_id;
   const signature_color = options.signature_color ?? picker_state.signature_color;
   const regenerate_count = options.regenerate_count ?? 0;
-  const mode = options.mode || (in_picker ? picker_state.last_mode : "story_character");
+  const mode = options.mode || (in_picker ? picker_state.last_mode : "character");
   const prompt = options.prompt ?? (in_picker ? _persisted_prompt : "");
   const negative_prompt = options.negative_prompt ?? (in_picker ? _persisted_negative : "");
 
@@ -321,7 +321,7 @@ export async function run_image_regeneration(options = {}) {
 }
 
 export async function regenerate_image(ctx) {
-  const { prompt, negative_prompt, mode = "story_character", log_id, attach_idx = 0, signature_color, regenerate_count = 0 } = ctx;
+  const { prompt, negative_prompt, mode = "character", log_id, attach_idx = 0, signature_color, regenerate_count = 0 } = ctx;
   await run_image_regeneration({
     key: `${log_id}:${attach_idx}`,
     prompt,

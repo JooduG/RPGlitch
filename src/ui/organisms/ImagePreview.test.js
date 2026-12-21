@@ -43,7 +43,7 @@ describe("ImagePreview.svelte.js controller", () => {
     ]);
     const on_select = vi.fn();
 
-    await run_image_regeneration({ key: "msg-1:0", prompt: "A detailed neon alleyway scene in the rain", mode: "story_scene", on_select });
+    await run_image_regeneration({ key: "msg-1:0", prompt: "A detailed neon alleyway scene in the rain", mode: "story", on_select });
 
     expect(image_picker.isReady("msg-1:0")).toBe(true);
     open_picker();
@@ -61,7 +61,7 @@ describe("ImagePreview.svelte.js controller", () => {
 
   it("accepts a single 1-of-3 candidate and opens the picker", async () => {
     vi.spyOn(visual_engine, "generate_candidates").mockResolvedValue([{ index: 0, url: "url-only", metadata: { seed: 7 } }]);
-    await run_image_regeneration({ key: "msg-2:0", prompt: "A lone lantern in fog", mode: "story_scene" });
+    await run_image_regeneration({ key: "msg-2:0", prompt: "A lone lantern in fog", mode: "story" });
     expect(image_picker.isReady("msg-2:0")).toBe(true);
     open_picker();
     expect(image_picker.picker_open).toBe(true);

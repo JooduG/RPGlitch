@@ -74,8 +74,7 @@ export async function run_generation_step({
   onChunk = null,
   signal = null,
 }) {
-  const is_character = Boolean(entities.AI && entities.AI.type !== "fractal");
-  const active_physics_cue = is_character && !skip_physics ? physics_cue : "";
+  const active_physics_cue = !skip_physics ? physics_cue : "";
   const prompt = compile_prompt({
     core: "CHARACTER",
     round,
@@ -83,7 +82,7 @@ export async function run_generation_step({
     history,
     task_options: { narrative_style, query_vector, memory_vectors, physics_cue: active_physics_cue },
   });
-  const start_with = PURPOSE_CORES.CHARACTER.start_with({ is_character });
+  const start_with = PURPOSE_CORES.CHARACTER.start_with();
 
   const raw = await transport.stream(prompt, { onChunk, startWith: start_with, signal, silent: true });
   const { think, body: prose } = extract_think_and_body(raw, start_with);
@@ -161,12 +160,12 @@ export async function run_memory_consolidation_step({ transport, round = 1, enti
  * Direct parsed output only — no raw-text rescue. Empty parse yields empty
  * prompts and the caller falls back to its draft.
  */
-export async function run_image_prompt_step({ transport, round = 1, entities = {}, camera_note = "", subject_kind = "character", signal = null }) {
+export async function run_image_prompt_step({ transport, round = 1, entities = {}, camera_note = "", target_type = "character", signal = null }) {
   if (signal?.aborted) {
     throw new Error("Stream aborted by user.");
   }
 
-  const prompt = compile_prompt({ core: "VISUALIZER", round, entities, task_options: { camera_note, subject_kind } });
+  const prompt = compile_prompt({ core: "VISUALIZER", round, entities, task_options: { camera_note, target_type } });
   const start_prefix = PURPOSE_CORES.VISUALIZER.start_with();
   const { raw, think, parsed } = await run_json_step({ transport, prompt, start_prefix, signal, priority: "background" });
 

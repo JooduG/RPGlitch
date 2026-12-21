@@ -38,21 +38,21 @@ export async function refine_image_prompt(text, type = "character", entity = nul
     const trimmed_text = text.trim();
     const camera_note = style_cues && !trimmed_text.includes(style_cues) ? `${trimmed_text} | Aesthetic Style: ${style_cues}` : trimmed_text;
 
-    let subject_kind = "character";
+    let target_type = "character";
     if (type === "fractal") {
-      subject_kind = "place";
-    } else if (type === "story_scene") {
+      target_type = "fractal";
+    } else if (type === "story") {
       const active_names = [session.active_ai?.name, session.active_user?.name, entity?.name].filter(Boolean);
       const mentions_character = active_names.some((name) => trimmed_text.toLowerCase().includes(name.toLowerCase()));
       if (!mentions_character) {
-        subject_kind = "place";
+        target_type = "fractal";
       }
     }
 
-    const is_fractal_only = type === "fractal" || (target_entity?.type === "fractal" && type !== "story_scene");
+    const is_fractal_only = type === "fractal" || (target_entity?.type === "fractal" && type !== "story");
     const visualizer_entities =
       is_fractal_only ? { AI: null, USER: null, FRACTAL: normalize_entity(target_entity || {}) }
-      : type === "story_scene" ?
+      : type === "story" ?
         {
           AI: session.active_ai ? normalize_entity(session.active_ai) : null,
           USER: session.active_user ? normalize_entity(session.active_user) : null,
@@ -71,7 +71,7 @@ export async function refine_image_prompt(text, type = "character", entity = nul
           round: Number(session.round || 1),
           entities: visualizer_entities,
           camera_note,
-          subject_kind,
+          target_type,
           signal: effective_signal,
         }),
         new Promise((_, reject) => {
@@ -83,10 +83,10 @@ export async function refine_image_prompt(text, type = "character", entity = nul
     }
 
     const base_negative = style_def?.negative_prompt || "";
-    const prompt = result.prompt || (type === "story_scene" ? "" : trimmed_text);
+    const prompt = result.prompt || (type === "story" ? "" : trimmed_text);
     const negative_prompt = [base_negative, result.negative_prompt].filter(Boolean).join(", ");
 
-    if (!prompt && type === "story_scene") {
+    if (!prompt && type === "story") {
       return { prompt: "", negative_prompt, error: "Visualizer returned empty prompt" };
     }
 
@@ -94,7 +94,7 @@ export async function refine_image_prompt(text, type = "character", entity = nul
   } catch (err) {
     if (is_abort_error(err, signal)) throw err;
     return {
-      prompt: type === "story_scene" ? "" : [style_def?.prompt, text.trim()].filter(Boolean).join(", "),
+      prompt: type === "story" ? "" : [style_def?.prompt, text.trim()].filter(Boolean).join(", "),
       negative_prompt: style_def?.negative_prompt || "",
       error: err?.message || String(err),
     };
@@ -158,7 +158,7 @@ export async function capture_story_image({ subject = "ai", prompt = "", kind = 
   const entity = target_entity || entity_map[subject];
   const role_label = entity?.name || label_map[subject] || subject;
   const turn_type = turn_map[subject] || "AI_TURN";
-  const target_mode = kind || (subject === "fractal" ? "story_scene" : "story_character");
+  const target_mode = kind || (subject === "fractal" ? "fractal" : "character");
 
   let placeholder_entry = null;
   const attach_idx = 0;
@@ -257,17 +257,17 @@ export async function capture_prologue_image(story_id, prologue_text, { signal =
     turn_type: "SYSTEM_TURN",
     story_id,
     meta: { id: prologue_image_id, round: 0, is_prologue_image: true },
-    attachments: [{ src: null, metadata: { mode: "story_scene", requested_at } }],
+    attachments: [{ src: null, metadata: { mode: "story", requested_at } }],
   });
 
   try {
     const story_style = session.active_story?.visual_style || null;
     let refined = null;
     try {
-      refined = await refine_image_prompt(prologue_text, "story_scene", session.active_fractal, story_style, signal);
+      refined = await refine_image_prompt(prologue_text, "story", session.active_fractal, story_style, signal);
       if (!refined?.prompt?.trim() && !signal?.aborted) {
         console.warn("[Prologue Image] Visualizer came back empty, retrying once before fallback.");
-        refined = await refine_image_prompt(prologue_text, "story_scene", session.active_fractal, story_style, signal);
+        refined = await refine_image_prompt(prologue_text, "story", session.active_fractal, story_style, signal);
       }
     } catch (refine_err) {
       console.warn("[Prologue Image] Visualizer failed or was preempted, falling back to draft prompt:", refine_err);
@@ -281,16 +281,16 @@ export async function capture_prologue_image(story_id, prologue_text, { signal =
         .trim()
         .slice(0, 500) ||
       fractal_name;
-    const img_result = await visual_engine.generate(final_prompt, { mode: "story_scene", negative_prompt: refined?.negative_prompt || "", signal });
+    const img_result = await visual_engine.generate(final_prompt, { mode: "story", negative_prompt: refined?.negative_prompt || "", signal });
     if (img_result?.image_url && String(session.active_id) === String(story_id)) {
       await session.update_attachment(prologue_image_id, 0, {
         src: img_result.image_url,
-        metadata: { ...img_result.metadata, prompt: final_prompt, mode: "story_scene", requested_at },
+        metadata: { ...img_result.metadata, prompt: final_prompt, mode: "story", requested_at },
       });
     } else if (!img_result?.image_url && String(session.active_id) === String(story_id)) {
       await session.update_attachment(prologue_image_id, 0, {
         src: null,
-        metadata: { mode: "story_scene", requested_at, failed: true, error: "Image generation returned no image" },
+        metadata: { mode: "story", requested_at, failed: true, error: "Image generation returned no image" },
       });
     }
     return img_result;
@@ -299,7 +299,7 @@ export async function capture_prologue_image(story_id, prologue_text, { signal =
     if (String(session.active_id) === String(story_id)) {
       await session.update_attachment(prologue_image_id, 0, {
         src: null,
-        metadata: { mode: "story_scene", requested_at, failed: true, error: img_err?.message || "Prologue image generation failed" },
+        metadata: { mode: "story", requested_at, failed: true, error: img_err?.message || "Prologue image generation failed" },
       });
     }
     return null;

@@ -100,7 +100,7 @@
       const m = profile_state.char.modifiers;
       const has_seed = m.profile_picture_seed !== null && m.profile_picture_seed !== undefined && m.profile_picture_seed !== "";
       const payload = await visual_engine.generate(prompt_value, {
-        mode: profile_state.char?.type === "fractal" ? "story_scene" : "solo_entity",
+        mode: profile_state.char?.type === "fractal" ? "fractal" : "character",
         negative_prompt: m.negative_prompt || undefined,
         seed: has_seed ? Number(m.profile_picture_seed) : undefined,
       });

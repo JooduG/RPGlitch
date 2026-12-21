@@ -61,7 +61,7 @@
   <Select.Portal>
     <Select.Content sideOffset={8} {align}>
       {#snippet child({ wrapperProps, props })}
-        <div {...wrapperProps} style:z-index="var(--z-index-tooltip)">
+        <div {...wrapperProps} style:z-index="calc(var(--z-index-modal) + 1)">
           <div
             {...props}
             data-dropdown-menu

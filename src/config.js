@@ -88,10 +88,7 @@ export const IMAGE_POLICY = Object.freeze({
     ...IMAGE_RESOLUTIONS,
     fractal: IMAGE_RESOLUTIONS.landscape,
     character: IMAGE_RESOLUTIONS.portrait,
-    story_scene: IMAGE_RESOLUTIONS.landscape,
-    solo_entity: IMAGE_RESOLUTIONS.portrait,
-    story_character: IMAGE_RESOLUTIONS.portrait,
-    story_entities: IMAGE_RESOLUTIONS.square,
+    story: IMAGE_RESOLUTIONS.landscape,
   }),
   MAX_PENDING_IMAGES: 5, // Max queued + unresolved image beats before eviction (queue) / skip (spawn)
   UPLOAD: Object.freeze({
