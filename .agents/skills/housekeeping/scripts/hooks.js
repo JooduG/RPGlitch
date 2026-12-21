@@ -99,7 +99,7 @@ export function is_workshop_mode(payload) {
   }
   try {
     const repo_root = resolve_repo_root(payload);
-    return fs.existsSync(path.join(repo_root, "tmp", "workshop.flag")) || fs.existsSync(path.join(repo_root, "tmp", ".workshop_mode"));
+    return fs.existsSync(path.join(repo_root, "scratch", "workshop.flag")) || fs.existsSync(path.join(repo_root, "scratch", ".workshop_mode"));
   } catch {
     return false;
   }
@@ -148,10 +148,19 @@ export function handle_command_guard(payload) {
 
   // Tier 1: Strictly Denied
   const is_destructive_git = /\bgit\s+(reset\s+--hard|clean\s+-[a-zA-Z]*f|checkout\s+--\s+\.|restore\s+\.)/i.test(command_line);
+  const is_index_html_delete = /\b(rm|del|erase|ri|Remove-Item|unlink|rmSync|unlinkSync)\b[^\n;]*\bindex\.html\b/i.test(command_line);
+  if (is_index_html_delete) {
+    send_hook_response({
+      decision: "deny",
+      reason: `Blocked by destructive-command-guard: deleting index.html is forbidden ("${command_line}"). Regenerate it in place with "npm run build".`,
+    });
+    return;
+  }
+
   const is_destructive_rm =
     /\b(rm\s+-[a-zA-Z]*r|rmdir\s+\/s|Remove-Item\s+-[a-zA-Z]*Recurse)\b/i.test(command_line) &&
-    !command_line.includes("tmp/") &&
-    !command_line.includes("tmp\\");
+    !command_line.includes("scratch/") &&
+    !command_line.includes("scratch\\");
 
   if (is_destructive_git || is_destructive_rm) {
     send_hook_response({ decision: "deny", reason: `Blocked by destructive-command-guard: "${command_line}" is potentially destructive to the repository.` });
@@ -422,7 +431,7 @@ export function handle_grep_truncation(payload) {
 export function handle_circuit_breaker(payload) {
   const tool_name = payload?.toolCall?.name || payload?.tool_name || "";
   const tool_result = payload?.toolResult || payload?.result || "";
-  const state_file = path.join(resolve_repo_root(payload), "tmp", ".tool-failures.json");
+  const state_file = path.join(resolve_repo_root(payload), "scratch", ".tool-failures.json");
 
   if (tool_name === "call_mcp_tool" && payload?.toolCall?.args?.ServerName === "mcp-sequentialthinking-tools") {
     try {
@@ -506,7 +515,7 @@ export function handle_planning_handoff(payload) {
 
   const repo_root = resolve_repo_root(payload);
 
-  if (fs.existsSync(path.join(repo_root, "tmp", "workshop.flag"))) {
+  if (fs.existsSync(path.join(repo_root, "scratch", "workshop.flag"))) {
     send_hook_response({ decision: "stop" });
     return;
   }
@@ -611,7 +620,7 @@ export function handle_stop_hygiene(payload) {
   if (violations.length > 0) {
     send_hook_response({
       decision: "continue",
-      reason: `Workspace hygiene gate violation: Found transient files in repository root (${violations.join(", ")}). Move or clean them in tmp/ before terminating.`,
+      reason: `Workspace hygiene gate violation: Found transient files in repository root (${violations.join(", ")}). Move or clean them in scratch/ before terminating.`,
     });
     return;
   }

@@ -36,7 +36,7 @@ export default defineConfig({
       "**/node_modules/**",
       "**/dist/**",
       "**/.git/**",
-      "**/tmp/**",
+      "**/scratch/**",
       "**/archive/**"
     ],
     // @agent:ignore-end

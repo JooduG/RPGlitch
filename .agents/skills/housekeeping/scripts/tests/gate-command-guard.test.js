@@ -42,4 +42,17 @@ describe("gate destructive-command-guard", () => {
     const res = capture(handle_command_guard, { toolCall: { name: "run_command", args: { CommandLine: "git status" } } });
     expect(res.decision).toBe("allow");
   });
+
+  it("denies deleting index.html", () => {
+    const rm_powershell = capture(handle_command_guard, { toolCall: { name: "run_command", args: { CommandLine: "Remove-Item index.html" } } });
+    expect(rm_powershell.decision).toBe("deny");
+
+    const rm_posix = capture(handle_command_guard, { toolCall: { name: "run_command", args: { CommandLine: "rm -f index.html" } } });
+    expect(rm_posix.decision).toBe("deny");
+  });
+
+  it("allows recursive removal inside scratch/", () => {
+    const res = capture(handle_command_guard, { toolCall: { name: "run_command", args: { CommandLine: "Remove-Item -Recurse scratch/test-home" } } });
+    expect(res.decision).toBe("allow");
+  });
 });

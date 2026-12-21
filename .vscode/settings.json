@@ -47,7 +47,7 @@
   },
   "javascript.preferences.autoImportFileExcludePatterns": [
     "**/.agents/**",
-    "**/tmp/**"
+    "**/scratch/**"
   ],
   "markdown.preview.fontFamily": "'Inter', system-ui, -apple-system, sans-serif",
   "markdown.preview.fontSize": 15,
@@ -86,6 +86,6 @@
   ],
   "typescript.preferences.autoImportFileExcludePatterns": [
     "**/.agents/**",
-    "**/tmp/**"
+    "**/scratch/**"
   ]
 }

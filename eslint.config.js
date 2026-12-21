@@ -49,12 +49,11 @@ export default defineConfig([
       "**/templates/**",
       "**/test-results/**",
       "**/yarn.lock",
-      "**/tmp/**",
+      "**/scratch/**",
       "**/.prettiercache",
       "**/.stylelintcache",
       "**/.perchance/**",
       "imports/**",
-      "scratch/**",
       "AGENTS.md"
     ],
     // @agent:ignore-end

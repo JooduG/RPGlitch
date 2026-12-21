@@ -609,4 +609,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## `[0.2.0]` - 2026-11-16
 
 - Full pre-beta architecture refactor, UI/primitives cleanup, design-system alignment, and EGM `README.md` contract sync.
-- Full historical details for `0.1.0`–`0.2.0` archived in `tmp/archive/CHANGELOG-0.1-0.2-ARCHIVE.md`.
+- Full historical details for `0.1.0`–`0.2.0` archived in `scratch/archive/CHANGELOG-0.1-0.2-ARCHIVE.md`.

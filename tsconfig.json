@@ -94,7 +94,7 @@
     "**/dist/**",
     "**/coverage/**",
     "**/archive/**",
-    "**/tmp/**",
+    "**/scratch/**",
     "test-results/**",
     ".secrets",
     "**/*.lock"

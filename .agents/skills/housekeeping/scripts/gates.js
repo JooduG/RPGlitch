@@ -10,7 +10,7 @@
  * reminder + Stop gate pair (svelte-check + lint:svelte already pin this in
  * CI), and the `active-track-gate` ghost (no handler ever existed).
  *
- * WORKSHOP_MODE: set WORKSHOP_MODE=1 (or touch tmp/.workshop_mode) during
+ * WORKSHOP_MODE: set WORKSHOP_MODE=1 (or touch scratch/.workshop_mode) during
  * rapid brainstorming to bypass friction gates (sequential-thinking,
  * planning-handoff). CI never sets it.
  */

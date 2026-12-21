@@ -15,7 +15,7 @@ import path from "path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const PROXY_PATH = path.resolve(__dirname, "./proxy.js");
-const TEST_DIRECTORY = path.resolve(__dirname, "../../../../tmp/test-home");
+const TEST_DIRECTORY = path.resolve(__dirname, "../../../../scratch/test-home");
 
 describe("proxy.js CLI", () => {
   beforeAll(() => {

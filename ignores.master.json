@@ -7,8 +7,7 @@
     "!**/*scribbles**",
     "!**/*scrabbles**",
     "!**/templates/**",
-    "!**/test-results/**",
-    "!**/tmp/**"
+    "!**/test-results/**"
   ],
   "common": [
     "*.bak",
@@ -44,12 +43,11 @@
     "**/templates/**",
     "**/test-results/**",
     "**/yarn.lock",
-    "**/tmp/**",
+    "**/scratch/**",
     "**/.prettiercache",
     "**/.stylelintcache",
     "**/.perchance/**",
     "imports/**",
-    "scratch/**",
     "AGENTS.md"
   ],
   "gitignore": ["!.env.example", "!package-lock.json", "!**/*main.pjs", "!**/templates/**", "/index.html", "act_output.log", "gha-creds-*.json"],
@@ -61,7 +59,7 @@
       "**/dist/**",
       "**/coverage/**",
       "**/archive/**",
-      "**/tmp/**",
+      "**/scratch/**",
       "test-results/**",
       ".secrets",
       "**/*.lock"
@@ -84,7 +82,7 @@
     ],
     "stylelint": []
   },
-  "vitest": { "exclude": ["**/node_modules/**", "**/dist/**", "**/.git/**", "**/tmp/**", "**/archive/**"] },
+  "vitest": { "exclude": ["**/node_modules/**", "**/dist/**", "**/.git/**", "**/scratch/**", "**/archive/**"] },
   "vscode": {
     "files.exclude": {
       "**/.DS_Store": true,
