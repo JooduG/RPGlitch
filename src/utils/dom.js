@@ -375,3 +375,11 @@ export function download_blob(filename, content, mime = "application/octet-strea
  * @returns {boolean}
  */
 export const download_json_file = (filename, value) => download_blob(filename, JSON.stringify(value, null, 2), "application/json;charset=utf-8");
+
+/**
+ * Downloads markdown text as a `.md` file.
+ * @param {string} filename
+ * @param {string} markdown
+ * @returns {boolean}
+ */
+export const download_markdown_file = (filename, markdown) => download_blob(filename, markdown, "text/markdown;charset=utf-8");

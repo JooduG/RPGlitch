@@ -247,19 +247,28 @@ export async function log_message(
   { turn_type = "USER_TURN", meta = {}, attachments = [], story_id = null, entity_id = null, round = null, snapshots = null } = {},
   env = null,
 ) {
+  const skip_entry = (resolved_story_id) => ({
+    id: meta?.id || `skip-${Date.now()}`,
+    story_id: resolved_story_id,
+    role,
+    text: "",
+    character_name,
+    turn_type,
+    meta,
+  });
   let effective_story_id = story_id ?? null;
   if (effective_story_id == null) {
     try {
       effective_story_id = await require_active();
     } catch {
-      return { id: meta?.id || `skip-${Date.now()}`, story_id: null, role, text: "", character_name, turn_type, meta };
+      return skip_entry(null);
     }
   }
   // Canonicalize once at the boundary: numeric story id at rest from here on.
   effective_story_id = coerce_numeric_key(effective_story_id);
 
   if (is_empty_narrative_message(text, { attachments, meta })) {
-    return { id: meta?.id || `skip-${Date.now()}`, story_id: effective_story_id, role, text: "", character_name, turn_type, meta };
+    return skip_entry(effective_story_id);
   }
 
   /** @type {any} */

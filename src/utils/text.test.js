@@ -5,6 +5,7 @@ import {
   compute_initials,
   count_tokens,
   format_datetime,
+  format_time_label,
   get_context_window_tokens,
   normalize_comma_spacing,
   parse_bracket_display_flags,
@@ -59,6 +60,13 @@ describe("format_datetime", () => {
   it("returns fallback dashes on null", () => {
     expect(format_datetime(null)).toBe("---");
     expect(format_datetime(undefined)).toBe("---");
+  });
+});
+
+describe("format_time_label", () => {
+  it("formats dates as 24-hour HH:MM clock labels", () => {
+    expect(format_time_label(new Date(2026, 7, 29, 14, 30))).toMatch(/^14:30$/);
+    expect(format_time_label(new Date(2026, 7, 29, 9, 5))).toMatch(/^09:05$/);
   });
 });
 

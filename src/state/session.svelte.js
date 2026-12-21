@@ -115,6 +115,14 @@ export class SessionStore {
     return null;
   }
 
+  /**
+   * Resolves the header signature color for a feed row (`ChatBubble` / `ImageBubble`).
+   * @param {string} sender
+   */
+  sender_signature_color(sender) {
+    return get_signature_color(this.resolve_feed_entity(sender), sender === "system" ? "var(--color-frozen)" : "var(--color-gunmetal)");
+  }
+
   // REACTIVE SIMULATION FEED
   /** @type {LogEntry[]} */
   feed = $state([]);
@@ -265,27 +273,12 @@ export class SessionStore {
    * @param {string} character_name
    * @param {Record<string, any>} [options={}]
    */
-  async log_message(
-    text,
-    role,
-    character_name,
-    { turn_type = "USER_TURN", meta = {}, attachments = [], story_id = null, entity_id = null, round = null, snapshots = null } = {},
-  ) {
-    return await write_log_message(
-      text,
-      role,
-      character_name,
-      {
-        turn_type,
-        meta: meta ? $state.snapshot(meta) : meta,
-        attachments: attachments && attachments.length > 0 ? $state.snapshot(attachments) : attachments,
-        story_id,
-        entity_id,
-        round,
-        snapshots: snapshots ? $state.snapshot(snapshots) : snapshots,
-      },
-      { log_store: this },
-    );
+  async log_message(text, role, character_name, options = {}) {
+    const snapshotted = { ...options };
+    if (snapshotted.meta) snapshotted.meta = $state.snapshot(snapshotted.meta);
+    if (snapshotted.attachments && snapshotted.attachments.length > 0) snapshotted.attachments = $state.snapshot(snapshotted.attachments);
+    if (snapshotted.snapshots) snapshotted.snapshots = $state.snapshot(snapshotted.snapshots);
+    return await write_log_message(text, role, character_name, snapshotted, { log_store: this });
   }
 
   /** @param {string | number} id */

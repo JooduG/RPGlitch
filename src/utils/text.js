@@ -148,6 +148,15 @@ export function format_iso_date(ts) {
 }
 
 /**
+ * Formats a timestamp as a short clock label (`HH:MM`, 24-hour).
+ * @param {Date} timestamp
+ * @returns {string}
+ */
+export function format_time_label(timestamp) {
+  return timestamp.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+}
+
+/**
  * Normalizes spacing after commas (e.g. `"a,b,c"` -> `"a, b, c"`).
  * @param {string} str
  * @returns {string}

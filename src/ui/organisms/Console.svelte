@@ -9,7 +9,7 @@
   import { Audio, embedder, pulse, roll, shimmy, stab } from "@media";
   import { Dialog, TextField } from "@molecules";
   import { app, execution, session } from "@state";
-  import { download_blob, get_signature_color } from "@utils";
+  import { download_markdown_file, get_signature_color } from "@utils";
   import { tick } from "svelte";
   import StoryLibrary from "./StoryLibrary.svelte";
 
@@ -223,7 +223,7 @@
     is_exporting = true;
     try {
       const { markdown, filename } = await export_story_record(session.active_id, session.active_story);
-      download_blob(filename, markdown, "text/markdown;charset=utf-8");
+      download_markdown_file(filename, markdown);
     } catch (err) {
       console.error("[Export Error]", err);
     } finally {

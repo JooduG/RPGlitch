@@ -9,7 +9,7 @@
   import { StoryboardTitle, TextField } from "@molecules";
   import { parse_message } from "@simulation";
   import { app, execution, session } from "@state";
-  import { entity_avatar_props, get_signature_color, resolve_style_entry, safe_html } from "@utils";
+  import { entity_avatar_props, format_time_label, resolve_style_entry, safe_html } from "@utils";
   import { open_context_menu } from "./ContextMenu.svelte";
   import EntityCard from "./EntityCard.svelte";
 
@@ -45,7 +45,7 @@
 
   const entity = $derived(session.resolve_feed_entity(sender));
 
-  const signature_color = $derived(get_signature_color(entity, sender === "system" ? "var(--color-frozen)" : "var(--color-gunmetal)"));
+  const signature_color = $derived(session.sender_signature_color(sender));
   const is_extended = $derived(is_pinned || is_focused || is_editing);
 
   const is_streaming_target = $derived(
@@ -57,7 +57,7 @@
   const think_block = $derived(parsed.think || meta?.think || null);
   const has_display_text = $derived(Boolean(display_text && display_text !== "<p></p>"));
   const clean_markdown = $derived((parsed.plainText || "").trim());
-  const time_label = $derived(timestamp.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }));
+  const time_label = $derived(format_time_label(timestamp));
   const entity_display_name = $derived(entity?.name || character_name || (is_fractal ? "Fractal" : sender));
   const should_use_typewriter = $derived(is_streaming_target || (was_streaming && !is_typing_finished));
   const engine_telemetry = $derived(app.settings.dev_mode && is_ai ? meta?.telemetry || null : null);

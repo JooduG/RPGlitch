@@ -339,6 +339,12 @@ export class ProfileState {
     }
   }
 
+  _apply_enhanced_field(key, raw_value) {
+    if (!raw_value) return false;
+    this.char[key] = normalize_relational_brackets(String(raw_value).trim());
+    return true;
+  }
+
   async enhance(key, value) {
     if (!value || this.busy_fields.has(key)) return;
     const type = resolve_entity_type(this.char?.type);
@@ -348,11 +354,7 @@ export class ProfileState {
     try {
       const structured = await parse_entity_profile(`Field: "${key}"\nCurrent Value: "${value}"\nEntity: ${this.char.name || "Entity"} (${type})`, type);
       if (!structured) return;
-      const field_val = structured[key] || "";
-      if (field_val) {
-        this.char[key] = normalize_relational_brackets(String(field_val).trim());
-        this._user_mutated = true;
-      }
+      if (this._apply_enhanced_field(key, structured[key])) this._user_mutated = true;
     } catch (err) {
       console.error("Enhance failed:", err);
     } finally {
@@ -370,9 +372,7 @@ export class ProfileState {
     try {
       const structured = await parse_entity_profile(this.char, resolved_type);
       if (structured) {
-        for (const key of TEMPORAL_KEYS) {
-          if (structured[key]) this.char[key] = normalize_relational_brackets(String(structured[key]).trim());
-        }
+        for (const key of TEMPORAL_KEYS) this._apply_enhanced_field(key, structured[key]);
         this._user_mutated = true;
       }
     } catch (err) {

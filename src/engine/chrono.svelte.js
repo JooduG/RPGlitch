@@ -490,10 +490,9 @@ async function continue_turn(target_entry, _options = {}) {
 async function write_back_turn_state({ ai, fractal, user, round, outcome, options = {} } = {}) {
   if (typeof round === "number") session.round = round;
 
-  const save_promises = [];
-  if (session.active_ai) save_promises.push(session.save_entity(session.active_ai));
-  if (session.active_fractal) save_promises.push(session.save_entity(session.active_fractal));
-  if (session.active_user) save_promises.push(session.save_entity(session.active_user));
+  const save_promises = [session.active_ai, session.active_fractal, session.active_user]
+    .filter((entity) => entity)
+    .map((entity) => session.save_entity(entity));
   save_promises.push(session.save(session.round));
 
   await Promise.allSettled(save_promises);

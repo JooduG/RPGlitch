@@ -183,8 +183,7 @@ let _shared_transport = null;
 /** Shared gate-backed transport adapter for the active session. */
 export function get_transport() {
   if (!_shared_transport) {
-    const stream_fn = create_live_stream_fn();
-    _shared_transport = Object.freeze({ stream: (prompt, options = {}) => stream_fn(prompt, options) });
+    _shared_transport = Object.freeze({ stream: create_live_stream_fn() });
   }
   return _shared_transport;
 }

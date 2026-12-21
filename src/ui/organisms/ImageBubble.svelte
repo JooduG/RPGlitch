@@ -7,16 +7,14 @@
   import { Button, Icon, Shimmer } from "@atoms";
   import { resolve_image_resolution } from "@simulation";
   import { session } from "@state";
-  import { first_line_error, get_signature_color } from "@utils";
+  import { first_line_error } from "@utils";
   import { close_regenerate, image_picker, open_image_preview, open_picker, regenerate_image } from "./ImagePreview.svelte.js";
 
   let { id = "", sender = "ai", attachments = [] } = $props();
 
   const is_fractal = $derived(sender === "fractal");
 
-  const entity = $derived(session.resolve_feed_entity(sender));
-
-  const signature_color = $derived(get_signature_color(entity, sender === "system" ? "var(--color-frozen)" : "var(--color-gunmetal)"));
+  const signature_color = $derived(session.sender_signature_color(sender));
 
   const get_src = (att) => (typeof att === "string" ? att : att?.src || "");
 

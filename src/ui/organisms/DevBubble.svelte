@@ -53,10 +53,11 @@
   import { Accordion, Icon } from "@atoms";
   import { MacroText } from "@molecules";
   import { app, session } from "@state";
+  import { format_time_label } from "@utils";
 
   let { meta = {}, timestamp = new Date() } = $props();
 
-  const time_label = $derived(timestamp.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }));
+  const time_label = $derived(format_time_label(timestamp));
   const telemetry_card_label = $derived(meta ? get_telemetry_label(meta) : "");
 
   const render_telemetry_text = (txt) => (txt ? parse_message(format_tagged_fields(clean_text_debris(txt), { see_hidden: "all" })).displayText : "");
