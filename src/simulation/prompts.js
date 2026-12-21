@@ -175,7 +175,7 @@ Output **strict JSON** starting with { and ending with }. No prose, comments, or
 ${brief_block}
 ### Prompt Rules
 - **Subject**: Make the location itself the focal point—architecture, spatial depth, surfaces, and lighting. Keep the frame empty of people unless the brief explicitly names one.
-- **Concrete Details**: Describe real materials, weather, and light sources, honoring any aesthetic style in the brief. Skip buzzwords ("photorealistic", "hyperrealistic", "trending on artstation").
+- **Concrete Details**: Describe real materials, weather, and light sources, honoring any aesthetic style in the brief; keep any named style, studio, or artist from the brief verbatim. Skip buzzwords ("photorealistic", "hyperrealistic", "trending on artstation").
 - **Affirmative Only**: Describe what IS in frame ("softly moonlit room", not "no daylight").
 - **No Weight Syntax**: Never use numeric weights like \`(word:1.3)\` or \`[word:0.5]\`. Use plain adjectives ("faint", "harsh", "dense").
 - **Exterior Only**: Stick strictly to what a camera can see. Omit thoughts, lore, and hidden items.
@@ -202,7 +202,7 @@ ${brief_block}
 ### Prompt Rules
 - **Subject**: Always prioritize depicting the primary character themselves—face, expression, upper body, and attire from \`eternal_physical\` and \`present_physical\`—before any loose props or background details.
 - **Anchor Fidelity**: Keep declared hair color, eye color, scars, and signature details intact. Never let ambient lighting recolor established traits.
-- **Concrete Details**: Describe fabric drape, skin texture, surfaces, and real light sources, honoring any aesthetic style in the brief. Skip buzzwords ("photorealistic", "hyperrealistic", "trending on artstation").
+- **Concrete Details**: Describe fabric drape, skin texture, surfaces, and real light sources, honoring any aesthetic style in the brief; keep any named style, studio, or artist from the brief verbatim. Skip buzzwords ("photorealistic", "hyperrealistic", "trending on artstation").
 - **Affirmative Only**: Describe what IS in frame ("dimly lit hall", not "no windows").
 - **No Weight Syntax**: Never use numeric weights like \`(word:1.3)\` or \`[word:0.5]\`. Use plain adjectives ("faint", "intense", "subtle").
 - **Exterior Only**: Stick strictly to what a camera can see. Omit internal thoughts, personality traits, and concealed inventory.

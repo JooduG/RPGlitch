@@ -138,7 +138,7 @@ export const VISUAL_STYLES = Object.freeze(
       name: "Pixar Animation",
       portrait: "https://user.uploads.dev/file/27615c2c471da91f2052c4505a945053.png",
       prompt:
-        "[FEATURE_CGI: stylized Pixar Animation 3D CGI feature film render, warm sculptural character appeal], [VIRTUAL_OPTICS: 35mm virtual cinema camera, shallow depth of field, soft ambient occlusion depth], [GLOBAL_ILLUM: ray-traced global illumination, warm key light, soft rim glow, {gentle volumetric light shafts|harmonious warm color bounce}], [TACTILE_SHADERS: soft subsurface skin scattering, velvety micro-woven fabrics, finely groomed hair, physically based materials]",
+        "[FEATURE_CGI: Pixar 3D animated feature film still, warm sculptural character appeal], [VIRTUAL_OPTICS: 35mm virtual cinema camera, shallow depth of field, soft ambient occlusion depth], [GLOBAL_ILLUM: ray-traced global illumination, warm key light, soft rim glow, {gentle volumetric light shafts|harmonious warm color bounce}], [TACTILE_SHADERS: soft subsurface skin scattering, velvety micro-woven fabrics, finely groomed hair, physically based materials]",
       negative_prompt: "photograph, raw film grain, realistic human skin pores, 2d drawing, line art, vector, flat shading, rough oil impasto",
     },
 

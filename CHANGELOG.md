@@ -15,6 +15,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Preserved Named Style Anchors in Visualizer Refinement (`src/simulation/prompts.js`, `src/definitions/visual-styles.js`)**:
+  - Updated `PURPOSE_CORES.VISUALIZER` (`Concrete Details` in both fractal and character templates) to keep any named style, studio, or artist from the brief verbatim.
+  - Tightened `VISUAL_STYLES.pixar.prompt` from `stylized Pixar Animation 3D CGI feature film render` to `Pixar 3D animated feature film still`.
+
 - **Image-Refine Pipeline Bug Fixes (`src/engine/scenography.js`, `src/ui/organisms/ContextMenu.svelte`, `src/ui/organisms/VisualWing.svelte`, `src/ui/organisms/ImagePreview.svelte.js`, `src/ui/organisms/ImagePreview.test.js`)**:
   - Passed `target_mode` instead of `subject` into `resolve_story_image_prompt()` / `refine_image_prompt()` so `"Generate Story Image"` includes both characters instead of falling into the empty-location fractal template.
   - Updated `"Generate Story Image"` in `ContextMenu.svelte` to reference `session.active_ai.name` and `session.active_user.name`, and removed `entity.name` from `mentions_character` detection in `scenography.js`.
