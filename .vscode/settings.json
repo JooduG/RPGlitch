@@ -34,7 +34,8 @@
     "**/pnpm-lock.yaml": true,
     "**/src/**/index.js": true,
     "**/Thumbs.db": true,
-    "**/yarn.lock": true
+    "**/yarn.lock": true,
+    "imports/**": true
   },
   "files.insertFinalNewline": true,
   "files.trimFinalNewlines": true,
@@ -59,17 +60,7 @@
   "markdown.validate.ignoredLinks": [
     "always_on | on_change | manual",
     "high | medium | low",
-    "./tasks/PRESENT.md",
-    "**/skills/**",
-    "**/AGENTS.md",
-    "**/AGENTS.md#*",
-    "**/rules/**",
-    "**/package.json",
-    "**/tasks/**",
-    "**/workflows/**",
-    "/ai-rpg",
-    "../scrabbles.md",
-    "file;file:///c:/Users/johng/source/repos/RPGlitch/src/definitions/narrative-styles.js"
+    "**/package.json"
   ],
   "search.exclude": {
     "**/.agents/**": true,

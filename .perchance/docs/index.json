@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "hash": "3f332e656f4268a8",
+  "guide": {
+    "path": "AGENTS.md",
+    "url": "https://ai-agent.perchance.org/docs/AGENTS.md"
+  },
+  "skills": [
+    {
+      "name": "ai-text-plugin",
+      "path": "skills/ai-text-plugin.md",
+      "url": "https://ai-agent.perchance.org/docs/skills/ai-text-plugin.md",
+      "description": "Full reference for the ai-text-plugin (generateText) — programmatic usage, all prompt options (instruction, startWith, stopSequences, onChunk/onFinish...), IMAGE ATTACHMENTS (vision: array instruction with an image Blob), result object shape, prefix-cache-friendly chat-log design with getMetaObject token budgeting, and the pjs-template display features (render, endButtons, outputTo). Use when a task needs more than a basic one-string generateText call, or involves showing an image to the model."
+    },
+    {
+      "name": "comments-plugin",
+      "path": "skills/comments-plugin.md",
+      "url": "https://ai-agent.perchance.org/docs/skills/comments-plugin.md",
+      "description": "Full reference for the comments-plugin — embedded comments/chat/guestbook widgets. Covers all options (channels, styling, custom emojis, slash commands), moderation (admin password hash, banning users/words, rate limits), the onComment/onLoad/beforeSubmit hooks, programmatic submit/inputText, and permissioned channels (+u:, +ids:, +auth:). Use for anything beyond a bare root.commentsPlugin({channel}) embed."
+    },
+    {
+      "name": "dynamic-metadata",
+      "path": "skills/dynamic-metadata.md",
+      "url": "https://ai-agent.perchance.org/docs/skills/dynamic-metadata.md",
+      "description": "Add and debug query-aware Perchance $meta.dynamic(inputs) metadata for per-URL titles, descriptions, and social images. Use when a generator needs metadata that changes with query parameters, share links, characters, or other URL-selected content, or when dynamic metadata works in the editor but fails in production because it depends on generator scope or unavailable sandbox APIs."
+    },
+    {
+      "name": "kv-plugin",
+      "path": "skills/kv-plugin.md",
+      "url": "https://ai-agent.perchance.org/docs/skills/kv-plugin.md",
+      "description": "Full reference for the kv-plugin — per-folder key/value persistence over IndexedDB (set/get/delete, setMany/getMany/deleteMany, entries/keys/values, atomic update). Use when building save/load, inventories, settings, or anything that must survive page reloads and is too big or too structured for localStorage."
+    },
+    {
+      "name": "music-generation",
+      "path": "skills/music-generation.md",
+      "url": "https://ai-agent.perchance.org/docs/skills/music-generation.md",
+      "description": "How to use the generate_music tool well — prompting technique, lyrics, and how to wire music into a generator (upload, autoplay restrictions, looping, per-region/state music in games). Load before your first generate_music call."
+    },
+    {
+      "name": "perchance-platform",
+      "path": "skills/perchance-platform.md",
+      "url": "https://ai-agent.perchance.org/docs/skills/perchance-platform.md",
+      "description": "Deep reference for the Perchance engine and platform — DSL evaluation semantics (selection, odds, if/else, hierarchies, $output), the list-tree API (this/getParent/selectOne/consumableList/...), execution order, $meta options, preprocessors, public HTTP APIs, the official plugin directory, and known engine gotchas. Load when reading or editing an existing generator that leans on Perchance syntax, when a task needs platform APIs or $meta beyond the AGENTS.md primer, or when DSL code behaves in a way you didn't expect."
+    },
+    {
+      "name": "secret-plugin",
+      "path": "skills/secret-plugin.md",
+      "url": "https://ai-agent.perchance.org/docs/skills/secret-plugin.md",
+      "description": "Full reference for the secret-plugin — synchronous public-key encryption (ML-KEM, post-quantum): generateKeyPair, encrypt with the public key, decrypt with the private key, plus the key/ciphertext text formats and comments-plugin auth-channel integration. Use for private messaging, encrypted saves, or +auth: comment channels."
+    },
+    {
+      "name": "server-plugin",
+      "path": "skills/server-plugin.md",
+      "url": "https://ai-agent.perchance.org/docs/skills/server-plugin.md",
+      "description": "Build and debug Perchance server plugins for realtime multiplayer games, shared worlds, authoritative simulation, presence, chat, drawing, voting, and collaboration. Use for the server script, createServerSocket, WebSocket/RPC behavior, pub/sub, admin authentication and security, durable byte state, connection network groups, server-side AI text/image generation, uploads, upload-file reads and server-written editable (`_`) text and binary files via jobs and tickets or the generator's write allowance (moderated posting, storing more than `state` holds, public files the server keeps updated), unsaved editor emulation, performance, limits, reconnects, timeouts, or quarantine."
+    },
+    {
+      "name": "super-fetch-plugin",
+      "path": "skills/super-fetch-plugin.md",
+      "url": "https://ai-agent.perchance.org/docs/skills/super-fetch-plugin.md",
+      "description": "Reference for the super-fetch-plugin — a drop-in replacement for fetch() that bypasses CORS by proxying through a Perchance server, so generator runtime code can read any URL. Use when the generator itself (not you — you have the fetch_url tool) needs to fetch cross-origin pages/APIs at runtime."
+    },
+    {
+      "name": "text-to-image-plugin",
+      "path": "skills/text-to-image-plugin.md",
+      "url": "https://ai-agent.perchance.org/docs/skills/text-to-image-plugin.md",
+      "description": "Full reference for the text-to-image-plugin (generateImage) — all prompt options (negativePrompt, guidanceScale, seed, resolution, removeBackground, saveTitle...), result object (.dataUrl/.canvas/.inputs), reload buttons, the public gallery (embedding, sort/filter options, custom buttons, moderation/ban lists, the beforeGallerySave check that runs before an image is saved), and the imageTags NSFW-check API. Use when a task needs more than a basic prompt→image call, especially anything gallery-related."
+    },
+    {
+      "name": "upload-plugin",
+      "path": "skills/upload-plugin.md",
+      "url": "https://ai-agent.perchance.org/docs/skills/upload-plugin.md",
+      "description": "Full reference for the upload-plugin — immutable string/Blob uploads, editable text files (and reading server-written `_` files, text or binary), temporary-file limits, deletion, errors, and the fileInfo moderation API. Use when a generator needs to save or share user data via a URL, update a stable public text file, or moderate user-uploaded files."
+    }
+  ]
+}

@@ -29,12 +29,12 @@
 **/*scrabbles**
 **/*scrobbles**
 **/templates/**
+**/rpc/**
 **/test-results/**
 **/yarn.lock
 **/scratch/**
 **/.prettiercache
 **/.stylelintcache
-**/.perchance/**
 imports/**
 !.env.example
 !package-lock.json

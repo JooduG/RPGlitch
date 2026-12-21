@@ -41,12 +41,12 @@
     "**/*scrabbles**",
     "**/*scrobbles**",
     "**/templates/**",
+    "**/rpc/**",
     "**/test-results/**",
     "**/yarn.lock",
     "**/scratch/**",
     "**/.prettiercache",
     "**/.stylelintcache",
-    "**/.perchance/**",
     "imports/**"
   ],
   "gitignore": ["!.env.example", "!package-lock.json", "!**/*main.pjs", "!**/templates/**", "/index.html", "act_output.log", "gha-creds-*.json"],
@@ -91,7 +91,7 @@
       "**/src/**/index.js": true,
       "**/Thumbs.db": true,
       "**/yarn.lock": true,
-      "/imports/**": true
+      "imports/**": true
     }
   }
 }

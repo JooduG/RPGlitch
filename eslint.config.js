@@ -47,12 +47,12 @@ export default defineConfig([
       "**/*scrabbles**",
       "**/*scrobbles**",
       "**/templates/**",
+      "**/rpc/**",
       "**/test-results/**",
       "**/yarn.lock",
       "**/scratch/**",
       "**/.prettiercache",
       "**/.stylelintcache",
-      "**/.perchance/**",
       "imports/**"
     ],
     // @agent:ignore-end
