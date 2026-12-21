@@ -36,6 +36,9 @@ export class ExecutionStore {
   /** @type {{ active: boolean, content: string, node_id: string | null, role: TurnRole, abort_controller: AbortController | null }} */
   stream = $state({ active: false, content: "", node_id: null, role: "ai", abort_controller: null });
 
+  /** @type {Set<() => void>} */
+  interrupt_listeners = new Set();
+
   /**
    * True when actively generating, holding an intent lock, or initializing.
    */
@@ -118,6 +121,37 @@ export class ExecutionStore {
         console.error("[ExecutionStore] Failed to abort streaming:", error);
       }
     }
+    this.notify_interrupt_listeners();
+  }
+
+  /**
+   * Registers a listener invoked whenever generation is interrupted.
+   * @param {() => void} listener
+   */
+  add_interrupt_listener(listener) {
+    this.interrupt_listeners.add(listener);
+  }
+
+  /**
+   * Removes a previously registered interrupt listener.
+   * @param {() => void} listener
+   */
+  remove_interrupt_listener(listener) {
+    this.interrupt_listeners.delete(listener);
+  }
+
+  /**
+   * Invokes every registered interrupt listener. Listener failures are
+   * isolated so one bad listener cannot block interruption of the rest.
+   */
+  notify_interrupt_listeners() {
+    for (const listener of this.interrupt_listeners) {
+      try {
+        listener();
+      } catch (error) {
+        console.error("[ExecutionStore] Interrupt listener failed:", error);
+      }
+    }
   }
 
   /**
@@ -147,6 +181,7 @@ export class ExecutionStore {
         console.error("[ExecutionStore] Failed to abort streaming during recover:", error);
       }
     }
+    this.notify_interrupt_listeners();
   }
 }
 

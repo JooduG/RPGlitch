@@ -504,6 +504,10 @@ export async function toggle_ai_vs_ai() {
   }
   if (!session.active_id || execution.busy) return;
   ai_vs_ai_active = true;
+  const stop_ai_vs_ai_on_interrupt = () => {
+    ai_vs_ai_active = false;
+  };
+  execution.add_interrupt_listener(stop_ai_vs_ai_on_interrupt);
   try {
     while (ai_vs_ai_active) {
       const controller = new AbortController();
@@ -522,10 +526,12 @@ export async function toggle_ai_vs_ai() {
       }
       const accepted = await chrono_engine.send(prose.trim());
       if (!accepted) break;
+      if (!ai_vs_ai_active || controller.signal.aborted) break;
     }
   } catch (error) {
     console.error("[Chrono] AI vs AI loop failed:", error);
   } finally {
+    execution.remove_interrupt_listener(stop_ai_vs_ai_on_interrupt);
     ai_vs_ai_active = false;
     ai_vs_ai_controller = null;
   }

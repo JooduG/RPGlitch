@@ -59,6 +59,16 @@ describe("ExecutionStore (execution)", () => {
     expect(mock_abort).toHaveBeenCalledTimes(1);
   });
 
+  it("notifies interrupt listeners and stops notifying after removal", () => {
+    const listener = vi.fn();
+    execution.add_interrupt_listener(listener);
+    execution.interrupt();
+    expect(listener).toHaveBeenCalledTimes(1);
+    execution.remove_interrupt_listener(listener);
+    execution.interrupt();
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
   it("recover() resets locks, aborts stream, and clears loading", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     execution.lock();

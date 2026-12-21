@@ -13,5 +13,5 @@
     "Not synced to Perchance (root-level): .agents/, .aislop/, .aislopignore, .antigravityignore, .env, .env.example, .gitattributes, .github/ (+28 more). Only main.pjs, index.html, and src/ sync to the generator — move files into src/ to ship them, or into scratch/ for local-only files."
   ],
   "activeReqId": null,
-  "heartbeatAt": 1797894338546
+  "heartbeatAt": 1797894750931
 }
