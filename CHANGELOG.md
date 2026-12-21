@@ -15,6 +15,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Accessibility & Skill Hygiene (`src/ui/organisms/EntityCard.svelte`, `.agents/skills/architect-blueprint/`)**:
+  - Split `EntityCard.svelte`'s root `<div>` on `is_badge` with a shared `$derived` `card_class` and `{#snippet card_content()}` so `role="button"` is static on interactive cards, clearing the `a11y_no_noninteractive_tabindex` compiler warning.
+  - Updated `architect-blueprint/SKILL.md` (`Dexie v6`, removed stale `egm-brainstorm`/`egm-review` refs, added Park/Incubate step) and condensed `references/memory-retrieval.md` from 890 KB (embedded base64 images) to 6 KB.
+
 - **Removed `hygiene.js` & `lawfulness.js` (`src/simulation/`, `src/engine/`, `src/ui/organisms/ChatBubble.svelte`, `src/state/session.test.js`, `GEMINI.md`)**:
   - Deleted `hygiene.js`, `hygiene.test.js`, `lawfulness.js`, and `lawfulness.test.js`, removed their exports from `src/simulation/index.js`, and cleaned up all `hygiene_cue` / `hygiene_telemetry` / `lawfulness` wiring in `prompts.js`, `turns.js`, `chrono.svelte.js`, `ChatBubble.svelte`, and tests (`skip_hygiene` renamed to `skip_physics`).
 

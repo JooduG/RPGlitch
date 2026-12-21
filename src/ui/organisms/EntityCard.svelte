@@ -136,11 +136,8 @@
     my_morph_epoch = claim_morph_epoch();
     open_context_menu({ entity, type, surface: app.view === "storyboard" ? "storyboard" : "storymode", x: e.clientX, y: e.clientY });
   }
-</script>
 
-<div
-  data-card-root
-  class={[
+  let card_class = $derived([
     "group group/card @container relative isolate overflow-visible border border-signature bg-gunmetal/25 shadow-standard transition duration-standard ease-in-out outline-none select-none after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-[inherit] after:border after:border-transparent after:shadow-[inset_0_0_0_1px_transparent] after:transition after:duration-standard after:ease-in-out",
     preview ? "pointer-events-none rounded-standard" : (
       "cursor-pointer rounded-none backdrop-blur-haze hover:scale-lift hover:brightness-glow active:scale-sink active:brightness-dim md:rounded-standard"
@@ -163,28 +160,10 @@
       (is_fractal ? app.view !== "storymode" && "md:h-fractal-card-height md:w-fractal-card-width" : "md:h-character-card-height md:w-character-card-width"),
     app.profile_open && app.editing_entity?.id === entity?.id && !is_library && !is_badge && "opacity-0",
     is_storymode_fractal && "h-auto w-character-card-width",
-  ]}
-  style:--color-signature={signature_color}
-  style:border-width={is_empty ? empty_pen_width : undefined}
-  style:view-transition-name={transition_name}
-  style:aspect-ratio={is_storymode_fractal ? fractal_storymode_ratio : undefined}
-  role={is_badge ? undefined : "button"}
-  tabindex={is_badge ? undefined
-  : disabled || preview ? -1
-  : 0}
-  aria-hidden={preview ? "true" : undefined}
-  aria-label={is_badge ? undefined : aria_label}
-  onclick={() => !is_badge && !disabled && !preview && handle_select()}
-  oncontextmenu={is_badge ? undefined : handle_contextmenu}
-  onpointerdown={() => !disabled && !preview && is_library && (is_pressing = true)}
-  onpointerup={() => (is_pressing = false)}
-  onpointerleave={() => (is_pressing = false)}
-  onkeydown={(e) => {
-    if (!is_badge && !preview && (e.key === "Enter" || e.key === " ")) {
-      e.preventDefault();
-      handle_select();
-    }
-  }}>
+  ]);
+</script>
+
+{#snippet card_content()}
   <div
     class={[
       "pointer-events-auto relative h-full w-full overflow-hidden rounded-[inherit] transition-opacity duration-standard ease-in-out [&_.avatar-wrapper]:h-full [&_.avatar-wrapper]:w-full [&_.avatar-wrapper]:object-cover [&_.profile-picture]:h-full [&_.profile-picture]:w-full [&_.profile-picture]:object-cover [&_img]:h-full [&_img]:w-full [&_img]:object-cover",
@@ -274,4 +253,42 @@
       </p>
     {/if}
   </div>
-</div>
+{/snippet}
+
+{#if is_badge}
+  <div
+    data-card-root
+    class={card_class}
+    style:--color-signature={signature_color}
+    style:border-width={is_empty ? empty_pen_width : undefined}
+    style:view-transition-name={transition_name}
+    style:aspect-ratio={is_storymode_fractal ? fractal_storymode_ratio : undefined}
+    aria-hidden={preview ? "true" : undefined}>
+    {@render card_content()}
+  </div>
+{:else}
+  <div
+    data-card-root
+    class={card_class}
+    style:--color-signature={signature_color}
+    style:border-width={is_empty ? empty_pen_width : undefined}
+    style:view-transition-name={transition_name}
+    style:aspect-ratio={is_storymode_fractal ? fractal_storymode_ratio : undefined}
+    role="button"
+    tabindex={disabled || preview ? -1 : 0}
+    aria-hidden={preview ? "true" : undefined}
+    aria-label={aria_label}
+    onclick={() => !disabled && !preview && handle_select()}
+    oncontextmenu={handle_contextmenu}
+    onpointerdown={() => !disabled && !preview && is_library && (is_pressing = true)}
+    onpointerup={() => (is_pressing = false)}
+    onpointerleave={() => (is_pressing = false)}
+    onkeydown={(e) => {
+      if (!preview && (e.key === "Enter" || e.key === " ")) {
+        e.preventDefault();
+        handle_select();
+      }
+    }}>
+    {@render card_content()}
+  </div>
+{/if}
