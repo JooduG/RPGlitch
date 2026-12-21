@@ -27,7 +27,7 @@
 
 import { CONTEXT_BUDGET, IMAGE_POLICY, IMAGE_RESOLUTIONS } from "@config";
 import { ENTITY_TAXONOMY, NARRATIVE_STYLES, TEMPORAL_FIELD_SYNTAX, VISUAL_STYLES } from "@definitions";
-import { count_tokens, get_context_window_tokens, get_signature_label, resolve_entity_type, resolve_style } from "@utils";
+import { count_tokens, get_context_window_tokens, get_signature_label, resolve_entity_type, resolve_style_entry } from "@utils";
 import { format_tagged_fields } from "./brackets.js";
 import { strip_cognition_blocks } from "./intake-editor.js";
 import { extract_memory_candidates, scope_memory_id, select_context_memories } from "./retrieval.js";
@@ -546,7 +546,7 @@ export function fetch_image_prompt_parts(entity = {}, style_key = null) {
   if (!entity) return { prompt: "", negative_prompt: "" };
   const parts = [];
 
-  const style = VISUAL_STYLES[resolve_style(style_key, null, VISUAL_STYLES, "default")] ?? VISUAL_STYLES.default;
+  const style = resolve_style_entry(style_key, VISUAL_STYLES);
   if (style?.prompt) parts.push(style.prompt);
   const negative_prompt = style?.negative_prompt?.trim() || "";
 

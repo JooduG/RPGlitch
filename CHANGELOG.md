@@ -15,6 +15,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Unified Style Resolution & UI Loops (`src/utils/text.js`, `src/utils/text.test.js`, `src/engine/scenography.js`, `src/simulation/prompts.js`, `src/ui/Storyboard.svelte`, `src/ui/organisms/ChatBubble.svelte`)**:
+  - Added `resolve_style_entry(key, registry, fallback)` in `utils/text.js` and replaced duplicated lookup expressions in `scenography.js`, `prompts.js`, `Storyboard.svelte`, and `ChatBubble.svelte`.
+  - Collapsed the duplicated narrative/visual style `<Dropdown>` pickers in `Storyboard.svelte` and prologue style badges in `ChatBubble.svelte` into single `{#each}` loops.
+
 - **Removed Duplicate Style `description` Fields & Unified `prompt` Key (`src/definitions/narrative-styles.js`, `src/definitions/visual-styles.js`, `src/engine/scenography.js`, `src/simulation/prompts.js`, `src/utils/text.js`, `src/utils/text.test.js`, `src/ui/organisms/ChatBubble.svelte`)**:
   - Removed `description` from all `NARRATIVE_STYLES` and `VISUAL_STYLES` entries so tooltips read directly from `prompt` (falling back to `name` for `default`).
   - Renamed `VISUAL_STYLES.*.positive_prompt` → `prompt` so both style catalogs share the same base shape (`{ id, name, portrait?, prompt? }`, with `negative_prompt` unique to visual styles).

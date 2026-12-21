@@ -9,7 +9,7 @@
   import { StoryboardTitle, TextField } from "@molecules";
   import { parse_message } from "@simulation";
   import { app, execution, session } from "@state";
-  import { entity_avatar_props, get_signature_color, safe_html } from "@utils";
+  import { entity_avatar_props, get_signature_color, resolve_style_entry, safe_html } from "@utils";
   import { open_context_menu } from "./ContextMenu.svelte";
   import EntityCard from "./EntityCard.svelte";
 
@@ -130,10 +130,20 @@
   {@const a = session.active_ai || app.selected_ai}
   {@const f = session.active_fractal || app.selected_fractal}
   {@const u = session.active_user || app.selected_user}
-  {@const story_narrative_key = session.active_story?.narrative_style ?? app.selected_narrative_style ?? "default"}
-  {@const story_visual_key = session.active_story?.visual_style ?? app.selected_visual_style ?? "default"}
-  {@const story_narrative = NARRATIVE_STYLES[story_narrative_key] || NARRATIVE_STYLES.default}
-  {@const story_visual = VISUAL_STYLES[story_visual_key] || VISUAL_STYLES.default}
+  {@const story_styles = [
+    {
+      kind: "narrative",
+      role_label: "Narrative Style",
+      icon: "book",
+      entry: resolve_style_entry(session.active_story?.narrative_style ?? app.selected_narrative_style, NARRATIVE_STYLES),
+    },
+    {
+      kind: "visual",
+      role_label: "Visual Style",
+      icon: "paintbrush",
+      entry: resolve_style_entry(session.active_story?.visual_style ?? app.selected_visual_style, VISUAL_STYLES),
+    },
+  ]}
   <div class="my-tight flex h-character-card-height w-full items-stretch gap-tight max-md:overflow-x-auto md:gap-standard" data-msg-trio>
     {#if a}
       <div class="min-w-0 grow max-md:min-w-28" data-msg-card="ai">
@@ -146,32 +156,21 @@
           <EntityCard entity={f} type="fractal" variant="message" onclick={() => app.open_profile(f, "fractal")} />
         </div>
         <div class="grid shrink-0 grid-cols-2 gap-tight md:gap-standard" data-msg-styles>
-          <div
-            data-msg-style="narrative"
-            use:tooltip={story_narrative.prompt ? `${story_narrative.name}: ${story_narrative.prompt}` : story_narrative.name}
-            role="img"
-            aria-label={`Narrative style: ${story_narrative.name}`}
-            class="aspect-square min-h-0 w-full">
-            <EntityCard
-              variant="badge"
-              preview={true}
-              role_label="Narrative Style"
-              icon="book"
-              entity={story_narrative.id !== "default" ? { name: story_narrative.name, profile_picture: story_narrative.portrait } : null} />
-          </div>
-          <div
-            data-msg-style="visual"
-            use:tooltip={story_visual.prompt ? `${story_visual.name}: ${story_visual.prompt}` : story_visual.name}
-            role="img"
-            aria-label={`Visual style: ${story_visual.name}`}
-            class="aspect-square min-h-0 w-full">
-            <EntityCard
-              variant="badge"
-              preview={true}
-              role_label="Visual Style"
-              icon="paintbrush"
-              entity={story_visual.id !== "default" ? { name: story_visual.name, profile_picture: story_visual.portrait } : null} />
-          </div>
+          {#each story_styles as style (style.kind)}
+            <div
+              data-msg-style={style.kind}
+              use:tooltip={style.entry.prompt ? `${style.entry.name}: ${style.entry.prompt}` : style.entry.name}
+              role="img"
+              aria-label={`${style.kind === "narrative" ? "Narrative" : "Visual"} style: ${style.entry.name}`}
+              class="aspect-square min-h-0 w-full">
+              <EntityCard
+                variant="badge"
+                preview={true}
+                role_label={style.role_label}
+                icon={style.icon}
+                entity={style.entry.id !== "default" ? { name: style.entry.name, profile_picture: style.entry.portrait } : null} />
+            </div>
+          {/each}
         </div>
       </div>
     {/if}

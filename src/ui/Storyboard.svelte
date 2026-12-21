@@ -3,7 +3,7 @@
   import { CardSkeleton, Dropdown, StoryboardTitle } from "@molecules";
   import { CardHand, EntityCard } from "@organisms";
   import { app } from "@state";
-  import { get_signature_color, pick_random, to_style_dropdown_items } from "@utils";
+  import { get_signature_color, pick_random, resolve_style_entry, to_style_dropdown_items } from "@utils";
 
   const PREFIXES = {
     STANDARD: ["The Story of", "The Adventures of", "The Tale of", "The Legend of", "The Saga of", "Chronicles of", "The Journey of"],
@@ -34,8 +34,28 @@
   let custom_title = $state("");
   let is_custom = $state(false);
 
-  const NARRATIVE_STYLE_OPTIONS = to_style_dropdown_items(NARRATIVE_STYLES, "default");
-  const VISUAL_STYLE_OPTIONS = to_style_dropdown_items(VISUAL_STYLES, "default");
+  const STYLE_PICKERS = [
+    {
+      id: "story-narrative-style",
+      label: "Select Narrative Style",
+      role_label: "Narrative Style",
+      icon: "book",
+      registry: NARRATIVE_STYLES,
+      items: to_style_dropdown_items(NARRATIVE_STYLES, "default"),
+      get: () => app.selected_narrative_style,
+      set: (val) => (app.selected_narrative_style = val),
+    },
+    {
+      id: "story-visual-style",
+      label: "Select Visual Style",
+      role_label: "Visual Style",
+      icon: "paintbrush",
+      registry: VISUAL_STYLES,
+      items: to_style_dropdown_items(VISUAL_STYLES, "default"),
+      get: () => app.selected_visual_style,
+      set: (val) => (app.selected_visual_style = val),
+    },
+  ];
 
   const rolled_prefixes = $derived.by(() => {
     void app.card_hand.regenerate_count;
@@ -127,52 +147,31 @@
 {#if app.entities_loaded}
   <div
     class="pointer-events-none z-20 col-start-1 col-end-13 row-start-12 flex items-center justify-center gap-tight md:col-start-4 md:col-end-10 md:row-start-9 md:row-end-11 md:gap-standard">
-    <Dropdown
-      id="story-narrative-style"
-      value={app.selected_narrative_style ?? "default"}
-      items={NARRATIVE_STYLE_OPTIONS}
-      label="Select Narrative Style"
-      matchWidth={false}
-      dropdownWidth="w-80"
-      align="center"
-      variant="bare"
-      class="group/trigger pointer-events-auto block cursor-pointer p-0 outline-none data-disabled:cursor-default"
-      trigger_style="min-width: var(--spacing-grid-row-unit); min-height: var(--spacing-grid-row-unit); aspect-ratio: 1 / 1;"
-      onchange={(val) => (app.selected_narrative_style = typeof val === "string" ? val : null)}>
-      {#snippet trigger_content()}
-        {@const active_narrative = (app.selected_narrative_style && NARRATIVE_STYLES[app.selected_narrative_style]) || NARRATIVE_STYLES.default}
-        <div class="pointer-events-auto aspect-square size-full">
-          <EntityCard
-            variant="badge"
-            role_label="Narrative Style"
-            icon="book"
-            entity={active_narrative.id !== "default" ? { name: active_narrative.name, profile_picture: active_narrative.portrait } : null} />
-        </div>
-      {/snippet}
-    </Dropdown>
-    <Dropdown
-      id="story-visual-style"
-      value={app.selected_visual_style ?? "default"}
-      items={VISUAL_STYLE_OPTIONS}
-      label="Select Visual Style"
-      matchWidth={false}
-      dropdownWidth="w-80"
-      align="center"
-      variant="bare"
-      class="group/trigger pointer-events-auto block cursor-pointer p-0 outline-none data-disabled:cursor-default"
-      trigger_style="min-width: var(--spacing-grid-row-unit); min-height: var(--spacing-grid-row-unit); aspect-ratio: 1 / 1;"
-      onchange={(val) => (app.selected_visual_style = typeof val === "string" ? val : null)}>
-      {#snippet trigger_content()}
-        {@const active_visual = (app.selected_visual_style && VISUAL_STYLES[app.selected_visual_style]) || VISUAL_STYLES.default}
-        <div class="pointer-events-auto aspect-square size-full">
-          <EntityCard
-            variant="badge"
-            role_label="Visual Style"
-            icon="paintbrush"
-            entity={active_visual.id !== "default" ? { name: active_visual.name, profile_picture: active_visual.portrait } : null} />
-        </div>
-      {/snippet}
-    </Dropdown>
+    {#each STYLE_PICKERS as picker (picker.id)}
+      <Dropdown
+        id={picker.id}
+        value={picker.get() ?? "default"}
+        items={picker.items}
+        label={picker.label}
+        matchWidth={false}
+        dropdownWidth="w-80"
+        align="center"
+        variant="bare"
+        class="group/trigger pointer-events-auto block cursor-pointer p-0 outline-none data-disabled:cursor-default"
+        trigger_style="min-width: var(--spacing-grid-row-unit); min-height: var(--spacing-grid-row-unit); aspect-ratio: 1 / 1;"
+        onchange={(val) => picker.set(typeof val === "string" ? val : null)}>
+        {#snippet trigger_content()}
+          {@const active_style = resolve_style_entry(picker.get(), picker.registry)}
+          <div class="pointer-events-auto aspect-square size-full">
+            <EntityCard
+              variant="badge"
+              role_label={picker.role_label}
+              icon={picker.icon}
+              entity={active_style.id !== "default" ? { name: active_style.name, profile_picture: active_style.portrait } : null} />
+          </div>
+        {/snippet}
+      </Dropdown>
+    {/each}
   </div>
 
   <CardHand is_open={app.card_hand.open} card_hand_type={app.card_hand.type} />

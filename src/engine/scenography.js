@@ -10,7 +10,7 @@ import { normalize_entity } from "@data";
 import { VISUAL_STYLES } from "@definitions";
 import { visual_engine } from "@media";
 import { app, execution, session } from "@state";
-import { merge_abort_signals, resolve_style } from "@utils";
+import { merge_abort_signals, resolve_style_entry } from "@utils";
 import { run_image_prompt_step } from "./turns.js";
 import { get_transport, is_abort_error } from "./transport.js";
 
@@ -30,9 +30,7 @@ export async function refine_image_prompt(text, type = "character", entity = nul
     return { prompt: "", negative_prompt: "" };
   }
 
-  let style_key = resolve_style(explicit_style, null, VISUAL_STYLES, "default");
-
-  const style_def = VISUAL_STYLES[style_key] ?? VISUAL_STYLES.default;
+  const style_def = resolve_style_entry(explicit_style, VISUAL_STYLES);
 
   try {
     const target_entity = entity || (type === "fractal" ? session.active_fractal : session.active_ai);

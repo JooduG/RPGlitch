@@ -198,6 +198,17 @@ export function resolve_style(explicit_style, app_style, registry = {}, fallback
 }
 
 /**
+ * Resolves a style key directly to its registry entry, falling back to `fallback`.
+ * @param {string | null | undefined} key
+ * @param {Record<string, any>} [registry={}]
+ * @param {string} [fallback="default"]
+ * @returns {any}
+ */
+export function resolve_style_entry(key, registry = {}, fallback = "default") {
+  return registry?.[resolve_style(key, null, registry, fallback)] ?? registry?.[fallback] ?? null;
+}
+
+/**
  * Shared `@mention` token matcher: `@HANDLE` (one or more of A–Z, a–z, 0–9, _ or -),
  * case-insensitive by construction (explicit A–Z + a–z ranges), with boundary
  * guards on both sides so emails and mid-word @ signs never match.

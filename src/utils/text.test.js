@@ -11,6 +11,7 @@ import {
   parse_bracket_display_flags,
   parse_markdown,
   resolve_style,
+  resolve_style_entry,
   to_style_dropdown_items,
   truncate_at_word,
   entity_avatar_props,
@@ -175,6 +176,17 @@ describe("entity_avatar_props", () => {
 
   it("handles null entity gracefully", () => {
     expect(entity_avatar_props(null)).toEqual({ src: "", alt: "", initials: "?", signature_color: "var(--color-gunmetal)", flipped: false });
+  });
+});
+
+describe("resolve_style_entry", () => {
+  it("returns the matching entry or falls back to default", () => {
+    const default_entry = { id: "default", name: "Default" };
+    const noir_entry = { id: "noir", name: "Noir" };
+    const registry = { default: default_entry, noir: noir_entry };
+    expect(resolve_style_entry("noir", registry)).toBe(noir_entry);
+    expect(resolve_style_entry("missing", registry)).toBe(default_entry);
+    expect(resolve_style_entry(null, registry)).toBe(default_entry);
   });
 });
 
