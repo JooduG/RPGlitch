@@ -260,7 +260,7 @@ function render_entity_character(entity, tag_name, is_counterpart, see_hidden, s
     children.push(`      ### Appearance\n      ${appearance_content}`);
   }
 
-  return `    <${tag_name} id="${entity.id || tag_name}" name="${entity.name || tag_name}">\n${children.join("\n\n")}\n    </${tag_name}>`;
+  return `    <${tag_name} handle="${entity.handle || tag_name}" name="${entity.name || tag_name}">\n${children.join("\n\n")}\n    </${tag_name}>`;
 }
 
 /**
@@ -467,7 +467,7 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
     const fractal_present =
       visual_only ? `${fractal.present_physical || ""}`.trim() : `${fractal.present_physical || ""} ${fractal.present_non_physical || ""}`.trim();
     const clean_present = format_tagged_fields(fractal_present, { see_hidden, is_counterpart: is_fractal_counterpart, visual_only }).trim();
-    if (clean_present) b5_scenario = `  <SCENARIO id="${fractal.id || "FRACTAL"}" name="${fractal.name || "World"}">${clean_present}</SCENARIO>`;
+    if (clean_present) b5_scenario = `  <SCENARIO handle="${fractal.handle || "FRACTAL"}" name="${fractal.name || "World"}">${clean_present}</SCENARIO>`;
   }
 
   let trajectory_block = "";

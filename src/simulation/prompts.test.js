@@ -130,4 +130,28 @@ describe("caretaker slim rendering (bug #6)", () => {
     });
     expect(with_physics).toContain("Scene momentum check: Shift the beat.");
   });
+
+  it("emits canonical handle attributes on XML entity tags instead of raw UUID ids", () => {
+    const ai_uuid = "11111111-2222-3333-4444-555555555555";
+    const user_uuid = "66666666-7777-8888-9999-000000000000";
+    const fractal_uuid = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+
+    const out = compile_prompt({
+      core: "CHARACTER",
+      round: 1,
+      entities: {
+        AI: entity({ id: ai_uuid, handle: "HANK" }),
+        USER: entity({ id: user_uuid, handle: "YOU" }),
+        FRACTAL: { ...fractal(), id: fractal_uuid, handle: "NOVA" },
+      },
+      history: hist,
+    });
+
+    expect(out).toContain('<MAIN_CHARACTER handle="HANK"');
+    expect(out).toContain('<COUNTERPART handle="YOU"');
+    expect(out).toContain('<SCENARIO handle="NOVA"');
+    expect(out).not.toContain(ai_uuid);
+    expect(out).not.toContain(user_uuid);
+    expect(out).not.toContain(fractal_uuid);
+  });
 });

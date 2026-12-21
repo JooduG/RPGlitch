@@ -12,7 +12,7 @@
 
 ## 2. Broken User Agency (P1 Violation) (Occurrences: 1)
 
-- **Trigger**: Authoring or tuning Director/Actor prompt cores in `src/simulation/prompts.js` or `src/engine/steps.js`.
+- **Trigger**: Authoring or tuning the `CHARACTER` prompt core in `src/simulation/prompts.js` or turn execution in `src/engine/turns.js`.
 - **Wrong Behavior**: Allowing the AI actor to generate dialogue, thoughts, or actions attributed to the user persona.
 - **Correct Behavior**: Enforce strict third-person limited boundaries for non-user entities and reject/detox any user-persona speech.
 
@@ -42,9 +42,9 @@
 
 ## 7. Prologue Fractal Identity & Opening Turn Duplication (Occurrences: 1)
 
-- **Trigger**: Editing `generate_opening()` (`src/engine/lifecycle.js`), `run_turn()` (`src/engine/turns.js`), or `PURPOSE_CORES.DIRECTOR` (`src/simulation/prompts.js`).
-- **Wrong Behavior**: Passing `AI: fractal_quadrant` into `compile_prompt()` during the prologue (which anthropomorphizes the Fractal as `<MAIN_CHARACTER>` and duplicates `<TRAJECTORY>`/`<MEMORIES>`), passing `prologue_text` into `run_turn()` as a `user` message, or offering `OTHER_CHARACTERS` in `DIRECTOR` when no NPC exists.
-- **Correct Behavior**: Omit `AI` in `generate_opening()` (`entities: { USER: user_quadrant, FRACTAL: fractal_quadrant }`), call `run_turn("", { is_opening_turn: true })` without pushing a `user` history entry, and gate `OTHER_CHARACTERS` on `has_npc` while forbidding `COUNTERPART` (User) routing.
+- **Trigger**: Editing `generate_opening()` (`src/engine/lifecycle.js`) or `run_turn()` (`src/engine/turns.js`).
+- **Wrong Behavior**: Passing `AI: fractal_quadrant` into `compile_prompt()` during the prologue (which anthropomorphizes the Fractal as `<MAIN_CHARACTER>` and duplicates `<TRAJECTORY>`/`<MEMORIES>`), or passing `prologue_text` into `run_turn()` as a `user` message.
+- **Correct Behavior**: Omit `AI` in `generate_opening()` (`entities: { USER: user_quadrant, FRACTAL: fractal_quadrant }`) and call `run_turn("", { is_opening_turn: true })` without pushing a `user` history entry.
 
 ## 8. Story vs. Profile Visual Style Ownership (Occurrences: 1)
 

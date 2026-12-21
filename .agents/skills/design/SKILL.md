@@ -33,7 +33,7 @@ description: >-
 - **Exclusions**:
   - [motion](../motion/SKILL.md): All duration budgets, easing curves (`--ease-out`, `--ease-in-out`, `--ease-drawer`), press scales, blur limits, and View Transitions choreography.
   - [audio](../audio/SKILL.md): Web Audio API synthesis, procedural SFX, and Web Speech TTS playback.
-  - [simulation](../simulation/SKILL.md): Turn/round physics, director/actor loop, and state schemas.
+  - [simulation](../simulation/SKILL.md): Turn/round physics, character/caretaker loop, and state schemas.
   - [housekeeping](../housekeeping/SKILL.md): Repository-wide verification gates (`npm run verify`) and ignore/deploy workflows.
   - Global `svelte` skill: Svelte 5 Runes architecture and component reactivity rules.
 

@@ -1087,8 +1087,9 @@ class ChronoEngine {
         }
       }
 
-      execution.start_generation("system");
-      execution.generating_entity = { type: "system", name: "Director", avatar: null, color: "var(--color-frozen)" };
+      const ai = session.active_ai;
+      execution.start_generation("ai");
+      execution.generating_entity = { type: "ai", name: ai?.name || "AI", avatar: ai?.profile_picture || null, color: ai?.signature_color || null };
       try {
         await run_turn(input || "", { signal: controller.signal, is_retry: options.is_retry, is_continue: options.is_continue });
       } catch (e) {

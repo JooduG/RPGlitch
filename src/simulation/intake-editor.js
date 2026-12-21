@@ -294,6 +294,7 @@ function rescue_visual_prose(text) {
  */
 export function sanitize_visual_text(text) {
   return strip_mention_handles(clean_image_prompts(rescue_visual_prose(text)))
+    .replace(/\[[A-Z][A-Z0-9_]*:\s*/g, "")
     .replace(/[{}[\]]/g, "")
     .replace(/,\s*\./g, ",")
     .replace(/\.\s*,/g, ",")

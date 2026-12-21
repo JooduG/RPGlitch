@@ -166,7 +166,6 @@
           {/if}
 
           {#if meta.thoughts}{@render InfoRow("Thoughts", meta.thoughts)}{/if}
-          {#if meta.camera_note}{@render InfoRow("Camera", meta.camera_note)}{/if}
 
           {#if meta.type === "CONTINUUM_FORMATION" || meta.type === "MEMORY_FORMATION"}
             <p class="type-data text-frisk/60">

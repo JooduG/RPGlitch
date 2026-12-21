@@ -2,6 +2,8 @@
  * @file src/media/image-generation.test.js
  * Unit tests verifying Perchance image dispatcher and visual_engine facade.
  */
+import { VISUAL_STYLES } from "@definitions";
+import { sanitize_visual_text } from "@simulation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { visual_engine } from "./image-generation.js";
 
@@ -63,5 +65,24 @@ describe("image-generation", () => {
     expect(candidates[0].url).toBe("data:image/png;base64,IMG1");
 
     expect(() => visual_engine.reset()).not.toThrow();
+  });
+
+  it("strips uppercase semantic bracket keys in sanitize_visual_text while keeping plain bracketed words", () => {
+    expect(sanitize_visual_text("[ARTIFACTS: blurry, low resolution], [ANATOMY: bad anatomy]")).toBe("blurry, low resolution, bad anatomy");
+    expect(sanitize_visual_text("blurry [text]")).toBe("blurry text");
+  });
+
+  it("keeps all VISUAL_STYLES negative_prompt entries flat with no bracket or KEY: prefixes", () => {
+    for (const [id, style] of Object.entries(VISUAL_STYLES)) {
+      expect(style.negative_prompt, `style ${id}`).not.toMatch(/[[\]{}]/);
+      expect(style.negative_prompt, `style ${id}`).not.toMatch(/\b[A-Z][A-Z0-9_]*:\s*/);
+    }
+  });
+
+  it("keeps cyberpunk and synthwave unlocked from 2D digital art and photographic bans", () => {
+    for (const id of ["cyberpunk", "synthwave"]) {
+      expect(VISUAL_STYLES[id].prompt).not.toMatch(/digital concept art|matte painting|digital poster|airbrushed/i);
+    }
+    expect(VISUAL_STYLES.synthwave.negative_prompt).not.toMatch(/documentary photograph|traditional portrait/i);
   });
 });

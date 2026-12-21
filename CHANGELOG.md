@@ -15,6 +15,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Prompt XML `handle` Attributes & Director Leftover Cleanup (`src/simulation/prompts.js`, `src/simulation/prompts.test.js`, `src/engine/chrono.svelte.js`, `src/ui/organisms/DevBubble.svelte`, `src/definitions/premades.js`, `SECURITY.md`, `.agents/skills/design/SKILL.md`, `.agents/skills/simulation/PITFALLS.md`)**:
+  - Switched `<MAIN_CHARACTER>`, `<COUNTERPART>`, and `<SCENARIO>` in `prompts.js` from raw UUID `id="..."` to canonical `handle="..."` attributes, with a regression test in `prompts.test.js`.
+  - Replaced the legacy `"Director"` pre-stream `execution.generating_entity` in `chrono.svelte.js` with `session.active_ai` and removed the dead `meta.camera_note` row in `DevBubble.svelte`.
+  - Renamed `[DIRECTOR: @ELIAS ...]` in `premades.js` to `[LAB_DIRECTOR: @ELIAS ...]` and updated stale Director references in `SECURITY.md`, `design/SKILL.md`, and `simulation/PITFALLS.md`.
+
+- **Flattened Visual Style `negative_prompt` & Unlocked `cyberpunk` / `synthwave` (`src/definitions/visual-styles.js`, `src/simulation/intake-editor.js`, `src/media/image-generation.test.js`)**:
+  - Updated `sanitize_visual_text()` to strip uppercase `[KEY:` semantic bracket prefixes before stripping `{`/`}`/`[`/`]`, preventing `ARTIFACTS:`, `ANATOMY:`, etc. from leaking as literal negative-prompt tokens while keeping plain bracketed words (`[text]`).
+  - Flattened all 23 `VISUAL_STYLES.*.negative_prompt` entries (`default` + 22 styles) to plain comma-separated exclusion tokens (no `[KEY: value]` brackets).
+  - Reframed `cyberpunk` and `synthwave` from 2D digital art (`digital concept art`, `matte painting`, `airbrushed ... digital poster`) to live-action/retro-futurist film stills, and removed `documentary photograph` and `traditional portrait` from `synthwave.negative_prompt`.
+  - Added regression tests in `image-generation.test.js`.
+
 - **Removed Redundant `TEMPORAL_FIELDS` Set Wrapper (`src/ui/Profile.svelte`)**:
   - Replaced `const TEMPORAL_FIELDS = new Set(TEMPORAL_KEYS)` with direct `TEMPORAL_KEYS.includes(field_key)`.
 
