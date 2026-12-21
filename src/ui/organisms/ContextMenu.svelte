@@ -4,7 +4,7 @@
    * Entity Context Menu supporting floating portal mode and embedded 3D card-back preview mode.
    */
   import { set_tooltip_suppressed } from "@atoms";
-  import { capture_story_image, run_mock } from "@engine";
+  import { capture_story_image, run_mock, toggle_ai_vs_ai, is_ai_vs_ai_active } from "@engine";
   import { app, execution, session } from "@state";
   import { get_signature_color, on_dismiss_outside } from "@utils";
   import { open_image_preview } from "./ImagePreview.svelte.js";
@@ -96,7 +96,15 @@
       }
 
       if (app.settings.dev_mode) {
-        items.push({ separator: true }, { label: "Mock Message", onSelect: () => run_mock(type), disabled: execution.busy });
+        items.push(
+          { separator: true },
+          { label: "Mock Message", onSelect: () => run_mock(type), disabled: execution.busy },
+          {
+            label: is_ai_vs_ai_active() ? "Stop AI vs AI" : "AI vs AI Auto-Play",
+            onSelect: () => toggle_ai_vs_ai(),
+            disabled: execution.busy && !is_ai_vs_ai_active(),
+          },
+        );
       }
       return items;
     }

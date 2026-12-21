@@ -199,7 +199,6 @@
       actions={[[roll, -1], tooltip]}
       class="touch-target-coarse text-frisk/60 hover:text-red!">
       <Icon name="octagon" class="block size-icon-medium" />
-      <span class="type-uppercase-label">Stop</span>
     </Button>
   {:else}
     <Button

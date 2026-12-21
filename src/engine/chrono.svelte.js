@@ -440,6 +440,97 @@ export async function run_mock(role) {
   }
 }
 
+/**
+ * Dev-mode AI-vs-AI auto-play: generates each user-persona turn with the
+ * exact CHARACTER pipeline used for the AI character (role-flipped history,
+ * swapped AI/USER entity slots, same retrieval + physics pre-turn helpers),
+ * then sends it through the normal send path so persistence, caretaker
+ * consolidation, and telemetry treat it as an ordinary user turn.
+ */
+let ai_vs_ai_active = false;
+let ai_vs_ai_controller = null;
+
+export function is_ai_vs_ai_active() {
+  return ai_vs_ai_active;
+}
+
+async function generate_user_persona_turn(controller) {
+  const { user_quadrant, ai_quadrant, fractal_quadrant, history } = build_turn_context(app, session.feed || []);
+  const entities_for_turn = { AI: user_quadrant, USER: ai_quadrant, FRACTAL: fractal_quadrant };
+  const flipped_history = history.map((entry) => ({
+    ...entry,
+    role:
+      entry.role === "ai" ? "user"
+      : entry.role === "user" ? "ai"
+      : entry.role,
+  }));
+  const turn_round = Number(session.round || 0) + 1;
+  const [{ memory_vectors, query_vector }, physics_result] = await Promise.all([
+    hydrate_retrieval_context(session.active_id, entities_for_turn, flipped_history),
+    compute_turn_physics(flipped_history, entities_for_turn, "user").catch(() => null),
+  ]);
+  execution.start_generation("user");
+  execution.start_stream(`msg-${Date.now()}`, "user");
+  execution.stream.abort_controller = controller;
+  try {
+    const character_turn = await run_generation_step({
+      transport: get_transport(),
+      round: turn_round,
+      entities: entities_for_turn,
+      history: flipped_history,
+      narrative_style: session.active_story?.narrative_style ?? null,
+      query_vector,
+      memory_vectors,
+      physics_cue: physics_result?.cue || "",
+      onChunk: (chunk) => execution.update_stream(chunk),
+      signal: controller.signal,
+    });
+    return character_turn?.prose || "";
+  } finally {
+    execution.stream.abort_controller = null;
+    execution.finish_generation();
+  }
+}
+
+export async function toggle_ai_vs_ai() {
+  if (ai_vs_ai_active) {
+    ai_vs_ai_active = false;
+    try {
+      ai_vs_ai_controller?.abort();
+    } catch {
+      // Controller already settled.
+    }
+    return;
+  }
+  if (!session.active_id || execution.busy) return;
+  ai_vs_ai_active = true;
+  try {
+    while (ai_vs_ai_active) {
+      const controller = new AbortController();
+      ai_vs_ai_controller = controller;
+      let prose = "";
+      try {
+        prose = await generate_user_persona_turn(controller);
+      } catch (error) {
+        if (controller.signal.aborted) break;
+        throw error;
+      }
+      if (!ai_vs_ai_active || controller.signal.aborted) break;
+      if (!prose.trim()) {
+        console.warn("[Chrono] AI vs AI stopped: user persona returned empty prose.");
+        break;
+      }
+      const accepted = await chrono_engine.send(prose.trim());
+      if (!accepted) break;
+    }
+  } catch (error) {
+    console.error("[Chrono] AI vs AI loop failed:", error);
+  } finally {
+    ai_vs_ai_active = false;
+    ai_vs_ai_controller = null;
+  }
+}
+
 // 5. Session facade
 
 /**
