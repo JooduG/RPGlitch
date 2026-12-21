@@ -156,7 +156,7 @@ export async function run_memory_consolidation_step({ transport, round = 1, enti
 }
 
 /**
- * Visualizer step: refines a camera note or draft into sanitized diffusion prompts.
+ * Visualizer step: refines an image prompt draft into sanitized diffusion prompts.
  * Direct parsed output only — no raw-text rescue. Empty parse yields empty
  * prompts and the caller falls back to its draft.
  */

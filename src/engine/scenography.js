@@ -31,7 +31,7 @@ function merge_negative_terms(...parts) {
 }
 
 /**
- * Refines a draft description or camera note into a visual prompt via the
+ * Refines a draft description or scene brief into a visual prompt via the
  * visualizer purpose core.
  *
  * @param {string} text
