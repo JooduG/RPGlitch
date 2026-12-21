@@ -23,14 +23,10 @@ Names must be 1–200 characters containing only lowercase letters, numbers, and
 
 ```js
 let created = await root.uploadPlugin.editable.set("profile-4mtq8jpn2v6xkycqzr5lhw", JSON.stringify(profile));
-if(created.error) throw new Error(created.error);
+if (created.error) throw new Error(created.error);
 localStorage.profileEditKey = created.editKey; // returned only when the name is first created
 
-let updated = await root.uploadPlugin.editable.set(
-  "profile-4mtq8jpn2v6xkycqzr5lhw",
-  JSON.stringify(nextProfile),
-  {editKey: localStorage.profileEditKey},
-);
+let updated = await root.uploadPlugin.editable.set("profile-4mtq8jpn2v6xkycqzr5lhw", JSON.stringify(nextProfile), { editKey: localStorage.profileEditKey });
 ```
 
 `set` accepts strings only, with a 5 MiB maximum. It requires a saved generator (and works while editing a saved generator); an unsaved generator returns `editable_requires_saved_generator`. It resolves rather than throws for service errors; check `error`. A new name returns a generated 256-bit `editKey`. Existing names require that key. Store it securely because it cannot be recovered. Writes to one name are limited to one committed change per ten seconds; queued writes are coalesced and displaced calls resolve with `superseded === true` and `error === null`. Rewriting identical text is a free no-op. The raw URL can serve content up to ~10 s old after a write; to read your own write immediately, add a unique query string such as `?v=${Date.now()}`, which skips the cache.
@@ -48,31 +44,40 @@ let text = await root.uploadPlugin.editable.get("profile-4mtq8jpn2v6xkycqzr5lhw"
 Editable writes share the normal anonymous upload quota.
 
 ## Temporary files — much higher limits
+
 If the file is only needed temporarily, pass an `expires` epoch-ms timestamp. The sooner it expires, the bigger the boost to max file size AND daily quota: ≤24h → **400x**, up to 1 year → 20x.
 
 ```js
-let { url } = await root.uploadPlugin(data, {expires: Date.now() + 1000*60*60*24});
+let { url } = await root.uploadPlugin(data, { expires: Date.now() + 1000 * 60 * 60 * 24 });
 ```
+
 Deletion after `expires` is not immediate — the file is guaranteed to last AT LEAST that long.
 
 Tip: compressing data before upload (e.g. CompressionStream / a pako import) fits ~10x more within a limit; decompress on download.
 
 ## Manual deletion
+
 Files can be deleted within 3 days of upload by fetching the returned `deletionUrl`:
+
 ```js
-let { success } = await fetch(deletionUrl).then(r => r.json());
+let { success } = await fetch(deletionUrl).then((r) => r.json());
 ```
 
 ## NSFW / moderation check
+
 Before displaying a user-uploaded file publicly, you can check its auto-assigned tags:
+
 ```js
-let info = await fetch(`https://upload.perchance.org/api/fileInfo?url=${encodeURIComponent(url)}`).then(r => r.json());
-if (info && info.tags.includes("nsfw")) { /* hide/flag it */ }
+let info = await fetch(`https://upload.perchance.org/api/fileInfo?url=${encodeURIComponent(url)}`).then((r) => r.json());
+if (info && info.tags.includes("nsfw")) {
+  /* hide/flag it */
+}
 ```
-`tags` may also include `"unrated"`: the file couldn't be fully checked (or isn't a kind that gets rated). If being cautious, treat an unrated image/video/SVG like a possibly-NSFW one (e.g. confirm-gate it).
-Also accepts `?id=` with the file ID (`url.split("/").at(-1)`). This covers files on the general upload host (user.uploads.dev); for text-to-image-plugin-hosted images (aigc.uploads.dev) there's an equivalent imageTags API — see the text-to-image-plugin skill.
+
+`tags` may also include `"unrated"`: the file couldn't be fully checked (or isn't a kind that gets rated). If being cautious, treat an unrated image/video/SVG like a possibly-NSFW one (e.g. confirm-gate it). Also accepts `?id=` with the file ID (`url.split("/").at(-1)`). This covers files on the general upload host (user.uploads.dev); for text-to-image-plugin-hosted images (aigc.uploads.dev) there's an equivalent imageTags API — see the text-to-image-plugin skill.
 
 ## Real-world example
+
 The `secret` generator (perchance.org/secret) is an anonymous encrypted-inbox app combining this plugin (image/file attachments with NSFW checks and confirm-gating) with secret-plugin (encryption) and comments-plugin (message transport). Fetch its source with the `fetch_generator` tool to study it.
 
 ## Server plugin tickets (`createTicket`)

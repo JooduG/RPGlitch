@@ -35,7 +35,9 @@
     "**/src/**/index.js": true,
     "**/Thumbs.db": true,
     "**/yarn.lock": true,
-    "imports/**": true
+    "imports/**": true,
+    "main.pjs": true,
+    ".*ignore": true
   },
   "files.insertFinalNewline": true,
   "files.trimFinalNewlines": true,

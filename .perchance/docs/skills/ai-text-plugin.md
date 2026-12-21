@@ -19,11 +19,14 @@ let result2 = await root.generateText({
   instruction: `You are Bob, a gruff blacksmith. Continue the conversation.\n${chatLog}`,
   startWith: "Bob:",
   stopSequences: ["\nUser:"],
-  onChunk: (data) => { replyEl.textContent += data.textChunk; },
+  onChunk: (data) => {
+    replyEl.textContent += data.textChunk;
+  },
 });
 ```
 
 Core options:
+
 - `instruction` — what to write.
 - `startWith` — force the start of the response (always delivered as the first chunk).
 - `stopSequences` — array of strings; generation stops when one is produced. The stop sequence IS included at the end of the generated response.
@@ -41,28 +44,31 @@ The backing service caches the KV-prefix of recent prompts, so a generation whos
 
 - Keep an **append-only transcript**: fixed instruction/persona text first, then the log, with new turns appended at the END. Never rewrite, reorder, or timestamp-prefix earlier text per call — any change near the top invalidates the whole cached prefix.
 - When the log grows too long, **summarize intermittently, not every turn**: compacting rewrites the prefix (one deliberate cache miss), so do it rarely — e.g. when over budget, summarize the older half into a paragraph and keep the recent tail verbatim, then go back to appending.
-- If you have multiple tasks which rely on a log of messages/paragraphs/etc. then put the task at the *end* of the log. For example, your prompt might look like this:
+- If you have multiple tasks which rely on a log of messages/paragraphs/etc. then put the task at the _end_ of the log. For example, your prompt might look like this:
+
 ```js
 let prompt = `Below is a series of messages. Follow the'TASK' at the end of the messages.
 <MESSAGES>
+
 ${messages.join("\n\n")}
 </MESSAGES>
 TASK: ${task}`;
 ```
+
 where `task` could, for example, be any of:
+
 - "Write a response as 'Bob'."
 - "Write a prompt for a text-to-image model that illustrates the current situation in the chat."
-- "Summarize the first 10 messages."
-The point is, with the task always at the end, if you change it, the prefix cache of all the messages (i.e. the bulk of the prompt) is still valid. Similarly, if you have aspects of the prompt which commonly change (e.g. status/location/hp/mana/etc. in a text adventure) then it might make sense to put that highly-dynamic state *after* the main feed/history/logs so you don't break the cache every time you update it.
+- "Summarize the first 10 messages." The point is, with the task always at the end, if you change it, the prefix cache of all the messages (i.e. the bulk of the prompt) is still valid. Similarly, if you have aspects of the prompt which commonly change (e.g. status/location/hp/mana/etc. in a text adventure) then it might make sense to put that highly-dynamic state _after_ the main feed/history/logs so you don't break the cache every time you update it.
 
 Budget with the plugin's meta object (a synchronous call — no await). Here's a complete chat loop that puts all of the above together — one shared template, token budgeting, and background summarization that the user never waits on:
 
 ```js
-let { countTokens, idealMaxContextTokens } = root.generateText({getMetaObject:true});
+let { countTokens, idealMaxContextTokens } = root.generateText({ getMetaObject: true });
 
-let summary = "";   // rolling summary of the history that has been compacted away
-let messages = [];  // verbatim transcript tail, append-only: "User: ..." / "Bob: ..." strings
-const KEEP = 8;     // newest messages that always survive compaction verbatim
+let summary = ""; // rolling summary of the history that has been compacted away
+let messages = []; // verbatim transcript tail, append-only: "User: ..." / "Bob: ..." strings
+const KEEP = 8; // newest messages that always survive compaction verbatim
 
 // ONE template for every task (replying, illustrating, summarizing...): identical text up through </MESSAGES> means all of these calls share the same cached prefix.
 function buildPrompt(task) {
@@ -80,7 +86,9 @@ async function chat(userMsg) {
     instruction: buildPrompt("Write the next response as 'Bob'."),
     startWith: "Bob:",
     stopSequences: ["\nUser:"],
-    onChunk: (d) => { replyEl.textContent = d.fullTextSoFar; },
+    onChunk: (d) => {
+      replyEl.textContent = d.fullTextSoFar;
+    },
   });
   messages.push(reply.text.trim()); // "Bob: ..." — .text includes the startWith
   maybeCompact(); // deliberately NOT awaited: housekeeping must never delay the user's next turn
@@ -95,7 +103,11 @@ async function maybeCompact() {
   try {
     let n = messages.length - KEEP;
     let boundary = messages[n - 1].slice(-30);
-    let result = await root.generateText(buildPrompt(`Summarize the first ${n} messages, stopping after the message that ends with "${boundary}". Fold in the [Summary of the earlier conversation...] block if there is one. Terse bullets; preserve names, facts, decisions, and unresolved threads. Output ONLY the new summary text.`));
+    let result = await root.generateText(
+      buildPrompt(
+        `Summarize the first ${n} messages, stopping after the message that ends with "${boundary}". Fold in the [Summary of the earlier conversation...] block if there is one. Terse bullets; preserve names, facts, decisions, and unresolved threads. Output ONLY the new summary text.`,
+      ),
+    );
     summary = result.text.trim();
     messages = messages.slice(n); // append-only, so messages added while we awaited are unaffected
   } finally {
@@ -105,6 +117,7 @@ async function maybeCompact() {
 ```
 
 Why it's shaped this way:
+
 - The `compacting` flag prevents overlapping summarize calls when the user chats quickly; a skipped check just means the next `chat()` triggers it.
 - `messages.slice(n)` after the await is safe because `messages` is append-only — the `n` folded messages are still the first `n`, and anything appended mid-summarization survives.
 - The first call after a compaction is a one-time cache miss (the prefix changed); every call until the next compaction hits again. That amortization is what "summarize intermittently, not every turn" buys.
@@ -112,6 +125,7 @@ Why it's shaped this way:
 - We give the LLM `boundary` text so it knows where to stop summarizing, since LLMs can sometimes be bad at counting.
 
 ## Gotchas
+
 - Generation can take up to a MINUTE (much less on prefix-cache hits) — always show a loading indicator in UIs you build.
 - Importing this plugin puts an ad on the generator for non-logged-in users.
 - Each user only gets a few concurrent server requests; extra calls queue. Don't fire many at once.
@@ -131,7 +145,7 @@ poemPrompt
 - `outputTo = [someEl]` — stream the response into that element instead of in-place.
 - `style = ...` — CSS applied to the output text's display.
 - `endButtons = none` — hide the edit/continue buttons that normally appear after the response.
-- `render(data)` — runs per chunk; whatever you RETURN is what gets displayed (e.g. transform *asterisks* into italics). `data.text` = text so far, `data.isPartial` = still generating.
+- `render(data)` — runs per chunk; whatever you RETURN is what gets displayed (e.g. transform _asterisks_ into italics). `data.text` = text so far, `data.isPartial` = still generating.
 - `hideStartWith = true` — generate from `startWith` but don't display it.
 - Users can hover the icon at the end of the output to see the instruction used.
 
@@ -150,9 +164,7 @@ chatPrompt
 
 ## Image attachments (vision)
 
-`instruction` can be an ARRAY of text parts plus at most ONE image `Blob`/`File`
-(png/jpeg/webp — GIF throws). The image is inserted into the prompt exactly
-where it appears in the array:
+`instruction` can be an ARRAY of text parts plus at most ONE image `Blob`/`File` (png/jpeg/webp — GIF throws). The image is inserted into the prompt exactly where it appears in the array:
 
 ```js
 let blob = await (await fetch(imgUrl)).blob(); // or from <input type=file>, canvas.toBlob, generateImage result, etc.
@@ -163,17 +175,10 @@ let result = await root.generateText({
 ```
 
 - ONE image max per call (extra images throw synchronously).
-- The client re-encodes the image (768px bound, PNG-first, ≤200KB target) and
-  strips metadata; anything still over 250KB after re-encoding throws.
-- An image costs a flat **~570 tokens** of context regardless of source size
-  (the model works at a fixed image-token budget), so budget with
-  `getMetaObject().countTokens(textOnly) + 570`.
-- Prefix caching: an image is cached like any other prompt content. If the
-  image CHANGES every call, place it as LATE in the instruction as possible so the
-  static text prefix stays cached; a CONSTANT image can go anywhere.
-- Vision quality is tuned for documents/charts/screenshots/photos; ask
-  specific questions for best results ("What does the error dialog say?"
-  beats "describe this").
+- The client re-encodes the image (768px bound, PNG-first, ≤200KB target) and strips metadata; anything still over 250KB after re-encoding throws.
+- An image costs a flat **~570 tokens** of context regardless of source size (the model works at a fixed image-token budget), so budget with `getMetaObject().countTokens(textOnly) + 570`.
+- Prefix caching: an image is cached like any other prompt content. If the image CHANGES every call, place it as LATE in the instruction as possible so the static text prefix stays cached; a CONSTANT image can go anywhere.
+- Vision quality is tuned for documents/charts/screenshots/photos; ask specific questions for best results ("What does the error dialog say?" beats "describe this").
 
 ## Server plugin tickets (`createTicket`)
 

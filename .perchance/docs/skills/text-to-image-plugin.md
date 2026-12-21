@@ -22,6 +22,7 @@ promptData
 ```
 
 ## Options
+
 - `resolution` — `512x512 | 512x768 | 768x512 | 768x768`. `size = 400` works for square only.
 - `negativePrompt` — what you DON'T want (e.g. `blur`, or `NSFW, nudity` to reduce accidental NSFW).
 - `guidanceScale` — prompt adherence vs realism; default 7, range 1–30.
@@ -32,17 +33,20 @@ promptData
 - `[lastTextToImagePrompt]` — special global holding the most recently used prompt (also `[promptData.lastUsedPrompt]` per-list). Useful because re-evaluating the prompt list would re-randomize it.
 
 ## Result object (JS usage)
+
 ```js
-let result = await root.generateImage({prompt: "a cute mouse"});
-imageEl.src = result.dataUrl;   // result itself is String-like; `imageEl.src = result` also works
+let result = await root.generateImage({ prompt: "a cute mouse" });
+imageEl.src = result.dataUrl; // result itself is String-like; `imageEl.src = result` also works
 document.body.append(result.canvas);
 console.log(result.inputs.prompt, result.inputs.seed);
 ```
+
 Un-awaited, the promise stringifies to an `<iframe>` HTML string (live generation tile with a gallery 'heart' save button in the corner): `outputCtn.innerHTML = root.generateImage("cute cat")`. The iframe element itself gets `.textToImagePluginOutput` (`.canvas`, `.dataUrl`, `.inputs.*`) once generation finishes.
 
 Custom "try again" button: give the promptData list `id = myImg`, then `<button onclick="myImg.reload()">try again</button>`.
 
 ## Gallery
+
 Embed the public per-generator gallery by passing a list/object with `gallery = true`:
 
 ```pjs
@@ -64,9 +68,11 @@ galleryOptions
   customButton2
     // second custom button, same shape
 ```
+
 Then `[root.generateImage(galleryOptions)]` in the HTML (JS: `galleryCtn.innerHTML = root.generateImage({gallery:true})`).
 
 ### Gallery moderation
+
 ```pjs
 galleryOptions
   gallery = true
@@ -79,9 +85,11 @@ galleryOptions
   bannedNegativePromptPhrases
     pg13:wearing clothes
 ```
+
 Admin mode outlines banned-phrase images in red instead of hiding them (for debugging regexes).
 
 ### Check an image before it's saved (`beforeGallerySave`)
+
 A function on the image's prompt options (not the gallery options). It runs in the visitor's browser when they click the image's save-to-gallery button, before anything is saved. If it returns `false` (or throws), the image isn't saved and the button says "Blocked"; any other return value lets the save go ahead. It can be `async` (e.g. to ask ai-text-plugin about the image); no answer within 2 minutes counts as blocked.
 
 ```pjs
@@ -94,18 +102,24 @@ promptData
     let result = await ai({instruction: ["Is this image okay for all ages? Answer with just 'yes' or 'no'.", data.imageBlob]});
     if(!result.generatedText.toLowerCase().includes("yes")) return false;
 ```
+
 JS: `root.generateImage({prompt: "...", beforeGallerySave: async (data) => { ... }})`. The "Blocked" label is fixed: to tell the user why, show your own message before `return false`. `data` doesn't include the gallery name the user chose. The check runs client-side, so treat it as a filter rather than a guarantee.
 
 ## NSFW check for hosted images (imageTags API)
+
 This plugin can generate NSFW images if prompted. NSFW content is allowed on Perchance, but it's a good idea to show warnings if displaying NSFW content so that people can avoid that content if they want to. Images hosted by this service (URLs like `https://aigc.uploads.dev/image/<64-hex>.jpg`, e.g. gallery saves) can be checked for NSFW content before displaying them somewhere public:
 
 ```js
-let info = await fetch(`https://image-generation.perchance.org/api/imageTags?url=${encodeURIComponent(url)}`).then(r => r.json());
-if (info.tags && info.tags.includes("nsfw")) { /* hide/blur/confirm-gate it */ }
+let info = await fetch(`https://image-generation.perchance.org/api/imageTags?url=${encodeURIComponent(url)}`).then((r) => r.json());
+if (info.tags && info.tags.includes("nsfw")) {
+  /* hide/blur/confirm-gate it */
+}
 ```
+
 Returns `{tags: ["nsfw"]}` or `{tags: []}`; on failure `{error: "invalid_image_url" | "not_found" | "server_error"}` — treat unknown/failed as potentially-NSFW if being cautious. `url` accepts the full URL or the bare 64-hex image id. (For files on the general upload host — user.uploads.dev — use upload-plugin's fileInfo API instead; the `secret` generator demonstrates picking between the two based on URL, fetch it with the `fetch_generator` tool.)
 
 ## Gotchas
+
 - Takes a few seconds to tens of seconds — always show a loading indicator. Prefer a large resolution and scale down with CSS. For static placeholders prefer inline SVG.
 - Importing this plugin puts an ad on the generator for non-logged-in users.
 - Few concurrent requests per user; many images on one page will queue.

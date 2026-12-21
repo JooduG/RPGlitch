@@ -5,11 +5,12 @@ description: Deep reference for the Perchance engine and platform — DSL evalua
 
 # Perchance platform reference
 
-**How to use this knowledge.** For NEW code you write, plain JavaScript in index.html is almost always better than DSL features — keep main.pjs as random lists + a human-readable "config file" (parameters the user might tweak), per the main instructions. This skill exists because you'll often need to *understand* the engine's behavior precisely: many generators you're asked to improve were written by humans who leaned heavily on DSL features and old plugins designed for non-coders. Nothing here is a recommendation to use a feature — it's what the feature *does*.
+**How to use this knowledge.** For NEW code you write, plain JavaScript in index.html is almost always better than DSL features — keep main.pjs as random lists + a human-readable "config file" (parameters the user might tweak), per the main instructions. This skill exists because you'll often need to _understand_ the engine's behavior precisely: many generators you're asked to improve were written by humans who leaned heavily on DSL features and old plugins designed for non-coders. Nothing here is a recommendation to use a feature — it's what the feature _does_.
 
-# Execution model
+## Execution model
 
 Page load order:
+
 1. The output HTML is inserted into the page WITHOUT running `<script>` tags.
 2. All `<script>` tags execute, top to bottom. (Per web standards, `<script type="module">` is deferred and may interleave due to top-level await — module scripts are not guaranteed to run one-after-another.)
 3. All square blocks in the HTML execute, top to bottom, left-to-right within a line — i.e. only AFTER every script tag has run.
@@ -17,9 +18,9 @@ Page load order:
 - `update()` just re-executes the square blocks in the HTML. It does NOT reload the page or reset variables. `update(someEl)` re-executes only the blocks inside the element with that id.
 - main.pjs is implicitly loaded before index.html; its top-level names become globals on the page.
 - Inside `<script type="module">` you cannot reference lists bare — write `root.animal.selectOne`, not `animal.selectOne`. (`root` = the root of the perchance tree, the list that contains all top-level lists.)
-- Definitions in main.pjs are fully declarative (a line can reference a list defined below it), but *variable creation at evaluation time* is strictly left-to-right / top-to-bottom: `[n] said "My name is [n = name.selectOne]"` errors because `[n]` is read before the assignment. This applies across lists and across the HTML panel (a variable assigned inside `output2`'s items doesn't exist yet while `output1` evaluates, if `[output1]` appears earlier in the HTML).
+- Definitions in main.pjs are fully declarative (a line can reference a list defined below it), but _variable creation at evaluation time_ is strictly left-to-right / top-to-bottom: `[n] said "My name is [n = name.selectOne]"` errors because `[n]` is read before the assignment. This applies across lists and across the HTML panel (a variable assigned inside `output2`'s items doesn't exist yet while `output1` evaluates, if `[output1]` appears earlier in the HTML).
 
-# Evaluation & selection semantics
+## Evaluation & selection semantics
 
 These are the rules that most often surprise people reading DSL-heavy code:
 
@@ -27,14 +28,14 @@ These are the rules that most often surprise people reading DSL-heavy code:
 - `[word]` selects a random item AND prints it. `[w = word.selectOne]` selects, stores, AND prints. To store silently, chain a final empty string: `[w = word.selectOne, ""]` — a comma-separated block runs every command but prints only the LAST one's value.
 - `w = word` (no `.selectOne`) makes `w` an alias for the whole list, not a stored item. Aliasing is used to shorten deep paths: `[b = universe.middleEarth.shire.bilbo]` then `[b.hitPoints]`.
 - A list is only auto-executed when it's the FINAL thing in a square block (the engine must stringify it, which implicitly runs `.evaluateItem` → `selectOne` → evaluate that item's blocks). `[init, ""]` does NOT run `init` — it merely mentions it. Fixes: `[init.evaluateItem, ""]`, or make `init` the final expression, or use the dynamic-variable shorthand below.
-- Dynamic-variable shorthand: `init = [a=1, b=2]` (a `=` list whose single item is a single square block) creates a variable whose block re-executes every time the name is *mentioned* — even mid-block. Distinct from a normal single-item list.
+- Dynamic-variable shorthand: `init = [a=1, b=2]` (a `=` list whose single item is a single square block) creates a variable whose block re-executes every time the name is _mentioned_ — even mid-block. Distinct from a normal single-item list.
 - Accessing a list item EVALUATES it: with `foo = [ "hello {1-100}" ]`, reading `foo` yields e.g. "hello 87", never the raw text. To carry raw text use a function (`foo() => return "hello {1-100}"`) or `getRawListText`.
-- `[x = evaluateItem-result]` vs re-selection: use `.evaluateItem` (via `selectOne.evaluateItem`) to store a *fully evaluated string* — otherwise every re-read of a stored node's text may re-run its inner blocks.
+- `[x = evaluateItem-result]` vs re-selection: use `.evaluateItem` (via `selectOne.evaluateItem`) to store a _fully evaluated string_ — otherwise every re-read of a stored node's text may re-run its inner blocks.
 - Properties parse types: `hp = 10` gives a real number (`typeof === "number"` when `Number(String(n)) === n`); `isBald = true`/`false` parse into booleans. This is convenient and a footgun (e.g. a "true" string you wanted).
 - `{a|b^3|c}` inline alternation is nestable and takes odds. Items in inline lists like `num = {1-3}` don't always behave identically to normal list items under `selectOne` (they evaluate to plain text; `x = {[a]|[b]}` then `x.selectOne` returns evaluated text, NOT a reference to the chosen `a`/`b` list — use random-select-plugin if you need the list reference).
 - Character escaping: `\[` and `\{` are literal brackets, `\s` is a space; a backslash before a NON-escapable character is kept as-is (`\o` stays `\o` — unlike most languages). Whether escapes get stripped depends on context (script tag vs square block). The `literal-plugin` auto-escapes brackets in text (useful when feeding user text into prompts).
 
-# Odds (`^`)
+## Odds (`^`)
 
 - Static: `item ^2` (2x default weight), fractional `^0.3` fine.
 - Dynamic: `item ^[expr]` — re-evaluated EACH time an item is being selected from that list. Booleans coerce: `^[c != "Jamie"]` means weight 1 when true, 0 when false (`^false` ≡ `^0`, item unselectable). Arbitrary arithmetic works: `^[(t == 24)*8]`, `^[n1 + n2]`, `^[character.age]`, `^[mammal.getLength]`.
@@ -42,7 +43,7 @@ These are the rules that most often surprise people reading DSL-heavy code:
 - Boolean operator precedence in these expressions (highest first): brackets, `<`/`>`, `==`/`!=`, `&&`, `||` — parenthesize anything mixed: `^[x > 10 && (y < 12 || z == 1)]`.
 - `getOdds` returns an item's current odds.
 
-# if/else and ternaries
+## if/else and ternaries
 
 - Forms: `[if (cond) {thenThis} else {elseThis}]`, chainable `else if`, and ternary `[cond ? a : b]` (chainable: `[c1 ? r1 : c2 ? r2 : fallback]`). The `{}` here are JS braces, NOT Perchance `{a|b}` alternation.
 - Branches: bare word = list reference, quoted = literal. A branch mixing text and blocks must be quoted whole: `{"There are a few [animal.pluralForm] here."}`.
@@ -53,7 +54,7 @@ These are the rules that most often surprise people reading DSL-heavy code:
 - Object literal in a block needs parens: `[({foo:1})]` not `[{foo:1}]` (label/block parse).
 - When an if/else chain just maps a value to same-named sublists, generators use **dynamic sub-list referencing** instead: `[name[r]]` fetches the sublist whose name equals `r`'s value (`names[g].selectOne`; chains like `world[a].country[b][c].town`; computed keys like `thing[a+"blah"]`).
 
-# Hierarchies and the list-tree API
+## Hierarchies and the list-tree API
 
 Lists nest arbitrarily deep; a "property" is an `=` item (`hp = 10`), a "sub-list" is an indented block.
 
@@ -65,7 +66,7 @@ Lists nest arbitrarily deep; a "property" is an `=` item (`hp = 10`), a "sub-lis
 - `createPerchanceTree(text)` builds a new tree from DSL text at runtime: `[createPerchanceTree("name\n\tbob").name]` → "bob". Imports inside such text require the SAME `{import:foo}` to exist somewhere in the generator (preloading); see dynamic-import-plugin for the on-demand version.
 - Passing "inputs" to lists: `[myList.foo=123, myList]` sets a property then evaluates — preferred in big generators over global temp variables (avoids two features fighting over one global name), since `[this.foo]` inside the list reads it.
 
-# Functions in main.pjs
+## Functions in main.pjs
 
 ```pjs
 calculateDamage(num, joiner) =>
@@ -81,7 +82,7 @@ calculateDamage(num, joiner) =>
 - Gotcha: the lists-panel editor STRIPS indentation inside function bodies (HTML-panel JS is unaffected) — don't rely on meaningful whitespace there.
 - Functions can mutate outer variables and be stored like anything else: `[d = calculateDamage()]`.
 
-# HTML panel specifics
+## HTML panel specifics
 
 - Square-bracket templating works in text nodes and non-event attributes. Event attributes (`onclick="..."`) are plain JS.
 - **No HTML inside square blocks** in the HTML panel: output HTML is parsed FIRST (plain innerHTML), then blocks in text nodes evaluate — `[p = "<p>hi</p>"]` breaks. Workarounds: build the HTML in the lists panel instead, or replace every `<` with the JS escape `\u003c` (e.g. `[p = "\u003cp>hi\u003c/p>"]`).
@@ -93,14 +94,14 @@ calculateDamage(num, joiner) =>
 - `update(elId)` re-randomizes one element; several buttons can funnel into one output by setting a `clicked` variable and using dynamic odds on it.
 - Tabs break indent-wrapping alignment in output; use `&#9;` (HTML editor) / `\t` (lists editor) if it matters.
 
-# Page/window control & error handling
+## Page/window control & error handling
 
 - Globals: `generatorName`, `generatorPublicId` (32-hex), `generatorLastEditTime`, `generatorIsInEditMode`.
 - `document.title = "foo"`, `window.location.hash = "#foo"`, `history.pushState(state, "", "#/view/2")` and `history.replaceState({}, "", "?foo=123")` all work as if top-frame: the address bar follows, each `pushState` and each `#` link click is one Back step (a `location.hash = ...` set by code while the page is still loading may replace the current entry in Firefox and Safari, so route from code with `history.pushState`), Back/Forward fire `hashchange`/`popstate` in the generator, and a link opened with a query or hash arrives with them (so in-page routing with the hash or the history API works, including relative `#...`/`?...` URLs). Changing the PATHNAME is not supported: `replaceState` throws (generator spoofing), and a `pushState` to another path is not shown in the address bar.
 - `window.ignorePerchanceErrors(() => { ... })` runs code with Perchance errors suppressed (returns the callback's return value) — used when evaluating user-provided DSL text that may be buggy. `window.clearPerchanceErrors()` clears the error log.
 - The engine uses the built-in `Math.random()` for all randomness — wrap/replace it for seeded determinism (or see seeder-plugin).
 
-# $meta and preprocessors
+## $meta and preprocessors
 
 ```pjs
 $meta
@@ -131,7 +132,7 @@ $preprocess(text) =>
 
 or imported: `$preprocess = {import:inline-dent-preprocessor}`. A generator whose top-level `$output` is a function publishes itself as an importable preprocessor. Official: inline-dent-preprocessor; admin-hosted community ones: inferno-shorthand-preprocessor-v1, eatham-emoji-preprocessor-v1.
 
-# Public HTTP APIs
+## Public HTTP APIs
 
 Backwards-compatible forever, never deprecated — safe to call from generator code:
 
@@ -145,7 +146,7 @@ Backwards-compatible forever, never deprecated — safe to call from generator c
 
 Viewer-side privacy feature (not a generator API): appending `?$csp` to any generator URL applies a Content-Security-Policy restricting the page to known-safe hosts (`perchance.org text-generation.perchance.org image-generation.perchance.org user.uploads.dev aigc.uploads.dev esm.sh cdn.jsdelivr.net cdnjs.cloudflare.com`); `?$csp=foo.com *.foo.com` customizes, `?$csp=... extra.com` extends the defaults. May legitimately break generators that call external servers.
 
-# Official plugin directory
+## Official plugin directory
 
 Import syntax: `pluginName = {import:plugin-name}` at top level of main.pjs. Officials are guaranteed never deleted / no breaking changes. Community plugins (Fandom list etc.) carry no such guarantee — fork your own copy before depending on one. When you meet an unfamiliar plugin in an old generator, fetch its page source (`fetch_generator <plugin-name>`) — plugin pages document themselves.
 
@@ -163,7 +164,7 @@ Frequently seen in old generators:
 
 Rest of the directory (name → purpose): docs-plugin (markdown multi-page docs) · image-layer-combiner-plugin (layered random images, picrew-style) · pattern-maker-plugin (procedural patterns) · tap-plugin (randomize an output by tapping it) · tap-anywhere-plugin · press-enter-plugin · favicon-plugin · layout-maker-plugin (no-code layouts) · select-range-plugin · wheel-plugin (spinning wheel) · random-integer-plugin · random-decimal-plugin · seeder-plugin (same seed = same output) · url-params-plugin (read query params) · tooltip-plugin · generator-stats-plugin (view counter) · tldraw-plugin (collab canvas) · rpg-icon-plugin (~500 icons) · font-plugin (Google Fonts; custom: custom-font-importer) · google-sheets-plugin (lists from Sheets) · sum-odds-plugin (merge lists preserving odds) · background-image-plugin · background-audio-plugin · select-until-plugin (retry selectOne until predicate) · random-select-plugin (choose among inputs with odds, returns list refs) · typewriter-plugin · make-table-plugin · lockable-list-plugin / locker-plugin (lock selections while re-randomizing the rest) · fixed-until-reload-plugin · number-set-plugin (numbers summing to a target) · numerals-to-words-plugin / numerals-to-ordinal-words-plugin / numerals-to-ordinals-plugin / roman-numerals-plugin · text-to-speech-plugin · join-lists-plugin · exclude-items-plugin · filter-list-plugin · markov-chain-plugin · roll-table-plugin (dice-range item selection) · nested-plugin (hierarchical worlds) · navbar-plugin · markdown-plugin · consumable-list-loop-plugin · download-button-plugin · print-button-plugin · copy-text-plugin · fullscreen-button-plugin · tabs-plugin · conjugate-plugin · title-case-plugin · random-image-plugin · image-plugin · flat-avatar-plugin · a-an-plugin (`{a}` that survives partial updates) · be-plugin (is/are agreement) · plural-plugin (custom plurals) · date-plugin · bug-report-plugin · pride-plugin · tornado-plugin.
 
-# Known engine gotchas (quick list)
+## Known engine gotchas (quick list)
 
 1. No HTML inside HTML-panel square blocks (parse order) — `\u003c` workaround.
 2. if/else needs its own square block after comma-commands.
@@ -178,6 +179,6 @@ Rest of the directory (name → purpose): docs-plugin (markdown multi-page docs)
 11. Properties auto-parse to number/boolean when they look like one.
 12. `[n]` before `[n = ...]` (left-to-right creation) — the most common bug in old generators.
 
-# Studying examples
+## Studying examples
 
 You can pull any generator's source with `fetch_generator <name>` (or the getGeneratorsAndDependencies API). Worth knowing: `perchance.org/examples` is the platform's walkthrough index. Useful named examples when you need a working reference for a pattern: `storing-selections-example-1/-2`, `simple-if-else-example` (+`-2/-3/-4`), `dynamic-sublist-referencing-example`, `matching-pronouns-with-genders-example`, `hierarchy-example`/`-2`, `multiline-pro-example`/`multiline-pro-simple-example`, `battle-simulator-example` (state mutation + recursion-with-odds loop), `consumable-list-with-dynamic-odds-example` (distinct picks + mutual exclusion), `create-instance-plugin-example`, `select-leaf-plugin-example`, `goto-and-remember-plugins-example` (text adventure), `output-history-example`, `multiple-independent-outputs-example`, `drop-down-list-example`, `simple-checkbox-example`, `seed-from-url-example`, `pass-variable-via-url-example`, `remember-user-inputs-basic-example`, `question-and-answer-example`, `sequential-pages-example`, `permutations-counter-example`, `commas-in-numbers-example`, `three-percentages-example`, `p5js-basic-example`.

@@ -1,10 +1,7 @@
 {
   "version": 1,
   "hash": "3f332e656f4268a8",
-  "guide": {
-    "path": "AGENTS.md",
-    "url": "https://ai-agent.perchance.org/docs/AGENTS.md"
-  },
+  "guide": { "path": "AGENTS.md", "url": "https://ai-agent.perchance.org/docs/AGENTS.md" },
   "skills": [
     {
       "name": "ai-text-plugin",

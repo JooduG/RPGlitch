@@ -10,7 +10,7 @@
 **/.git/**
 **/cache/**
 **/.next/**
-**/*ignore
+.*ignore
 **/.turbo/**
 **/Thumbs.db
 **/__snapshots__/**
@@ -33,8 +33,6 @@
 **/test-results/**
 **/yarn.lock
 **/scratch/**
-**/.prettiercache
-**/.stylelintcache
 imports/**
 **/modern-web-guidance/guides/**
 **/suggestion*

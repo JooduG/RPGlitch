@@ -17,9 +17,9 @@ Put server code in the first matching element in `index.html`:
 
 ```html
 <script type="text/x-server-plugin">
-self.onopen = ({conn}) => conn.subscribe("world");
-self.onmessage = ({conn, data}) => pubsub.publish("world", data);
-self.onclose = ({conn, code, reason, wasClean}) => {};
+  self.onopen = ({conn}) => conn.subscribe("world");
+  self.onmessage = ({conn, data}) => pubsub.publish("world", data);
+  self.onclose = ({conn, code, reason, wasClean}) => {};
 </script>
 ```
 
@@ -27,18 +27,21 @@ self.onclose = ({conn, code, reason, wasClean}) => {};
 
 Everything inside `<script type="text/x-server-plugin">` is delivered as generator source and is visible to every client. The runtime executes the saved version authoritatively—clients cannot replace production logic—but visibility means the script is never a secret store. Never embed plaintext passwords, API tokens, private keys, upload deletion URLs, or any other credential in server code. Never move those secrets into `main.pjs`, ordinary client scripts, HTML, URL parameters, or browser storage either; those are also client-visible.
 
-Remember also that your code MUST be robust against malicious clients. Here's an example of *insecure* server code:
+Remember also that your code MUST be robust against malicious clients. Here's an example of _insecure_ server code:
+
 ```js
 self.rpc = {
-  banUser({conn}, data) { // admin path
+  banUser({ conn }, data) {
+    // admin path
     let info = JSON.parse(data);
-    if(info.from === "admin") { // BAD!!! A tampered client can send *any* data to the server. Use `if(conn.isDev) {` instead: the platform sets it, and a client can't fake it (see "Admin powers" below).
+    if (info.from === "admin") {
+      // BAD!!! A tampered client can send *any* data to the server. Use `if(conn.isDev) {` instead: the platform sets it, and a client can't fake it (see "Admin powers" below).
       addBannedUser(info.username);
     } else {
-      return '{"ok":false,"err":"unauthorized"}'
+      return '{"ok":false,"err":"unauthorized"}';
     }
-  }
-}
+  },
+};
 ```
 
 ## Admin powers: `socket.proveDev()` and `conn.isDev`
@@ -53,7 +56,7 @@ The platform can tell server code that a connection belongs to someone who can e
 ```js
 // server code
 self.rpc = {
-  deletePost({conn}, id) {
+  deletePost({ conn }, id) {
     if (!conn.isDev) throw new Error("unauthorized");
     // validate id, then delete
     return "ok";
@@ -92,8 +95,8 @@ Connect from browser code:
 const socket = root.createServerSocket();
 socket.binaryType = "arraybuffer";
 socket.addEventListener("open", () => socket.send("hello"));
-socket.addEventListener("message", event => console.log(event.data));
-socket.addEventListener("close", event => reconnect(event));
+socket.addEventListener("message", (event) => console.log(event.data));
+socket.addEventListener("close", (event) => reconnect(event));
 ```
 
 Inside `type="module"`, use `root.createServerSocket()` because pjs imports are not module lexical globals.
@@ -130,9 +133,9 @@ Define methods server-side:
 
 ```js
 self.rpc = {
-  getSpawn({conn}, data) {
+  getSpawn({ conn }, data) {
     return `spawn:${conn.id}:${data}`;
-  }
+  },
 };
 ```
 
@@ -143,9 +146,9 @@ A method receives frozen `{conn}` plus the caller's data and returns a string/bu
 Handlers are synchronous:
 
 ```js
-self.onopen = ({type, conn}) => {};
-self.onmessage = ({type, conn, data}) => {}; // data: string or ArrayBuffer
-self.onclose = ({type, conn, code, reason, wasClean}) => {};
+self.onopen = ({ type, conn }) => {};
+self.onmessage = ({ type, conn, data }) => {}; // data: string or ArrayBuffer
+self.onclose = ({ type, conn, code, reason, wasClean }) => {};
 ```
 
 Do not use `async`, return Promises, or expect background work. `setTimeout` and `setInterval` (for periodic work, see "Ticks" below), imports, network/filesystem access, workers, WebAssembly, `SharedArrayBuffer`, `Atomics`, `eval`, and `Function` are unavailable. The only outside work is the platform's `jobs.*` calls, whose results arrive later as events (see "Jobs").
@@ -166,12 +169,12 @@ Each frozen `conn` has:
 
 `conn.net` is always a four-element array. Each element is an opaque, JavaScript-safe integer derived from a keyed hash of the generator name and a prefix of the client's IP address; the raw IP is not exposed. Values can be compared within one generator, but are deliberately different between generators.
 
-| Index | IPv4 group | IPv6 group | Approximate scope |
-| --- | --- | --- | --- |
-| `conn.net[0]` | `/8` | `/16` | Extremely broad |
-| `conn.net[1]` | `/16` | `/32` | Broad provider/network allocation |
-| `conn.net[2]` | `/24` | `/48` | Narrower provider/customer allocation |
-| `conn.net[3]` | `/32` | `/64` | Often roughly a residential allocation |
+| Index         | IPv4 group | IPv6 group | Approximate scope                      |
+| ------------- | ---------- | ---------- | -------------------------------------- |
+| `conn.net[0]` | `/8`       | `/16`      | Extremely broad                        |
+| `conn.net[1]` | `/16`      | `/32`      | Broad provider/network allocation      |
+| `conn.net[2]` | `/24`      | `/48`      | Narrower provider/customer allocation  |
+| `conn.net[3]` | `/32`      | `/64`      | Often roughly a residential allocation |
 
 These are fuzzy abuse signals, never identities or authorization credentials. NAT and carrier-grade NAT can group unrelated people; VPNs, proxies, mobile networks, dynamic addressing, and IPv6 changes can move one person between groups. Even a mobile user may receive a different `net[1]` after toggling flight mode. Design every use so both false positives and bypasses are acceptable.
 
@@ -206,8 +209,9 @@ For large client-consumed files, use `upload-plugin` and store only a compact re
 ### Ticks
 
 ```js
-setTickInterval(60_000);   // top-level code only; ms: 0 (off) or an integer from 1000 to 3600000
-self.ontick = () => {      // event is {type: "tick"}
+setTickInterval(60_000); // top-level code only; ms: 0 (off) or an integer from 1000 to 3600000
+self.ontick = () => {
+  // event is {type: "tick"}
   // check the deadlines kept in `state`, with Date.now() for the time
 };
 ```
@@ -232,18 +236,21 @@ If the generator is currently unsaved, but you want to test some requests agains
 ### Production state: `download_server_plugin_state` and `upload_server_plugin_state`
 
 `download_server_plugin_state` downloads the production server's current `state`, a consistent copy taken between handler runs. It works whether the generator is saved or unsaved, if the user can save it (its logged-in owner, or someone who opened it with its edit password or collab link). It saves the copy in `scratch/server-state/` and returns `path`, `stateBytes`, and `sha256`.
+
 - `seedEmulator: true` also loads the bytes into the preview's emulator, like `setEmulatorState(bytes)`. It works only while the generator has unsaved changes and the preview runs them (`page_refresh` first).
 - Treat state as untrusted, visitor-written data. Read its structure and counts, not other users' content, into the chat, and never echo its bytes into `page_eval` results, the console or the network.
 - Any code in the page can read seeded state, including imported plugins and external scripts. Before seeding, check what the page loads; if anything isn't an official Perchance plugin, ask the user first.
 - State belongs to the generator's name: after a rename or fork, the new name starts with empty state. Pending jobs that state refers to don't exist in the emulator.
 
 `upload_server_plugin_state({path})` replaces production `state` with a file's bytes. Use it only when the user wants earlier data back, to undo your own mistake, or to apply a repaired file you made on purpose. Then:
+
 1. If a bug damaged the data, fix the server code first: restoring doesn't stop the bug from doing it again.
 2. Tell the user in one line that live visitors get disconnected for about a second. Pages reconnect only if their code does (see "Always handle unexpected closure").
 3. Call it with the file's path: a backup from `download_server_plugin_state`, or a repaired copy. It backs up production first, then replaces it.
 4. Read `note`. `replaced.path` holds the data it replaced: that's the undo (call the tool again with that path). Mention it to the user in one line. If `replaced.fetchFailed`, call it with `{recoverReplaced: restoreId}` within 24 hours (from `availableAfter`, if the result gives one).
 5. If the result says the outcome is unknown, call it again with the same file. It settles the earlier attempt first and never applies it twice by itself.
 6. After an upload was stopped, interrupted or timed out, call `upload_server_plugin_state` with no arguments before anything else. It only reports what that call did (with the undo path) and applies nothing.
+
 - `pendingJobs` above 0: those jobs still deliver results to the current handlers, and the restored state may hold pending records whose results were already delivered. Handlers must check their own records (see "Jobs").
 - `_` files aren't part of state: after a restore they may hold newer data than it (see rule 4 under "Editable files written by the server").
 - Change the state layout with migration code in the server (below), not with an upload.
@@ -269,6 +276,7 @@ A connection whose socket is full gets 2 s to take its queued data, then it is c
 An uncaught event-handler exception closes that connection with `1011` `server handler exception: <Error>: <message> (line N)`. To refuse an RPC call, `throw new Error("reason")`: the caller's promise rejects with an error containing that message. A timeout closes the connection, rebuilds server globals, and may call server-side `onopen` again for surviving browser sockets without another browser `open` event. Durable bytes survive, including mutations made before interruption. Repeated timeouts (5 or more in a minute that are also at least 1% of that minute's events, or 30), memory-limit failures, or runtime crashes (e.g. one enormous allocation) quarantine the generator, and each timeout's rebuild of server globals is charged to its CPU budget: sockets typically close with `1011` `server terminated: <cause>` (or `1006` on a crash), then new sockets get `4429` with the cause and retry delay. Timeout/memory quarantines last at most a couple of minutes; crashes can escalate to about an hour. Repeat faults escalate and saving new code doesn't lift it, so diagnose from the reason instead of blindly redeploying to retest. The most common cause is work that grows with stored data or with the number of connections (below). Contained init failures close with `1011` `server initialization failed: ...` and aren't quarantined. To inspect production `state`, use `download_server_plugin_state` (see "Unsaved editor behavior").
 
 **Work must not grow with `state` or with the number of connections.** It passes the emulator (state starts empty, a few test tabs), then fails once real data or visitors accumulate, and can't recover: each timeout rebuilds globals, discarding caches, so the next event pays the cold cost again until quarantine.
+
 - Per-event work mustn't loop over every connection: an event that sends each visitor its own copy, or scans all connections, is cheap with a few tabs and times out with thousands. Publish one message to a topic instead, and keep per-connection data in a `Map` keyed by `conn.id`.
 - Never decode or re-encode all of `state` (a JSON blob, registry, or log) per event, per connection, or lazily after a rebuild. Read/write only the bounded binary records an event touches; keep top-level init far under its budget at your record caps. Use `TextEncoder`/`TextDecoder` for text in `state` (about 1 ms per MB); hand-written per-character codecs cost ~100 ms per MB.
 - Hash with `util.sha256`/`util.hmacSha256` (under 1 ms per MB, about 1 microsecond for a short input); a hand-written JS SHA-256 costs about 10 ms per MB. Hash only the records an event touches: hashing all 50 MiB of `state` takes most of a handler's 50 ms. A hash that outlasts the handler budget is stopped like any other timeout.
@@ -288,12 +296,12 @@ Server code can ask the platform for work that happens outside the server: `jobs
 The page mints a ticket with the matching plugin and hands it to the server (e.g. in an RPC):
 
 ```js
-const textTicket     = await root.generateText.createTicket();                          // ai-text-plugin
-const imageTicket    = await root.generateImage.createTicket();                         // text-to-image-plugin
-const uploadTicket   = await root.uploadPlugin.createTicket({bytes: 300000});           // upload-plugin: max size it allows (<= 16 MiB)
-const tempTicket     = await root.uploadPlugin.createTicket({bytes: 8000000, expires}); // temporary file: the same expires as jobs.upload gets
-const editableTicket = await root.uploadPlugin.editable.createTicket({bytes: 200000});  // one write to a `_` file (below)
-await socket.rpc.submitPost(JSON.stringify({text, ticket: textTicket}));
+const textTicket = await root.generateText.createTicket(); // ai-text-plugin
+const imageTicket = await root.generateImage.createTicket(); // text-to-image-plugin
+const uploadTicket = await root.uploadPlugin.createTicket({ bytes: 300000 }); // upload-plugin: max size it allows (<= 16 MiB)
+const tempTicket = await root.uploadPlugin.createTicket({ bytes: 8000000, expires }); // temporary file: the same expires as jobs.upload gets
+const editableTicket = await root.uploadPlugin.editable.createTicket({ bytes: 200000 }); // one write to a `_` file (below)
+await socket.rpc.submitPost(JSON.stringify({ text, ticket: textTicket }));
 ```
 
 - A ticket pays for exactly ONE job of its kind for THIS generator, charged to the visitor who minted it (the same limits, verification and ads as calling the plugin directly). It doesn't reveal anything about the visitor. One ticket per job: using it for a second job fails `ticket_used`.
@@ -306,26 +314,26 @@ await socket.rpc.submitPost(JSON.stringify({text, ticket: textTicket}));
 ### Enqueue (server side)
 
 ```js
-const id = jobs.generateText({ticket, instruction, startWith, stopSequences}, {tag});
+const id = jobs.generateText({ ticket, instruction, startWith, stopSequences }, { tag });
 // stopSequences: at most 20, each at most 100 characters; the prompt cap is under "Results"
-const id = jobs.generateImage({ticket, prompt, negativePrompt, resolution, seed, guidanceScale, save}, {tag});
+const id = jobs.generateImage({ ticket, prompt, negativePrompt, resolution, seed, guidanceScale, save }, { tag });
 // prompt, negativePrompt: under 20,000 characters each; resolution: "512x512" | "512x768" | "768x512" | "768x768";
 // guidanceScale 1-30 (default 7); seed optional, an integer from -1 (random) to 4294967295;
 // save: true stores the image as a permanent file, {expires} (a ms timestamp more than 15 min ahead, e.g.
 // Date.now() + 20 * 60e3) as a temporary one; without save the result is the image's bytes, for one visitor (no file)
-const id = jobs.upload({ticket, bytes /* string | Uint8Array | ArrayBuffer */, contentType, expires}, {tag}); // expires: future ms timestamp, omit for permanent
-const id = jobs.editableSet({name: "_front", text, seq, maxAge}, {tag}); // this generator's editable file (below): `bytes` in place of `text` for a binary file; add `ticket` to have a visitor pay
-const id = jobs.fetch({url, offset, length, fresh}, {tag});   // an upload-plugin file URL (https://user.uploads.dev/file/...) or any generator's editable file URL, with no query string; fresh: true reads an editable file as stored, not the CDN's copy (see "Editable files written by the server")
-const id = jobs.fileInfo({url}, {tag});                 // upload-plugin file URLs only
-const url = jobs.editableUrl("_front");                 // sync: https://editable.uploads.dev/file/<this generator>/_front
-const figures = jobs.editableAllowance();             // sync, also at top level: the write allowance (below), or null
+const id = jobs.upload({ ticket, bytes /* string | Uint8Array | ArrayBuffer */, contentType, expires }, { tag }); // expires: future ms timestamp, omit for permanent
+const id = jobs.editableSet({ name: "_front", text, seq, maxAge }, { tag }); // this generator's editable file (below): `bytes` in place of `text` for a binary file; add `ticket` to have a visitor pay
+const id = jobs.fetch({ url, offset, length, fresh }, { tag }); // an upload-plugin file URL (https://user.uploads.dev/file/...) or any generator's editable file URL, with no query string; fresh: true reads an editable file as stored, not the CDN's copy (see "Editable files written by the server")
+const id = jobs.fileInfo({ url }, { tag }); // upload-plugin file URLs only
+const url = jobs.editableUrl("_front"); // sync: https://editable.uploads.dev/file/<this generator>/_front
+const figures = jobs.editableAllowance(); // sync, also at top level: the write allowance (below), or null
 ```
 
 - `tag` (required, ≤ 256 UTF-8 bytes) is your own label, returned with the result. Put a **version** and your record id in it (e.g. `"v1:mod:1234:2"`): results of jobs enqueued by old code are delivered to your current code.
 - Enqueue is transactional, like `send`: committed only if the handler returns normally. If the handler throws or times out, the job never runs — but any `state` bytes you wrote before the throw DO persist. So a pending record can exist without a job: always give pending records a deadline and handle expiry.
 - Only callable from handlers (`onopen`, `onmessage`, `onclose`, RPC methods, `onjobresult`), not top-level code (`TypeError`). A call that throws enqueued nothing. `TypeError` is a wrong parameter type or shape (a bug). `RangeError` is a value out of range or too big (`resolution`, `seed`, `guidanceScale`, over-long text, a body over its cap, a tag over 256 bytes) or a limit that passes (too many pending jobs, the fetch rate, a paused network, no recent visitor; the message says which). Check user input against the ranges before the call, so that a `RangeError` means busy. Wrap EVERY `jobs.*` call in `try`/`catch` and tell the visitor (e.g. "busy, try again"). Uncaught, the handler fails: in `onmessage` that visitor's socket closes with `1011`, an RPC call rejects, and an `onjobresult` delivery is retried and then dropped.
 - Jobs need a visitor: an enqueue throws `RangeError` when the generator has had no open connection in the last 60 minutes. Pending jobs still run and deliver, and `onjobresult` may enqueue follow-ups while that hour lasts, so a chain of jobs stops about an hour after its last visitor left. Don't design work that keeps going without visitors.
-- Limits per generator: 4,096 pending jobs (enqueued and not yet delivered *and acknowledged*, so results that just arrived still count for a few seconds), 1 GiB of pending inputs, 16 MiB per upload input / fetch range / result. 256 paid jobs (and 24 fetch/fileInfo) run at once per generator; the rest wait in order.
+- Limits per generator: 4,096 pending jobs (enqueued and not yet delivered _and acknowledged_, so results that just arrived still count for a few seconds), 1 GiB of pending inputs, 16 MiB per upload input / fetch range / result. 256 paid jobs (and 24 fetch/fileInfo) run at once per generator; the rest wait in order.
 - Jobs are grouped by the network of the connection whose handler enqueued them (a job enqueued in `onjobresult` keeps its job's group). One network runs at most 12 text, 6 image, and 8 upload and ticketed editable-write jobs (together) of a generator at once. A generator's editable writes without a ticket are one group of their own, whichever connection enqueued them: at most 8 of them run at once. So code that enqueues everyone's tickets from one connection (e.g. a "helper") has them all capped and counted by that connection's network: one visitor's made-up tickets then pause the others' jobs too (`paused`, below). Enforce your own per-visitor caps per `conn.net[3]` group, not per connection (a visitor can open many connections).
 - Deadlines: text and image 10 min from enqueue (an image then has 2 more minutes to be stored), upload and editableSet 120 s, fetch/fileInfo 30 s from when they start. A long text reply takes about a minute, and jobs may wait behind the visitor's others. Any pending-record expiry of your own must be at least 10 min for text, 12 for uploads and editable writes, and 13 for images (each can re-run after a failed attempt), or results arrive after it.
 - Free jobs (fetch/fileInfo) are rate-limited (20/s per generator, burst 240; 256 MiB fetched per minute), and one that can't start within 10 s fails with a retryable `timeout`. Always pass `length` to `jobs.fetch` (without it a fetch reserves 16 MiB), and cache hot reads in memory instead of fetching the same bytes again.
@@ -333,10 +341,11 @@ const figures = jobs.editableAllowance();             // sync, also at top level
 ### Results
 
 ```js
-self.onjobresult = ({id, tag, kind, ok, value, error, retryable}) => {
-  const rec = findPendingByTag(tag);     // from state
-  if (!rec || rec.done) return;          // unknown, duplicate or stale: ignore (at-least-once delivery)
-  if (ok) applyResult(rec, value); else handleFailure(rec, error, retryable);
+self.onjobresult = ({ id, tag, kind, ok, value, error, retryable }) => {
+  const rec = findPendingByTag(tag); // from state
+  if (!rec || rec.done) return; // unknown, duplicate or stale: ignore (at-least-once delivery)
+  if (ok) applyResult(rec, value);
+  else handleFailure(rec, error, retryable);
 };
 ```
 
@@ -356,9 +365,9 @@ self.onjobresult = ({id, tag, kind, ok, value, error, retryable}) => {
 ### Listing and cancelling jobs
 
 ```js
-const pending = jobs.list();                  // [{id, kind, tag, enqueuedMs, status}] in enqueue order; status "pending" or "result"
-const mine    = jobs.list({tag: "v1:post:42"}); // only jobs with exactly this tag
-const n       = jobs.cancel(id);              // or jobs.cancel({tag: "v1:post:42"}); returns how many it cancelled
+const pending = jobs.list(); // [{id, kind, tag, enqueuedMs, status}] in enqueue order; status "pending" or "result"
+const mine = jobs.list({ tag: "v1:post:42" }); // only jobs with exactly this tag
+const n = jobs.cancel(id); // or jobs.cancel({tag: "v1:post:42"}); returns how many it cancelled
 ```
 
 - Use them to clear a flood (e.g. a visitor's jobs after a ban). Cancels, like enqueues, take effect when the handler returns normally; a cancelled job leaves `list` at once and its result never reaches `onjobresult`.
@@ -371,11 +380,14 @@ Server code can keep public files that pages read straight from the CDN, e.g. a 
 ```js
 // server: write (the seq counter lives in state, rule 2); without a ticket the generator's write allowance pays
 const seq = nextFrontSeq();
-try { jobs.editableSet({name: "_front", text: JSON.stringify(front), seq}, {tag: "v1:front:" + seq}); }
-catch (e) { /* nothing enqueued: keep the file dirty and try again later */ }
+try {
+  jobs.editableSet({ name: "_front", text: JSON.stringify(front), seq }, { tag: "v1:front:" + seq });
+} catch (e) {
+  /* nothing enqueued: keep the file dirty and try again later */
+}
 // pages: read the CDN copy (null if missing)
-const front = await root.uploadPlugin.editable.get("_front");                // up to ~10 s old
-const exact = await root.uploadPlugin.editable.get("_front", {v: version});  // `version` from the write's result: that write or a later one
+const front = await root.uploadPlugin.editable.get("_front"); // up to ~10 s old
+const exact = await root.uploadPlugin.editable.get("_front", { v: version }); // `version` from the write's result: that write or a later one
 ```
 
 - `text` is a string or a Uint8Array of valid UTF-8, 0 to 5 MiB. Each write creates or replaces the file. Writing the bytes the file already holds is free (`unchanged: true`) with the same `seq` or without `seq`; with a higher `seq` the file is written again (still `unchanged: true`), charged and counted for the spacing below, so skip writes whose text hasn't changed. A write within 10 s of the file's last change waits until the 10 s are up (the result just arrives later); after about 25 s of waiting it fails with retryable `edit_rate_limited`.
@@ -399,6 +411,7 @@ The emulator runs jobs for real through the platform (same tickets, same costs),
 ### Storing more than `state` holds (pattern)
 
 `jobs.upload` + `jobs.fetch` make `state` effectively unbounded: pack old records into a bundle (JSON or binary, ≤ ~1 MiB), upload it with a visitor's upload ticket, keep only `{url, range, counts}` in `state`, and when the references themselves grow, upload an index bundle of references (a tree). Browsers read bundles straight from the CDN URL; the server uses `jobs.fetch` only when it must rewrite a bundle (e.g. compaction of edits/deletes). Uploaded bundles are permanent and can't be deleted by server code (for anything you may need to change or blank later, use `_` files), and deleting a post that is already archived only hides it (old bundle URLs stay readable). Rules for this pattern (each one was a real bug):
+
 - Uploads are content-addressed: identical bytes are one file. If someone uploaded the same bytes earlier, your upload's copy is that file, and their deletion key stops working once your server uploads it, so they can't delete "your" file. No nonce is needed for that; add one (e.g. a keyed hash of the bundle id with a secret kept in `state`) only if outsiders shouldn't be able to find a file by uploading content they can guess (the same bytes get the same URL).
 - For upload bundles, a `not_found` from `jobs.fetch` can be temporary: retry with backoff before treating data as lost, and never discard the only copy of records until the bundle holding them has been read back or confirmed by another fetch.
 - Never keep connection ids in `state`; they restart after platform restarts. A job result can arrive after its author reconnected: record the outcome in `state` under the author's identity (e.g. a hash of a secret their browser keeps), send it to every current connection presenting that identity, and have clients re-ask for pending outcomes after reconnecting.
@@ -410,17 +423,17 @@ For a complete, tested implementation (moderated posting with per-sub-forum rule
 
 - Treat EXTREME performance as a design constraint. Validate inputs and bound all work and storage. For hot paths, prefer compact memory layouts, typed views, bounded tables/freelists, buffer reuse, minimal allocation/copying/parsing, spatial topics, and reusing an encoded update across recipients. JSON is fine for low-rate control/chat messages, not for durably storing growing collections; benchmark representative high-rate simulation and fan-out before accepting it there.
 
-- NEVER USE `JSON.parse` or `JSON.stringify` in hot paths. Even if the game/experience is small in scope now, it may end up having thousands of concurrent users - you MUST design for that reality. Prefer flat binary layouts with typed views for GC-free *extreme* performance, so the single-threaded server can scale to *thousands* of concurrent users. Be ambitious. Use versioning bytes to allow future changes to the binary layout.
+- NEVER USE `JSON.parse` or `JSON.stringify` in hot paths. Even if the game/experience is small in scope now, it may end up having thousands of concurrent users - you MUST design for that reality. Prefer flat binary layouts with typed views for GC-free _extreme_ performance, so the single-threaded server can scale to _thousands_ of concurrent users. Be ambitious. Use versioning bytes to allow future changes to the binary layout.
 
-- ALWAYS assume that any publicly-released application will have *millions* of users across its lifetime. You should go to *extreme* measures to maximize the efficiency with which you use the server's durable state. Where relevant, use methods/primitives which allow you to maintain security/authority/etc. while reducing server state stored per-additional-user to a small, constant amount:
+- ALWAYS assume that any publicly-released application will have _millions_ of users across its lifetime. You should go to _extreme_ measures to maximize the efficiency with which you use the server's durable state. Where relevant, use methods/primitives which allow you to maintain security/authority/etc. while reducing server state stored per-additional-user to a small, constant amount:
   - use editable uploads with the `upload-plugin` to store user-specific data. The edit key could be owned by the user, or stored on the server (server code itself writes only its own `_` files, so a key kept on the server must be handed to a page to write).
-  - if verification is needed, store *fixed-length* hashes of `upload-plugin`-stored data on the serverside instead of the data itself.
+  - if verification is needed, store _fixed-length_ hashes of `upload-plugin`-stored data on the serverside instead of the data itself.
   - to read it on the server, use `jobs.fetch` (free but rate-limited, and the result arrives later as an event), or have a client download it and send it to you; verify it against the stored hash.
   - if certain data should be private, then instead of storing it on the server, you could encrypt it and get the user to upload it as an encrypted blob.
 
 - Prefer readable code. E.g. `if(t===MESSAGE_TYPE) {` is better than `if(t===0x03) {` because the latter is opaque and requires a lookup table to understand. Use constants for magic numbers, and comment the layout of binary data structures.
 
-- If you've edited the code, but the user hasn't clicked save to push it to production yet, then you'll only have access to an emulated server, not the live production environment. So if you'd like to test the production server, you'll need to ask the user to click save to push the code to production, and then in the saved, *unedited* state, your `page_eval` calls will be able to interact with the production server.
+- If you've edited the code, but the user hasn't clicked save to push it to production yet, then you'll only have access to an emulated server, not the live production environment. So if you'd like to test the production server, you'll need to ask the user to click save to push the code to production, and then in the saved, _unedited_ state, your `page_eval` calls will be able to interact with the production server.
 
 - ALWAYS rate-limit resource-consuming operations like signup/register, chat messages, and so on using `conn.net`. Otherwise someone can flood your server and consume all the state or overload it. You may want to apply stricter rate limits and/or use a lower `conn.net` index if `conn.isProxy` is true. Remember rate limiting only slows state exhaustion; the caps/eviction guidance above is what prevents it.
 
@@ -439,8 +452,8 @@ For a complete, tested implementation (moderated posting with per-sub-forum rule
   - Determinism is the hard part: use a fixed timestep, a seeded PRNG (never `Math.random`), never let wall-clock time or frame timing feed the simulation, keep entity iteration order canonical, and avoid `Math.sin`/`cos`/`pow` in sim logic (implementation-approximated, not guaranteed identical across browsers).
   - Rapier.js and https://github.com/jrouwe/JoltPhysics.js execute deterministically in wasm provided every client runs the same build with identical fixed timesteps and event order.
 
-
 **IMPORTANT: back up production state before changing server code.** If the generator already has server code, its production server may hold real users' data, and one bug in new code (or a layout change without a migration) can destroy it for good. So ALWAYS call `download_server_plugin_state` before you change existing server code: before your first server-code edit in a chat, and again before further edits once the user has saved since your last backup.
+
 - The backup is saved under `scratch/server-state/` (and on restore the server also keeps the replaced data for 24 hours via `recoverReplaced`). Mention the backup path to the user in one line.
 - `noState: true` means the server has stored nothing yet, so there is nothing to back up.
 - `not-allowed` saying the login has expired: ask the user to log in again, then retry.
@@ -449,6 +462,7 @@ For a complete, tested implementation (moderated posting with per-sub-forum rule
 - If data was lost, tell the user and keep the backup. Put it back with `upload_server_plugin_state` only if the user wants that (see "Production state" under "Unsaved editor behavior").
 
 If you change the state layout, write migration code for the existing state and test it on the backup before the user saves:
+
 1. In `execute_js`, run the conversion on the real bytes, with `stateBytes` and `path` from the tool's result: `const s = new Uint8Array(stateBytes); s.set(await fs.readFile(path));` (the file ends at the last non-zero byte).
 2. To test the whole server, call `download_server_plugin_state({seedEmulator: true})` while the generator has unsaved changes, and run the migrated server against it (see "Production state" under "Unsaved editor behavior").
 

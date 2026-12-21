@@ -1,14 +1,5 @@
 {
-  "antigravityignore": [
-    "!**/*.env",
-    "!**/*.git/**",
-    "!**/.perchance/**",
-    "!**/scratch/**",
-    "!**/*scribbles**",
-    "!**/*scrabbles**",
-    "!**/templates/**",
-    "!**/test-results/**"
-  ],
+  "antigravityignore": ["!**/*.env", "!**/*.git/**", "!**/scratch/**", "!**/*scribbles**", "!**/*scrabbles**", "!**/templates/**", "!**/test-results/**"],
   "common": [
     "*.bak",
     "*.log",
@@ -22,7 +13,7 @@
     "**/.git/**",
     "**/cache/**",
     "**/.next/**",
-    "**/*ignore",
+    ".*ignore",
     "**/.turbo/**",
     "**/Thumbs.db",
     "**/__snapshots__/**",
@@ -45,11 +36,9 @@
     "**/test-results/**",
     "**/yarn.lock",
     "**/scratch/**",
-    "**/.prettiercache",
-    "**/.stylelintcache",
     "imports/**"
   ],
-  "gitignore": ["!.env.example", "!package-lock.json", "!**/*main.pjs", "!**/templates/**", "/index.html", "act_output.log", "gha-creds-*.json"],
+  "gitignore": ["!.env.example", "!package-lock.json", "!**/*main.pjs", "!**/templates/**", "/index.html", "act_output.log", "gha-creds-*.json", ".*ignore"],
   "tsconfig": {
     "exclude": [
       "**/.agents/**",
@@ -91,7 +80,9 @@
       "**/src/**/index.js": true,
       "**/Thumbs.db": true,
       "**/yarn.lock": true,
-      "imports/**": true
+      "imports/**": true,
+      "main.pjs": true,
+      ".*ignore": true
     }
   }
 }

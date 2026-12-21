@@ -28,7 +28,7 @@ export default defineConfig([
       "**/.git/**",
       "**/cache/**",
       "**/.next/**",
-      "**/*ignore",
+      ".*ignore",
       "**/.turbo/**",
       "**/Thumbs.db",
       "**/__snapshots__/**",
@@ -51,8 +51,6 @@ export default defineConfig([
       "**/test-results/**",
       "**/yarn.lock",
       "**/scratch/**",
-      "**/.prettiercache",
-      "**/.stylelintcache",
       "imports/**"
     ],
     // @agent:ignore-end
