@@ -20,7 +20,7 @@ Separate production call counts from `*.test.js` calls using `npm run audit:dead
 
 ## RPGlitch Guardrails (Do NOT Flag as Incidental)
 
-- **6-Rank DAG & Sovereign Splits:** Respect `graphit.architecture.json` (`npm run audit:layers`) and `@alias` barrels. Never propose merging across Rank boundaries or sovereign splits (`prompts.js` vs. stateless `steps.js` vs. stateful `turns.js`; `premades.js` vs. `entity-repository.js`; `@atoms` / `@molecules` / `@organisms`; the 3 `@state` rune stores).
+- **6-Rank DAG & Sovereign Splits:** Respect `graphit.architecture.json` (`npm run audit:layers`) and `@alias` barrels. Never propose merging across Rank boundaries or sovereign splits (`prompts.js` vs. stateless `turns.js` vs. stateful `chrono.svelte.js`; `premades.js` vs. `entity-repository.js`; `@atoms` / `@molecules` / `@organisms`; the 3 `@state` rune stores).
 - **Legitimate Host & Capability Guards:** Keep `window` / Perchance plugin resolution (`transport.js`, `capturePlugins`), Web Audio / Speech capability checks, and Node/Vitest environment guards.
 - **Reverse Rule of Three & Atomic Mutations:** Keep helpers with `3+` production callers or helpers that atomically update `2+` coupled state/dynamics fields (e.g., store setters, `db.transaction` blocks).
 - **Lifecycle & Test Hooks:** Check whether a `0`-caller symbol is a bootstrap/hydration guard, `$effect` / `Audio.destroy()` teardown, `.agents/skills/*/scripts/` consumer, or `reset_*` test-isolation hook.

@@ -11,7 +11,7 @@ RPGlitch has no backend server; all state lives locally in the browser (IndexedD
 - **User text & chat inputs** (`Console.svelte`, `Profile.svelte`)
 - **Imported character cards & JSON/PNG files** (`src/data/card-codec.js`, `src/ui/molecules/SourceField.svelte`)
 - **External web fetches** (`validate_url` / `fetch_web` in `src/utils/ingestion.js`)
-- **Streaming LLM responses** (`src/engine/transport.js`, `src/engine/steps.js`)
+- **Streaming LLM responses** (`src/engine/transport.js`, `src/engine/turns.js`)
 
 ---
 
@@ -24,14 +24,13 @@ RPGlitch has no backend server; all state lives locally in the browser (IndexedD
 
 ### 2.2 HTML Sanitization & Markdown Rendering
 
-- **AST-Based Markdown (`src/utils/text.js`, `src/ui/molecules/TextField.svelte`)**: Markdown is parsed into an AST token array via `parse_markdown` and rendered via native Svelte snippets (`{@render token_content(...)}`) without evaluating HTML strings.
+- **AST-Based Markdown (`src/utils/text.js`, `src/ui/molecules/TextField.svelte`)**: Markdown is parsed into an AST token array via `tokenize_inline_markdown` and rendered via native Svelte snippets (`{@render token_content(...)}`) without evaluating HTML strings.
 - **DOMPurify (`src/utils/html.js`)**: `sanitize()` and `sanitize_to_fragment()` enforce `{ SANITIZE_NAMED_PROPS: true, SANITIZE_DOM: true }` to prevent XSS and DOM clobbering (verified by `SECURITY_DOMPURIFY_CONFIG` in `npm run audit:hygiene`).
 - **Sanitized Typewriter (`src/ui/atoms/Typewriter.svelte`)**: `current_word_html` runs through `sanitize()` once per phrase before `{@html sliced_html}` character slicing.
 
 ### 2.3 LLM Response & Domain Bounds
 
 - **Whitelisted Extraction (`src/simulation/intake-editor.js`, `src/engine/turns.js`)**: Caretaker and Visualizer passes parse JSON via `safe_parse_json` and extract only whitelisted fields (Caretaker temporal quadrants; Visualizer `prompt` and `negative_prompt` sanitized through `sanitize_visual_text()`).
-- **Resource & Numeric Caps**: `clamp` (`@utils`) and `DYNAMICS.DELTA.CLIP` (`src/config.js`) bound dynamics values (`[0, 100]` and `[5, 95]` in `step_dynamics` in `src/simulation/dynamics.js`).
 
 ---
 

@@ -75,12 +75,12 @@ Always read [DESIGN.md](../../../DESIGN.md) before UI work. `DESIGN.md` is the s
 
 - **Directory Structure**:
   - [src/ui/atoms/](../../../src/ui/atoms/index.js) (`14` atoms + `tooltip` action): `Accordion`, `Avatar`, `Backdrop`, `Button`, `Icon`, `Label`, `LayoutGrid`, `ProgressBar`, `ScrollArea`, `Shimmer`, `Slider`, `Toggle`, `Tooltip`, `Typewriter`.
-  - [src/ui/molecules/](../../../src/ui/molecules/index.js) (`12` molecules): `BracketList`, `CardSkeleton`, `Dialog`, `Dropdown`, `MacroText`, `Meter`, `Modal`, `SourceField`, `StoryboardTitle`, `StoryCard`, `TextField`, `UndoToast`.
-  - [src/ui/organisms/](../../../src/ui/organisms/index.js): `AudioWing`, `CardHand`, `ChatBubble`, `Console`, `ContextMenu`, `DevBubble`, `DevWing`, `EntityCard`, `ImageBubble`, `ImagePreview`, `ImagePreview.svelte.js`, `RelationalGraph`, `StoryLibrary`, `VisualWing`.
+  - [src/ui/molecules/](../../../src/ui/molecules/index.js) (`11` molecules): `BracketList`, `CardSkeleton`, `Dialog`, `Dropdown`, `MacroText`, `Modal`, `SourceField`, `StoryboardTitle`, `StoryCard`, `TextField`, `UndoToast`.
+  - [src/ui/organisms/](../../../src/ui/organisms/index.js): `CardHand`, `ChatBubble`, `Console`, `ContextMenu`, `DevBubble`, `DevWing`, `EntityCard`, `ImageBubble`, `ImagePreview`, `ImagePreview.svelte.js`, `RelationalGraph`, `StoryLibrary`, `VisualWing` (`AudioWing.svelte` kept orphaned/unexported).
   - `src/ui/` root stage views: `Storyboard.svelte`, `Storyboard.svelte.js`, `Storymode.svelte`, `Profile.svelte`, `Profile.svelte.js`.
 - **Bits UI (`^2.20.6`) Boundary**: Organisms and stage views consume `@atoms` and `@molecules` first. Direct `bits-ui` imports (`AlertDialog`, `Avatar`, `Button`, `Collapsible`, `Dialog`, `Label`, `Meter`, `Progress`, `ScrollArea`, `Select`, `Slider`, `Switch`, `Tooltip`) stay encapsulated inside `src/ui/atoms/` and `src/ui/molecules/`. `Dropdown.svelte` wraps `Select` (no `DropdownMenu` or `Popover` exists). Use `{#snippet child({ props })}` for render delegation and keep `bind:ref` and `origin-(--transform-origin)` internal to wrappers. Rely on `bits-ui` for ARIA roles and modal focus management.
 - **Reactive State Ownership Matrix**:
-  - [src/state/session.svelte.js](../../../src/state/session.svelte.js) (`session`): Active entities (`active_user`, `active_ai`, `active_fractal`, `active_npcs`), dynamics (`ai_dynamics`, `fractal_dynamics`), `round`, `feed`.
+  - [src/state/session.svelte.js](../../../src/state/session.svelte.js) (`session`): Active entities (`active_user`, `active_ai`, `active_fractal`), `round`, `feed`.
   - [src/state/execution.svelte.js](../../../src/state/execution.svelte.js) (`execution`): Simulation lifecycle (`phase` = `"idle"` | `"generating"` | `"locked"`, `busy`, `loading`, `stream`, watchdog).
   - [src/state/interface.svelte.js](../../../src/state/interface.svelte.js) (`app`): Modal/view routing, `< 48rem` viewport state, settings, and storyboard staging.
 
@@ -88,7 +88,7 @@ Always read [DESIGN.md](../../../DESIGN.md) before UI work. `DESIGN.md` is the s
 
 - **Jurisdiction**: Delegate all duration budgets, easing curves, scale physics, and entrance/exit choreography to [motion/SKILL.md](../motion/SKILL.md). Only apply design token bindings (e.g., `duration-fast ease-(--ease-out) active:scale-sink`).
 - **Canonical View-Transition Names**: Registered in `DESIGN.md`: `card-slot-ai`, `card-slot-user`, `card-slot-fractal`, `entity-morph-fractal`, and `unified-console` (bound dynamically in `EntityCard.svelte`, `App.svelte`, and `Console.svelte`).
-- **Guarded Transitions Only**: Trigger DOM view transitions exclusively via `guarded_transition(callback, options)` from [dom.js](../../../src/utils/dom.js) — never call raw `document.startViewTransition()` directly.
+- **Guarded Transitions Only**: Trigger DOM view transitions exclusively via `guarded_transition(callback, options)` from [motion.svelte.js](../../../src/media/motion.svelte.js) — never call raw `document.startViewTransition()` directly.
 - **Directive Isolation**: Never combine `view-transition-name` with Svelte `transition:`, `in:`, or `out:` directives on the same DOM node.
 
 ## 7. Token Compilation, Audits & Visual Inspection

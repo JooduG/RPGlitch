@@ -5,8 +5,8 @@
 ## 1. Token Math (`CHARS_PER_TOKEN = 3.35`)
 
 - **Static top** (`<AXIOMATIC_CONSTITUTION>` + shared `<PROTOCOLS>` + `<REALITY>`): **~510 tokens** _(rarely changes)_
-- **`<ENTITIES>`** (`<CHARACTERS>` + `<SCENARIO>` + `<SCENARIO_DIRECTIVES>` + `<TRAJECTORY>`): **~940 tokens** _(changes **every turn**—`dynamics` attrs sit directly on `<MAIN_CHARACTER>` / `<SCENARIO>`, and Caretaker mutates `present_*` every round)_
-- **`<MEMORIES>`** (Sieve RAG `past`, 1700-char budget): **~500 tokens** _(changes whenever Caretaker adds `past` or RAG re-ranks)_
+- **`<ENTITIES>`** (`<CHARACTERS>` + `<SCENARIO>` + `<TRAJECTORY>`): **~940 tokens** _(changes whenever Caretaker mutates `present_*` / `future` fields)_
+- **`<MEMORIES>`** (Sieve RAG `past`, token-budgeted): **~500 tokens** _(changes whenever Caretaker adds `past` or RAG re-ranks)_
 - **`<RECENT>`** (8–14 turns @ ~150 tok/turn): **~1,200–2,100 tokens**
 
 ---
@@ -15,8 +15,8 @@
 
 | Axis | Option A: `<ENTITIES>` Above `<HISTORY>` (Current) | Option B: `<RECENT>` Above `<ENTITIES>` + Batch Eviction |
 | :-- | :-- | :-- |
-| **Within-round KV cache** | **~510 tok (~15–20%)** — busted between `DIRECTOR` and `CHARACTER` once 1-turn dynamics lag fix lands | **~1,700–2,600 tok (~60–75%, 3×–5× gain)** — `DIRECTOR`, `CHARACTER`, `CARETAKER` share `<RECENT>` |
-| **Cross-round KV cache** | **~510 tok** — `dynamics` ticks bust `<HISTORY>` on 100% of turns | **~1,700–2,600 tok** on **5 of 6 turns (83%)** when batch-flushing every `K = 6` caretaken turns |
+| **Within-round KV cache** | **~510 tok (~15–20%)** — busted when Caretaker mutates `<ENTITIES>` between rounds | **~1,700–2,600 tok (~60–75%, 3×–5× gain)** — `CHARACTER`, `CARETAKER`, and `VISUALIZER` share `<RECENT>` |
+| **Cross-round KV cache** | **~510 tok** — `present_*` updates bust `<HISTORY>` on every Caretaker round | **~1,700–2,600 tok** on **5 of 6 turns (83%)** when batch-flushing every `K = 6` caretaken turns |
 | **Failure mode** | High cold-prefill latency on Perchance | Batch flush causes a 1-turn cache reset every `K` turns |
 
 **Conditional Boundary**: Choose **Option B** when minimizing Perchance prefill latency across 3-turn rounds; keep **Option A** only if `<RECENT>` mutates on every turn anyway.
@@ -39,4 +39,4 @@
 | `src/simulation/history.js` | `EDIT` | Batch eviction window helper for caretaken rounds. |
 | `src/engine/turns.js` | `EDIT` | Track per-entity Caretaker completion for batch flush. |
 | `.agents/skills/simulation/scripts/sim-check.test.js` | `EDIT` | Update spine order assertions. |
-| `src/simulation/prompts.test.js` | `EDIT` | Verify prefix stability across `DIRECTOR` → `CHARACTER` → `CARETAKER`. |
+| `src/simulation/prompts.test.js` | `EDIT` | Verify prefix stability across `CHARACTER` → `CARETAKER` → `VISUALIZER`. |
