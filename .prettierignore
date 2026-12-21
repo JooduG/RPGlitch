@@ -36,7 +36,6 @@
 **/.stylelintcache
 **/.perchance/**
 imports/**
-AGENTS.md
 /index.html
 **/suggestion*
 package-lock.json

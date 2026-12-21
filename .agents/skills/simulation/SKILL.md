@@ -7,7 +7,7 @@ description: Operational runbook for RPGlitch's simulation engine (`src/engine/`
 
 > **Pre-Flight Check**: Read [PITFALLS.md](./PITFALLS.md) before editing any simulation or engine module.
 
-> **Spec Boundary**: Authoritative product specs live in [README.md](../../../README.md) and [GEMINI.md](../../../GEMINI.md). This skill covers **how** to modify and verify the live engine in `src/engine/` and pure simulation logic in `src/simulation/`.
+> **Spec Boundary**: Authoritative product specs live in [README.md](../../../README.md) and [AGENTS.md](../../../AGENTS.md). This skill covers **how** to modify and verify the live engine in `src/engine/` and pure simulation logic in `src/simulation/`.
 
 ---
 

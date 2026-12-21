@@ -23,7 +23,7 @@
     "App.svelte": "main.js, main.test.js, index.html, *.pjs, config.js",
     "ignores.master.json": "*ignore",
     "package.json": "graphit.architecture.json, package-lock.json, .npmrc, .prettierrc*, .markdownlint*.mjs, eslint.config.*, *cache, stylelint.config.*, svelte.config.*, vite.config.*, vitest.config.*, tsconfig.json, types.d.ts, *.code-workspace, skills-lock.json",
-    "README.md": "CHANGELOG.md, DESIGN.md, GEMINI.md, ROADMAP.md, SECURITY.md"
+    "README.md": "CHANGELOG.md, DESIGN.md, AGENTS.md, ROADMAP.md, SECURITY.md"
   },
   "files.encoding": "utf8",
   "files.eol": "\n",
@@ -61,8 +61,8 @@
     "high | medium | low",
     "./tasks/PRESENT.md",
     "**/skills/**",
-    "**/GEMINI.md",
-    "**/GEMINI.md#*",
+    "**/AGENTS.md",
+    "**/AGENTS.md#*",
     "**/rules/**",
     "**/package.json",
     "**/tasks/**",

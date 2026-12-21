@@ -11,8 +11,6 @@ import { session } from "@state";
 /** @typedef {{ url: string, metadata: any, signature_color: string | null }} Candidate */
 
 let _request_id = 0;
-let _last_story_id = null;
-let _reset_queued = false;
 let _persisted_prompt = "";
 let _persisted_negative = "";
 /** @type {AbortController | null} */
@@ -39,36 +37,8 @@ let picker_state = $state({
   request_id: 0,
 });
 
-function is_story_stale() {
-  const current_id = session?.active_id ?? null;
-  return _last_story_id !== null && current_id !== _last_story_id;
-}
-
-/** Deferred cleanup for getter reads - avoids Svelte 5 state_unsafe_mutation during render. */
-function schedule_story_reset() {
-  if (_reset_queued) return;
-  _reset_queued = true;
-  queueMicrotask(() => {
-    _reset_queued = false;
-    check_story_reset();
-  });
-}
-
-function check_story_reset() {
-  const current_id = session?.active_id ?? null;
-  if (_last_story_id !== null && current_id !== _last_story_id) {
-    close_image_preview();
-    close_regenerate();
-  }
-  _last_story_id = current_id;
-}
-
 export const image_preview = {
   get active() {
-    if (is_story_stale()) {
-      schedule_story_reset();
-      return false;
-    }
     return preview_state.active;
   },
   get src() {
@@ -89,7 +59,6 @@ export const image_preview = {
 };
 
 export function open_image_preview(options, caption = "") {
-  check_story_reset();
   const opts = typeof options === "string" ? { src: options, caption } : options || {};
   preview_state.active = true;
   preview_state.src = opts.src || null;
@@ -105,10 +74,6 @@ export function close_image_preview() {
 
 export const image_picker = {
   get regenerating_key() {
-    if (is_story_stale()) {
-      schedule_story_reset();
-      return null;
-    }
     return picker_state.regenerating_key;
   },
   get candidates_ready() {
@@ -118,10 +83,6 @@ export const image_picker = {
     return picker_state.candidates;
   },
   get picker_open() {
-    if (is_story_stale()) {
-      schedule_story_reset();
-      return false;
-    }
     return picker_state.picker_open;
   },
   get selected_index() {
@@ -257,7 +218,6 @@ async function generate_candidates_with_timeout(final_prompt, { mode, negative_p
 }
 
 export async function run_image_regeneration(options = {}) {
-  check_story_reset();
   const { in_picker = false } = options;
 
   const key = options.key || picker_state.regenerating_key;

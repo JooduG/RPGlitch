@@ -1,6 +1,6 @@
 ---
 name: housekeeping
-description: RPGlitch operational verification, ignore sync, lifecycle hooks, L1 skill hygiene, and repository sweep workflow. Use when running npm run verify, syncing ignore layers, auditing secrets/dead code, auditing PITFALLS.md graduation candidates, maintaining Antigravity hooks (gates.js), or checking L3 dev-database health (status, search_archive). Do NOT use for general architectural design (architect-blueprint), or non-RPGlitch global refactoring (refactor).
+description: RPGlitch operational verification, Perchance local-folder bridge sync/preview, ignore sync, lifecycle hooks, L1 skill hygiene, and repository sweep workflow. Use when running npm run verify, syncing/previewing via .perchance/call.mjs, syncing ignore layers, auditing secrets/dead code, auditing PITFALLS.md graduation candidates, maintaining Antigravity hooks (gates.js), or checking L3 dev-database health (status, search_archive). Do NOT use for general architectural design (architect-blueprint), or non-RPGlitch global refactoring (refactor).
 ---
 
 # Repository Housekeeping & Operational Spine
@@ -47,7 +47,7 @@ flowchart LR
 ```
 
 1. **Secrets & Ignore Reconciliation**: Compare `.env` against `.env.example` (zero secrets in tracked templates) and run `npm run agent:sync:ignores`.
-2. **L1 Skill Hygiene & L3 Database Alignment**: Audit `.agents/skills/*/SKILL.md` and `PITFALLS.md` for bloated rules, obsolete or unverified write-backs, and patterns reaching **4–5 occurrences** ready to graduate into `GEMINI.md` or automated tests. Check L3 `dev-database` health via `status` and `search_archive` as needed, keeping volatile local skill edits out of Pinecone and consulting [README.md](../../../README.md) as the authoritative system blueprint.
+2. **L1 Skill Hygiene & L3 Database Alignment**: Audit `.agents/skills/*/SKILL.md` and `PITFALLS.md` for bloated rules, obsolete or unverified write-backs, and patterns reaching **4–5 occurrences** ready to graduate into `AGENTS.md` or automated tests. Check L3 `dev-database` health via `status` and `search_archive` as needed, keeping volatile local skill edits out of Pinecone and consulting [README.md](../../../README.md) as the authoritative system blueprint.
 3. **Workspace Hygiene & P4 Purity**: Keep all transient scripts/logs inside `scratch/**` (never root), use repo-relative links (`./src/...#L12` or `../src/...#L12`) rather than `file:///` in workspace `.md` reports so they render cleanly in Markdown Preview, and triage `#TODO-AI` comments via `npm run audit:backlog`.
 4. **Verification Gate**: If `npm run agent:sync` / `npm run agent:sync:hooks` regenerated `.agents/hooks.json`, run `npx prettier --write .agents/hooks.json` before `npm run agent:test:hooks; if ($?) { npm run verify }`.
    - **Quick `aislop` Triage ([aislop SKILL.md](../aislop/SKILL.md))**: Run `npm run audit:aislop` (or `aislop_scan`) during the sweep. Auto-fix small mechanical findings (`aislop_fix`, unused symbols, trivial cleanups), and **report or ask** before undertaking larger structural/complexity refactors (e.g., `complexity/function-too-long`, `complexity/deep-nesting`, or multi-file splits).
@@ -67,3 +67,14 @@ flowchart LR
 Hook Invariants: commands run relative to `.agents/` (`node skills/housekeeping/scripts/hooks.js <subcommand>`), read `stdin` synchronously, fail open on parse errors, and must pass `npm run agent:test:hooks` after edits. Antigravity caches `.agents/hooks.json` at session startup; after moving or renaming a hook script, update `gates.js` + `hooks.json` cleanly and reload the session before invoking `run_command` verification gates.
 
 - **`.npmrc` `prefer-offline=true` & `@latest` CLIs**: Repo `.npmrc` sets `prefer-offline=true`, which causes `npx <pkg>@latest` and `npm view` (even with `--prefer-online`) to serve stale cached packages. Pass `--prefer-offline=false` (and clear stale `%LOCALAPPDATA%\npm-cache\_npx` entries if needed) when pulling or checking `@latest` CLIs like `modern-web-guidance@latest`.
+
+---
+
+## 4. Perchance Local-Folder Bridge & Live Preview
+
+RPGlitch syncs with `https://perchance.org/rpglitch` via `.perchance/call.mjs` (official docs and 11 plugin skills live in `.perchance/docs/index.json` and `.perchance/docs/skills/*.md`—no separate Perchance MCP plugin required):
+
+1. **Build & Sync Loop**: Edit `src/` (or `main.pjs`) -> run `npm run build` (ignore Vite's intentional `build.outDir` parent-directory warning; `emptyOutDir: false` updates root `index.html` in place) -> run `node .perchance/call.mjs page_refresh` and verify `perchanceErrors`, `consoleOutput`, and `syntaxErrors`.
+2. **Sequential RPCs Only**: Run `.perchance/call.mjs` commands one at a time (never in parallel; concurrent calls hit `TAB_BUSY`).
+3. **Visual Inspection**: Capture into `scratch/` with `node .perchance/call.mjs screenshot` (for mobile 1:1, run `set_viewport_size --width 390 --height 844 --fullscreen true` -> `screenshot` -> `set_viewport_size --reset true`).
+4. **Publishing**: `page_refresh` / `sync` updates the live editor buffer immediately; ask the user to click **Save** in the Perchance browser tab to publish publicly.

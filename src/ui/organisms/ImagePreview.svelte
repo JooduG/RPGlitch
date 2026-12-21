@@ -8,6 +8,7 @@
   import { Dropdown, Modal, TextField } from "@molecules";
   import { resolve_image_resolution } from "@simulation";
   import { session } from "@state";
+  import { untrack } from "svelte";
   import { fade } from "svelte/transition";
   import {
     close_image_preview,
@@ -17,6 +18,19 @@
     run_image_regeneration,
     select_candidate,
   } from "./ImagePreview.svelte.js";
+
+  let last_story_id = session?.active_id ?? null;
+
+  $effect(() => {
+    const current_id = session?.active_id ?? null;
+    if (last_story_id !== null && current_id !== last_story_id) {
+      untrack(() => {
+        close_image_preview();
+        close_regenerate();
+      });
+    }
+    last_story_id = current_id;
+  });
 
   const has_metadata = $derived(
     Boolean(preview_state.metadata && (preview_state.metadata.prompt || preview_state.metadata.negative_prompt || preview_state.metadata.seed != null)),

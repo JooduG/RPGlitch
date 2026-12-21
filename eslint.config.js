@@ -53,8 +53,7 @@ export default defineConfig([
       "**/.prettiercache",
       "**/.stylelintcache",
       "**/.perchance/**",
-      "imports/**",
-      "AGENTS.md"
+      "imports/**"
     ],
     // @agent:ignore-end
   },

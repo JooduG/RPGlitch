@@ -47,8 +47,7 @@
     "**/.prettiercache",
     "**/.stylelintcache",
     "**/.perchance/**",
-    "imports/**",
-    "AGENTS.md"
+    "imports/**"
   ],
   "gitignore": ["!.env.example", "!package-lock.json", "!**/*main.pjs", "!**/templates/**", "/index.html", "act_output.log", "gha-creds-*.json"],
   "tsconfig": {
@@ -91,7 +90,8 @@
       "**/pnpm-lock.yaml": true,
       "**/src/**/index.js": true,
       "**/Thumbs.db": true,
-      "**/yarn.lock": true
+      "**/yarn.lock": true,
+      "/imports/**": true
     }
   }
 }

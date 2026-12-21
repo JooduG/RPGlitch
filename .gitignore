@@ -36,7 +36,6 @@
 **/.stylelintcache
 **/.perchance/**
 imports/**
-AGENTS.md
 !.env.example
 !package-lock.json
 !**/*main.pjs
