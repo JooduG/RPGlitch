@@ -43,10 +43,11 @@
    * Builds surface-appropriate actions for an entity.
    * @param {any} entity
    * @param {string} surface
+   * @param {string | null} [explicit_type=null]
    */
-  function build_entity_actions(entity, surface) {
+  function build_entity_actions(entity, surface, explicit_type = null) {
     if (!entity) return [];
-    const type = context_menu_state.type || (entity.type === "fractal" ? "fractal" : "ai");
+    const type = explicit_type || (entity.type === "fractal" ? "fractal" : "ai");
     const on_open_profile = (ent) => app.toggle_profile(true, ent, type);
     const on_open_image = (payload) => open_image_preview(payload);
 
@@ -139,10 +140,11 @@
   const open_y = $derived(embedded ? 0 : context_menu_state.y);
   const active_entity = $derived(embedded ? entity : context_menu_state.entity);
   const active_surface = $derived(embedded ? surface : context_menu_state.surface);
+  const active_type = $derived(embedded ? null : context_menu_state.type);
   const target_name = $derived(explicit_name || active_entity?.name || "");
   const signature_color = $derived(explicit_signature_color || get_signature_color(active_entity, "var(--color-frisk)"));
   const resolved_portrait_src = $derived(portrait_src || active_entity?.profile_picture || "");
-  const resolved_actions = $derived(is_visible ? build_entity_actions(active_entity, active_surface) : []);
+  const resolved_actions = $derived(is_visible ? build_entity_actions(active_entity, active_surface, active_type) : []);
 
   function portal_and_clamp(node, params) {
     if (!params.enabled) return {};

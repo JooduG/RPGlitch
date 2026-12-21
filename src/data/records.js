@@ -1,8 +1,7 @@
 /**
  * src/data/records.js
  * ============================================================================
- * 🧬 4-QUADRANT ENTITY RECORDS (pure, no runes; depends only on Rank 0
- * plus pure Rank 1: @config, @definitions, @simulation/dynamics, @utils)
+ * 🧬 4-QUADRANT ENTITY RECORDS (pure, no runes; depends only on Rank 0: @definitions, @utils)
  * ============================================================================
  *
  * Canonical entity normalization, factory, epistemic filtering and export.

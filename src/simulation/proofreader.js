@@ -80,7 +80,6 @@ export function parse_message(raw_text) {
 
   text = String(content || "")
     .replace(/\[(?:covert|secret|private|hidden)\s*:[^\]]*\]/gi, "")
-    .replace(/«(?:covert|secret|private|hidden)(?::[^»]*)?»/gi, "")
     .replace(/[ \t]{2,}/g, " ");
   text = format_tagged_fields(text, { see_hidden: "none" });
 

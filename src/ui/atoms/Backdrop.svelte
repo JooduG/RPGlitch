@@ -1,12 +1,5 @@
 <script module>
-  const LAYER_Z = {
-    sticky: "var(--z-index-sticky)",
-    console: "var(--z-index-sticky)",
-    image: "calc(var(--z-index-modal) + 10)",
-    lightbox: "calc(var(--z-index-modal) + 10)",
-    modal: "var(--z-index-modal)",
-    max: "var(--z-index-max)",
-  };
+  const LAYER_Z = { console: "var(--z-index-sticky)", image: "calc(var(--z-index-modal) + 10)", modal: "var(--z-index-modal)" };
 </script>
 
 <script>

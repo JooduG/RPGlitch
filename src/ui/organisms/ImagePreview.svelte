@@ -34,22 +34,8 @@
     { value: "fractal", label: profile_targets.fractal?.name?.trim() || "Fractal", disabled: !profile_targets.fractal },
   ]);
 
-  const copy_canvas = (node, source_canvas) => {
-    const draw = (src) => {
-      if (!src) return;
-      const canvas = document.createElement("canvas");
-      canvas.width = src.width;
-      canvas.height = src.height;
-      canvas.getContext("2d")?.drawImage(src, 0, 0);
-      canvas.className = node.className;
-      node.replaceChildren(canvas);
-    };
-    draw(source_canvas);
-    return { update: draw };
-  };
-
   function handle_download() {
-    const href = preview_state.canvas ? preview_state.canvas.toDataURL() : preview_state.src;
+    const href = preview_state.src;
     if (!href) return;
     const link = document.createElement("a");
     link.download = `image_${preview_state.metadata?.seed || Date.now()}.png`;
@@ -73,7 +59,7 @@
 
   async function handle_use_as_profile(slot) {
     const target = profile_targets[slot];
-    const src = preview_state.canvas ? preview_state.canvas.toDataURL() : preview_state.src;
+    const src = preview_state.src;
     if (!target?.id || !src) return;
     const clean_url = String(src).trim();
     try {
@@ -118,14 +104,7 @@
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="flex min-h-0 min-w-0 flex-1 flex-col items-center justify-center overflow-hidden" onclick={(e) => e.stopPropagation()}>
-    {#if preview_state.canvas}
-      <div
-        role="img"
-        aria-label="Generated canvas render preview"
-        class="pointer-events-auto max-h-[85dvh] max-w-full rounded-sharp object-contain shadow-ambient"
-        use:copy_canvas={preview_state.canvas}>
-      </div>
-    {:else if preview_state.src}
+    {#if preview_state.src}
       <img
         class="pointer-events-auto max-h-[85dvh] max-w-full rounded-sharp object-contain shadow-ambient"
         src={preview_state.src}
@@ -196,7 +175,6 @@
           matchWidth
           disabled={profile_options.every((o) => o.disabled)}
           onchange={handle_use_as_profile}
-          size="lg"
           class="col-span-2 w-full">
           {#snippet trigger_content()}
             <span class="flex w-full items-center justify-center gap-tight truncate type-interact">

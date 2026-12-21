@@ -12,11 +12,9 @@ import { mount } from "svelte";
 
 let has_initialized = false;
 
-if (typeof set_versionchange_quiesce === "function") {
-  set_versionchange_quiesce(() => {
-    if (session?.active_id != null) save_round_checkpoint(session?.round ?? 0, session.active_id);
-  });
-}
+set_versionchange_quiesce(() => {
+  if (session.active_id != null) save_round_checkpoint(session.round ?? 0, session.active_id);
+});
 
 export const reset_bootstrap_guard =
   import.meta.env.MODE === "test" ?
@@ -55,12 +53,12 @@ export const app_bootstrap = {
       await heal_canonical_story_ids();
 
       await Promise.all([session.sync(), app.init()]);
-      await app?.load_entities?.();
+      await app.load_entities();
 
       if (session.active_id) {
         try {
-          await session.refresh_feed?.();
-          app?.set_view?.("storymode");
+          await session.refresh_feed();
+          app.set_view("storymode");
         } catch (syncErr) {
           console.warn("[Boot] Active story auto-resume failed:", syncErr);
         }

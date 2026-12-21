@@ -11,7 +11,6 @@
 let shared_audio_context = null;
 /** @type {GainNode | null} */
 let master_gain_node = null;
-let current_master_volume = 1.0;
 // Silent boot: SFX stay off until the user unmutes (Console mute toggle clears this).
 let is_muted = $state(true);
 
@@ -35,7 +34,7 @@ function get_audio_context() {
 
   shared_audio_context = new AudioContextConstructor();
   master_gain_node = shared_audio_context.createGain();
-  master_gain_node.gain.setValueAtTime(is_muted ? 0 : current_master_volume, shared_audio_context.currentTime);
+  master_gain_node.gain.setValueAtTime(is_muted ? 0 : Audio.volume, shared_audio_context.currentTime);
   master_gain_node.connect(shared_audio_context.destination);
   return shared_audio_context;
 }
@@ -72,7 +71,7 @@ function close_audio_context() {
  */
 function sync_master_gain() {
   if (master_gain_node && shared_audio_context) {
-    master_gain_node.gain.setValueAtTime(is_muted ? 0 : current_master_volume, shared_audio_context.currentTime);
+    master_gain_node.gain.setValueAtTime(is_muted ? 0 : Audio.volume, shared_audio_context.currentTime);
   }
 }
 
@@ -89,7 +88,7 @@ if (typeof document !== "undefined") {
 /**
  * Plays a procedurally synthesized sound effect.
  * Cleans up all nodes upon playback termination to prevent memory leaks.
- * @param {"click" | "pop" | "glitch" | "alert" | "subtle_hum" | string} type
+ * @param {"notification" | string} type
  * @param {Object} [options={}]
  * @param {number} [options.volume=1.0]
  */
@@ -130,19 +129,13 @@ function cleanup_audio_nodes(source, gain) {
   }
 }
 
-function play_tone_cue(context, sfx_gain, now, { wave, frequencies, peak_gain, duration, attack_end = null }) {
+function play_tone_cue(context, sfx_gain, now, { wave, frequencies, peak_gain, duration }) {
   const osc = context.createOscillator();
   osc.type = wave;
-  frequencies.forEach(([freq, offset, mode]) => {
-    if (mode === "exp") osc.frequency.exponentialRampToValueAtTime(freq, now + offset);
-    else osc.frequency.setValueAtTime(freq, now + offset);
+  frequencies.forEach(([freq, offset]) => {
+    osc.frequency.setValueAtTime(freq, now + offset);
   });
-  if (attack_end !== null) {
-    sfx_gain.gain.setValueAtTime(0.001, now);
-    sfx_gain.gain.linearRampToValueAtTime(peak_gain, now + attack_end);
-  } else {
-    sfx_gain.gain.setValueAtTime(peak_gain, now);
-  }
+  sfx_gain.gain.setValueAtTime(peak_gain, now);
   sfx_gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
   osc.connect(sfx_gain);
   osc.onended = () => cleanup_audio_nodes(osc, sfx_gain);
@@ -170,8 +163,8 @@ function play_notification_cue(context, master_gain, volume) {
     play_tone_cue(context, gain, context.currentTime, {
       wave: "sine",
       frequencies: [
-        [587.33, 0, "set"],
-        [880, 0.06, "set"],
+        [587.33, 0],
+        [880, 0.06],
       ],
       peak_gain: volume * 0.25,
       duration: 0.16,
@@ -224,7 +217,6 @@ class AudioEngine {
 
   set volume(vol) {
     this.#volume_value = Math.max(0, Math.min(1, Number(vol)));
-    current_master_volume = this.#volume_value;
     sync_master_gain();
   }
 

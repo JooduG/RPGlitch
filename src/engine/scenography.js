@@ -5,12 +5,11 @@
  * Lower layers stay LLM-free; all inference flows from here and `runner`.
  */
 
-import { TIMING_MS } from "@config";
 import { normalize_entity } from "@data";
 import { VISUAL_STYLES } from "@definitions";
 import { visual_engine } from "@media";
 import { app, execution, session } from "@state";
-import { merge_abort_signals, resolve_style_entry } from "@utils";
+import { resolve_style_entry } from "@utils";
 import { run_image_prompt_step } from "./turns.js";
 import { get_transport, is_abort_error } from "./transport.js";
 
@@ -89,28 +88,15 @@ export async function refine_image_prompt(
         : { AI: normalize_entity(target_entity || {}), USER: null, FRACTAL: session.active_fractal ? normalize_entity(session.active_fractal) : null };
     }
 
-    const timeout_controller = new AbortController();
-    const effective_signal = merge_abort_signals(signal, timeout_controller.signal);
-    const refine_timer = setTimeout(() => timeout_controller.abort(), TIMING_MS.CEILING);
-    let result;
-    try {
-      result = await Promise.race([
-        run_image_prompt_step({
-          transport: get_transport(),
-          round: Number(session.round || 1),
-          entities: visualizer_entities,
-          image_prompt,
-          image_negative_prompt: base_negative,
-          target_type,
-          signal: effective_signal,
-        }),
-        new Promise((_, reject) => {
-          timeout_controller.signal.addEventListener("abort", () => reject(new Error("Visualizer prompt refinement timed out.")), { once: true });
-        }),
-      ]);
-    } finally {
-      clearTimeout(refine_timer);
-    }
+    const result = await run_image_prompt_step({
+      transport: get_transport(),
+      round: Number(session.round || 1),
+      entities: visualizer_entities,
+      image_prompt,
+      image_negative_prompt: base_negative,
+      target_type,
+      signal,
+    });
 
     const prompt = result.prompt || (type === "story" ? "" : trimmed_text);
     const out_negative = is_draft ? result.negative_prompt || base_negative : merge_negative_terms(base_negative, result.negative_prompt);
@@ -140,8 +126,6 @@ export async function refine_image_prompt(
  * @param {"ai" | "user" | "fractal"} [options.subject="ai"]
  * @param {string} [options.prompt=""]
  * @param {string} [options.kind]
- * @param {any} [options.target_entity=null]
- * @param {boolean} [options.background=false]
  * @returns {Promise<any>}
  */
 async function resolve_story_image_prompt(envision_source, target_mode, entity, fallback_prompt, signal) {
@@ -153,6 +137,7 @@ async function resolve_story_image_prompt(envision_source, target_mode, entity, 
     if (enhanced?.prompt) refined_prompt = enhanced.prompt;
     if (enhanced?.negative_prompt) enhanced_negative = enhanced.negative_prompt;
   } catch (envision_err) {
+    if (is_abort_error(envision_err, signal)) throw envision_err;
     console.warn("[capture_story_image] Envision failed, falling back to draft prompt:", envision_err);
   }
   return { refined_prompt: refined_prompt || envision_source, enhanced_negative };
@@ -213,13 +198,13 @@ async function handle_capture_error(err, { subject, story_id, placeholder_entry,
   throw err;
 }
 
-export async function capture_story_image({ subject = "ai", prompt = "", kind = "", target_entity = null, background = false } = {}) {
-  if (execution.busy && !background) return null;
+export async function capture_story_image({ subject = "ai", prompt = "", kind = "" } = {}) {
+  if (execution.busy) return null;
 
   const story_id = session.active_id;
   if (!story_id) return null;
 
-  const { entity, role_label, turn_type, target_mode } = resolve_capture_target(subject, kind, target_entity);
+  const { entity, role_label, turn_type, target_mode } = resolve_capture_target(subject, kind, null);
   let placeholder_entry = null;
   const attach_idx = 0;
 
@@ -228,21 +213,17 @@ export async function capture_story_image({ subject = "ai", prompt = "", kind = 
   // shared execution stream, which is what interrupt()/recover() abort.
   const controller = new AbortController();
   const signal = controller.signal;
-  let owned_controller = false;
   let refined_prompt = prompt;
 
   try {
-    if (!background) {
-      execution.start_generation(subject);
-      execution.generating_entity = {
-        type: subject,
-        name: role_label,
-        avatar: entity?.profile_picture || entity?.avatar || null,
-        color: entity?.signature_color || entity?.color || null,
-      };
-      execution.stream.abort_controller = controller;
-      owned_controller = true;
-    }
+    execution.start_generation(subject);
+    execution.generating_entity = {
+      type: subject,
+      name: role_label,
+      avatar: entity?.profile_picture || entity?.avatar || null,
+      color: entity?.signature_color || entity?.color || null,
+    };
+    execution.stream.abort_controller = controller;
 
     // Log the Shimmer placeholder BEFORE the slow visualizer LLM leg so both
     // prompt refinement and diffusion show a visible busy state.
@@ -273,10 +254,10 @@ export async function capture_story_image({ subject = "ai", prompt = "", kind = 
   } catch (err) {
     await handle_capture_error(err, { subject, story_id, placeholder_entry, attach_idx, target_mode, refined_prompt, prompt, signal });
   } finally {
-    if (owned_controller && execution.stream.abort_controller === controller) {
+    if (execution.stream.abort_controller === controller) {
       execution.stream.abort_controller = null;
     }
-    if (!background) execution.complete();
+    execution.complete();
   }
 }
 
@@ -289,8 +270,8 @@ export async function capture_story_image({ subject = "ai", prompt = "", kind = 
  * @param {string} prologue_text
  * @returns {Promise<any>}
  */
-export async function capture_prologue_image(story_id, prologue_text, { signal = null } = {}) {
-  if (signal?.aborted) return null;
+export async function capture_prologue_image(story_id, prologue_text) {
+  const signal = null;
   const prologue_image_id = `prologue-img-${Date.now()}`;
   const requested_at = Date.now();
   const fractal_name = session.active_fractal?.name || "Fractal Entity";

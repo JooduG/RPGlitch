@@ -146,7 +146,6 @@ export function shimmy(node) {
     },
   });
 }
-shimmy.is_kinetic = true;
 
 /**
  * Pulse Action - looping heartbeat thump.
@@ -191,7 +190,6 @@ export function pulse(node) {
     },
   });
 }
-pulse.is_kinetic = true;
 
 /**
  * Roll Action - full 360 degree rotation powered by spring physics.
@@ -245,7 +243,6 @@ export function roll(node, direction = 1) {
     },
   };
 }
-roll.is_kinetic = true;
 
 /**
  * Stab Action - quick horizontal thrust.
@@ -270,7 +267,6 @@ export function stab(node) {
     },
   });
 }
-stab.is_kinetic = true;
 
 // [SECTION 3: SHARED ENTER/EXIT TRANSITIONS]
 
@@ -327,15 +323,14 @@ let _begin_flight_running = false;
 let scrub_style_injected = false;
 
 /**
- * Clones a card element into a fixed-position stand-in ready to be flown.
+ * Clones an element into a fixed-position, non-interactive flight stand-in.
  * @param {HTMLElement} el
  * @param {string} tag
- * @param {number} z
+ * @param {number | string} z
  * @returns {HTMLElement}
  */
-function make_card_clone(el, tag, z) {
+function spawn_fixed_clone(el, tag, z) {
   const clone = /** @type {HTMLElement} */ (el.cloneNode(true));
-  clone.classList.remove("scale-96", "scale-sink");
   clone.setAttribute(tag, "true");
   clone.setAttribute("aria-hidden", "true");
   clone.style.position = "fixed";
@@ -345,6 +340,20 @@ function make_card_clone(el, tag, z) {
   clone.style.willChange = "transform, opacity";
   clone.style.transformOrigin = "top left";
   clone.style.transition = "none";
+  document.body.appendChild(clone);
+  return clone;
+}
+
+/**
+ * Clones a card element into a fixed-position stand-in ready to be flown.
+ * @param {HTMLElement} el
+ * @param {string} tag
+ * @param {number | string} z
+ * @returns {HTMLElement}
+ */
+function make_card_clone(el, tag, z) {
+  const clone = spawn_fixed_clone(el, tag, z);
+  clone.classList.remove("scale-96", "scale-sink");
   clone.style.opacity = "";
   clone.style.filter =
     "brightness(1.12) drop-shadow(0 calc(var(--spacing-unit, 4px) * 3) calc(var(--spacing-unit, 4px) * 5) oklch(from var(--color-chalk) l c h / 0.55))";
@@ -353,21 +362,15 @@ function make_card_clone(el, tag, z) {
   clone.style.cursor = "default";
   clone.querySelectorAll(".pointer-events-auto").forEach((n) => n.style.setProperty("pointer-events", "none", "important"));
   strip_card_text(clone);
-  document.body.appendChild(clone);
   return clone;
 }
 
-/** @param {HTMLElement} el */
-function rect_of(el) {
-  return el.getBoundingClientRect();
-}
-
 /**
- * Hides a card's text and badge layers (art-only flight).
+ * Hides a card's text layer (art-only flight).
  * @param {HTMLElement} el
  */
 function strip_card_text(el) {
-  el.querySelectorAll("[data-card-text], [data-card-badge]").forEach((node) => {
+  el.querySelectorAll("[data-card-text]").forEach((node) => {
     node.style.opacity = "0";
   });
 }
@@ -401,12 +404,9 @@ function compute_flight_delta(from_rect, to_rect) {
  * Fades a flight clone out and removes it from the DOM after `duration_ms`.
  * @param {HTMLElement} clone
  * @param {number} duration_ms
- * @param {string} [transform]
  */
-function dissolve_clone(clone, duration_ms, transform) {
-  clone.style.transition =
-    transform ? `transform ${duration_ms}ms var(--ease-out), opacity ${duration_ms}ms var(--ease-out)` : `opacity ${duration_ms}ms var(--ease-out)`;
-  if (transform) clone.style.transform = transform;
+function dissolve_clone(clone, duration_ms) {
+  clone.style.transition = `opacity ${duration_ms}ms var(--ease-out)`;
   clone.style.opacity = "0";
   setTimeout(() => clone.remove(), duration_ms + 40);
 }
@@ -496,7 +496,7 @@ export function fly_card_in(source_el, from_rect, to_rect, options = {}) {
 export function fly_card_out(source_el, to_rect, options = {}) {
   if (typeof document === "undefined" || motion.is_reduced) return;
   const { duration_ms = 300, tilt_deg = -8, tag = "data-flight-out", z = "var(--z-index-max)" } = options;
-  const from = rect_of(source_el);
+  const from = source_el.getBoundingClientRect();
   const clone = make_card_clone(source_el, tag, z);
   place(clone, from);
 
@@ -640,18 +640,8 @@ function reset_title(title) {
 function fly_title_element(source_el, from_rect, to_rect, options = {}) {
   const { duration = 420, delay = 0, on_land } = options;
   return new Promise((resolve) => {
-    const clone = /** @type {HTMLElement} */ (source_el.cloneNode(true));
-    clone.setAttribute("data-begin-flight", "true");
-    clone.setAttribute("aria-hidden", "true");
-    clone.style.position = "fixed";
-    clone.style.margin = "0";
-    clone.style.zIndex = "var(--z-index-max)";
-    clone.style.pointerEvents = "none";
-    clone.style.willChange = "transform, opacity";
-    clone.style.transformOrigin = "top left";
-    clone.style.transition = "none";
+    const clone = spawn_fixed_clone(source_el, "data-begin-flight", "var(--z-index-max)");
     place(clone, from_rect);
-    document.body.appendChild(clone);
 
     const dx = to_rect.left - from_rect.left;
     const dy = to_rect.top - from_rect.top;
@@ -701,34 +691,24 @@ export function update_card_scrub() {
   reset_title(msg_title());
 }
 
-export function capture_storyboard_flight(enabled = { ai: true, fractal: true, user: true }) {
+export function capture_storyboard_flight() {
   if (typeof document === "undefined") return null;
   const assets = { clones: {}, rects: {} };
 
   for (const type of CARD_TYPES) {
-    if (!enabled[type]) continue;
     const root = document.querySelector(`[data-slot-type="${type}"] [data-card-root]`);
     if (!root) continue;
     const retained = /** @type {HTMLElement} */ (root.cloneNode(true));
     retained.style.removeProperty("view-transition-name");
     assets.clones[type] = retained;
-    assets.rects[type] = rect_of(/** @type {HTMLElement} */ (root));
-  }
-
-  if (enabled.fractal) {
-    const badge_root = document.querySelector(`[data-slot-type="fractal"] [data-card-badge]`);
-    if (badge_root) {
-      const retained = /** @type {HTMLElement} */ (badge_root.cloneNode(true));
-      retained.style.removeProperty("view-transition-name");
-      assets.badge = { clone: retained, rect: rect_of(/** @type {HTMLElement} */ (badge_root)) };
-    }
+    assets.rects[type] = /** @type {HTMLElement} */ (root).getBoundingClientRect();
   }
 
   const title_el = document.querySelector("[data-storyboard-title]");
   if (title_el) {
     const retained = /** @type {HTMLElement} */ (title_el.cloneNode(true));
     retained.style.removeProperty("view-transition-name");
-    assets.title = { clone: retained, rect: rect_of(/** @type {HTMLElement} */ (title_el)) };
+    assets.title = { clone: retained, rect: /** @type {HTMLElement} */ (title_el).getBoundingClientRect() };
   }
 
   return assets.clones.ai || assets.clones.fractal || assets.clones.user || assets.title ? assets : null;
@@ -750,7 +730,7 @@ export async function fly_storyboard_cards_into_prologue(assets, dst_rects = {})
     }
     hide_card(dst);
     jobs.push(
-      cover_flight(clone_src, from_rect, dst_rects[type] || rect_of(dst), {
+      cover_flight(clone_src, from_rect, dst_rects[type] || dst.getBoundingClientRect(), {
         tag: "data-begin-flight",
         z: "var(--z-index-max)",
         duration: 420,
@@ -761,30 +741,17 @@ export async function fly_storyboard_cards_into_prologue(assets, dst_rects = {})
     );
   });
 
-  const badge_src = assets.badge?.clone;
-  const badge_from = assets.badge?.rect;
-  const badge_dst = document.querySelector("[data-msg-prologue] [data-msg-style-badge]");
-  if (badge_src && badge_from && badge_dst) {
-    hide_card(badge_dst);
-    jobs.push(
-      cover_flight(badge_src, badge_from, badge_dst.getBoundingClientRect(), {
-        tag: "data-begin-flight",
-        z: "var(--z-index-max)",
-        duration: 420,
-        delay: 110,
-        on_clone: (clone) => clone.style.removeProperty("view-transition-name"),
-        on_land: () => show_card(badge_dst),
-      }),
-    );
-  }
-
   const title_src = assets.title?.clone;
   const title_from = assets.title?.rect;
   const title_dst = /** @type {HTMLElement | null} */ (msg_title());
   if (title_src && title_from && title_dst) {
     hide_card(title_dst);
     jobs.push(
-      fly_title_element(title_src, title_from, dst_rects.title || rect_of(title_dst), { duration: 420, delay: 0, on_land: () => show_card(title_dst) }),
+      fly_title_element(title_src, title_from, dst_rects.title || title_dst.getBoundingClientRect(), {
+        duration: 420,
+        delay: 0,
+        on_land: () => show_card(title_dst),
+      }),
     );
   }
 

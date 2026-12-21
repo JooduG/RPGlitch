@@ -30,7 +30,7 @@ describe("sim-check: turn smoke on a mock transport", () => {
     expect(character.prose).toContain("Orion plants his boots");
     expect(character.think).toContain("stalling");
     expect(caretaker.target).toBe("AI");
-    expect(caretaker.present_physical).toContain("[POSTURE: braced]");
+    expect(caretaker.fields.present_physical).toContain("[POSTURE: braced]");
     expect(visual.prompt).toContain("Neon plaza");
     expect(visual.prompt).not.toMatch(/[{}[\]]/);
     expect(structuring.eternal_non_physical).toContain("wary scout");

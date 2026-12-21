@@ -25,7 +25,7 @@
  * ============================================================================
  */
 
-import { CONTEXT_BUDGET, IMAGE_POLICY, IMAGE_RESOLUTIONS } from "@config";
+import { CONTEXT_BUDGET, IMAGE_POLICY } from "@config";
 import { ENTITY_TAXONOMY, NARRATIVE_STYLES, TEMPORAL_FIELD_SYNTAX, VISUAL_STYLES } from "@definitions";
 import { count_tokens, get_context_window_tokens, get_signature_label, resolve_entity_type, resolve_style_entry } from "@utils";
 import { format_tagged_fields } from "./brackets.js";
@@ -170,49 +170,42 @@ Output **strict JSON** starting with { and ending with }. No prose, comments, or
           `Preserve and refine these exclusions without duplicating terms: ${image_negative_prompt}. Append any obvious scene opposites (e.g. "modern, cars" for a fantasy setting).`
         : fallback;
 
-      if (context.target_type === "fractal") {
-        return `You are a **cinematographer** turning the current location into an image prompt.
+      const is_fractal = context.target_type === "fractal";
+      const subject_rule =
+        is_fractal ?
+          "Make the location itself the focal point—architecture, spatial depth, surfaces, and lighting. Keep the frame empty of people unless the brief explicitly names one."
+        : "Always prioritize depicting the primary character themselves—face, expression, upper body, and attire from `eternal_physical` and `present_physical`—before any loose props or background details.\n- **Anchor Fidelity**: Keep declared hair color, eye color, scars, and signature details intact. Never let ambient lighting recolor established traits.";
+      const affirmative_example = is_fractal ? '("softly moonlit room", not "no daylight")' : '("dimly lit hall", not "no windows")';
+      const detail_prefix = is_fractal ? "real materials, weather, and light sources" : "fabric drape, skin texture, surfaces, and real light sources";
+      const exterior_omit = is_fractal ? "thoughts, lore, and hidden items" : "internal thoughts, personality traits, and concealed inventory";
+      const negative_base =
+        is_fractal ?
+          "blurry, low quality, distorted, text, watermark"
+        : "blurry, low quality, distorted, bad anatomy, bad hands, missing fingers, text, watermark";
+      const thinking_plan =
+        is_fractal ?
+          "Plan foreground/midground/background, camera angle, key light source, color palette, and main surface textures."
+        : "Plan framing, posture, key light source, shadow falloff, attire, and visible background cues.";
+      const opening =
+        is_fractal ?
+          "You are a **cinematographer** turning the current location into an image prompt."
+        : "You are a **cinematographer** turning the current scene into an image prompt.";
+
+      return `${opening}
 ${brief_block}
 ### Prompt Rules
-- **Subject**: Make the location itself the focal point—architecture, spatial depth, surfaces, and lighting. Keep the frame empty of people unless the brief explicitly names one.
-- **Concrete Details**: Describe real materials, weather, and light sources, honoring any aesthetic style in the brief; keep any named style, studio, or artist from the brief verbatim. Skip buzzwords ("photorealistic", "hyperrealistic", "trending on artstation").
-- **Affirmative Only**: Describe what IS in frame ("softly moonlit room", not "no daylight").
+- **Subject**: ${subject_rule}
+- **Concrete Details**: Describe ${detail_prefix}, honoring any aesthetic style in the brief; keep any named style, studio, or artist from the brief verbatim. Skip buzzwords ("photorealistic", "hyperrealistic", "trending on artstation").
+- **Affirmative Only**: Describe what IS in frame ${affirmative_example}.
 - **No Weight Syntax**: Never use numeric weights like \`(word:1.3)\` or \`[word:0.5]\`. Use plain adjectives ("faint", "harsh", "dense").
-- **Exterior Only**: Stick strictly to what a camera can see. Omit thoughts, lore, and hidden items.
+- **Exterior Only**: Stick strictly to what a camera can see. Omit ${exterior_omit}.
 
 ### Negative Prompt
-${negative_rule('List global artifacts first ("blurry, low quality, distorted, text, watermark"), then obvious scene opposites (e.g. "modern, cars" for a fantasy setting).')}
+${negative_rule(`List global artifacts first ("${negative_base}"), then obvious scene opposites (e.g. "modern, cars" for a fantasy setting).`)}
 
 ### Thinking Mode
 Inside <think> (under ~100 words, close </think> before JSON):
-Plan foreground/midground/background, camera angle, key light source, color palette, and main surface textures.
-
-<OUTPUT_FORMAT mode="json">
-{
-  "prompt": "",
-  "negative_prompt": ""
-}
-</OUTPUT_FORMAT>
-
-Output **strict JSON** starting with { and ending with }. No prose, comments, or code fences.`;
-      }
-
-      return `You are a **cinematographer** turning the current scene into an image prompt.
-${brief_block}
-### Prompt Rules
-- **Subject**: Always prioritize depicting the primary character themselves—face, expression, upper body, and attire from \`eternal_physical\` and \`present_physical\`—before any loose props or background details.
-- **Anchor Fidelity**: Keep declared hair color, eye color, scars, and signature details intact. Never let ambient lighting recolor established traits.
-- **Concrete Details**: Describe fabric drape, skin texture, surfaces, and real light sources, honoring any aesthetic style in the brief; keep any named style, studio, or artist from the brief verbatim. Skip buzzwords ("photorealistic", "hyperrealistic", "trending on artstation").
-- **Affirmative Only**: Describe what IS in frame ("dimly lit hall", not "no windows").
-- **No Weight Syntax**: Never use numeric weights like \`(word:1.3)\` or \`[word:0.5]\`. Use plain adjectives ("faint", "intense", "subtle").
-- **Exterior Only**: Stick strictly to what a camera can see. Omit internal thoughts, personality traits, and concealed inventory.
-
-### Negative Prompt
-${negative_rule('List global artifacts first ("blurry, low quality, distorted, bad anatomy, bad hands, missing fingers, text, watermark"), then obvious scene opposites (e.g. "modern, cars" for a fantasy setting).')}
-
-### Thinking Mode
-Inside <think> (under ~100 words, close </think> before JSON):
-Plan framing, posture, key light source, shadow falloff, attire, and visible background cues.
+${thinking_plan}
 
 <OUTPUT_FORMAT mode="json">
 {
@@ -277,8 +270,22 @@ function render_entity_character(entity, tag_name, is_counterpart, see_hidden, s
  */
 function render_narrative_style_block(style_key) {
   const record = typeof style_key === "string" ? NARRATIVE_STYLES[style_key] : null;
-  if (!record || record.id === "default" || record.id === "none" || !record.prompt?.trim()) return "";
+  if (!record || record.id === "default" || !record.prompt?.trim()) return "";
   return `  <NARRATIVE_STYLE id="${String(record.id).toUpperCase()}" voice="${record.name || record.id}">\n    ${record.prompt.trim()}\n  </NARRATIVE_STYLE>`;
+}
+
+/**
+ * Builds an uppercase `@HANDLE -> display name` lookup map from an entity list.
+ * @param {Array<Record<string, any> | null | undefined>} entities
+ * @returns {Record<string, string>}
+ */
+export function build_cast_map(entities = []) {
+  const cast_map = {};
+  for (const entity of entities) {
+    const handle = entity?.handle || entity?.id;
+    if (handle && entity?.name) cast_map[String(handle).trim().toUpperCase()] = String(entity.name);
+  }
+  return cast_map;
 }
 
 /**
@@ -352,11 +359,7 @@ function resolve_prompt_memories({ ai, user, fractal, see_hidden, is_fractal_cou
   const active_entity_ids = [ai?.handle || ai?.id, user?.handle || user?.id, fractal?.handle || fractal?.id]
     .filter(Boolean)
     .map((id) => String(id).trim().toUpperCase());
-  const cast_map = {};
-  for (const e of [ai, user, fractal]) {
-    const handle = e?.handle || e?.id;
-    if (handle && e?.name) cast_map[String(handle).trim().toUpperCase()] = String(e.name);
-  }
+  const cast_map = build_cast_map([ai, user, fractal]);
 
   return select_context_memories({
     primary_memories: primary,
@@ -409,15 +412,11 @@ function build_prompt_core_context({ entities, ai, user, fractal, see_hidden, sl
   // target_past_keys so Key Reuse remains enforceable when <MEMORIES> fills.
   let target_past_keys = "";
   if (slim_entities && target_entity?.past) {
-    try {
-      const formatted_past = format_tagged_fields(target_entity.past, { see_hidden, is_counterpart: target_entity === user }).trim();
-      target_past_keys = extract_memory_candidates(formatted_past)
-        .map((m) => m.key)
-        .filter(Boolean)
-        .join(", ");
-    } catch {
-      target_past_keys = "";
-    }
+    const formatted_past = format_tagged_fields(target_entity.past, { see_hidden, is_counterpart: target_entity === user }).trim();
+    target_past_keys = extract_memory_candidates(formatted_past)
+      .map((m) => m.key)
+      .filter(Boolean)
+      .join(", ");
   }
 
   return {
@@ -542,7 +541,7 @@ export function resolve_image_resolution(item, fallback_mode = "character") {
   const key = String(raw_mode || "")
     .trim()
     .toLowerCase();
-  return IMAGE_POLICY.RESOLUTIONS[key] || IMAGE_RESOLUTIONS.portrait;
+  return IMAGE_POLICY.RESOLUTIONS[key] || IMAGE_POLICY.RESOLUTIONS.portrait;
 }
 
 export function fetch_image_prompt_parts(entity = {}, style_key = null) {

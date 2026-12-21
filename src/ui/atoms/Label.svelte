@@ -19,20 +19,19 @@
     }
     onclick?.(e);
   }
+  const label_class = $derived([
+    "flex w-full items-center gap-standard text-left type-uppercase-label text-frisk/60",
+    disabled ? "cursor-default" : "cursor-pointer",
+    className,
+  ]);
 </script>
 
 {#if rest.for}
-  <Label.Root
-    class={["flex w-full items-center gap-standard text-left type-uppercase-label text-frisk/60", disabled ? "cursor-default" : "cursor-pointer", className]}
-    onclick={handle_click}
-    {...rest}>
+  <Label.Root class={label_class} onclick={handle_click} {...rest}>
     {@render children?.()}
   </Label.Root>
 {:else}
-  <span
-    class={["flex w-full items-center gap-standard text-left type-uppercase-label text-frisk/60", disabled ? "cursor-default" : "cursor-pointer", className]}
-    onclick={handle_click}
-    {...rest}>
+  <span class={label_class} onclick={handle_click} {...rest}>
     {@render children?.()}
   </span>
 {/if}

@@ -5,20 +5,19 @@ describe("create_embedder", () => {
   it("degrades gracefully to null (Tier 0) and surfaces degraded status when WebGPU is unavailable", async () => {
     const warn_spy = vi.spyOn(console, "warn").mockImplementation(() => {});
     const worker = create_embedder();
-    expect(worker.is_ready()).toBe(false);
-    expect(worker.get_status()).toBe("idle");
+    expect(worker.ready).toBe(false);
     expect(worker.status).toBe("idle");
     expect(worker.progress).toBeNull();
     expect(worker.get_model_key()).toBe("embeddinggemma-2-text-270m:gpu");
 
     expect(await worker.embed_query("test")).toBeNull();
     expect(await worker.embed(["test"])).toBeNull();
-    expect(worker.get_status()).toBe("degraded");
-    expect(worker.get_last_error()).toBeTruthy();
+    expect(worker.status).toBe("degraded");
+    expect(worker.last_error).toBeTruthy();
 
     await worker.recycle();
-    expect(worker.get_status()).toBe("idle");
-    expect(worker.get_last_error()).toBeNull();
+    expect(worker.status).toBe("idle");
+    expect(worker.last_error).toBeNull();
     warn_spy.mockRestore();
   });
 

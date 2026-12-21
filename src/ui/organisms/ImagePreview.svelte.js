@@ -21,7 +21,6 @@ let _active_controller = null;
 let preview_state = $state({
   active: false,
   src: /** @type {string | null} */ (null),
-  canvas: /** @type {HTMLCanvasElement | null} */ (null),
   caption: "",
   metadata: /** @type {any} */ (null),
   on_regenerate: /** @type {Function | null} */ (null),
@@ -35,7 +34,6 @@ let picker_state = $state({
   picker_open: false,
   selected_index: /** @type {number | null} */ (null),
   on_select: /** @type {((c: Candidate, index: number) => void) | null} */ (null),
-  signature_color: /** @type {string | null} */ (null),
   error: /** @type {string | null} */ (null),
   last_mode: "character",
   request_id: 0,
@@ -76,9 +74,6 @@ export const image_preview = {
   get src() {
     return preview_state.src;
   },
-  get canvas() {
-    return preview_state.canvas;
-  },
   get caption() {
     return preview_state.caption;
   },
@@ -98,7 +93,6 @@ export function open_image_preview(options, caption = "") {
   const opts = typeof options === "string" ? { src: options, caption } : options || {};
   preview_state.active = true;
   preview_state.src = opts.src || null;
-  preview_state.canvas = opts.canvas || null;
   preview_state.caption = opts.caption || caption || "";
   preview_state.metadata = opts.metadata || null;
   preview_state.on_regenerate = opts.on_regenerate || null;
@@ -181,7 +175,6 @@ export function close_regenerate() {
   picker_state.picker_open = false;
   picker_state.selected_index = null;
   picker_state.on_select = null;
-  picker_state.signature_color = null;
   picker_state.error = null;
   picker_state.request_id = _request_id;
 }
@@ -217,7 +210,7 @@ async function refine_regeneration_prompt(prompt, mode, negative_prompt, refiner
   }
 }
 
-function prepare_regeneration_state(options, { in_picker, key, signature_color, current_req }) {
+function prepare_regeneration_state(options, { in_picker, key, current_req }) {
   if (in_picker) {
     const first_meta = picker_state.candidates[0]?.metadata;
     if (first_meta?.prompt && !_persisted_prompt) {
@@ -234,7 +227,6 @@ function prepare_regeneration_state(options, { in_picker, key, signature_color, 
       picker_open: false,
       selected_index: null,
       on_select: options.on_select ?? null,
-      signature_color: signature_color ?? null,
       error: null,
       request_id: current_req,
     });
@@ -276,13 +268,12 @@ export async function run_image_regeneration(options = {}) {
 
   _request_id += 1;
   const current_req = _request_id;
-  const signature_color = options.signature_color ?? picker_state.signature_color;
   const regenerate_count = options.regenerate_count ?? 0;
   const mode = options.mode || (in_picker ? picker_state.last_mode : "character");
   const prompt = options.prompt ?? (in_picker ? _persisted_prompt : "");
   const negative_prompt = options.negative_prompt ?? (in_picker ? _persisted_negative : "");
 
-  prepare_regeneration_state(options, { in_picker, key, signature_color, current_req });
+  prepare_regeneration_state(options, { in_picker, key, current_req });
 
   if (!prompt) {
     set_regenerate_error("No prompt found for this image. Cannot regenerate.");
@@ -315,7 +306,7 @@ export async function run_image_regeneration(options = {}) {
       return;
     }
 
-    picker_state.candidates = candidates.map((c) => ({ url: c.url, metadata: { ...c.metadata, prompt: final_prompt, mode }, signature_color }));
+    picker_state.candidates = candidates.map((c) => ({ url: c.url, metadata: { ...c.metadata, prompt: final_prompt, mode } }));
     picker_state.candidates_ready = true;
     picker_state.error = null;
     _persisted_prompt = final_prompt;

@@ -6,10 +6,6 @@
  * and cross-module subsystem agreements across @engine, @data, @definitions,
  * @media, @utils, and @ui.
  * Follows P4 Pre-Beta Purity: zero backwards compatibility layers, zero magic numbers.
- *
- * Layout rule: §1 and §2 own every number and shared vocabulary (no cross-references between homes).
- * §3 contains only references to §1/§2 plus a few homeless policy literals.
- * Nothing in §3 may be referenced by §1/§2 (evaluation order depends on it).
  */
 
 // [SECTION 1: PLATFORM TIME & PATIENCE - no dependencies]
@@ -18,13 +14,9 @@
  * Standard latency tiers (ms) for network probes, timeouts, and watchdog evaluation.
  */
 export const TIMING_MS = Object.freeze({
-  TICK: 1000, // 1,000ms (1s): Initial retry backoff delay for network requests and diffusion generation
   INTERACTION: 5000, // 5,000ms (5s): UI undo-delete toast window and background task preemption wait
-  DELAY: 10000, // 10,000ms (10s): Maximum upper delay cap for exponential backoff retries
-  HEARTBEAT: 15000, // 15,000ms (15s): Watchdog evaluation interval checking engine heartbeat health
   STEP: 30000, // 30,000ms (30s): Standard circuit breaker recovery probe timeout and prompt build vector budget
   CEILING: 120000, // 120,000ms (2m): Hard timeout for text-to-image neural diffusion synthesis
-  LIFETIME: 240000, // 240,000ms (4m): Hard maximum generation lifetime and background continuum-consolidation ceiling
 });
 
 /**
@@ -53,13 +45,6 @@ export const LENGTH_THRESHOLDS = Object.freeze({
   INGESTION: 8000, // Ingestion extraction & readable truncation ceiling
 });
 
-/** Image-beat cooldown, working-memory transcript window, and turn-summary tail (in rounds). */
-const TEMPO_ROUNDS = Object.freeze({
-  FAST: 3, // 3 rounds: Unified cooldown between automatic image beats
-  STANDARD: 8, // 8 rounds: Working memory <RECENT> transcript window
-  SLOW: 16, // 16 rounds: Turn-summary feed tail window
-});
-
 /** Emotional weight multipliers and defaults for episodic memory retrieval and brackets. */
 export const EMOTIONAL_WEIGHT = Object.freeze({
   DEFAULT_WEIGHT: 5, // Default bracketed entry weight when no explicit `w:` flag is present
@@ -69,13 +54,13 @@ export const EMOTIONAL_WEIGHT = Object.freeze({
 export const CONTEXT_BUDGET = Object.freeze({
   FALLBACK_MAX: 8192, // Context window in tokens when Perchance's idealMaxContextTokens is unavailable
   IDEAL_MAX_MULTIPLIER: 0.85, // Safety margin applied to the whole context window
-  MIN_RECENT_ROUNDS: TEMPO_ROUNDS.FAST, // Newest rounds Caretaker never consolidates; always in <RECENT> and editable
+  MIN_RECENT_ROUNDS: 3, // Newest rounds Caretaker never consolidates; always in <RECENT> and editable
   CARETAKER_HISTORY_TOKENS: 1500, // Token budget for consolidatable (non-context) Caretaker rows, oldest-first; bounds the <RECENT> backlog so a stalled cursor can't spiral the prompt past the context window
-  MAX_BATCH_ROUNDS: TEMPO_ROUNDS.SLOW, // Oldest-first FIFO cap on eligible Caretaker rounds per consolidation pass
+  MAX_BATCH_ROUNDS: 16, // Oldest-first FIFO cap on eligible Caretaker rounds per consolidation pass
   CHARS_PER_TOKEN: 3.35, // Token estimate when Perchance's tokenizer is unavailable
 });
 
-export const IMAGE_RESOLUTIONS = Object.freeze({
+const IMAGE_RESOLUTIONS = Object.freeze({
   landscape: Object.freeze({ width: 768, height: 512 }),
   portrait: Object.freeze({ width: 512, height: 768 }),
   square: Object.freeze({ width: 768, height: 768 }),
@@ -92,7 +77,6 @@ export const IMAGE_POLICY = Object.freeze({
     character: IMAGE_RESOLUTIONS.portrait,
     story: IMAGE_RESOLUTIONS.landscape,
   }),
-  MAX_PENDING_IMAGES: 5, // Max queued + unresolved image beats before eviction (queue) / skip (spawn)
   UPLOAD: Object.freeze({
     MAX_IMAGE_SIZE_BYTES: 25 * 1024 * 1024, // 25 MB default maximum permissible image upload size
     ALLOWED_IMAGE_MIME_TYPES: Object.freeze(["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"]),

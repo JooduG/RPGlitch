@@ -193,10 +193,10 @@
     is_edit={profile_state.is_editing}
     placeholder="Image prompt, URL, or drop/paste an image here..."
     size="sm"
-    data-active={profile_state.active_field?.key === "visual-prompt" ? true : undefined}
+    data-active={profile_state.active_field === "visual-prompt" ? true : undefined}
     oninput={() => profile_state.mark_mutated()}
-    onfocus={() => profile_state.is_editing && profile_state.set_active_field("visual-prompt", "Image Prompt")}
-    onblur={() => profile_state.set_active_field("", "")}
+    onfocus={() => profile_state.is_editing && profile_state.set_active_field("visual-prompt")}
+    onblur={() => profile_state.set_active_field("")}
     on_source={handle_source_field}>
     {#snippet status()}
       <div class="flex items-center gap-tight">
@@ -246,15 +246,15 @@
   </SourceField>
 
   <TextField
-    data-active={profile_state.active_field?.key === "visual-negative-prompt" ? true : undefined}
+    data-active={profile_state.active_field === "visual-negative-prompt" ? true : undefined}
     is_edit={profile_state.is_editing}
     busy={is_prompt_busy}
     bind:value={profile_state.char.modifiers.negative_prompt}
     placeholder="Negative prompt (avoid these)..."
     disabled={!profile_state.is_editing || is_prompt_busy}
     oninput={() => profile_state.mark_mutated()}
-    onfocus={() => profile_state.is_editing && profile_state.set_active_field("visual-negative-prompt", "Negative Prompt")}
-    onblur={() => profile_state.set_active_field("", "")}>
+    onfocus={() => profile_state.is_editing && profile_state.set_active_field("visual-negative-prompt")}
+    onblur={() => profile_state.set_active_field("")}>
     {#snippet status()}
       <span class="type-uppercase-label text-frisk">Negative Prompt</span>
     {/snippet}

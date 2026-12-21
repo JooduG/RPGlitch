@@ -7,10 +7,10 @@ import { ENTITY_TAXONOMY, TEMPORAL_KEYS } from "@definitions";
 import { parse_entity_profile } from "@engine";
 import { motion } from "@media";
 import { app, session } from "@state";
-import { ENTITY_ID_PATTERN, sanitize_entity_id, resolve_entity_type, is_reserved_macro_token, normalize_relational_brackets } from "@utils";
+import { sanitize_entity_id, resolve_entity_type, is_reserved_macro_token, normalize_relational_brackets } from "@utils";
 import { SvelteSet } from "svelte/reactivity";
 
-const DEFAULT_FIELD = { key: "visual-prompt", label: "Image Prompt" };
+const DEFAULT_FIELD = "visual-prompt";
 
 export class ProfileState {
   is_editing = $state(false);
@@ -71,7 +71,7 @@ export class ProfileState {
    */
   validate_handle(raw_handle) {
     const cleaned = sanitize_entity_id(raw_handle);
-    if (!ENTITY_ID_PATTERN.test(String(cleaned ?? ""))) {
+    if (!ENTITY_TAXONOMY.id.pattern.test(String(cleaned ?? ""))) {
       return { ok: false, cleaned, error: ENTITY_TAXONOMY.id.description };
     }
     if (is_reserved_macro_token(cleaned)) {
@@ -254,8 +254,8 @@ export class ProfileState {
     this.clear_identity_drafts();
   }
 
-  set_active_field(key, label) {
-    this.active_field = { key, label: label || "" };
+  set_active_field(key) {
+    this.active_field = key || "";
   }
 
   reset_active_field() {
@@ -288,7 +288,7 @@ export class ProfileState {
       const next_handle = this.char.handle;
       const was_unsaved = this.is_unsaved_draft;
 
-      await session.save_entity(resolved_type, this.char);
+      await session.save_entity(this.char);
       if (prev_handle && next_handle && prev_handle !== next_handle) {
         await repoint_entity_handle(prev_handle, next_handle, this.char.id);
       }

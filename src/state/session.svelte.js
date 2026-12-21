@@ -16,12 +16,12 @@ import {
   delete_log_entry,
   edit_log_entry,
   entities,
+  get_active_session_id,
   load_log as load_story_log,
   load_round_checkpoint,
   log_message as write_log_message,
   mark_caretaken as write_mark_caretaken,
   patch_log_meta as write_patch_log_meta,
-  SESSION_ID_KEY,
   set_active_session_id,
   update_log_attachment,
 } from "@data";
@@ -33,16 +33,20 @@ import { app } from "./interface.svelte.js";
 /**
  * @typedef {Object} SimulationEntity
  * @property {string | number | null} id
+ * @property {string} [handle]
  * @property {string} name
+ * @property {string} [type]
+ * @property {'first' | 'third'} [pov]
  * @property {string} [summary]
- * @property {{ physical: string, non_physical: string }} eternal
- * @property {{ physical: string, non_physical: string }} present
- * @property {string | any[]} past
- * @property {string} future
+ * @property {string} [eternal_physical]
+ * @property {string} [eternal_non_physical]
+ * @property {string} [present_physical]
+ * @property {string} [present_non_physical]
+ * @property {string} [future]
+ * @property {string} [past]
  * @property {string | null} [profile_picture]
  * @property {string} [signature_color]
  * @property {Record<string, any>} [modifiers]
- * @property {string[]} [associated_ids]
  */
 
 /**
@@ -69,7 +73,6 @@ export class SessionStore {
   /** @type {Record<string, any> | null} */
   active_story = $state(null);
   round = $state(0);
-  turn_type = $state("USER_TURN");
   back_shot_cursor = $state(0);
 
   // ACTIVE CAST & STORY DYNAMICS
@@ -102,9 +105,8 @@ export class SessionStore {
   /**
    * Resolves the live entity for a feed row (`ChatBubble` / `ImageBubble`).
    * @param {string} sender
-   * @param {string} [_character_name=""]
    */
-  resolve_feed_entity(sender, _character_name = "") {
+  resolve_feed_entity(sender) {
     if (sender === "user") return this.active_user || app.selected_user;
     if (sender === "ai") return this.active_ai || app.selected_ai;
     if (sender === "fractal") {
@@ -158,7 +160,6 @@ export class SessionStore {
     this.active_user = null;
     this.active_fractal = null;
     this.round = 0;
-    this.turn_type = "USER_TURN";
     this.back_shot_cursor = 0;
     this.#last_story_id = null;
     this.feed = [];
@@ -194,7 +195,7 @@ export class SessionStore {
   add(entry, snapshots = null) {
     if (entry.id != null && this.#id_set.has(entry.id)) return;
     if (entry.id != null) this.#id_set.add(entry.id);
-    if (entry && entry.entity_id == null && entry.character_name) {
+    if (entry.entity_id == null && entry.character_name) {
       const stamped = match_speaker_snapshots(snapshots, entry.character_name);
       if (stamped) entry = { ...entry, entity_id: stamped };
     }
@@ -287,11 +288,6 @@ export class SessionStore {
     );
   }
 
-  /** @param {string | number} story_id */
-  async load_log(story_id) {
-    return await load_story_log(story_id);
-  }
-
   /** @param {string | number} id */
   async delete_entry(id) {
     await delete_log_entry(id, { log_store: this });
@@ -358,8 +354,8 @@ export class SessionStore {
       let resolved_id = active_story_id ? String(active_story_id) : (this.active_id ?? null);
 
       if (!resolved_id) {
-        const entry = await db.kv_settings.get(SESSION_ID_KEY);
-        if (entry?.value) resolved_id = entry.value;
+        const stored_id = await get_active_session_id();
+        if (stored_id) resolved_id = stored_id;
         else return;
       }
 
@@ -417,12 +413,9 @@ export class SessionStore {
 
   /**
    * @param {number} target_round
-   * @returns {Promise<boolean>}
    */
   async #persist_story_snapshot(target_round) {
-    if (this.active_id == null) return false;
     await db.stories.update(coerce_numeric_key(this.active_id), { round: target_round, last_played: Date.now(), updated_at: Date.now() });
-    return true;
   }
 
   /** @param {number | null} [round=null] */
@@ -430,18 +423,17 @@ export class SessionStore {
     if (this.active_id == null) return;
     try {
       const target_round = typeof round === "number" ? round : this.round;
-      const wrote = await this.#persist_story_snapshot(target_round);
-      if (wrote) app.stories_version += 1;
+      await this.#persist_story_snapshot(target_round);
+      app.stories_version += 1;
     } catch (err) {
       console.error("[Session] Story save failed:", err);
     }
   }
 
   /**
-   * @param {'character' | 'fractal'} type
    * @param {SimulationEntity} entity
    */
-  async save_entity(type, entity) {
+  async save_entity(entity) {
     try {
       const entity_payload = $state.snapshot(entity);
       await entities.upsert(entity_payload);

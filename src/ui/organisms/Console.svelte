@@ -354,7 +354,7 @@
       disabled={panel_open}
       onclick={handle_stop}
       aria-label="Stop Generation"
-      actions={[(node) => roll(node, -1), tooltip]}
+      actions={[[roll, -1], tooltip]}
       class="touch-target-coarse text-frisk/60 hover:text-red!">
       <Icon name="octagon" class="block size-icon-medium" />
       <span class="type-uppercase-label">Stop</span>
@@ -432,7 +432,6 @@
                 label="END STORY"
                 variant="danger"
                 size="small"
-                loading={is_ending_story}
                 busy={is_ending_story}
                 disabled={is_ending_story || execution.busy}
                 onclick={() => (show_end_story_modal = true)} />
@@ -501,8 +500,8 @@
                 await session.clear_active();
                 app.set_view("storyboard");
               }} />
-            <Button label="Export Story" variant="primary" size="small" loading={is_exporting} onclick={handle_export_story} />
-            <Button label={is_rewinding ? "Rewinding…" : "⟲ Keep Chatting"} variant="secondary" size="small" loading={is_rewinding} onclick={handle_rewind} />
+            <Button label="Export Story" variant="primary" size="small" busy={is_exporting} onclick={handle_export_story} />
+            <Button label={is_rewinding ? "Rewinding…" : "⟲ Keep Chatting"} variant="secondary" size="small" busy={is_rewinding} onclick={handle_rewind} />
           </div>
         </div>
       {:else}

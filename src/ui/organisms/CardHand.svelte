@@ -223,7 +223,7 @@
           );
         }
         if (!motion.is_reduced) {
-          target.querySelectorAll("[data-card-text], [data-card-badge]").forEach((node) => {
+          target.querySelectorAll("[data-card-text]").forEach((node) => {
             node.style.transition = "none";
             node.style.opacity = "0";
             requestAnimationFrame(() => {

@@ -20,17 +20,6 @@ const EXPECTED_MODEL_BYTES = 164626432;
 const MIN_FREE_STORAGE_BYTES = 250 * 1024 * 1024;
 const OPFS_DIR_NAME = "ml-models";
 
-async function evict_opfs_model() {
-  try {
-    const root = await navigator.storage.getDirectory();
-    const dir = await root.getDirectoryHandle(OPFS_DIR_NAME);
-    await dir.removeEntry(MODEL_FILENAME).catch(() => {});
-    await dir.removeEntry(`${MODEL_FILENAME}.tmp`).catch(() => {});
-  } catch {
-    /* Best-effort cache eviction */
-  }
-}
-
 async function probe_webgpu_and_opfs() {
   if (typeof navigator === "undefined") return { ok: false, reason: "Navigator unavailable" };
   if (navigator.connection?.saveData === true) return { ok: false, reason: "Save-Data enabled" };
@@ -65,7 +54,7 @@ async function probe_webgpu_and_opfs() {
   return { ok: true };
 }
 
-async function load_or_fetch_opfs_model(on_progress) {
+async function load_or_fetch_opfs_model() {
   const root = await navigator.storage.getDirectory();
   const dir = await root.getDirectoryHandle(OPFS_DIR_NAME, { create: true });
   const tmp_name = `${MODEL_FILENAME}.tmp`;
@@ -77,7 +66,6 @@ async function load_or_fetch_opfs_model(on_progress) {
     const existing_handle = await dir.getFileHandle(MODEL_FILENAME);
     const existing_file = await existing_handle.getFile();
     if (existing_file.size === EXPECTED_MODEL_BYTES) {
-      on_progress?.(existing_file.size, existing_file.size);
       return existing_file;
     }
     await dir.removeEntry(MODEL_FILENAME).catch(() => {});
@@ -90,7 +78,6 @@ async function load_or_fetch_opfs_model(on_progress) {
     throw new Error(`Model fetch failed (${res.status})`);
   }
 
-  const total = Number(res.headers.get("content-length") ?? EXPECTED_MODEL_BYTES);
   const tmp_handle = await dir.getFileHandle(tmp_name, { create: true });
   const writable = await tmp_handle.createWritable();
   const reader = res.body.getReader();
@@ -102,7 +89,6 @@ async function load_or_fetch_opfs_model(on_progress) {
       if (done) break;
       await writable.write(value);
       loaded += value.byteLength;
-      on_progress?.(loaded, total);
     }
     await writable.close();
     if (loaded !== EXPECTED_MODEL_BYTES) {
@@ -147,22 +133,13 @@ class Embedder {
   #engine = null;
   #init_promise = null;
   #queue = Promise.resolve();
-  #options = {};
 
   ready = $state(false);
   status = $state("idle"); // "idle" | "warming" | "ready" | "degraded"
   progress = $state(null); // 0..100 | null (indeterminate)
   last_error = $state(null);
 
-  evict_cache = evict_opfs_model;
   get_model_key = () => MODEL_KEY;
-  is_ready = () => this.ready;
-  get_status = () => this.status;
-  get_last_error = () => this.last_error;
-
-  constructor(options = {}) {
-    this.#options = options;
-  }
 
   #enqueue(fn) {
     const next = this.#queue.then(fn, fn);
@@ -201,10 +178,7 @@ class Embedder {
       }
 
       try {
-        const model_file = await load_or_fetch_opfs_model((loaded, total) => {
-          this.progress = total > 0 ? Math.min(90, Math.round((loaded / total) * 90)) : null;
-          this.#options.on_progress?.({ loaded, total });
-        });
+        const model_file = await load_or_fetch_opfs_model();
         this.progress = 95; // Runtime import + WebGPU shader compilation
 
         const { Backend, EmbeddingEngine } = await import(/* @vite-ignore */ LITERT_CORE_URL);
@@ -270,8 +244,8 @@ class Embedder {
   }
 }
 
-export function create_embedder(options = {}) {
-  return new Embedder(options);
+export function create_embedder() {
+  return new Embedder();
 }
 
 export const embedder = create_embedder();

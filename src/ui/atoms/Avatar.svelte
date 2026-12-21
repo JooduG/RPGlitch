@@ -17,14 +17,10 @@
     ...rest
   } = $props();
 
-  let has_error = $state(false);
+  let failed_src = $state(null);
+  const has_error = $derived(failed_src === src);
   const has_media = $derived(Boolean(src));
   const resolved_initials = $derived(initials ?? compute_initials(alt));
-
-  $effect(() => {
-    void src;
-    has_error = false;
-  });
 </script>
 
 <div
@@ -59,7 +55,7 @@
       {alt}
       loading="lazy"
       decoding="async"
-      onerror={() => (has_error = true)}
+      onerror={() => (failed_src = src)}
       class={[
         "pointer-events-none z-10 block select-none",
         contain ?

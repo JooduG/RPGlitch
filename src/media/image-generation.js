@@ -8,7 +8,7 @@
  * `@simulation`; story-image orchestration lives in `@engine/images.js`.
  */
 
-import { IMAGE_RESOLUTIONS, TIMING_MS } from "@config";
+import { IMAGE_POLICY, TIMING_MS } from "@config";
 import { resolve_image_resolution, sanitize_visual_text } from "@simulation";
 import { CircuitBreaker, generate_secure_seed, resolve_perchance_plugin } from "@utils";
 
@@ -27,8 +27,8 @@ function create_abort_error() {
  */
 function create_offline_svg(resolution) {
   const [width_str, height_str] = String(resolution).split("x");
-  const width = parseInt(width_str, 10) || IMAGE_RESOLUTIONS.portrait.width;
-  const height = parseInt(height_str, 10) || IMAGE_RESOLUTIONS.portrait.height;
+  const width = parseInt(width_str, 10) || IMAGE_POLICY.RESOLUTIONS.portrait.width;
+  const height = parseInt(height_str, 10) || IMAGE_POLICY.RESOLUTIONS.portrait.height;
   const label = "Offline visual preview";
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" fill="#1a1a24"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#8888aa" font-family="monospace" font-size="14">${label}</text></svg>`;
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
@@ -110,10 +110,6 @@ export const visual_engine = {
     }
 
     return await visual_circuit_breaker.execute(async () => {
-      if (options.signal?.aborted) {
-        throw create_abort_error();
-      }
-
       let result = raw_engine({ prompt: clean_prompt, negativePrompt: clean_negative, resolution, seed });
       if (result && typeof result.then === "function") {
         result = await with_attempt_timeout(result, options.signal);

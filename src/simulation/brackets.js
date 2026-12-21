@@ -15,7 +15,7 @@
  *   `CLOTHING_KEYS`): merges Caretaker updates into existing bracket fields
  *   and removes cleared states.
  * - Relational constellation harvesting (`extract_entity_relationships`,
- *   `has_bracket_bond`, `parse_relationship_brackets`): extracts `@TARGET`
+ *   `parse_relationship_brackets`): extracts `@TARGET`
  *   edges across entity fields for the relational graph.
  *
  * Layer & Purity:
@@ -29,6 +29,12 @@ import { CLEAR_TOKENS, CLOTHING_KEYS, ENTITY_TAXONOMY, TEMPORAL_KEYS, VISUAL_EXC
 import { MENTION_TOKEN_RE, collapse_whitespace, create_relational_context, parse_macros } from "@utils";
 
 /**
+ * Keys whose repeated brackets aggregate into a single multi-item array.
+ * @type {ReadonlySet<string>}
+ */
+const AGGREGATE_KEYS = Object.freeze(new Set(["INVENTORY", "STASH"]));
+
+/**
  * Bracket Format: [KEY: VALUE | flags]
  * Flags: | hide, | show, | w: <1-10>
  *
@@ -36,15 +42,6 @@ import { MENTION_TOKEN_RE, collapse_whitespace, create_relational_context, parse
  * treated as metadata flag separators.
  */
 
-/**
- * Parses all top-level tagged-field entries from a text string with token positions.
- * Brace-aware: pipes inside `{...}` alternation scopes never split flags.
- * Single entry point replacing `parse_bracket_token` / `parse_brackets` /
- * `parse_bracket_entries`.
- *
- * @param {string|null|undefined} text
- * @returns {Array<{ key: string, original_key: string, value: string, visibility: 'show'|'hide', weight: number, status: 'active'|'superseded', raw: string, start_index: number, end_index: number }>}
- */
 /**
  * Scans balanced top-level `[...]` blocks with their character offsets.
  *
@@ -133,7 +130,6 @@ export function parse_tagged_fields(text) {
     let visibility = "show";
     let explicit_show = false;
     let weight = EMOTIONAL_WEIGHT.DEFAULT_WEIGHT;
-    let status = "active";
 
     for (let flag_index = 1; flag_index < segments.length; flag_index++) {
       const flag = segments[flag_index].toLowerCase();
@@ -143,8 +139,6 @@ export function parse_tagged_fields(text) {
       } else if (flag === "show") {
         visibility = "show";
         explicit_show = true;
-      } else if (flag === "superseded") {
-        status = "superseded";
       } else if (flag.startsWith("w:") || flag.startsWith("weight:")) {
         const weight_value = parseInt(flag.split(":")[1], 10);
         if (!Number.isNaN(weight_value)) {
@@ -153,7 +147,7 @@ export function parse_tagged_fields(text) {
       }
     }
 
-    entries.push({ key, original_key, value, visibility, explicit_show, weight, status, raw, start_index, end_index, flags: { weight, visibility } });
+    entries.push({ key, original_key, value, visibility, explicit_show, weight, raw, start_index, end_index });
   }
 
   return entries;
@@ -188,14 +182,13 @@ function _format_entry_clean(entry, keep_hide_signal = false) {
  * @param {object} [options]
  * @param {"all" | "own" | "none"} [options.see_hidden="own"]
  * @param {boolean} [options.is_counterpart=false] - whether this entity is counterpart across Epistemic Wall
- * @param {boolean} [options.strip_inventory=false] - whether to strip INVENTORY and STASH containers
  * @param {boolean} [options.visual_only=false] - whether to drop VISUAL_EXCLUDED_KEYS (image-prompt path)
  * @param {boolean} [options.reveal_hidden=false] - keep hidden entries with flags stripped (telemetry display path)
  * @returns {string} clean tagged-field string
  */
 export function format_tagged_fields(text, options = {}) {
   if (!text || typeof text !== "string") return "";
-  const { see_hidden = "own", is_counterpart = false, strip_inventory = false, visual_only = false, reveal_hidden = false } = options;
+  const { see_hidden = "own", is_counterpart = false, visual_only = false, reveal_hidden = false } = options;
 
   const entries = parse_tagged_fields(text);
   if (entries.length === 0) return text;
@@ -207,7 +200,7 @@ export function format_tagged_fields(text, options = {}) {
     const { start_index, end_index } = entry;
 
     // Aggregate-container filter (inventory/stash never reach prompts or vectors on request)
-    if ((strip_inventory || see_hidden === "none") && AGGREGATE_KEYS.has(entry.key)) {
+    if (see_hidden === "none" && AGGREGATE_KEYS.has(entry.key)) {
       working_text = _drop_span(working_text, start_index, end_index);
       continue;
     }
@@ -356,24 +349,22 @@ function _normalize_delta_value(value) {
   );
 }
 
-function _flag_signature(raw) {
-  const hidden = /\|\s*hide\b/i.test(raw);
-  const shown = /\|\s*show\b/i.test(raw);
-  const weight = /w:\s*(\d+)/i.exec(raw);
-  return `${
-    hidden ? "hide"
-    : shown ? "show"
-    : ""
-  }|${weight ? weight[1] : ""}`;
+function _flag_signature(entry) {
+  const vis =
+    entry?.visibility === "hide" ? "hide"
+    : entry?.explicit_show ? "show"
+    : "";
+  const w = typeof entry?.weight === "number" && entry.weight !== EMOTIONAL_WEIGHT.DEFAULT_WEIGHT ? entry.weight : "";
+  return `${vis}|${w}`;
 }
 
-function _is_duplicate_delta(current, delta, normalized_raw) {
+function _is_duplicate_delta(current, delta) {
   const normalized_delta_value = _normalize_delta_value(delta.value);
   if (!normalized_delta_value) return false;
   const incoming_weight = typeof delta.weight === "number" ? delta.weight : EMOTIONAL_WEIGHT.DEFAULT_WEIGHT;
-  const delta_flags = _flag_signature(normalized_raw);
+  const delta_flags = _flag_signature(delta);
   return current.some(
-    (entry) => _normalize_delta_value(entry.value) === normalized_delta_value && _flag_signature(entry.raw) === delta_flags && entry.weight >= incoming_weight,
+    (entry) => _normalize_delta_value(entry.value) === normalized_delta_value && _flag_signature(entry) === delta_flags && entry.weight >= incoming_weight,
   );
 }
 
@@ -396,7 +387,7 @@ function _apply_single_delta(current, delta, multi_keys) {
   const normalized_raw = _reconstruct_entry(delta);
   // Exact-duplicate suppression: skip verbatim value+flag repeats unless
   // weight increases. Flag changes (hide/show) always apply.
-  if (_is_duplicate_delta(current, delta, normalized_raw)) return;
+  if (_is_duplicate_delta(current, delta)) return;
 
   const existing_index = current.findIndex((entry) => entry.key === delta_key);
 
@@ -436,19 +427,27 @@ function _apply_single_delta(current, delta, multi_keys) {
 
   // Concealment preservation: an existing `| hide` survives overwrites unless
   // the delta explicitly shows or hides.
-  const existing_had_hide = /\|\s*hide\b/i.test(current[existing_index].raw);
-  const incoming_has_show = /\|\s*show\b/i.test(delta.raw || "");
-  const incoming_has_hide = delta.visibility === "hide" || /\|\s*hide\b/i.test(delta.raw || "");
+  const existing_had_hide = current[existing_index].visibility === "hide";
+  const incoming_has_show = Boolean(delta.explicit_show);
+  const incoming_has_hide = delta.visibility === "hide";
   let final_raw = normalized_raw;
+  let final_visibility = delta.visibility;
+  let final_explicit_show = Boolean(delta.explicit_show);
   if (existing_had_hide && !incoming_has_show && !incoming_has_hide) {
+    final_visibility = "hide";
+    final_explicit_show = false;
     final_raw = _reconstruct_entry({ key: delta_key, value: delta.value, visibility: "hide", weight: delta.weight });
   } else if (incoming_has_show) {
+    final_visibility = "show";
+    final_explicit_show = false;
     final_raw = _reconstruct_entry({ key: delta_key, value: delta.value, visibility: "show", explicit_show: false, weight: delta.weight });
   }
   current[existing_index] = {
     key: delta_key,
     raw: final_raw,
     value: delta.value,
+    visibility: final_visibility,
+    explicit_show: final_explicit_show,
     weight: typeof delta.weight === "number" ? delta.weight : current[existing_index].weight,
   };
 }
@@ -475,6 +474,8 @@ export function apply_tagged_field_deltas(existing_text, delta_text, options = {
     key: entry.key,
     raw: _reconstruct_entry(entry),
     value: entry.value,
+    visibility: entry.visibility,
+    explicit_show: Boolean(entry.explicit_show),
     weight: typeof entry.weight === "number" ? entry.weight : EMOTIONAL_WEIGHT.DEFAULT_WEIGHT,
   }));
 
@@ -672,56 +673,6 @@ export function extract_entity_relationships(entity, known_entities = [], perspe
 }
 
 // [SECTION 1: CONSTANTS & TOKEN SETS]
-
-/**
- * Keys whose repeated brackets aggregate into a single multi-item array.
- * @type {ReadonlySet<string>}
- */
-const AGGREGATE_KEYS = Object.freeze(new Set(["INVENTORY", "STASH"]));
-
-/**
- * Checks whether an entity has a directed bracket bond ([@target: ...]) or key targeting
- * another entity's id or name (case-insensitively).
- *
- * @param {any} entity - The source entity
- * @param {any|string} target_identifier_or_entity - Target entity object or identifier string
- * @returns {boolean}
- */
-export function has_bracket_bond(entity, target_identifier_or_entity) {
-  if (!entity || !target_identifier_or_entity) return false;
-
-  const target_ids = new Set();
-  if (typeof target_identifier_or_entity === "object") {
-    if (target_identifier_or_entity.id) target_ids.add(String(target_identifier_or_entity.id).trim().toLowerCase());
-    if (target_identifier_or_entity.name) target_ids.add(String(target_identifier_or_entity.name).trim().toLowerCase());
-  } else {
-    target_ids.add(String(target_identifier_or_entity).trim().toLowerCase());
-  }
-
-  const layers = TEMPORAL_KEYS.map((key) => entity?.[key]);
-
-  for (const text of layers) {
-    if (typeof text !== "string" || text.indexOf("@") < 0) continue;
-    const entries = parse_tagged_fields(text);
-    for (const entry of entries) {
-      const token_matches = entry.value.matchAll(MENTION_TOKEN_RE);
-      for (const match of token_matches) {
-        const parsed_target = String(match[1] || "")
-          .trim()
-          .toLowerCase();
-        if (target_ids.has(parsed_target)) {
-          return true;
-        }
-      }
-    }
-  }
-
-  return false;
-}
-
-// [SECTION 3: CONSTANTS & CLOTHING KEYS]
-
-// [SECTION 4: RELATIONAL VECTOR CODECS]
 
 /**
  * Parses structured relationship links across quadrants into unified bracket items.

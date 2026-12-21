@@ -43,7 +43,7 @@
   const is_fractal = $derived(sender === "fractal");
   const is_bookend = $derived(Boolean(meta?.is_prologue || meta?.is_epilogue));
 
-  const entity = $derived(session.resolve_feed_entity(sender, character_name));
+  const entity = $derived(session.resolve_feed_entity(sender));
 
   const signature_color = $derived(get_signature_color(entity, sender === "system" ? "var(--color-frozen)" : "var(--color-gunmetal)"));
   const is_extended = $derived(is_pinned || is_focused || is_editing);
@@ -275,37 +275,31 @@
           </div>
         {/if}
 
+        {#snippet PhysicsRow(label, data)}
+          <div class="flex flex-wrap items-center gap-tight">
+            <span class="text-dev uppercase">{label}</span>
+            {#if data.step_distance != null}<span>step:{data.step_distance.toFixed(2)}</span>{/if}
+            {#if data.stagnation != null}<span>stagnation:{data.stagnation.toFixed(2)}</span>{/if}
+            {#if data.future_alignment != null}<span>future:{data.future_alignment.toFixed(2)}</span>{/if}
+            {#each data.flags || [] as flag (flag)}
+              <span class="rounded-sharp border border-dev/40 bg-dev/10 px-1.5 py-0.5 text-dev">{flag}</span>
+            {/each}
+          </div>
+        {/snippet}
+
         {#if engine_telemetry}
           <div class="mb-standard">
             <Accordion label="Engine Telemetry">
               <div class="terminal-box flex flex-col gap-tight p-standard type-data text-frisk">
                 {#if engine_telemetry.physics}
-                  {@const p = engine_telemetry.physics}
-                  <div class="flex flex-wrap items-center gap-tight">
-                    <span class="text-dev uppercase">Physics</span>
-                    {#if p.step_distance != null}<span>step:{p.step_distance.toFixed(2)}</span>{/if}
-                    {#if p.stagnation != null}<span>stagnation:{p.stagnation.toFixed(2)}</span>{/if}
-                    {#if p.future_alignment != null}<span>future:{p.future_alignment.toFixed(2)}</span>{/if}
-                    {#each p.flags || [] as flag (flag)}
-                      <span class="rounded-sharp border border-dev/40 bg-dev/10 px-1.5 py-0.5 text-dev">{flag}</span>
-                    {/each}
-                  </div>
+                  {@render PhysicsRow("Physics", engine_telemetry.physics)}
                   {#if engine_telemetry.physics_cue}
                     <div class="text-dev/90">{engine_telemetry.physics_cue}</div>
                   {/if}
                 {/if}
 
                 {#if engine_telemetry.post_physics}
-                  {@const pp = engine_telemetry.post_physics}
-                  <div class="flex flex-wrap items-center gap-tight">
-                    <span class="text-dev uppercase">Post</span>
-                    {#if pp.step_distance != null}<span>step:{pp.step_distance.toFixed(2)}</span>{/if}
-                    {#if pp.stagnation != null}<span>stagnation:{pp.stagnation.toFixed(2)}</span>{/if}
-                    {#if pp.future_alignment != null}<span>future:{pp.future_alignment.toFixed(2)}</span>{/if}
-                    {#each pp.flags || [] as flag (flag)}
-                      <span class="rounded-sharp border border-dev/40 bg-dev/10 px-1.5 py-0.5 text-dev">{flag}</span>
-                    {/each}
-                  </div>
+                  {@render PhysicsRow("Post", engine_telemetry.post_physics)}
                 {/if}
               </div>
             </Accordion>

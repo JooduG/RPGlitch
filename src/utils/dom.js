@@ -369,14 +369,6 @@ export function download_blob(filename, content, mime = "application/octet-strea
 }
 
 /**
- * Downloads a text payload as a local file.
- * @param {string} filename
- * @param {string} text
- * @param {string} [mime="text/plain;charset=utf-8"]
- * @returns {boolean}
- */
-
-/**
  * Downloads a JSON-serializable value as an indented `.json` file.
  * @param {string} filename
  * @param {any} value

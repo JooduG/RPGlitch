@@ -99,31 +99,15 @@ export function create_prefill_suppressing_writer({ prose = "", think = "", stri
   };
 }
 
-function extract_think_and_body(raw, start_with = "") {
-  const { think, prose } = parse_think_block(raw, start_with);
-  return { think: think || "", body: (prose || "").trim() };
-}
-
-/**
- * Shared JSON-step core: streams a compiled prompt once, extracts `<think>`,
- * and parses the JSON payload. No retry — transport/gate owns reliability.
- *
- * @param {object} params
- * @param {object} params.transport
- * @param {string} params.prompt
- * @param {string} params.start_prefix
- * @param {AbortSignal | null} [params.signal=null]
- * @param {"foreground" | "background"} [params.priority="foreground"]
- * @returns {Promise<{ raw: string, think: string, body: string, parsed: any }>}
- */
 async function run_json_step({ transport, prompt, start_prefix, signal = null, priority = "foreground" }) {
   const stream_options = { startWith: start_prefix, signal, silent: true, ...(priority === "background" ? { priority: "background" } : {}) };
   const raw = await transport.stream(prompt, stream_options);
 
-  const { think, body } = extract_think_and_body(raw, start_prefix);
+  const { think, prose } = parse_think_block(raw, start_prefix);
+  const body = (prose || "").trim();
   const parsed = safe_parse_json(body) || safe_parse_json(raw, { prefix: start_prefix });
 
-  return { raw, think, body, parsed };
+  return { raw, think: think || "", body, parsed };
 }
 
 /**
@@ -138,24 +122,16 @@ export async function run_generation_step({
   query_vector = null,
   memory_vectors = null,
   physics_cue = "",
-  skip_physics = false,
   onChunk = null,
   signal = null,
 }) {
-  const active_physics_cue = !skip_physics ? physics_cue : "";
-  const prompt = compile_prompt({
-    core: "CHARACTER",
-    round,
-    entities,
-    history,
-    task_options: { narrative_style, query_vector, memory_vectors, physics_cue: active_physics_cue },
-  });
+  const prompt = compile_prompt({ core: "CHARACTER", round, entities, history, task_options: { narrative_style, query_vector, memory_vectors, physics_cue } });
   const start_with = PURPOSE_CORES.CHARACTER.start_with();
 
   const raw = await transport.stream(prompt, { onChunk, startWith: start_with, signal, silent: true });
-  const { think, body: prose } = extract_think_and_body(raw, start_with);
+  const { think, prose } = parse_think_block(raw, start_with);
 
-  return { raw, think, prose };
+  return { raw, think: think || "", prose: (prose || "").trim() };
 }
 
 /**
@@ -220,7 +196,7 @@ export async function run_memory_consolidation_step({ transport, round = 1, enti
   const fields = Object.fromEntries(TEMPORAL_KEYS.map((key) => [key, typeof parsed?.[key] === "string" ? parsed[key] : ""]));
   const combined_bracket_text = Object.values(fields).filter(Boolean).join("\n");
 
-  return { raw, target, parse_succeeded, _thought_process, fields, ...fields, brackets: parse_tagged_fields(combined_bracket_text) };
+  return { raw, target, parse_succeeded, _thought_process, fields, brackets: parse_tagged_fields(combined_bracket_text) };
 }
 
 /**
@@ -275,35 +251,4 @@ export async function run_schema_extraction_step({ transport, input_data = "", t
   const { parsed } = await run_json_step({ transport, prompt, start_prefix, signal, priority: "background" });
 
   return parsed;
-}
-
-/**
- * Coordinates Character turn generation for a round.
- */
-export async function run_round({
-  transport,
-  round = 1,
-  entities = {},
-  history = [],
-  narrative_style = null,
-  query_vector = null,
-  memory_vectors = null,
-  physics_cue = "",
-  onChunk = null,
-  signal = null,
-}) {
-  const character_turn = await run_generation_step({
-    transport,
-    round,
-    entities,
-    history,
-    narrative_style,
-    query_vector,
-    memory_vectors,
-    physics_cue,
-    onChunk,
-    signal,
-  });
-
-  return { character_turn };
 }

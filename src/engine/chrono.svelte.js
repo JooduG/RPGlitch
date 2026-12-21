@@ -21,6 +21,7 @@ import { ENTITY_TAXONOMY, TEMPORAL_KEYS } from "@definitions";
 import { Audio, embedder } from "@media";
 import {
   apply_tagged_field_deltas,
+  build_cast_map,
   compile_prompt,
   dequantize_int8,
   evaluate_round_physics,
@@ -45,21 +46,12 @@ import {
   resolve_continuation_separator,
   run_generation_step,
   run_memory_consolidation_step,
-  run_round,
 } from "./turns.js";
 import { get_transport, is_abort_error } from "./transport.js";
 
 // 1. Single turn guard
 
 let _turn_in_flight = false;
-
-/**
- * Resets the turn re-entrancy guard during abort recovery and test beforeEach
- * hooks so a failed turn never wedges subsequent turns.
- */
-export function reset_turn_scope() {
-  _turn_in_flight = false;
-}
 
 function begin_turn_scope() {
   if (_turn_in_flight) throw new Error("Simulation is locked or actively generating.");
@@ -72,8 +64,16 @@ function end_turn_scope() {
 
 // 2. Turn context + persistence helpers
 
-function clone_entity_for_turn(source) {
-  return normalize_entity(source || {});
+async function load_dequantized_vectors(story_id) {
+  const map = new Map();
+  if (!story_id) return map;
+  const cached = await load_story_vectors(story_id, embedder.get_model_key());
+  for (const row of cached) {
+    if (row?.memory_id && row?.vec_i8?.length > 0) {
+      map.set(row.memory_id, dequantize_int8(row.vec_i8, row.scale));
+    }
+  }
+  return map;
 }
 
 function create_first_chunk_stager(ai_quadrant) {
@@ -88,15 +88,6 @@ function create_first_chunk_stager(ai_quadrant) {
       color: ai_quadrant.signature_color || null,
     };
   };
-}
-
-function build_cast_map(entities = {}) {
-  const cast_map = {};
-  for (const e of [entities.AI, entities.USER, entities.FRACTAL]) {
-    const slug = e?.handle || e?.id;
-    if (slug && e?.name) cast_map[String(slug).trim().toUpperCase()] = String(e.name);
-  }
-  return cast_map;
 }
 
 function combine_weighted_vectors(user_vec, ai_vec, user_weight = 0.65, ai_weight = 0.35) {
@@ -226,21 +217,16 @@ async function compute_turn_physics(history, entities, speaker = "ai") {
 }
 
 async function hydrate_retrieval_context(story_id, entities, history) {
-  const memory_vectors = new Map();
+  let memory_vectors = new Map();
   let query_vector = null;
   if (story_id) {
     try {
-      const cached = await load_story_vectors(story_id, embedder.get_model_key());
-      for (const row of cached) {
-        if (row?.memory_id && row?.vec_i8) {
-          memory_vectors.set(row.memory_id, dequantize_int8(row.vec_i8, row.scale));
-        }
-      }
+      memory_vectors = await load_dequantized_vectors(story_id);
     } catch {
       // Ignore vector cache read errors; Tier 0 remains active.
     }
   }
-  const cast_map = build_cast_map(entities);
+  const cast_map = build_cast_map([entities.AI, entities.USER, entities.FRACTAL]);
   const rows = Array.isArray(history) ? history : [];
   let user_idx = -1;
   for (let i = rows.length - 1; i >= 0; i--) {
@@ -286,9 +272,9 @@ async function hydrate_retrieval_context(story_id, entities, history) {
  * Builds transient turn context: normalized quadrant copies plus reconstructed history.
  */
 function build_turn_context(app_store, feed) {
-  const user_quadrant = clone_entity_for_turn(session.active_user || app_store.selected_user);
-  const ai_quadrant = clone_entity_for_turn(session.active_ai || app_store.selected_ai);
-  const fractal_quadrant = clone_entity_for_turn(session.active_fractal || app_store.selected_fractal);
+  const user_quadrant = normalize_entity(session.active_user || app_store.selected_user || {});
+  const ai_quadrant = normalize_entity(session.active_ai || app_store.selected_ai || {});
+  const fractal_quadrant = normalize_entity(session.active_fractal || app_store.selected_fractal || {});
   const history = reconstruct_history_from_feed(feed, { user: user_quadrant, ai: ai_quadrant, fractal: fractal_quadrant });
   return { user_quadrant, ai_quadrant, fractal_quadrant, history };
 }
@@ -364,7 +350,7 @@ async function run_turn(user_input, _options = {}) {
       !_options.is_opening_turn ? compute_turn_physics(history, entities_for_turn, "user").catch(() => null) : Promise.resolve(null),
     ]);
 
-    const outcome = await run_round({
+    const character_turn = await run_generation_step({
       transport: get_transport(),
       round: turn_round,
       entities: entities_for_turn,
@@ -379,11 +365,12 @@ async function run_turn(user_input, _options = {}) {
       },
       signal: _options.signal,
     });
+    const outcome = { character_turn };
 
     stage_once();
 
-    const prose = outcome?.character_turn?.prose || "";
-    const think = outcome?.character_turn?.think || "";
+    const prose = character_turn?.prose || "";
+    const think = character_turn?.think || "";
     const initial_telemetry = { physics: physics_result?.telemetry ?? null, physics_cue: physics_result?.cue || "" };
 
     const persisted_entry = await persist_turn_rows({
@@ -419,7 +406,7 @@ async function run_turn(user_input, _options = {}) {
  * @param {{ signal?: AbortSignal }} [_options={}]
  * @returns {Promise<object>}
  */
-export async function continue_turn(target_entry, _options = {}) {
+async function continue_turn(target_entry, _options = {}) {
   if (!target_entry || !target_entry.id) {
     throw new Error("Target message entry required for continuation.");
   }
@@ -504,9 +491,9 @@ async function write_back_turn_state({ ai, fractal, user, round, outcome, option
   if (typeof round === "number") session.round = round;
 
   const save_promises = [];
-  if (session.active_ai) save_promises.push(session.save_entity("character", session.active_ai));
-  if (session.active_fractal) save_promises.push(session.save_entity("fractal", session.active_fractal));
-  if (session.active_user) save_promises.push(session.save_entity("character", session.active_user));
+  if (session.active_ai) save_promises.push(session.save_entity(session.active_ai));
+  if (session.active_fractal) save_promises.push(session.save_entity(session.active_fractal));
+  if (session.active_user) save_promises.push(session.save_entity(session.active_user));
   save_promises.push(session.save(session.round));
 
   await Promise.allSettled(save_promises);
@@ -551,16 +538,10 @@ async function run_caretaker_with_retry({ transport, round, entities, used_histo
 async function dedup_and_embed_past_memories(current, delta, target_key, entities) {
   if (!embedder.ready || !session.active_id) return current;
   try {
-    const cached = await load_story_vectors(session.active_id, embedder.get_model_key());
-    const existing_vectors_map = new Map();
-    for (const row of cached) {
-      if (row?.memory_id && row?.vec_i8?.length > 0) {
-        existing_vectors_map.set(row.memory_id, dequantize_int8(row.vec_i8, row.scale));
-      }
-    }
+    const existing_vectors_map = await load_dequantized_vectors(session.active_id);
     if (existing_vectors_map.size === 0) return current;
 
-    const cast_map = build_cast_map(entities);
+    const cast_map = build_cast_map([entities.AI, entities.USER, entities.FRACTAL]);
     const existing_entries = parse_tagged_fields(current);
     const existing_keys = new Set(existing_entries.map((e) => e.key));
     const new_candidates = [];
@@ -711,8 +692,7 @@ async function dispatch_consolidation({ ai, user, fractal, history, story_id = n
     }
 
     if (has_changes) {
-      const entity_type = target_key === "FRACTAL" ? "fractal" : "character";
-      await session.save_entity(entity_type, target_entity);
+      await session.save_entity(target_entity);
       await emit_caretaker_telemetry_card(target_key, Number(context_round ?? 0), entities, quadrant_updates, caretaker_outcome._thought_process);
     }
 
@@ -731,7 +711,7 @@ async function dispatch_consolidation({ ai, user, fractal, history, story_id = n
  * @param {{ signal?: AbortSignal | null }} [options={}]
  * @returns {Promise<any>}
  */
-export async function generate_opening(story_id, { signal = null } = {}) {
+async function generate_opening(story_id, { signal = null } = {}) {
   if (!story_id) return null;
 
   execution.set_loading(true);
@@ -745,7 +725,6 @@ export async function generate_opening(story_id, { signal = null } = {}) {
     const fractal_name = fractal_quadrant?.name || "Fractal Entity";
 
     session.round = 0;
-    session.turn_type = "SYSTEM_TURN";
 
     await session.log_message("", "fractal", fractal_name, {
       turn_type: "SYSTEM_TURN",
@@ -858,7 +837,6 @@ export async function generate_user_draft(
     round: Number(session_source?.round || 1),
     entities: { AI: user_quadrant, USER: ai_quadrant, FRACTAL: fractal_quadrant },
     history,
-    skip_physics: true,
     signal,
     onChunk: (chunk) => {
       emit_draft_prose(chunk);
@@ -904,9 +882,6 @@ export async function run_mock(role) {
  */
 
 class ChronoEngine {
-  /** @type {string | null} */
-  error = $state(null);
-
   /**
    * Aborts the active generation cleanly via AbortController.
    * No escalation timer — the stream lock's finally unwinds execution state.
@@ -947,7 +922,6 @@ class ChronoEngine {
    * @param {StorySelection} selection
    */
   async start(selection) {
-    this.error = null;
     if (execution.busy) return;
 
     await this.#with_stream_lock(async (controller) => {
@@ -999,7 +973,6 @@ class ChronoEngine {
         app.begin_story_pending = false;
         app.suppress_card_transitions = false;
         app.begin_flight_claimed = false;
-        this.error = /** @type {Error} */ (e).message;
       }
     });
   }
@@ -1011,7 +984,6 @@ class ChronoEngine {
    * @returns {Promise<boolean>}
    */
   async send(text) {
-    this.error = null;
     if (execution.busy || !text?.trim()) {
       return false;
     }
@@ -1023,16 +995,11 @@ class ChronoEngine {
    * Retries the last AI turn by rolling back session state and re-advancing.
    */
   async retry() {
-    this.error = null;
     if (execution.busy || !session.active_id) return;
-    try {
-      await this.#with_stream_lock(async (controller) => {
-        await regenerate_trailing_turns({ active_id: session.active_id, log_store: session });
-        await this.#run_advance_turn(null, { is_retry: true }, controller);
-      });
-    } catch (e) {
-      this.error = /** @type {Error} */ (e).message;
-    }
+    await this.#with_stream_lock(async (controller) => {
+      await regenerate_trailing_turns({ active_id: session.active_id, log_store: session });
+      await this.#run_advance_turn(null, { is_retry: true }, controller);
+    });
   }
 
   /**
@@ -1040,28 +1007,23 @@ class ChronoEngine {
    * @param {string | null} [target_id=null]
    */
   async continue(target_id = null) {
-    this.error = null;
     if (execution.busy || !session.active_id) return;
-    try {
-      await this.#with_stream_lock(async (controller) => {
-        if (!session.feed?.length) {
-          await session.refresh_feed();
-        }
+    await this.#with_stream_lock(async (controller) => {
+      if (!session.feed?.length) {
+        await session.refresh_feed();
+      }
 
-        if (target_id) {
-          const feed = session.feed || [];
-          const target_entry = feed.find((e) => String(e.id) === String(target_id));
-          if (target_entry) {
-            await continue_turn(target_entry, { signal: controller.signal });
-            return;
-          }
+      if (target_id) {
+        const feed = session.feed || [];
+        const target_entry = feed.find((e) => String(e.id) === String(target_id));
+        if (target_entry) {
+          await continue_turn(target_entry, { signal: controller.signal });
+          return;
         }
+      }
 
-        await this.#run_advance_turn(null, { is_continue: true }, controller);
-      });
-    } catch (e) {
-      this.error = /** @type {Error} */ (e).message;
-    }
+      await this.#run_advance_turn(null, { is_continue: true }, controller);
+    });
   }
 
   /**
@@ -1072,7 +1034,6 @@ class ChronoEngine {
    * @param {AdvanceTurnOptions} [options={}]
    */
   async advance_turn(input, options = {}) {
-    this.error = null;
     if (execution.busy || !session.active_id) return;
 
     return this.#with_stream_lock((controller) => this.#run_advance_turn(input, options, controller));
@@ -1121,7 +1082,6 @@ class ChronoEngine {
       console.error("[Chrono] Time Fracture:", error);
       session.round = previous_round;
 
-      this.error = error.message || "Unknown Time Fracture";
       session.add({ id: `err-${Date.now()}`, role: "system", text: `Simulation Error: ${error.message || "Unknown Time Fracture"}`, timestamp: Date.now() });
       return user_persisted;
     }
@@ -1131,7 +1091,6 @@ class ChronoEngine {
    * Concludes the active story session, saves state, and clears active pointers.
    */
   async stop() {
-    this.error = null;
     if (session.active_id) {
       await session.save();
     }
@@ -1144,7 +1103,6 @@ class ChronoEngine {
    */
   async begin_selected_story() {
     if (!app.selected_ai || !app.selected_user || !app.selected_fractal) {
-      this.error = "Select all three cast roles (AI, User, Fractal) to begin.";
       return null;
     }
     await this.start({

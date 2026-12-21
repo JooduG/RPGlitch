@@ -39,7 +39,7 @@ export async function parse_entity_profile(raw, type = "character", signal = nul
  * @param {Record<string, any>} [options={}]
  * @returns {Promise<any>}
  */
-export async function create_entity_with_profile(type, draft = {}, options = {}) {
+async function create_entity_with_profile(type, draft = {}, options = {}) {
   const entity_type = type === "fractal" ? "fractal" : "character";
   const name = String(draft?.name || "").trim();
   const raw_color = String(draft?.signature_color || "").trim();
@@ -57,33 +57,28 @@ export async function create_entity_with_profile(type, draft = {}, options = {})
     future: "",
     past: "",
   });
-  entity.is_wanderer = false;
 
   if (options.run_sorter || (!draft?.eternal_physical && !draft?.present_physical && (name || summary))) {
-    try {
-      const synthesis_source = [
-        name ? `Entity Name: ${name}` : "",
-        summary ? `Core Concept: ${summary}` : "",
-        raw_color ? `Signature Color: ${raw_color}` : "",
-        scene_context ? `Scene Context & Atmosphere: ${scene_context}` : "",
-      ]
-        .filter(Boolean)
-        .join("\n");
+    const synthesis_source = [
+      name ? `Entity Name: ${name}` : "",
+      summary ? `Core Concept: ${summary}` : "",
+      raw_color ? `Signature Color: ${raw_color}` : "",
+      scene_context ? `Scene Context & Atmosphere: ${scene_context}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n");
 
-      const rich_profile = await parse_entity_profile(synthesis_source, entity_type);
-      if (rich_profile && typeof rich_profile === "object") {
-        entity = apply_profile_to_entity(entity, rich_profile);
+    const rich_profile = await parse_entity_profile(synthesis_source, entity_type);
+    if (rich_profile && typeof rich_profile === "object") {
+      entity = apply_profile_to_entity(entity, rich_profile);
+    }
+    if (!name) {
+      const extracted_name = extract_entity_name(rich_profile, summary);
+      if (extracted_name) {
+        entity.name = extracted_name;
+        entity.handle = "";
+        entity = normalize_entity(entity);
       }
-      if (!name) {
-        const extracted_name = extract_entity_name(rich_profile, summary);
-        if (extracted_name) {
-          entity.name = extracted_name;
-          entity.handle = "";
-          entity = normalize_entity(entity);
-        }
-      }
-    } catch (error) {
-      console.warn(`[Genesis] Synthesis failed for "${name}":`, error?.message || error);
     }
   } else if (draft && typeof draft === "object") {
     entity = apply_profile_to_entity(entity, draft);

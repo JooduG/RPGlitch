@@ -5,7 +5,6 @@
  */
 
 import { TIMING_MS } from "@config";
-import { sanitize_llm } from "@simulation";
 import { execution } from "@state";
 import { enqueue_llm_job, merge_abort_signals, resolve_perchance_plugin } from "@utils";
 
@@ -54,7 +53,7 @@ async function run_mock_generation(payload, options = {}) {
       index += chunk_size;
       await new Promise((resolve) => setTimeout(resolve, 15));
     }
-    return !options.raw ? sanitize_llm(text) : text;
+    return text;
   } finally {
     if (!options.silent) execution.end_stream();
   }
@@ -116,11 +115,6 @@ async function run_completion(ai_engine, job, options = {}, gate_signal = null) 
       signal: effective_signal,
       ...handlers,
     });
-
-    if (effective_signal && generation && typeof generation.stop === "function") {
-      if (effective_signal.aborted) stop_generation(generation);
-      else effective_signal.addEventListener("abort", () => stop_generation(generation), { once: true });
-    }
 
     const timeout_ms = Number.isFinite(options.timeout_ms) && options.timeout_ms > 0 ? options.timeout_ms : TIMING_MS.CEILING;
     let timeout_id = null;
@@ -189,12 +183,8 @@ let _shared_transport = null;
 /** Shared gate-backed transport adapter for the active session. */
 export function get_transport() {
   if (!_shared_transport) {
-    _shared_transport = Object.freeze({
-      stream: (prompt, options = {}) => {
-        const stream_fn = create_live_stream_fn();
-        return stream_fn(prompt, options);
-      },
-    });
+    const stream_fn = create_live_stream_fn();
+    _shared_transport = Object.freeze({ stream: (prompt, options = {}) => stream_fn(prompt, options) });
   }
   return _shared_transport;
 }

@@ -165,11 +165,12 @@ export async function resolve_log_entity_id(role, character_name, snapshots = nu
     }
   }
 
-  const effective_trio = snapshots ?? trio;
-  if (key) {
-    const snap_match = match_speaker_snapshots(effective_trio, key);
+  if (key && !snapshots && trio) {
+    const snap_match = match_speaker_snapshots(trio, key);
     if (snap_match) return snap_match;
   }
+
+  const effective_trio = snapshots ?? trio;
 
   const role_key =
     role === "user" ? "USER"
@@ -519,7 +520,7 @@ export async function send(text, deps = {}) {
   try {
     if (story_id == null) story_id = await require_active();
     const story = await db.stories.get(coerce_numeric_key(story_id));
-    speaker_name = story?.entity_snapshots?.user?.name || story?.entity_snapshots?.USER?.name || "User";
+    speaker_name = read_trio_snapshot(story?.entity_snapshots, "USER")?.name || "User";
     round = typeof story?.round === "number" ? story.round : 0;
   } catch {
     story_id = null;

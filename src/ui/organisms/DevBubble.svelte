@@ -4,11 +4,9 @@
    * DEVMODE system telemetry card (STORY_START,
    * CONTINUUM_FORMATION, MEMORY_FORMATION, VECTOR_RESOLUTION).
    */
-  import { IMAGE_POLICY } from "@config";
+  import { QUADRANT_ICONS } from "@definitions";
   import { format_tagged_fields, parse_tagged_fields as parse_bracket_entries, parse_message } from "@simulation";
   import { safe_html } from "@utils";
-
-  const QUADRANT_ICONS = { past: "teardrop-left", present: "teardrop-down", future: "teardrop-right", eternal: "teardrop-infinity" };
 
   function resolve_entity_name(key, runtime) {
     const map = {
@@ -70,7 +68,7 @@
     const entries = parse_bracket_entries(trimmed);
     if (!entries.length) return [{ key: "", value: trimmed }];
     return entries
-      .filter((e) => !(e.visibility === "hide" || e.flags?.hide || e.hide))
+      .filter((e) => e.visibility !== "hide")
       .map((e) => ({ key: String(e.key || "").toUpperCase(), value: String(e.value ?? "").trim() }))
       .filter((it) => it.key || it.value);
   }
@@ -145,7 +143,7 @@
         {:else}
           {#if meta.trigger_image === true}
             {@const disp = meta.image_signals?.displacement || 0}
-            {@const disp_thresh = meta.image_signals?.displacement_threshold || IMAGE_POLICY.DISPLACEMENT_THRESHOLD}
+            {@const disp_thresh = meta.image_signals?.displacement_threshold || 0}
             <div class="flex flex-wrap items-center gap-tight rounded-sharp border border-signature/20 bg-black/40 px-3 py-tight type-data">
               <span class="size-1.5 animate-pulse rounded-full bg-signature shadow-glow"></span>
               <span class="type-uppercase-label text-signature">Trigger Image</span>

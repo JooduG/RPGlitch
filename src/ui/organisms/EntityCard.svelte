@@ -166,7 +166,7 @@
 {#snippet card_content()}
   <div
     class={[
-      "pointer-events-auto relative h-full w-full overflow-hidden rounded-[inherit] transition-opacity duration-standard ease-in-out [&_.avatar-wrapper]:h-full [&_.avatar-wrapper]:w-full [&_.avatar-wrapper]:object-cover [&_.profile-picture]:h-full [&_.profile-picture]:w-full [&_.profile-picture]:object-cover [&_img]:h-full [&_img]:w-full [&_img]:object-cover",
+      "pointer-events-auto relative h-full w-full overflow-hidden rounded-[inherit] transition-opacity duration-standard ease-in-out [&_img]:h-full [&_img]:w-full [&_img]:object-cover",
       disabled ? "opacity-20 grayscale filter"
       : incoming_only ? "opacity-muted grayscale"
       : is_empty ?

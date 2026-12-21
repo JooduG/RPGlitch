@@ -5,16 +5,12 @@
  */
 
 import { LENGTH_THRESHOLDS } from "@config";
-
-/** Anchored uppercase handle regex: 2–36 chars (A–Z, 0–9, _ or -), starting and ending with A–Z or 0–9. */
-export const ENTITY_ID_PATTERN = new RegExp(`^[A-Z0-9][A-Z0-9_-]{${LENGTH_THRESHOLDS.HANDLE_MIN - 2},${LENGTH_THRESHOLDS.HANDLE_MAX - 2}}[A-Z0-9]$`);
+import { MENTION_TOKEN_RE } from "./text.js";
 
 /** Reserved perspective/role tokens intercepted by `resolve_role_token` and `match_entity_in_roster`. */
 const RESERVED_MACRO_TOKENS = Object.freeze(["USER", "CHAR", "AI", "FRACTAL", "TARGET", "SPEAKER", "ME", "OWNER", "LISTENER", "YOU"]);
 
 const RESERVED_MACRO_TOKEN_SET = new Set(RESERVED_MACRO_TOKENS);
-
-import { MENTION_TOKEN_RE } from "./text.js";
 
 export const FALLBACK_LABELS = Object.freeze({ user: "the traveler", you: "the traveler", fractal: "the realm", char: "the companion" });
 

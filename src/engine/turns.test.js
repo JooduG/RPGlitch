@@ -6,7 +6,6 @@ import {
   run_generation_step,
   run_image_prompt_step,
   run_memory_consolidation_step,
-  run_round,
   run_schema_extraction_step,
 } from "./turns.js";
 
@@ -75,21 +74,6 @@ describe("src/engine/turns.js", () => {
 
     expect(turn.think).toBe("(quick thought)");
     expect(turn.prose).toBe("First beat sentence. Second beat sentence.");
-  });
-
-  it("run_round executes Character generation directly", async () => {
-    let call_count = 0;
-    const mock_transport = {
-      stream: async () => {
-        call_count += 1;
-        return "<think>\n(ponder)\n</think>\nAlice whispers, 'Almost.'";
-      },
-    };
-
-    const result = await run_round({ transport: mock_transport, round: 1, entities: { AI: { name: "Alice" } }, history: [] });
-
-    expect(call_count).toBe(1);
-    expect(result.character_turn.prose).toBe("Alice whispers, 'Almost.'");
   });
 
   it("run_memory_consolidation_step parses brackets across quadrants and rejects pre-aborted signals", async () => {

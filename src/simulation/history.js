@@ -8,9 +8,8 @@
  * - Role & beat normalization (`canonicalize_role`, `normalize_history_beat`,
  *   `filter_narrative_messages`): maps raw log rows into clean dialogue/scene
  *   beats and filters out telemetry/ephemeral entries.
- * - Transcript reconstruction & summaries (`reconstruct_history_from_feed`,
- *   `calculate_turn_tempo`): rebuilds prompt-ready
- *   history windows and derives turn pacing tempo.
+ * - Transcript reconstruction & summaries (`reconstruct_history_from_feed`):
+ *   rebuilds prompt-ready history windows.
  * - Speaker & title utilities (`match_speaker_snapshots`,
  *   `decompose_story_title`): resolves cast snapshots and splits story titles.
  * - Write-guard predicates (`is_telemetry_meta`,
@@ -24,7 +23,7 @@
  */
 
 import { CONTEXT_BUDGET, ROLES } from "@config";
-import { collapse_whitespace, count_tokens, truncate_at_word } from "@utils";
+import { collapse_whitespace, count_tokens } from "@utils";
 import { strip_cognition_blocks } from "./intake-editor.js";
 
 /** Default round-robin entity rotation for Turn 3 Caretaker consolidation */
@@ -79,13 +78,12 @@ export function canonicalize_role(role) {
 export function normalize_history_beat(entry, options = {}) {
   if (!entry || typeof entry !== "object") return null;
 
-  const { include_cognition = false, normalize_whitespace = false, max_chars, text_source = "content", label_policy = "entry", label_fallback } = options;
+  const { include_cognition = false, normalize_whitespace = false } = options;
 
   const raw_role = String(entry.role || "");
   const canonical_role = canonicalize_role(raw_role);
 
-  const raw_text = text_source === "text" ? entry?.text : (entry?.content ?? entry?.text);
-  let text = String(raw_text ?? "");
+  let text = String(entry?.content ?? entry?.text ?? "");
   if (!include_cognition) {
     text = strip_cognition_blocks(text);
   }
@@ -93,21 +91,13 @@ export function normalize_history_beat(entry, options = {}) {
   if (normalize_whitespace) {
     text = collapse_whitespace(text);
   }
-  if (max_chars && max_chars > 0) {
-    text = truncate_at_word(text, max_chars);
-  }
 
   const fallback =
-    label_fallback ??
-    (label_policy === "visual" ? "narrator"
-    : canonical_role === "user" ? "User"
+    canonical_role === "user" ? "User"
     : canonical_role === "fractal" ? "Fractal"
-    : "Character");
+    : "Character";
 
-  const origin =
-    label_policy === "visual" ?
-      entry?.character_name || entry?.role || fallback
-    : entry?.entity_id || entry?.origin || entry?.character_name || entry?.name || (entry?.role ? role_display_label(entry.role) : "") || fallback;
+  const origin = entry?.entity_id || entry?.origin || entry?.character_name || entry?.name || (entry?.role ? role_display_label(entry.role) : "") || fallback;
 
   const character_name = String(
     entry?.character_name || (canonical_role === "user" ? "You" : entry?.origin || entry?.name || (origin !== fallback ? origin : "")),

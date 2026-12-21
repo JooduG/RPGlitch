@@ -137,16 +137,11 @@ export class ExecutionStore {
     });
 
     const controller = this.stream.abort_controller;
-    this.phase = "idle";
-    this.role = null;
     this.intent_active = false;
     this.loading = false;
-    this.generating_entity = { type: null, name: null, avatar: null, color: null };
-    this.stream.active = false;
-    this.stream.content = "";
-    this.stream.node_id = null;
-    this.stream.role = "ai";
     this.stream.abort_controller = null;
+    this.complete();
+    this.end_stream();
 
     if (controller) {
       try {

@@ -16,7 +16,6 @@ import { SvelteSet } from "svelte/reactivity";
  * @property {boolean} auto_scroll - Toggles automatic log scrolling to the bottom of the stack.
  * @property {boolean} dev_mode - Enables the Telemetry HUD and system debug overrides.
  * @property {boolean} dev_grid_visible - Toggles the visual chess grid overlay.
- * @property {string} [visual_style] - The global default visual style for image generation.
  */
 
 /**
@@ -44,7 +43,7 @@ export class InterfaceStore {
   transitioning_profile = $state(false);
   /** @type {string | null} */
   transition_target_id = $state(null);
-  viewport = $state({ mobile: false, is_touch: false });
+  viewport = $state({ mobile: false });
 
   // STORYBOARD ENTITY SELECTION STATE
   /** @type {any | null} */
@@ -118,7 +117,6 @@ export class InterfaceStore {
    * Persists application settings to IndexedDB storage.
    */
   save_settings = async () => {
-    if (!this.settings) return;
     try {
       await db.kv_settings.put({ key: "rpg_settings", value: $state.snapshot(this.settings) });
     } catch (save_error) {
@@ -145,8 +143,6 @@ export class InterfaceStore {
     };
     mql.addEventListener("change", listener);
     this.#viewport_cleanup.push(() => mql.removeEventListener("change", listener));
-
-    this.viewport.is_touch = window.ontouchstart !== undefined || navigator.maxTouchPoints > 0;
   }
 
   /**

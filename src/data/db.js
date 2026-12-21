@@ -4,7 +4,7 @@
  * 🗄️ PERSISTENCE ENGINE (Dexie.js)
  * ============================================================================
  *
- * Pure Promise-based IndexedDB cabinet (`"rpglitch"`, schema v4):
+ * Pure Promise-based IndexedDB cabinet (`"rpglitch"`, schema v6):
  * - Database instance, lifecycle, and cross-tab `versionchange` quiesce
  * - Story & simulation-log key coercion helpers
  * - Active session pointer (`kv_settings`) & recent session access tracking

@@ -5,7 +5,7 @@
    */
   import { Avatar, Button, Icon, Label, Shimmer, tooltip } from "@atoms";
   import { serialize_character_card, serialize_entity_for_export } from "@data";
-  import { ENTITY_TAXONOMY, TEMPORAL_FIELD_SYNTAX, TEMPORAL_KEYS } from "@definitions";
+  import { ENTITY_TAXONOMY, QUADRANT_ICONS, TEMPORAL_FIELD_SYNTAX, TEMPORAL_KEYS } from "@definitions";
   import { motion } from "@media";
   import { BracketList, Dialog, MacroText, Modal, TextField } from "@molecules";
   import { DevWing, RelationalGraph, VisualWing } from "@organisms"; // AudioWing disabled - saved for later
@@ -50,7 +50,6 @@
   const is_fractal = $derived(entity_type === "fractal");
   const is_mobile = $derived(app.viewport.mobile);
   const signature_color = $derived(get_signature_color(profile_state.char, "var(--color-gunmetal)"));
-  const SECTION_ICONS = { eternal: "teardrop-infinity", present: "teardrop-down", future: "teardrop-right", past: "teardrop-left" };
 
   const active_sections = $derived.by(() => {
     const type = resolve_entity_type(entity_type);
@@ -85,7 +84,7 @@
   $effect(() => profile_state.sync());
 
   $effect(() => {
-    if (profile_state.is_editing && profile_state.active_field?.key === "name" && name_input) {
+    if (profile_state.is_editing && profile_state.active_field === "name" && name_input) {
       name_input.focus();
       name_input.select();
     }
@@ -343,7 +342,7 @@
               style="/* stylelint-disable-next-line property-disallowed-list */
               color: {signature_color}; filter: drop-shadow(0 4px 16px oklch(from var(--color-chalk) l c h / 0.4)); font-size: clamp(3rem, 7vw, 6rem); margin: 0;">
               {#if profile_state.is_editing}
-                <span class="glass-input" data-expanded={profile_state.active_field?.key === "name"} style:--color-signature={signature_color}>
+                <span class="glass-input" data-expanded={profile_state.active_field === "name"} style:--color-signature={signature_color}>
                   <input
                     bind:this={name_input}
                     name="entity-name"
@@ -355,10 +354,10 @@
                       profile_state.identity_error = "";
                       profile_state.mark_mutated();
                     }}
-                    onfocus={() => profile_state.set_active_field("name", ENTITY_TAXONOMY.name.label)}
+                    onfocus={() => profile_state.set_active_field("name")}
                     onblur={() => {
                       profile_state.commit_draft_name();
-                      profile_state.set_active_field("", "");
+                      profile_state.set_active_field("");
                     }} />
                 </span>
               {:else}
@@ -367,14 +366,14 @@
             </h1>
 
             {#if profile_state.is_editing}
-              <div class="glass-input" data-expanded={profile_state.active_field?.key === "summary"} style:--color-signature={signature_color}>
+              <div class="glass-input" data-expanded={profile_state.active_field === "summary"} style:--color-signature={signature_color}>
                 <textarea
                   class="z-20 m-0 max-h-[calc(var(--spacing-grid-row-unit)*4)] min-h-grid-row-unit w-full resize-none border-none bg-transparent p-standard text-left type-body [text-wrap:auto] text-frisk outline-none placeholder:text-frisk/60 placeholder:italic placeholder:opacity-60"
                   placeholder={ENTITY_TAXONOMY.summary?.description || ENTITY_TAXONOMY.summary?.label}
                   bind:value={profile_state.char.summary}
                   use:auto_resize
-                  onfocus={() => profile_state.set_active_field("summary", ENTITY_TAXONOMY.summary.label)}
-                  onblur={() => profile_state.set_active_field("", "")}></textarea>
+                  onfocus={() => profile_state.set_active_field("summary")}
+                  onblur={() => profile_state.set_active_field("")}></textarea>
               </div>
             {:else if profile_state.char.summary}
               <p class={["m-0 type-body text-balance whitespace-pre-wrap text-frisk opacity-90", is_fractal ? "text-left" : "text-right"]}>
@@ -391,7 +390,7 @@
 
               <div class={["relative my-auto grid min-w-0 items-stretch gap-standard", section.fields.length === 2 ? "grid-cols-2" : "grid-cols-1"]}>
                 <Icon
-                  name={SECTION_ICONS[section.id]}
+                  name={QUADRANT_ICONS[section.id]}
                   class="pointer-events-none absolute inset-0 z-0 m-auto size-56 stroke-[0.9] text-signature/6 select-none" />
                 {#each section.fields as field (field.key)}
                   {@const field_id = `field-${field.key}`}
@@ -414,7 +413,7 @@
                     <TextField
                       id={field_id}
                       is_edit={profile_state.is_editing}
-                      active={profile_state.active_field?.key === field.key}
+                      active={profile_state.active_field === field.key}
                       sync_id={section.label}
                       {signature_color}
                       placeholder={field.description}
@@ -423,7 +422,7 @@
                       content={!profile_state.is_editing && parsed ? bracketed_content : undefined}
                       oninput={(e) => profile_state.set_field_value(field.key, e.target.value)}
                       busy={profile_state.busy_fields.has(field.key)}
-                      onfocus={() => profile_state.set_active_field(field.key, field.label || section.label)}>
+                      onfocus={() => profile_state.set_active_field(field.key)}>
                       {#snippet status()}
                         {#if field.label}
                           <span
@@ -450,7 +449,7 @@
                             onclick={() => profile_state.enhance(field.key, profile_state.get_safe_value(field.key))}
                             class={[
                               "text-white/70 transition duration-fast hover:text-white",
-                              profile_state.active_field?.key === field.key ? "opacity-100" : "opacity-0 group-data-[expanded=true]/textfield:opacity-100",
+                              profile_state.active_field === field.key ? "opacity-100" : "opacity-0 group-data-[expanded=true]/textfield:opacity-100",
                             ]}>
                             <Icon name="teardrop-fill-up" class="size-icon-small" />
                           </Button>
@@ -541,10 +540,8 @@
                           profile_state.identity_error = "";
                           profile_state.mark_mutated();
                         }}
-                        onfocus={() => profile_state.set_active_field("id", ENTITY_TAXONOMY.id.label)}
                         onblur={() => {
                           profile_state.commit_draft_handle();
-                          profile_state.set_active_field("", "");
                         }} />
                     {:else}
                       <span class="cursor-help" use:tooltip={ENTITY_TAXONOMY.id.description}>{profile_state.char.handle.toUpperCase()}</span>
@@ -569,9 +566,7 @@
                         if (!profile_state.is_editing) return;
                         profile_state.char.pov = profile_state.char.pov === "third" ? "first" : "third";
                         profile_state.mark_mutated();
-                      }}
-                      onfocus={() => profile_state.is_editing && profile_state.set_active_field("pov", ENTITY_TAXONOMY.pov.label)}
-                      onblur={() => profile_state.set_active_field("", "")}>
+                      }}>
                       {active_pov.label}
                     </button>
                   {/if}
@@ -698,7 +693,7 @@
       <button
         type="button"
         class="cursor-pointer outline-none focus-visible:underline"
-        onclick={() => document.getElementById(`field-${first_field_key.replace(".", "-")}`)?.focus()}>
+        onclick={() => document.getElementById(`field-${first_field_key}`)?.focus()}>
         {label}
       </button>
     {:else}

@@ -19,7 +19,7 @@
 
 import { ROLES } from "@config";
 import { filter_narrative_messages, normalize_history_beat } from "@simulation";
-import { format_datetime } from "@utils";
+import { format_datetime, format_iso_date } from "@utils";
 import { coerce_numeric_key, db } from "./db.js";
 import { load_log } from "./story-library.js";
 
@@ -142,8 +142,7 @@ function build_story_export_filename(story = {}, date = new Date()) {
       .replace(/^-+|-+$/g, "")
       .slice(0, 48) || "story";
 
-  const stamp = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-  return `story-${slug}-${stamp}.md`;
+  return `story-${slug}-${format_iso_date(date)}.md`;
 }
 
 /**
@@ -162,10 +161,3 @@ export async function export_story_record(story_id, fallback_story = null, optio
   const filename = build_story_export_filename(story);
   return { markdown, filename, story };
 }
-
-/**
- * CHANGELOG:
- * - Phase 2: relocated from `src/utils/story-export.js` (no behavior change).
- * - Track 2: Simulation Log Pipeline Harmonization - refactored `format_story_beat` to consume `normalize_history_beat` from `history.js`, eliminating duplicated cognition stripping and ad-hoc role handling.
- * - 2026-10-03: Image preservation in story markdown exports - format_story_beat now supports attachments with image src URLs and renders markdown images (![prompt](src)), preventing image loss on empty-text fractal rows.
- */

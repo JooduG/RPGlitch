@@ -10,8 +10,7 @@
   import { onDestroy, tick } from "svelte";
 
   const AUTO_SCROLL_SLACK = 24;
-  const WHEEL_IGNORE_SELECTOR =
-    "[data-modal-layer], [data-dropdown-menu], [role='menu'], [data-tooltip-preview], .dropdown-portal-wrapper, .menu, .tooltip-portal";
+  const WHEEL_IGNORE_SELECTOR = "[data-modal-layer], [data-dropdown-menu], [role='menu'], [data-tooltip-preview]";
 
   const is_image_only = (entry) =>
     Array.isArray(entry?.attachments) && entry.attachments.length > 0 && !(typeof entry?.text === "string" && entry.text.trim().length > 0);

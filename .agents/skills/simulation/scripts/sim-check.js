@@ -211,7 +211,7 @@ export function run_memory_stress() {
 
   const primary = candidates.filter((c) => c.id.startsWith("usr_")).map((c) => ({ ...c, text: c.text }));
   const lore = candidates.filter((c) => c.id.startsWith("ai_")).map((c) => ({ ...c, text: c.text }));
-  const sieved = select_context_memories({ primary_memories: primary, lore_memories: lore, query_vector: query });
+  const sieved = select_context_memories({ primary_memories: primary, lore_memories: lore, query_vector: query, total_budget_tokens: 500 });
   if (!(sieved.selected.length > 0)) problems.push("sieve selected nothing under a 100-round load");
   return {
     selected_count: sieved.selected.length,

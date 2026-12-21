@@ -6,7 +6,6 @@
  * - `ENTITY_TAXONOMY`: Single flat table for identity metadata + 6 temporal fields
  * - `TEMPORAL_KEYS`: Derived frozen list of the 6 temporal field keys
  * - `TEMPORAL_FIELD_SYNTAX`: Universal syntax rules shared by UI & Caretaker prompt
- * - `resolve_entity_type`: Normalizes entity type (`"fractal"` vs `"character"`)
  */
 
 import { LENGTH_THRESHOLDS } from "@config";
@@ -124,6 +123,11 @@ export const ENTITY_TAXONOMY = Object.freeze({
 
 /** Canonical ordered list of the 6 temporal field keys, derived directly from `ENTITY_TAXONOMY`. */
 export const TEMPORAL_KEYS = Object.freeze(Object.keys(ENTITY_TAXONOMY).filter((key) => Boolean(ENTITY_TAXONOMY[key]?.temporal_quadrant)));
+
+/** Icon names mapped by temporal quadrant (`eternal`, `present`, `future`, `past`). */
+export const QUADRANT_ICONS = Object.freeze(
+  Object.assign(Object.create(null), { eternal: "teardrop-infinity", present: "teardrop-down", future: "teardrop-right", past: "teardrop-left" }),
+);
 
 /**
  * Universal atomic-clearing tokens - emitting `[KEY: one of these]` deletes KEY

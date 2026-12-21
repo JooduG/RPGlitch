@@ -25,11 +25,9 @@
  */
 
 import { CONTEXT_BUDGET } from "@config";
-import { ENTITY_TAXONOMY, TEMPORAL_KEYS } from "@definitions";
+import { ENTITY_TAXONOMY } from "@definitions";
 import { MENTION_TOKEN_RE, cosine_similarity, count_tokens } from "@utils";
 import { parse_tagged_fields } from "./brackets.js";
-
-const TOTAL_FIELD_FLOORS_CHARACTERS = TEMPORAL_KEYS.reduce((sum, key) => sum + ENTITY_TAXONOMY[key].floor, 0);
 
 const RRF_K = 15;
 const BM25_K1 = 1.2;
@@ -211,7 +209,7 @@ export function rank_memories(candidates, query_or_options = null) {
 
   const has_usable_dense = Boolean(query_vector && candidates.some((c) => Boolean(c?.vector)));
   if (!query_text.trim() && !has_usable_dense && active_ids.size === 0) {
-    return candidates.map((item) => ({ item, score: 0.5, length: (item.text || "").length })).sort((a, b) => b.score - a.score);
+    return candidates.map((item) => ({ item, score: 0.5, length: (item.text || "").length }));
   }
 
   const bm25_scores = compute_bm25_scores(candidates, query_text, cast_map);
@@ -392,9 +390,7 @@ export function find_superseded_memory_keys(new_vec, existing_vectors_map, owner
  * @param {string} [params.query_text=""]
  * @param {string[]} [params.active_entity_ids=[]]
  * @param {Record<string, string>} [params.cast_map={}]
- * @param {number} [params.total_budget_characters=TOTAL_FIELD_FLOORS_CHARACTERS]
- * @param {number} [params.guaranteed_floor_characters=ENTITY_TAXONOMY.past.floor]
- * @param {number | null} [params.total_budget_tokens=null]
+ * @param {number} [params.total_budget_tokens=0]
  * @returns {{ selected: any[], total_characters: number, total_tokens: number, tier1_count: number, tier2_count: number }}
  */
 export function select_context_memories({
@@ -404,9 +400,7 @@ export function select_context_memories({
   query_text = "",
   active_entity_ids = [],
   cast_map = {},
-  total_budget_characters = TOTAL_FIELD_FLOORS_CHARACTERS,
-  guaranteed_floor_characters = ENTITY_TAXONOMY.past.floor,
-  total_budget_tokens = null,
+  total_budget_tokens = 0,
 }) {
   const rank_opts = { query_text, query_vector, active_entity_ids, cast_map };
   const primary_set = new Set(primary_memories);
@@ -414,14 +408,9 @@ export function select_context_memories({
   const ranked_primary = ranked_all.filter((entry) => primary_set.has(entry.item));
   const ranked_lore = ranked_all.filter((entry) => !primary_set.has(entry.item));
 
-  const use_tokens = total_budget_tokens !== null && total_budget_tokens !== undefined;
-  const max_budget = use_tokens ? Math.max(0, total_budget_tokens) : Math.max(0, total_budget_characters);
-  const floor_budget =
-    use_tokens ?
-      Math.min(Math.ceil(ENTITY_TAXONOMY.past.floor / CONTEXT_BUDGET.CHARS_PER_TOKEN), max_budget)
-    : Math.min(guaranteed_floor_characters, max_budget);
-
-  const item_cost = (entry) => (use_tokens ? count_tokens(entry.item?.text || "") : entry.length);
+  const max_budget = Math.max(0, total_budget_tokens ?? 0);
+  const floor_budget = Math.min(Math.ceil(ENTITY_TAXONOMY.past.floor / CONTEXT_BUDGET.CHARS_PER_TOKEN), max_budget);
+  const item_cost = (entry) => count_tokens(entry.item?.text || "");
 
   const selected = [];
   let current_usage = 0;

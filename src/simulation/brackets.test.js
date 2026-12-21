@@ -1,13 +1,6 @@
 import { CLEAR_TOKENS, CLOTHING_KEYS, VISUAL_EXCLUDED_KEYS } from "@definitions";
 import { describe, expect, it } from "vitest";
-import {
-  apply_tagged_field_deltas,
-  extract_entity_relationships,
-  format_tagged_fields,
-  has_bracket_bond,
-  parse_relationship_brackets,
-  parse_tagged_fields,
-} from "./brackets.js";
+import { apply_tagged_field_deltas, extract_entity_relationships, format_tagged_fields, parse_relationship_brackets, parse_tagged_fields } from "./brackets.js";
 
 describe("parse_tagged_fields", () => {
   it("parses positions for in-place surgery", () => {
@@ -17,16 +10,14 @@ describe("parse_tagged_fields", () => {
     expect(entries[0].end_index).toBe(9);
     expect(entries[0].key).toBe("K");
   });
-  it("reads weight/visibility/status (F21: is_origin flag retired)", () => {
-    const [entry] = parse_tagged_fields("[SECRET: ambush | hide | w: 8 | superseded]");
+  it("reads weight and visibility (F21: is_origin flag retired)", () => {
+    const [entry] = parse_tagged_fields("[SECRET: ambush | hide | w: 8]");
     expect(entry.visibility).toBe("hide");
     expect(entry.weight).toBe(8);
-    expect(entry.status).toBe("superseded");
   });
   it("ignores the retired is_origin flag instead of swallowing the value", () => {
     const [entry] = parse_tagged_fields("[SECRET: ambush | is_origin]");
     expect(entry.value).toBe("ambush");
-    expect(entry.status).toBe("active");
   });
 });
 
@@ -52,9 +43,6 @@ describe("format_tagged_fields (in-place, prose-safe)", () => {
   });
   it("rejoins comma lists without orphan separators", () => {
     expect(format_tagged_fields("[A: 1], [SECRET: x | hide], [B: 2]", { see_hidden: "none" })).toBe("[A: 1], [B: 2]");
-  });
-  it("drops inventory/stash on request", () => {
-    expect(format_tagged_fields("[INVENTORY: sword] [MOOD: ok]", { strip_inventory: true })).toBe("[MOOD: ok]");
   });
   it("drops visual-excluded keys in visual mode", () => {
     expect(format_tagged_fields("[SECRET: x] [MOOD: ok]", { visual_only: true })).toBe("[MOOD: ok]");
@@ -125,7 +113,7 @@ describe("visual exclusion via format_tagged_fields & VISUAL_EXCLUDED_KEYS", () 
   });
 });
 
-describe("extract_entity_relationships & has_bracket_bond", () => {
+describe("extract_entity_relationships", () => {
   const known = [
     { id: "silvers", name: "Lord Benedict Silvers" },
     { id: "glitch", name: "Glitch" },
@@ -172,12 +160,6 @@ describe("extract_entity_relationships & has_bracket_bond", () => {
     expect(rels.get("U1").present).toEqual(["[BOND: Orion watches Alex and Alex]"]);
   });
 
-  it("has_bracket_bond detects @TARGET inside bracket values across quadrants", () => {
-    const fractal = { id: "nova", name: "Nova City", present_physical: "[STAGE: @ORION is busting out some moves]" };
-    expect(has_bracket_bond(fractal, { id: "orion", name: "Orion" })).toBe(true);
-    expect(has_bracket_bond(fractal, { id: "silvers", name: "Silvers" })).toBe(false);
-  });
-
   it("parse_relationship_brackets parses quadrant links and extracts display flags", () => {
     const links = { present: ["[BOND: @TARGET loyal | show]", "[SECRET: @TARGET rival | hide]"], eternal: ["[PACT: Blood oath]"] };
     const items = parse_relationship_brackets(links);
@@ -186,13 +168,6 @@ describe("extract_entity_relationships & has_bracket_bond", () => {
       { key: "SECRET", value: "@TARGET rival", is_hidden: true, quadrant: "present" },
       { key: "PACT", value: "Blood oath", is_hidden: false, quadrant: "eternal" },
     ]);
-  });
-
-  it("detects @TARGET relational links inside string entity.past", async () => {
-    const { has_bracket_bond } = await import("./brackets.js");
-    const entity = { past: "[RIVALRY: clashed with @SILVERS | show]" };
-    expect(has_bracket_bond(entity, "silvers")).toBe(true);
-    expect(has_bracket_bond(entity, "orion")).toBe(false);
   });
 });
 

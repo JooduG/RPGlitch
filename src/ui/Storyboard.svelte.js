@@ -36,7 +36,7 @@ function dress_deal_card(clone, entity) {
     });
   }
 
-  const heading = clone.querySelector("h3[data-card-text], h5[data-card-text]");
+  const heading = clone.querySelector("h2[data-card-text], h5[data-card-text]");
   if (heading) heading.textContent = entity.name || "Untitled";
   const desc = clone.querySelector("p[data-card-text]");
   if (desc) desc.textContent = entity.summary || "No summary provided.";

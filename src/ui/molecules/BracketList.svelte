@@ -1,5 +1,5 @@
 <script module>
-  const QUADRANT_ICONS = { past: "teardrop-left", present: "teardrop-down", future: "teardrop-right", eternal: "teardrop-infinity" };
+  import { QUADRANT_ICONS } from "@definitions";
 
   /** Parses inline `{a|b|{c|d}}` Perchance variation spans. */
   function parse_variants(str) {

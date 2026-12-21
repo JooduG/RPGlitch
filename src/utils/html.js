@@ -3,7 +3,6 @@
  * DOMPurify XSS sanitization, HTML entity decoding, and readable plain-text extraction.
  */
 
-import { LENGTH_THRESHOLDS } from "@config";
 import DOMPurify from "dompurify";
 import { truncate_at_word } from "./text.js";
 
@@ -202,20 +201,8 @@ export function html_to_plain_text(html, options = {}) {
     .trim();
 
   if (max_chars > 0 && text.length > max_chars) {
-    return truncate_readable(text, max_chars);
+    return truncate_at_word(text, max_chars, { ellipsis: "…", reserve_ellipsis: true, min_bound_ratio: 0.5, strip_trailing_punctuation: true });
   }
 
   return text;
-}
-
-/**
- * Clips text at a natural word boundary near `max_chars`, trimming trailing punctuation.
- * @param {string | null | undefined} text
- * @param {number} [max_chars=LENGTH_THRESHOLDS.INGESTION]
- * @param {string} [ellipsis="…"]
- * @returns {string}
- */
-function truncate_readable(text, max_chars = LENGTH_THRESHOLDS.INGESTION, ellipsis = "…") {
-  if (typeof text !== "string" || !text) return "";
-  return truncate_at_word(text, max_chars, { ellipsis, reserve_ellipsis: true, min_bound_ratio: 0.5, strip_trailing_punctuation: true });
 }

@@ -10,11 +10,11 @@
   import { first_line_error, get_signature_color } from "@utils";
   import { close_regenerate, image_picker, open_image_preview, open_picker, regenerate_image } from "./ImagePreview.svelte.js";
 
-  let { id = "", sender = "ai", character_name = "", attachments = [] } = $props();
+  let { id = "", sender = "ai", attachments = [] } = $props();
 
   const is_fractal = $derived(sender === "fractal");
 
-  const entity = $derived(session.resolve_feed_entity(sender, character_name));
+  const entity = $derived(session.resolve_feed_entity(sender));
 
   const signature_color = $derived(get_signature_color(entity, sender === "system" ? "var(--color-frozen)" : "var(--color-gunmetal)"));
 
@@ -30,7 +30,6 @@
 
   function build_preview_options(attachment, attach_idx) {
     const opts = typeof attachment === "string" ? { src: attachment, metadata: {} } : { ...attachment, metadata: attachment.metadata || {} };
-    opts.signature_color = signature_color;
     if (id) {
       opts.on_delete = () => session.delete_attachment(String(id), attach_idx);
       opts.on_regenerate = () =>
@@ -48,6 +47,42 @@
   }
 </script>
 
+{#snippet ErrorBox(style, message, title, on_retry, dismiss_label, on_dismiss)}
+  <div class="relative flex flex-col items-center justify-center gap-tight overflow-hidden rounded-tight border border-red/50 bg-red/25 p-standard" {style}>
+    <Icon name="octagon" class="size-8 text-red/80" />
+    {#if title}
+      <p class="text-center text-whisper font-bold text-red">{title}</p>
+      <p class="text-center type-data text-red/70">{message}</p>
+    {:else}
+      <p class="text-center text-small text-red">{message}</p>
+    {/if}
+    <div class="flex items-center gap-tight">
+      {#if on_retry}
+        <Button
+          variant="bare"
+          onclick={on_retry}
+          class="rounded-tight border border-red/40 bg-red/40 px-3 py-1 type-interact text-red transition-colors hover:border-red/70 hover:text-white">
+          Retry
+        </Button>
+      {/if}
+      {#if on_dismiss}
+        <Button
+          variant="bare"
+          onclick={on_dismiss}
+          class="rounded-tight border border-red/30 px-3 py-1 type-interact text-red/70 transition-colors hover:border-red/60 hover:text-white">
+          {dismiss_label}
+        </Button>
+      {/if}
+    </div>
+  </div>
+{/snippet}
+
+{#snippet ShimmerBox(style)}
+  <div class="relative flex flex-col items-center justify-center gap-standard overflow-hidden rounded-tight border border-signature/30 bg-chalk/50" {style}>
+    <Shimmer color="var(--color-signature,var(--color-dev))" />
+  </div>
+{/snippet}
+
 {#if attachments.length > 0}
   <div class="relative flex w-full justify-center p-standard" style:--color-signature={signature_color} data-testid="image-bubble">
     {#each attachments as attachment, attach_idx (get_src(attachment) || attach_idx)}
@@ -58,32 +93,9 @@
       {@const is_failed = typeof attachment === "object" && Boolean(attachment?.metadata?.failed)}
 
       {#if image_picker.hasError(regenerate_key)}
-        <div class="flex flex-col items-center justify-center gap-tight rounded-tight border border-red/50 bg-red/20 p-standard" style={container_style}>
-          <Icon name="octagon" class="size-8 text-red/80" />
-          <p class="text-center text-small text-red">{image_picker.error}</p>
-          <div class="flex items-center gap-tight">
-            {#if preview_options.on_regenerate}
-              <Button
-                variant="bare"
-                onclick={preview_options.on_regenerate}
-                class="rounded-tight border border-red/40 bg-red/40 px-3 py-1 type-interact text-red transition-colors hover:border-red/70 hover:text-white">
-                Retry
-              </Button>
-            {/if}
-            <Button
-              variant="bare"
-              onclick={close_regenerate}
-              class="rounded-tight border border-red/30 px-3 py-1 type-interact text-red/70 transition-colors hover:border-red/60 hover:text-white">
-              Dismiss
-            </Button>
-          </div>
-        </div>
+        {@render ErrorBox(container_style, image_picker.error, "", preview_options.on_regenerate, "Dismiss", close_regenerate)}
       {:else if image_picker.isRegenerating(regenerate_key)}
-        <div
-          class="relative flex flex-col items-center justify-center gap-standard overflow-hidden rounded-tight border border-signature/30 bg-chalk/50"
-          style={container_style}>
-          <Shimmer color="var(--color-signature,var(--color-dev))" />
-        </div>
+        {@render ShimmerBox(container_style)}
       {:else if image_picker.isReady(regenerate_key)}
         <Button
           variant="bare"
@@ -109,32 +121,8 @@
         </Button>
       {:else if is_failed}
         {@const err_text = first_line_error(attachment?.metadata?.error, "The image service timed out. Retry or remove.")}
-        <div
-          class="relative flex flex-col items-center justify-center gap-tight overflow-hidden rounded-tight border border-red/50 bg-red/25 p-standard"
-          style={container_style}>
-          <Icon name="octagon" class="size-8 text-red/80" />
-          <p class="text-center text-whisper font-bold text-red">Image generation failed</p>
-          <p class="text-center type-data text-red/70">{err_text}</p>
-          <div class="flex items-center gap-tight">
-            {#if preview_options.on_regenerate}
-              <Button
-                variant="bare"
-                onclick={preview_options.on_regenerate}
-                class="rounded-tight border border-red/40 bg-red/40 px-3 py-1 type-interact text-red transition-colors hover:border-red/70 hover:text-white">
-                Retry
-              </Button>
-            {/if}
-            {#if preview_options.on_delete}
-              <Button
-                variant="bare"
-                onclick={preview_options.on_delete}
-                class="rounded-tight border border-red/30 px-3 py-1 type-interact text-red/70 transition-colors hover:border-red/60 hover:text-white">
-                Remove
-              </Button>
-            {/if}
-          </div>
-        </div>
-      {:else if src && !image_picker.isRegenerating(regenerate_key)}
+        {@render ErrorBox(container_style, err_text, "Image generation failed", preview_options.on_regenerate, "Remove", preview_options.on_delete)}
+      {:else if src}
         <Button
           variant="bare"
           class="mx-auto block w-fit overflow-hidden rounded-tight border border-signature/30 bg-chalk/50 transition-[filter] duration-fast hover:brightness-110"
@@ -143,11 +131,7 @@
           <img {src} alt="Attachment {attach_idx + 1}" class="mx-auto max-h-120 w-auto max-w-full cursor-zoom-in rounded-tight object-contain" />
         </Button>
       {:else}
-        <div
-          class="relative flex flex-col items-center justify-center gap-standard overflow-hidden rounded-tight border border-signature/30 bg-chalk/50"
-          style={container_style}>
-          <Shimmer color="var(--color-signature,var(--color-dev))" />
-        </div>
+        {@render ShimmerBox(container_style)}
       {/if}
     {/each}
   </div>

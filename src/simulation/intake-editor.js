@@ -134,33 +134,6 @@ export function safe_parse_json(raw, options = {}) {
 }
 
 /**
- * Strips code fences, stray outer quotes, and conversational filler prefixes from LLM output.
- * Preserves `<think>` blocks for DevMode telemetry and database persistence.
- * @param {string} text
- * @returns {string}
- */
-export function sanitize_llm(text) {
-  if (!text) return "";
-
-  // 1. Strip conversational filler and code fences
-  let out = text
-    .replace(/^(here is|sure|certainly|i can help|enhanced text:|the enhanced text).*?:/i, "")
-    .replace(/^\s*```.*?[\r\n]/gm, "")
-    .replace(/```\s*$/gm, "")
-    .trim();
-
-  // 2. Outer-quote cleanup: strip leading unmatched quote without destroying trailing dialogue quotes
-  if (out.length > 1) {
-    const first = out[0];
-    if ((first === '"' || first === "'") && out[out.length - 1] !== first) {
-      out = out.slice(1).trim();
-    }
-  }
-
-  return out;
-}
-
-/**
  * Extracts `<think>` blocks from text, reconciling an optional startWith
  * prefill first (unified with the old `extract_think_and_body`).
  * Handles partial tags during streaming and merges multiple blocks cleanly.

@@ -251,33 +251,32 @@ export function sanitize_extracted_field(text) {
  * @returns {string}
  */
 export function extract_entity_name(profile, raw_source = "") {
+  const accept_name = (raw) => {
+    if (typeof raw !== "string") return "";
+    const cleaned = sanitize_extracted_field(raw).slice(0, 80);
+    return cleaned && !GENERIC_ENTITY_NAMES.has(cleaned.toLowerCase()) ? cleaned : "";
+  };
+
   const candidates = [profile?.name, profile?.character_name, profile?.entity_name, profile?.title, profile?.identity?.name, profile?.data?.name];
 
   for (const candidate of candidates) {
-    if (typeof candidate !== "string") continue;
-    const cleaned = sanitize_extracted_field(candidate).slice(0, 80);
-    if (cleaned && !GENERIC_ENTITY_NAMES.has(cleaned.toLowerCase())) {
-      return cleaned;
-    }
+    const cleaned = accept_name(candidate);
+    if (cleaned) return cleaned;
   }
 
   if (typeof raw_source === "string" && raw_source.trim()) {
     const source = raw_source.trim();
     const labeled = source.match(/^(?:entity\s+name|character\s+name|name)\s*:\s*([^\n\r,;]+)/im);
-    if (labeled?.[1]) {
-      const cleaned = sanitize_extracted_field(labeled[1]).slice(0, 80);
-      if (cleaned && !GENERIC_ENTITY_NAMES.has(cleaned.toLowerCase())) return cleaned;
-    }
+    const labeled_name = accept_name(labeled?.[1]);
+    if (labeled_name) return labeled_name;
+
     const heading = source.match(/^#+\s+([^\n\r]+)/m);
-    if (heading?.[1]) {
-      const cleaned = sanitize_extracted_field(heading[1]).slice(0, 80);
-      if (cleaned && !GENERIC_ENTITY_NAMES.has(cleaned.toLowerCase())) return cleaned;
-    }
+    const heading_name = accept_name(heading?.[1]);
+    if (heading_name) return heading_name;
+
     const leading_proper = source.match(/^([A-Z][a-zA-Z'’-]+(?:\s+[A-Z][a-zA-Z'’-]+){0,2})(?=\s*(?:is|was|has|had|stands|works|lives|,|\.|\(|—|-|:))/);
-    if (leading_proper?.[1]) {
-      const cleaned = sanitize_extracted_field(leading_proper[1]).slice(0, 80);
-      if (cleaned && !GENERIC_ENTITY_NAMES.has(cleaned.toLowerCase())) return cleaned;
-    }
+    const proper_name = accept_name(leading_proper?.[1]);
+    if (proper_name) return proper_name;
   }
 
   return "";

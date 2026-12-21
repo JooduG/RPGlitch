@@ -90,24 +90,18 @@ function pump() {
  * Enqueues an LLM generation under the single-flight global priority gate.
  * @template T
  * @param {(signal: AbortSignal) => Promise<T>} run
- * @param {number} [priority=LLM_PRIORITY.FOREGROUND]
+ * @param {number | "foreground" | "background"} [priority="foreground"]
  * @returns {Promise<T>}
  */
 export function enqueue_llm_job(run, priority = "foreground") {
-  const numeric_priority = typeof priority === "number" ? priority : resolve_priority(priority);
+  const numeric_priority =
+    typeof priority === "number" ? priority
+    : priority === "background" ? LLM_PRIORITY.BACKGROUND
+    : LLM_PRIORITY.FOREGROUND;
   return new Promise((resolve, reject) => {
     gate_waiting.push({ run, priority: numeric_priority, seq: sequence++, resolve, reject });
     pump();
   });
-}
-
-/**
- * Maps a transport priority string (`"background"` vs foreground) to `LLM_PRIORITY`.
- * @param {string} [priority_name]
- * @returns {number}
- */
-function resolve_priority(priority_name) {
-  return priority_name === "background" ? LLM_PRIORITY.BACKGROUND : LLM_PRIORITY.FOREGROUND;
 }
 
 /**
@@ -180,10 +174,6 @@ export class CircuitBreaker {
     return this.#state;
   }
 
-  set state(new_state) {
-    this.#state = new_state;
-  }
-
   get is_closed() {
     return this.#state === "CLOSED";
   }
@@ -198,10 +188,6 @@ export class CircuitBreaker {
 
   get active_count() {
     return this.#active_count;
-  }
-
-  get queue_length() {
-    return this.#queue.length;
   }
 
   reset() {

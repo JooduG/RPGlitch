@@ -9,7 +9,6 @@ import {
   normalize_comma_spacing,
   parse_bracket_display_flags,
   tokenize_inline_markdown,
-  resolve_style,
   resolve_style_entry,
   to_style_dropdown_items,
   truncate_at_word,
@@ -136,16 +135,6 @@ describe("count_tokens & CONTEXT_BUDGET calibration", () => {
   });
 });
 
-describe("resolve_style", () => {
-  const registry = { noir: {}, cyber: {} };
-
-  it("prefers valid explicit override, then app choice, then fallback", () => {
-    expect(resolve_style("cyber", "noir", registry, "none")).toBe("cyber");
-    expect(resolve_style("default", "noir", registry, "none")).toBe("noir");
-    expect(resolve_style("missing", "missing", registry, "none")).toBe("none");
-  });
-});
-
 describe("parse_bracket_display_flags", () => {
   it("extracts hide flag and cleans raw value", () => {
     expect(parse_bracket_display_flags("secret plan | hide")).toEqual({ value: "secret plan", is_hidden: true, weight: null });
@@ -193,13 +182,13 @@ describe("to_style_dropdown_items", () => {
   it("transforms registry map to dropdown options", () => {
     const map = {
       default: { id: "default", name: "Default Prose" },
-      noir: { id: "noir", name: "Noir Detective", prompt: "Gritty streets", elements: ["noir", "gritty"], portrait: "noir.png" },
+      noir: { id: "noir", name: "Noir Detective", prompt: "Gritty streets", portrait: "noir.png" },
       film: { id: "film", name: "Film Grain", prompt: "[STOCK: 35mm]", portrait: "film.png" },
     };
     const items = to_style_dropdown_items(map, "default");
     expect(items).toEqual([
       { value: "default", label: "Default Prose", portrait: "", tag: "DEFAULT", tooltip: "Default Prose" },
-      { value: "noir", label: "Noir Detective", portrait: "noir.png", tag: "noir", tooltip: "Gritty streets" },
+      { value: "noir", label: "Noir Detective", portrait: "noir.png", tag: "", tooltip: "Gritty streets" },
       { value: "film", label: "Film Grain", portrait: "film.png", tag: "", tooltip: "[STOCK: 35mm]" },
     ]);
   });

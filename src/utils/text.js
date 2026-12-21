@@ -9,36 +9,11 @@ import { get_signature_color } from "./palette.js";
 
 /**
  * Common title prefixes and stop words for entity naming and initials calculation.
- * @type {ReadonlyArray<string>}
- */
-const NAME_PREFIXES = Object.freeze([
-  "mr",
-  "mrs",
-  "ms",
-  "dr",
-  "prof",
-  "sir",
-  "lady",
-  "lord",
-  "the",
-  "a",
-  "an",
-  "of",
-  "in",
-  "and",
-  "or",
-  "for",
-  "to",
-  "at",
-  "by",
-  "with",
-]);
-
-/**
- * Stop-word set derived from `NAME_PREFIXES` for `compute_initials`.
  * @type {ReadonlySet<string>}
  */
-const NAME_PREFIX_STEMS = Object.freeze(new Set(NAME_PREFIXES));
+const NAME_PREFIX_STEMS = Object.freeze(
+  new Set(["mr", "mrs", "ms", "dr", "prof", "sir", "lady", "lord", "the", "a", "an", "of", "in", "and", "or", "for", "to", "at", "by", "with"]),
+);
 
 /**
  * Collapses every run of whitespace to a single space and trims the result.
@@ -180,24 +155,6 @@ export function format_iso_date(ts) {
 export const normalize_comma_spacing = (str) => String(str ?? "").replace(/,([^\s])/g, ", $1");
 
 /**
- * Resolves a style key across an explicit override, an app-level choice, and a fallback.
- * @param {string | null | undefined} explicit_style
- * @param {string | null | undefined} app_style
- * @param {Record<string, any>} [registry={}]
- * @param {string} [fallback=""]
- * @returns {string}
- */
-export function resolve_style(explicit_style, app_style, registry = {}, fallback = "") {
-  if (explicit_style && explicit_style !== "default" && registry?.[explicit_style]) {
-    return explicit_style;
-  }
-  if (app_style && app_style !== "default" && registry?.[app_style]) {
-    return app_style;
-  }
-  return fallback;
-}
-
-/**
  * Resolves a style key directly to its registry entry, falling back to `fallback`.
  * @param {string | null | undefined} key
  * @param {Record<string, any>} [registry={}]
@@ -205,7 +162,8 @@ export function resolve_style(explicit_style, app_style, registry = {}, fallback
  * @returns {any}
  */
 export function resolve_style_entry(key, registry = {}, fallback = "default") {
-  return registry?.[resolve_style(key, null, registry, fallback)] ?? registry?.[fallback] ?? null;
+  const resolved = key && key !== "default" && registry?.[key] ? key : fallback;
+  return registry?.[resolved] ?? registry?.[fallback] ?? null;
 }
 
 /**
@@ -298,7 +256,7 @@ export function to_style_dropdown_items(styles_map, default_key = "default") {
     value: style.id || "",
     label: style.name || style.id || "",
     portrait: style.portrait || "",
-    tag: style.id === default_key ? "DEFAULT" : style.elements?.[0] || style.genre || "",
+    tag: style.id === default_key ? "DEFAULT" : "",
     tooltip: style.prompt || style.name || "",
   }));
 }

@@ -292,22 +292,3 @@ export const VISUAL_STYLES = Object.freeze(
     },
   }),
 );
-
-/**
- * CHANGELOG
- * ============================================================================
- * - 2026-12-01: Unified `keywords` and `engine.*` into a single `prompt`
- *   string; converted both `prompt` and `negative_prompt` to
- *   craft-specific `[KEY: value]` brackets with `{A|B}` dynamic variants;
- *   deduplicated redundant tokens and resolved prompt-bleed conflicts.
- * - 2026-11-10: Moved back to src/definitions/visual-styles.js (was src/media/styles.js
- *   since the 96193bb consolidation). No content changes; re-pointed 7 importers.
- * - 2026-09-06: Modernized visual-styles.js: (1) Uppercased XML prompt tags (<MEDIUM>, <PALETTE>,
- *   <CAMERA>/<COMPOSITION>, <TEXTURE>); (2) Reworked "polaroid" into "vintage" ("Vintage Film") with
- *   negative exclusions against polaroid borders; (3) Pruned unused `category` property across catalog;
- *   (4) Exported frozen VISUAL_STYLES, VALID_VISUAL_STYLES set, and is_valid_visual_style validator.
- * - 2026-08-29: Harmonized visual-styles.js with full descriptive parameters, standardized
- *   section dividers, enhanced JSDoc headers, and complete test assertions.
- * - 2026-08-28: Refactored visual-styles.js with declarative `define_visual_style` compiler helper,
- *   typed VisualStyleEngine interface, and automated <camera>/<composition> XML formatting.
- */
