@@ -17,6 +17,7 @@ Extends global `GEMINI.md` with RPGlitch's invariant laws, live 6-Rank architect
   - Avoid `"cast"` in new code, prompts, and docs — use `"entities"` / `"active entities"` / `entity_handles`.
   - Keep `"future"` as the parent term (`future_alignment`, `FUTURE_APPROACH`, `"Future check:"`); `"trajectory"` is a sub-concept and should not name top-level physics/future signals.
   - Prefer `"turns"` (single message) and `"rounds"` (User + AI pair sharing a `round` number) over `"rows"` in simulation/Caretaker code and `CONTEXT_BUDGET` config keys.
+- **Story Composition & POV Invariant**: Every story is strictly **2 characters + 1 fractal** (never fractal-only; never refer to fractals as `"scenarios"`). `ENTITY_TAXONOMY.pov` supports strictly `"first"` and `"third"` (no second person).
 
 ---
 
@@ -62,6 +63,7 @@ Enforced by [.aislop/rules.yml](./.aislop/rules.yml) (`npm run audit:aislop`):
 - **UI Navigation, Settings & Staging**: `app` in [src/state/interface.svelte.js](./src/state/interface.svelte.js) (`view`, `profile_open`, `settings`, `selected_*`); image lightbox state lives in [src/ui/organisms/ImagePreview.svelte.js](./src/ui/organisms/ImagePreview.svelte.js) (`image_preview`).
 - **Audio Engine**: [src/media/audio.svelte.js](./src/media/audio.svelte.js) (`Audio`).
 - **Simulation & Entity Taxonomy**: Canonical entity metadata (`id`, `name`, `summary`, `pov`), flat 6-key temporal schema (`eternal_physical`, `eternal_non_physical`, `present_physical`, `present_non_physical`, `future`, `past` with `temporal_quadrant`, `substance`, `floor`, `merge`), `TEMPORAL_KEYS`, and `TEMPORAL_FIELD_SYNTAX` live in [src/definitions/entity-taxonomy.js](./src/definitions/entity-taxonomy.js). Detailed 3-turn heartbeat and intake cleaning rules ([src/simulation/intake-editor.js](./src/simulation/intake-editor.js)) live in [README.md](./README.md) and [.agents/skills/simulation/SKILL.md](./.agents/skills/simulation/SKILL.md); `usr_` memories carry `is_origin` (`1.5x` relevance multiplier).
+- **Style Registry Contract**: `NARRATIVE_STYLES` and `VISUAL_STYLES` share the base shape `{ id, name, portrait?, prompt? }` (`negative_prompt` is visual-only; no duplicate `description` field), use `"default"` as the sentinel key, resolve via `resolve_style_entry()`, stay pure craft (no decade/era labels, hardcoded setting props, punctuation/quotation omissions, or cross-genre exclusions), and remain decoupled from fractals. Pure-random `shuffle()` always filters out `"default"`.
 
 ---
 
