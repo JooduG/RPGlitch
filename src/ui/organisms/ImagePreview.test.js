@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { visual_engine } from "@media";
+import { session } from "@state";
 import {
   close_image_preview,
   close_regenerate,
@@ -65,5 +66,21 @@ describe("ImagePreview.svelte.js controller", () => {
     expect(image_picker.isReady("msg-2:0")).toBe(true);
     open_picker();
     expect(image_picker.picker_open).toBe(true);
+  });
+
+  it("forwards active story visual_style as explicit_style during regeneration refinement", async () => {
+    const prev_story = session.active_story;
+    session.active_story = { id: "story-style-test", visual_style: "cyberpunk" };
+    try {
+      const refine_prompt = vi.fn().mockResolvedValue({ prompt: "Refined neon alley prompt", negative_prompt: "blurry" });
+      vi.spyOn(visual_engine, "generate_candidates").mockResolvedValue([{ index: 0, url: "url-styled", metadata: { seed: 9 } }]);
+
+      await run_image_regeneration({ key: "msg-style:0", prompt: "short draft", mode: "story", refine_prompt });
+
+      expect(refine_prompt).toHaveBeenCalledTimes(1);
+      expect(refine_prompt.mock.calls[0][3]).toBe("cyberpunk");
+    } finally {
+      session.active_story = prev_story;
+    }
   });
 });

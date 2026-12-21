@@ -15,6 +15,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Image-Refine Pipeline Bug Fixes (`src/engine/scenography.js`, `src/ui/organisms/ContextMenu.svelte`, `src/ui/organisms/VisualWing.svelte`, `src/ui/organisms/ImagePreview.svelte.js`, `src/ui/organisms/ImagePreview.test.js`)**:
+  - Passed `target_mode` instead of `subject` into `resolve_story_image_prompt()` / `refine_image_prompt()` so `"Generate Story Image"` includes both characters instead of falling into the empty-location fractal template.
+  - Updated `"Generate Story Image"` in `ContextMenu.svelte` to reference `session.active_ai.name` and `session.active_user.name`, and removed `entity.name` from `mentions_character` detection in `scenography.js`.
+  - Forwarded `session.active_story.visual_style` as `explicit_style` in `ImagePreview.svelte.js` regeneration refinement (with a regression test in `ImagePreview.test.js`).
+  - Passed `wing_visual_style` and `{ include_world: false }` from `VisualWing.svelte` so standalone character portraits preserve their chosen style's `negative_prompt` without leaking an unrelated active story's fractal, while Storymode character shots keep `session.active_fractal` as the background and fractal avatars still render normally.
+
 - **Prompt XML `handle` Attributes & Director Leftover Cleanup (`src/simulation/prompts.js`, `src/simulation/prompts.test.js`, `src/engine/chrono.svelte.js`, `src/ui/organisms/DevBubble.svelte`, `src/definitions/premades.js`, `SECURITY.md`, `.agents/skills/design/SKILL.md`, `.agents/skills/simulation/PITFALLS.md`)**:
   - Switched `<MAIN_CHARACTER>`, `<COUNTERPART>`, and `<SCENARIO>` in `prompts.js` from raw UUID `id="..."` to canonical `handle="..."` attributes, with a regression test in `prompts.test.js`.
   - Replaced the legacy `"Director"` pre-stream `execution.generating_entity` in `chrono.svelte.js` with `session.active_ai` and removed the dead `meta.camera_note` row in `DevBubble.svelte`.

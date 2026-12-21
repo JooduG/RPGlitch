@@ -5,7 +5,7 @@
    */
   import { set_tooltip_suppressed } from "@atoms";
   import { capture_story_image, run_mock } from "@engine";
-  import { app, execution } from "@state";
+  import { app, execution, session } from "@state";
   import { get_signature_color, on_dismiss_outside } from "@utils";
   import { open_image_preview } from "./ImagePreview.svelte.js";
 
@@ -81,9 +81,11 @@
       });
 
       if (type === "fractal") {
+        const ai_name = session.active_ai?.name || "the AI character";
+        const user_name = session.active_user?.name || "the user persona";
         items.push({
           label: "Generate Story Image",
-          onSelect: fire_capture({ subject: "fractal", prompt: "A scene featuring both the AI character and the user persona together", kind: "story" }),
+          onSelect: fire_capture({ subject: "fractal", prompt: `A scene featuring both ${ai_name} and ${user_name} together`, kind: "story" }),
           disabled: execution.busy,
         });
       }

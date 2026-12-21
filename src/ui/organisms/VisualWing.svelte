@@ -69,7 +69,9 @@
         if (negative_prompt) profile_state.char.modifiers.negative_prompt = negative_prompt;
         profile_state.mark_mutated();
       } else if (has_prompt_text) {
-        const result = await refine_image_prompt(profile_state.char.modifiers.prompt, profile_state.char.type, profile_state.char);
+        const result = await refine_image_prompt(profile_state.char.modifiers.prompt, profile_state.char.type, profile_state.char, wing_visual_style, null, {
+          include_world: false,
+        });
         if (!result) return;
         const positive = sanitize_visual_text(result.prompt || "").trim();
         const negative = sanitize_visual_text(result.negative_prompt || "").trim();

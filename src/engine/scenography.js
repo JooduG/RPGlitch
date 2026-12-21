@@ -23,9 +23,10 @@ import { get_transport, is_abort_error } from "./transport.js";
  * @param {object | null} [entity=null]
  * @param {string | null} [explicit_style=null] - story-level visual style key
  * @param {AbortSignal | null} [signal=null]
+ * @param {{ include_world?: boolean }} [options={}]
  * @returns {Promise<{ prompt: string, negative_prompt: string }>}
  */
-export async function refine_image_prompt(text, type = "character", entity = null, explicit_style = null, signal = null) {
+export async function refine_image_prompt(text, type = "character", entity = null, explicit_style = null, signal = null, { include_world = true } = {}) {
   if (!text || typeof text !== "string") {
     return { prompt: "", negative_prompt: "" };
   }
@@ -42,7 +43,7 @@ export async function refine_image_prompt(text, type = "character", entity = nul
     if (type === "fractal") {
       target_type = "fractal";
     } else if (type === "story") {
-      const active_names = [session.active_ai?.name, session.active_user?.name, entity?.name].filter(Boolean);
+      const active_names = [session.active_ai?.name, session.active_user?.name].filter(Boolean);
       const mentions_character = active_names.some((name) => trimmed_text.toLowerCase().includes(name.toLowerCase()));
       if (!mentions_character) {
         target_type = "fractal";
@@ -56,9 +57,13 @@ export async function refine_image_prompt(text, type = "character", entity = nul
         {
           AI: session.active_ai ? normalize_entity(session.active_ai) : null,
           USER: session.active_user ? normalize_entity(session.active_user) : null,
-          FRACTAL: normalize_entity(session.active_fractal || target_entity || {}),
+          FRACTAL: session.active_fractal ? normalize_entity(session.active_fractal) : normalize_entity(target_entity || {}),
         }
-      : { AI: normalize_entity(target_entity || {}), USER: null, FRACTAL: normalize_entity(session.active_fractal || {}) };
+      : {
+          AI: normalize_entity(target_entity || {}),
+          USER: null,
+          FRACTAL: include_world && session.active_fractal ? normalize_entity(session.active_fractal) : null,
+        };
 
     const timeout_controller = new AbortController();
     const effective_signal = merge_abort_signals(signal, timeout_controller.signal);
@@ -112,12 +117,12 @@ export async function refine_image_prompt(text, type = "character", entity = nul
  * @param {boolean} [options.background=false]
  * @returns {Promise<any>}
  */
-async function resolve_story_image_prompt(envision_source, subject, entity, fallback_prompt, signal) {
+async function resolve_story_image_prompt(envision_source, target_mode, entity, fallback_prompt, signal) {
   let refined_prompt = fallback_prompt;
   let enhanced_negative = "";
   try {
     const story_style = session.active_story?.visual_style || null;
-    const enhanced = await refine_image_prompt(envision_source, subject, entity, story_style, signal);
+    const enhanced = await refine_image_prompt(envision_source, target_mode, entity, story_style, signal);
     if (enhanced?.prompt) refined_prompt = enhanced.prompt;
     if (enhanced?.negative_prompt) enhanced_negative = enhanced.negative_prompt;
   } catch (envision_err) {
@@ -194,7 +199,7 @@ export async function capture_story_image({ subject = "ai", prompt = "", kind = 
       attachments: [{ src: null, metadata: { mode: target_mode, prompt: envisioned_source || prompt, requested_at } }],
     });
 
-    const resolved = await resolve_story_image_prompt(envisioned_source, subject, entity, prompt, signal);
+    const resolved = await resolve_story_image_prompt(envisioned_source, target_mode, entity, prompt, signal);
     refined_prompt = resolved.refined_prompt;
 
     // Update placeholder metadata once refinement settles so the Shimmer row
