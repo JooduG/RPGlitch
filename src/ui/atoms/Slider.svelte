@@ -26,9 +26,9 @@
   <Slider.Root
     type="single"
     {value}
-    onValueChange={(val) => {
-      value = val;
-      onchange?.(val);
+    onValueChange={(new_value) => {
+      value = new_value;
+      onchange?.(new_value);
     }}
     {min}
     {max}

@@ -112,9 +112,9 @@ describe("src/engine/transport.js", () => {
           return new Promise((_, reject) => {
             if (signal) {
               signal.addEventListener("abort", () => {
-                const err = new Error("Background preempted by foreground");
-                err.name = "AbortError";
-                reject(err);
+                const error = new Error("Background preempted by foreground");
+                error.name = "AbortError";
+                reject(error);
               });
             }
           });
@@ -145,15 +145,15 @@ describe("src/engine/transport.js", () => {
       window.generate_text = vi.fn(({ signal }) => {
         return new Promise((_, reject) => {
           if (signal?.aborted) {
-            const err = new Error("aborted");
-            err.name = "AbortError";
-            reject(err);
+            const error = new Error("aborted");
+            error.name = "AbortError";
+            reject(error);
             return;
           }
           signal?.addEventListener("abort", () => {
-            const err = new Error("Stream aborted by user.");
-            err.name = "AbortError";
-            reject(err);
+            const error = new Error("Stream aborted by user.");
+            error.name = "AbortError";
+            reject(error);
           });
         });
       });
@@ -175,9 +175,9 @@ describe("src/engine/transport.js", () => {
       window.generate_text = vi.fn(({ signal }) => {
         const p = new Promise((_, reject) => {
           signal?.addEventListener("abort", () => {
-            const err = new Error("Stream aborted by user.");
-            err.name = "AbortError";
-            reject(err);
+            const error = new Error("Stream aborted by user.");
+            error.name = "AbortError";
+            reject(error);
           });
         });
         p.stop = () => {

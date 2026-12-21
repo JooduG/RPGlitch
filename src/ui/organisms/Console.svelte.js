@@ -108,9 +108,9 @@ export class ConsoleState {
         if (my_generation !== this.ghostwrite_generation || controller.signal.aborted) return;
         this.value = generated?.trim() ? generated : previous_text;
       })
-      .catch((err) => {
+      .catch((error) => {
         if (my_generation !== this.ghostwrite_generation || controller.signal.aborted) return;
-        console.error("Ghostwriter failed:", err);
+        console.error("Ghostwriter failed:", error);
         this.value = previous_text;
       })
       .finally(async () => {
@@ -134,8 +134,8 @@ export class ConsoleState {
       execution.phase = "idle";
       await stories.update(session.active_id, { is_concluded: 0, conclusion_status: null });
       await session.set_active(session.active_id);
-    } catch (err) {
-      console.error("[Rewind Error]", err);
+    } catch (error) {
+      console.error("[Rewind Error]", error);
     } finally {
       this.is_rewinding = false;
     }
@@ -147,8 +147,8 @@ export class ConsoleState {
     try {
       const { markdown, filename } = await export_story_record(session.active_id, session.active_story);
       download_markdown_file(filename, markdown);
-    } catch (err) {
-      console.error("[Export Error]", err);
+    } catch (error) {
+      console.error("[Export Error]", error);
     } finally {
       this.is_exporting = false;
     }
@@ -165,8 +165,8 @@ export class ConsoleState {
         if (!with_epilogue) await chrono_engine.stop?.();
         await app.load_entities();
       }
-    } catch (err) {
-      console.error("[End Story Error]", err);
+    } catch (error) {
+      console.error("[End Story Error]", error);
     } finally {
       this.is_ending_story = false;
       this.show_end_story_modal = false;

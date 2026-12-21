@@ -97,10 +97,10 @@ async function load_or_fetch_opfs_model(on_progress) {
     if (loaded !== EXPECTED_MODEL_BYTES) {
       throw new Error(`Model download incomplete (${loaded}/${EXPECTED_MODEL_BYTES} bytes)`);
     }
-  } catch (err) {
+  } catch (error) {
     await writable.abort().catch(() => {});
     await dir.removeEntry(tmp_name).catch(() => {});
-    throw err;
+    throw error;
   }
 
   if (typeof tmp_handle.move === "function") {
@@ -194,10 +194,10 @@ class Embedder {
         this.progress = 100;
         this.last_error = null;
         return true;
-      } catch (err) {
+      } catch (error) {
         await this.recycle();
         this.status = "degraded";
-        this.last_error = String(err?.message || err || "WebGPU embedder initialization failed");
+        this.last_error = String(error?.message || error || "WebGPU embedder initialization failed");
         console.warn("[Embedder] Tier 1 degraded to Tier 0:", this.last_error);
         return false;
       }

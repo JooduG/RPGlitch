@@ -17,13 +17,21 @@ const NAME_PREFIX_STEMS = Object.freeze(
 );
 
 /**
+ * Returns the value itself when it is a string, otherwise "".
+ * @param {unknown} value
+ * @returns {string}
+ */
+export function as_string(value) {
+  return typeof value === "string" ? value : "";
+}
+
+/**
  * Collapses every run of whitespace to a single space and trims the result.
  * @param {string | null | undefined} text
  * @returns {string}
  */
 export function collapse_whitespace(text) {
-  if (!text || typeof text !== "string") return "";
-  return text.replace(/\s+/g, " ").trim();
+  return as_string(text).replace(/\s+/g, " ").trim();
 }
 
 /**
@@ -39,7 +47,7 @@ export function collapse_whitespace(text) {
  * @returns {string}
  */
 export function truncate_at_word(text, limit = 200, options = {}) {
-  if (!text || typeof text !== "string") return "";
+  text = as_string(text);
   const { ellipsis = "…", reserve_ellipsis = false, min_bound_ratio = 0, min_bound_chars = 0, strip_trailing_punctuation = false } = options;
 
   const trimmed = text.trim();
@@ -219,13 +227,13 @@ export function parse_bracket_display_flags(raw_val) {
 
 /**
  * Collapses an error to its first line, bounded to `max` chars.
- * @param {any} err
+ * @param {any} error
  * @param {string} [fallback="Image generation failed. Please try again."]
  * @param {number} [max=120]
  * @returns {string}
  */
-export function first_line_error(err, fallback = "Image generation failed. Please try again.", max = 120) {
-  const raw = typeof err === "string" ? err : err?.message || String(err || "");
+export function first_line_error(error, fallback = "Image generation failed. Please try again.", max = 120) {
+  const raw = typeof error === "string" ? error : error?.message || String(error || "");
   const first_line = raw.split(/\r?\n/)[0].replace(/\s+/g, " ").trim();
   if (!first_line) return fallback;
   return first_line.length > max ? `${first_line.slice(0, max - 3)}...` : first_line;
@@ -350,8 +358,8 @@ export function resolve_alternation_variants(text, rng = Math.random) {
     const next = current.replace(innermost_re, (_, inner) => {
       changed = true;
       const options = inner.split("|").map((opt) => opt.trim());
-      const idx = Math.min(options.length - 1, Math.max(0, Math.floor(rng() * options.length)));
-      return options[idx];
+      const index = Math.min(options.length - 1, Math.max(0, Math.floor(rng() * options.length)));
+      return options[index];
     });
     current = next;
     if (!changed) break;

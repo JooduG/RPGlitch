@@ -145,21 +145,21 @@ export function decompose_story_title(title, entities = {}) {
   const matches = [];
 
   if (ai?.name) {
-    const idx = clean.indexOf(ai.name);
-    if (idx !== -1) {
-      matches.push({ name: ai.name, color: get_color(ai), start: idx, end: idx + ai.name.length });
+    const index = clean.indexOf(ai.name);
+    if (index !== -1) {
+      matches.push({ name: ai.name, color: get_color(ai), start: index, end: index + ai.name.length });
     }
   }
   if (user?.name && (!ai?.name || user.name !== ai.name)) {
-    const idx = clean.indexOf(user.name);
-    if (idx !== -1) {
-      matches.push({ name: user.name, color: get_color(user), start: idx, end: idx + user.name.length });
+    const index = clean.indexOf(user.name);
+    if (index !== -1) {
+      matches.push({ name: user.name, color: get_color(user), start: index, end: index + user.name.length });
     }
   }
   if (fractal?.name) {
-    const idx = clean.indexOf(fractal.name);
-    if (idx !== -1) {
-      matches.push({ name: fractal.name, color: get_color(fractal), start: idx, end: idx + fractal.name.length });
+    const index = clean.indexOf(fractal.name);
+    if (index !== -1) {
+      matches.push({ name: fractal.name, color: get_color(fractal), start: index, end: index + fractal.name.length });
     }
   }
 

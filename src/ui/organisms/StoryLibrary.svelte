@@ -46,8 +46,8 @@
     try {
       await stories.update(story.id, { title: trimmed });
       await refresh_stories();
-    } catch (err) {
-      console.error(`Rename failed: ${err.message}`, err);
+    } catch (error) {
+      console.error(`Rename failed: ${error.message}`, error);
     }
   }
 
@@ -55,8 +55,8 @@
     try {
       const { markdown, filename } = await export_story_record(story.id, story);
       download_markdown_file(filename, markdown);
-    } catch (err) {
-      console.error(`Export failed: ${err.message}`, err);
+    } catch (error) {
+      console.error(`Export failed: ${error.message}`, error);
     }
   }
 
@@ -76,8 +76,8 @@
         await session.clear_active();
         await app.set_view("storyboard");
       }
-    } catch (err) {
-      console.error(`Delete failed: ${err.message}`, err);
+    } catch (error) {
+      console.error(`Delete failed: ${error.message}`, error);
     } finally {
       pending_delete = null;
     }

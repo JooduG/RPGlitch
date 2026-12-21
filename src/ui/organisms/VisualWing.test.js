@@ -41,8 +41,8 @@ async function handle_creative_action(ctx) {
       char.modifiers.prompt = TextToImage.composeBasePrompt(char);
     }
     return { ...ctx, busyField, result: "success" };
-  } catch (err) {
-    return { ...ctx, error: err, result: "error" };
+  } catch (error) {
+    return { ...ctx, error: error, result: "error" };
   }
 }
 describe("VisualWing Stability (Hotfix)", () => {

@@ -300,11 +300,11 @@
         {@render FanSlot({ index: -2, angle: import_angle, z_index: 1, role_label: "Import", onclick: handle_open_import })}
         {@render FanSlot({ index: -1, angle: create_angle, z_index: 2, role_label: "Create New", onclick: handle_create_new })}
 
-        {#each entity_list as entity, idx (entity.id)}
+        {#each entity_list as entity, index (entity.id)}
           {@render FanSlot({
-            index: idx,
-            angle: first_card_angle + idx * card_step,
-            z_index: idx + 3,
+            index: index,
+            angle: first_card_angle + index * card_step,
+            z_index: index + 3,
             entity,
             reason: get_unavailable_reason(entity),
             lift: -0.85,

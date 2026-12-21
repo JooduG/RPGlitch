@@ -24,8 +24,8 @@ export async function parse_entity_profile(raw, type = "character", signal = nul
 
   try {
     return await run_schema_extraction_step({ transport: get_transport(), input_data, type, signal });
-  } catch (err) {
-    console.warn("[parse_entity_profile] Structuring failed:", err);
+  } catch (error) {
+    console.warn("[parse_entity_profile] Structuring failed:", error);
     return null;
   }
 }

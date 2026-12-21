@@ -346,8 +346,8 @@ export class ProfileState {
       this._user_mutated = false;
       this.clear_identity_drafts();
       return true;
-    } catch (err) {
-      console.error("Failed to save profile:", err);
+    } catch (error) {
+      console.error("Failed to save profile:", error);
       this.is_editing = true;
       return false;
     } finally {
@@ -368,8 +368,8 @@ export class ProfileState {
       }
       await app.load_entities();
       app.toggle_profile(false);
-    } catch (err) {
-      console.error("Failed to delete entity:", err);
+    } catch (error) {
+      console.error("Failed to delete entity:", error);
     }
   }
 
@@ -389,8 +389,8 @@ export class ProfileState {
       const structured = await parse_entity_profile(`Field: "${key}"\nCurrent Value: "${value}"\nEntity: ${this.char.name || "Entity"} (${type})`, type);
       if (!structured) return;
       if (this._apply_enhanced_field(key, structured[key])) this._user_mutated = true;
-    } catch (err) {
-      console.error("Enhance failed:", err);
+    } catch (error) {
+      console.error("Enhance failed:", error);
     } finally {
       this.busy_fields.delete(key);
     }
@@ -409,8 +409,8 @@ export class ProfileState {
         for (const key of TEMPORAL_KEYS) this._apply_enhanced_field(key, structured[key]);
         this._user_mutated = true;
       }
-    } catch (err) {
-      console.error("Enhance profile failed:", err);
+    } catch (error) {
+      console.error("Enhance profile failed:", error);
     } finally {
       for (const path of locked_paths) this.busy_fields.delete(path);
       this.is_saving = false;

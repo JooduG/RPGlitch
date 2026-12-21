@@ -106,15 +106,15 @@ export async function refine_image_prompt(
     }
 
     return { prompt, negative_prompt: out_negative };
-  } catch (err) {
-    if (is_abort_error(err, signal)) throw err;
+  } catch (error) {
+    if (is_abort_error(error, signal)) throw error;
     return {
       prompt:
         is_draft ? trimmed_text
         : type === "story" ? ""
         : [style_def?.prompt, trimmed_text].filter(Boolean).join(", "),
       negative_prompt: base_negative,
-      error: err?.message || String(err),
+      error: error?.message || String(error),
     };
   }
 }
@@ -176,9 +176,9 @@ function resolve_capture_target(subject, kind, target_entity) {
   };
 }
 
-async function handle_capture_error(err, { subject, story_id, placeholder_entry, attach_idx, target_mode, refined_prompt, prompt, signal }) {
-  const aborted = is_abort_error(err, signal);
-  if (!aborted) console.error(`[capture_story_image: ${subject}]`, err);
+async function handle_capture_error(error, { subject, story_id, placeholder_entry, attach_idx, target_mode, refined_prompt, prompt, signal }) {
+  const aborted = is_abort_error(error, signal);
+  if (!aborted) console.error(`[capture_story_image: ${subject}]`, error);
   if (session.active_id === story_id && placeholder_entry?.id) {
     await session.update_attachment(placeholder_entry.id, attach_idx, {
       src: null,
@@ -186,7 +186,7 @@ async function handle_capture_error(err, { subject, story_id, placeholder_entry,
         mode: target_mode,
         prompt: refined_prompt || prompt,
         failed: true,
-        error: aborted ? "Interrupted by user." : err?.message || "Image generation failed",
+        error: aborted ? "Interrupted by user." : error?.message || "Image generation failed",
       },
     });
   }
@@ -195,7 +195,7 @@ async function handle_capture_error(err, { subject, story_id, placeholder_entry,
     abort_err.name = "AbortError";
     throw abort_err;
   }
-  throw err;
+  throw error;
 }
 
 export async function capture_story_image({ subject = "ai", prompt = "", kind = "" } = {}) {
@@ -251,8 +251,8 @@ export async function capture_story_image({ subject = "ai", prompt = "", kind = 
     const result = await visual_engine.generate(refined_prompt, { mode: target_mode, negative_prompt: resolved.enhanced_negative, signal });
     await commit_story_image_result(story_id, placeholder_entry?.id, attach_idx, target_mode, refined_prompt, result);
     return result;
-  } catch (err) {
-    await handle_capture_error(err, { subject, story_id, placeholder_entry, attach_idx, target_mode, refined_prompt, prompt, signal });
+  } catch (error) {
+    await handle_capture_error(error, { subject, story_id, placeholder_entry, attach_idx, target_mode, refined_prompt, prompt, signal });
   } finally {
     if (execution.stream.abort_controller === controller) {
       execution.stream.abort_controller = null;

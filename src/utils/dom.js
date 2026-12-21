@@ -183,7 +183,7 @@ function resolve_css_var(var_name, context) {
  * @param {string} raw
  * @param {HTMLElement | null} context
  * @param {any} fallback
- * @param {((val: string, fb: any, ctx: HTMLElement | null) => any) | null} recurse_fn
+ * @param {((value: string, fb: any, ctx: HTMLElement | null) => any) | null} recurse_fn
  */
 function resolve_var_expression(raw, context, fallback, recurse_fn) {
   if (typeof window === "undefined" || typeof document === "undefined") return undefined;
@@ -209,6 +209,21 @@ function resolve_var_expression(raw, context, fallback, recurse_fn) {
 }
 
 /**
+ * Shared numeric-token preamble for the CSS resolvers below: nullish or
+ * NaN numbers resolve to the fallback, plain numbers pass through, and
+ * everything else becomes a trimmed raw string (empty resolves to fallback).
+ * @param {string | number | undefined} value
+ * @param {number} fallback
+ * @returns {{ done: number } | { raw: string }}
+ */
+function numeric_token(value, fallback) {
+  if (value === undefined || value === null) return { done: fallback };
+  if (typeof value === "number") return { done: Number.isNaN(value) ? fallback : value };
+  const raw = String(value).trim();
+  return raw ? { raw } : { done: fallback };
+}
+
+/**
  * Resolves a CSS value (`px`, `rem`, `calc()`, or CSS variable) to a pixel number.
  * @param {string | number | undefined} value
  * @param {number} [fallback=0]
@@ -216,11 +231,9 @@ function resolve_var_expression(raw, context, fallback, recurse_fn) {
  * @returns {number}
  */
 export function resolve_px(value, fallback = 0, context = null) {
-  if (value === undefined || value === null) return fallback;
-  if (typeof value === "number") return Number.isNaN(value) ? fallback : value;
-
-  const raw = String(value).trim();
-  if (!raw) return fallback;
+  const token = numeric_token(value, fallback);
+  if ("done" in token) return token.done;
+  const raw = token.raw;
 
   const px_match = raw.match(/^([-.\d]+)(?:px)?$/);
   if (px_match) {
@@ -280,11 +293,9 @@ export function resolve_px(value, fallback = 0, context = null) {
  * @returns {number}
  */
 export function resolve_ms(value, fallback = 0, context = null) {
-  if (value === undefined || value === null) return fallback;
-  if (typeof value === "number") return Number.isNaN(value) ? fallback : value;
-
-  const raw = String(value).trim();
-  if (!raw) return fallback;
+  const token = numeric_token(value, fallback);
+  if ("done" in token) return token.done;
+  const raw = token.raw;
 
   const ms_match = raw.match(/^([-.\d]+)ms$/);
   if (ms_match) {
@@ -312,11 +323,9 @@ export function resolve_ms(value, fallback = 0, context = null) {
  * @returns {number}
  */
 export function resolve_number(value, fallback = 0, context = null) {
-  if (value === undefined || value === null) return fallback;
-  if (typeof value === "number") return Number.isNaN(value) ? fallback : value;
-
-  const raw = String(value).trim();
-  if (!raw) return fallback;
+  const token = numeric_token(value, fallback);
+  if ("done" in token) return token.done;
+  const raw = token.raw;
 
   if (/^[-.\d]+$/.test(raw)) {
     const num = parseFloat(raw);

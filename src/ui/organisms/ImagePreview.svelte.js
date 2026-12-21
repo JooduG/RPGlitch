@@ -272,10 +272,10 @@ export async function run_image_regeneration(options = {}) {
     _persisted_prompt = final_prompt;
     picker_state.last_mode = mode;
     _persisted_negative = final_negative;
-  } catch (err) {
+  } catch (error) {
     if (current_req !== _request_id) return;
-    console.error("[Regenerate Error]", err);
-    const msg = first_line_error(err, "Image generation failed. Please try again.");
+    console.error("[Regenerate Error]", error);
+    const msg = first_line_error(error, "Image generation failed. Please try again.");
     set_regenerate_error(msg.includes("timed out") ? msg : `Regenerate failed: ${msg}`);
   } finally {
     if (_active_controller === controller) _active_controller = null;

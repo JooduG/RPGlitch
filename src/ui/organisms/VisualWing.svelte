@@ -85,8 +85,8 @@
           profile_state.mark_mutated();
         }
       }
-    } catch (err) {
-      console.error("[VisualWing] Creative action failed:", err);
+    } catch (error) {
+      console.error("[VisualWing] Creative action failed:", error);
     } finally {
       profile_state.busy_fields.delete("visual-prompt");
     }
@@ -113,9 +113,9 @@
         if (payload.metadata?.seed !== undefined) m.last_generated_seed = payload.metadata.seed;
         profile_state.mark_mutated();
       }
-    } catch (err) {
-      generate_error = /** @type {Error} */ (err).message || "Generation failed";
-      console.error(`Generation failed: ${generate_error}`, err);
+    } catch (error) {
+      generate_error = /** @type {Error} */ (error).message || "Generation failed";
+      console.error(`Generation failed: ${generate_error}`, error);
     } finally {
       profile_state.busy_fields.delete("visual-prompt");
       profile_state.busy_fields.delete("generating-image");

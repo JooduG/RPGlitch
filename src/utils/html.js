@@ -4,7 +4,7 @@
  */
 
 import DOMPurify from "dompurify";
-import { truncate_at_word } from "./text.js";
+import { as_string, truncate_at_word } from "./text.js";
 
 /**
  * Sanitizes dirty HTML and returns a safe HTML string.
@@ -106,7 +106,7 @@ const NAMED_ENTITIES = Object.freeze({
  * @returns {string}
  */
 export function decode_html_entities(text) {
-  if (!text || typeof text !== "string") return "";
+  text = as_string(text);
 
   return text
     .replace(/&#x([0-9a-f]+);/gi, (_match, hex) => {

@@ -100,8 +100,8 @@ export function get_signature_color(entity, fallback = "var(--color-frozen)") {
 
     const palette_key = lookup_palette_key(color);
     if (palette_key) {
-      const val = PALETTE[palette_key];
-      return resolve_token(val) || val;
+      const value = PALETTE[palette_key];
+      return resolve_token(value) || value;
     }
 
     if (/^(#|oklch\(|oklab\(|rgb\(|rgba\(|hsl\(|hsla\()/i.test(color.trim())) {

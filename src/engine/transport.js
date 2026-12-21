@@ -15,12 +15,11 @@ export function get_mock_message() {
 /**
  * Checks whether an error or signal represents an aborted generation.
  *
- * @param {unknown} err
+ * @param {unknown} error
  * @param {AbortSignal | null} [signal=null]
  * @returns {boolean}
  */
-export function is_abort_error(err, signal = null) {
-  const error = /** @type {{ name?: string, message?: string } | null | undefined} */ (err);
+export function is_abort_error(error, signal = null) {
   return error?.name === "AbortError" || String(error?.message || "").includes("aborted") || Boolean(signal?.aborted);
 }
 
@@ -42,9 +41,9 @@ async function run_mock_generation(payload, options = {}) {
   try {
     while (index < text.length) {
       if (options.signal?.aborted) {
-        const err = new Error("Generation aborted by caller.");
-        err.name = "AbortError";
-        throw err;
+        const error = new Error("Generation aborted by caller.");
+        error.name = "AbortError";
+        throw error;
       }
       const chunk = text.slice(index, index + chunk_size);
       deliver(chunk);
@@ -79,9 +78,9 @@ async function run_completion(ai_engine, job, options = {}, gate_signal = null) 
   const effective_signal = merge_abort_signals(options.signal, gate_signal);
 
   if (effective_signal?.aborted) {
-    const err = new Error("Stream aborted by user.");
-    err.name = "AbortError";
-    throw err;
+    const error = new Error("Stream aborted by user.");
+    error.name = "AbortError";
+    throw error;
   }
 
   const prompt_text = typeof job.prompt === "string" ? job.prompt : "";
@@ -123,9 +122,9 @@ async function run_completion(ai_engine, job, options = {}, gate_signal = null) 
         new Promise((_, reject) => {
           on_abort = () => {
             stop_generation(generation);
-            const err = new Error("Stream aborted by user.");
-            err.name = "AbortError";
-            reject(err);
+            const error = new Error("Stream aborted by user.");
+            error.name = "AbortError";
+            reject(error);
           };
           if (effective_signal.aborted) on_abort();
           else effective_signal.addEventListener("abort", on_abort, { once: true });

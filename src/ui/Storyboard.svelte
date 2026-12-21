@@ -43,7 +43,7 @@
       registry: NARRATIVE_STYLES,
       items: to_style_dropdown_items(NARRATIVE_STYLES, "default"),
       get: () => app.selected_narrative_style,
-      set: (val) => (app.selected_narrative_style = val),
+      set: (value) => (app.selected_narrative_style = value),
     },
     {
       id: "story-visual-style",
@@ -53,7 +53,7 @@
       registry: VISUAL_STYLES,
       items: to_style_dropdown_items(VISUAL_STYLES, "default"),
       get: () => app.selected_visual_style,
-      set: (val) => (app.selected_visual_style = val),
+      set: (value) => (app.selected_visual_style = value),
     },
   ];
 
@@ -159,7 +159,7 @@
         variant="bare"
         class="group/trigger pointer-events-auto block cursor-pointer p-0 outline-none data-disabled:cursor-default"
         trigger_style="min-width: var(--spacing-grid-row-unit); min-height: var(--spacing-grid-row-unit); aspect-ratio: 1 / 1;"
-        onchange={(val) => picker.set(typeof val === "string" ? val : null)}>
+        onchange={(value) => picker.set(typeof value === "string" ? value : null)}>
         {#snippet trigger_content()}
           {@const active_style = resolve_style_entry(picker.get(), picker.registry)}
           <div class="pointer-events-auto aspect-square size-full">

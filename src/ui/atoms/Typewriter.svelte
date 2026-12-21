@@ -23,11 +23,11 @@
     const regex = /(<[^>]+>|[^<]+)/g;
     let match;
     while ((match = regex.exec(sanitized_html)) !== null) {
-      const val = match[0];
-      if (val.startsWith("<")) {
-        tokens.push({ type: "tag", value: val });
+      const value = match[0];
+      if (value.startsWith("<")) {
+        tokens.push({ type: "tag", value: value });
       } else {
-        tokens.push({ type: "text", value: val, length: SURROGATE_PAIR_REGEX.test(val) ? [...val].length : val.length });
+        tokens.push({ type: "text", value: value, length: SURROGATE_PAIR_REGEX.test(value) ? [...value].length : value.length });
       }
     }
     return tokens;
@@ -69,12 +69,12 @@
           output += token.value.slice(0, remaining);
           break;
         } else {
-          let idx = 0;
-          for (let i = 0; i < remaining && idx < token.value.length; i++) {
-            const code = token.value.charCodeAt(idx);
-            idx += code >= 0xd800 && code <= 0xdbff ? 2 : 1;
+          let index = 0;
+          for (let i = 0; i < remaining && index < token.value.length; i++) {
+            const code = token.value.charCodeAt(index);
+            index += code >= 0xd800 && code <= 0xdbff ? 2 : 1;
           }
-          output += token.value.slice(0, idx);
+          output += token.value.slice(0, index);
           break;
         }
       }

@@ -162,9 +162,9 @@ async function run_turn(user_input, _options = {}) {
     Audio?.play?.("notification");
 
     return outcome;
-  } catch (err) {
+  } catch (error) {
     session.round = previous_round;
-    throw err;
+    throw error;
   } finally {
     close_turn_scope();
   }
@@ -454,6 +454,15 @@ export async function run_mock(role) {
  * @property {string} [role]
  */
 
+/**
+ * True when a turn cannot start: a generation is already in flight,
+ * or no story session is active.
+ * @returns {boolean}
+ */
+function turn_blocked() {
+  return execution.busy || !session.active_id;
+}
+
 class ChronoEngine {
   /**
    * Aborts the active generation cleanly via AbortController.
@@ -566,7 +575,7 @@ class ChronoEngine {
    * Retries the last AI turn by rolling back session state and re-advancing.
    */
   async retry() {
-    if (execution.busy || !session.active_id) return;
+    if (turn_blocked()) return;
     try {
       await this.#with_stream_lock(async (controller) => {
         await regenerate_trailing_turns({ active_id: session.active_id, log_store: session });
@@ -582,7 +591,7 @@ class ChronoEngine {
    * @param {string | null} [target_id=null]
    */
   async continue(target_id = null) {
-    if (execution.busy || !session.active_id) return;
+    if (turn_blocked()) return;
     try {
       await this.#with_stream_lock(async (controller) => {
         if (!session.feed?.length) {
@@ -613,7 +622,7 @@ class ChronoEngine {
    * @param {AdvanceTurnOptions} [options={}]
    */
   async advance_turn(input, options = {}) {
-    if (execution.busy || !session.active_id) return;
+    if (turn_blocked()) return;
 
     return this.#with_stream_lock((controller) => this.#run_advance_turn(input, options, controller));
   }
@@ -649,8 +658,7 @@ class ChronoEngine {
       }
 
       return true;
-    } catch (err) {
-      const error = /** @type {any} */ (err);
+    } catch (error) {
       if (is_abort_error(error, controller.signal)) {
         session.round = previous_round;
         return user_persisted;
@@ -660,7 +668,7 @@ class ChronoEngine {
       session.round = previous_round;
 
       session.add({
-        id: `err-${Date.now()}`,
+        id: `error-${Date.now()}`,
         role: "system",
         text: `Simulation Error: ${first_line_error(error, "Unknown Time Fracture")}`,
         timestamp: Date.now(),

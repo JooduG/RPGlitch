@@ -67,7 +67,7 @@
       : record && typeof record === "object" ?
         Object.entries(record)
           .sort((a, b) => String(a[1]).length - String(b[1]).length)
-          .map(([key, val]) => ({ key, raw: val, force_hidden: false, quadrant: null }))
+          .map(([key, value]) => ({ key, raw: value, force_hidden: false, quadrant: null }))
       : [];
 
     const out = [];
@@ -90,7 +90,7 @@
 
 {#if normalized_entries.length > 0}
   <div class={["flex w-full flex-col divide-y text-left", compact ? "divide-white/10" : "divide-white/5"]}>
-    {#each normalized_entries as item, idx (`${item.key}_${idx}`)}
+    {#each normalized_entries as item, index (`${item.key}_${index}`)}
       {@const key_color = item.key?.startsWith("@") ? get_signature_color(match_entity_in_roster(item.key.slice(1), entities, owner), null) : null}
       {@const key_parts = compact && item.key.includes("_") ? item.key.split("_") : null}
       <div class={["flex flex-col items-start gap-0.5 first:pt-0 last:pb-0", compact ? "py-1" : "py-1.5", item.is_hidden && "opacity-muted"]}>
@@ -128,9 +128,9 @@
       <span
         class="mx-0.5 inline-flex flex-wrap items-center gap-tight rounded-sharp border border-dashed border-signature/25 bg-signature/5 px-1.5 py-0.5 type-data text-frisk/80">
         <span class="mr-0.5 type-data text-signature opacity-70">⌥</span>
-        {#each part.choices as choiceNodes, idx (idx)}
+        {#each part.choices as choiceNodes, index (index)}
           <span class="inline-flex items-center">{@render RenderChoiceNodes(choiceNodes)}</span>
-          {#if idx < part.choices.length - 1}
+          {#if index < part.choices.length - 1}
             <span class="mx-0.5 type-data text-signature/40">/</span>
           {/if}
         {/each}

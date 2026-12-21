@@ -51,7 +51,7 @@
 
 <script>
   import { Accordion, Icon } from "@atoms";
-  import { MacroText } from "@molecules";
+  import { FeedShell, MacroText } from "@molecules";
   import { app, session } from "@state";
   import { format_time_label } from "@utils";
 
@@ -126,10 +126,12 @@
 {/snippet}
 
 {#if app.settings.dev_mode}
-  <div class="relative flex w-full justify-center p-standard transition duration-fast" data-testid="dev-bubble">
-    <div
-      class="group glass-panel relative flex w-[calc(var(--spacing-grid-column-unit)*6)] min-w-0 flex-col overflow-hidden rounded-sharp transition-[width] duration-slow ease-drawer"
-      style:--color-signature="var(--color-dev)">
+  <FeedShell
+    signature_color="var(--color-dev)"
+    outer_class="justify-center"
+    test_id="dev-bubble"
+    panel_class="w-[calc(var(--spacing-grid-column-unit)*6)] overflow-hidden rounded-sharp transition-[width] duration-slow ease-drawer">
+    {#snippet header()}
       {#if telemetry_card_label}
         <div class="flex min-h-10 items-center gap-tight border-b border-white/10 px-standard py-tight type-uppercase-label text-signature">
           <span class="size-1.5 shrink-0 animate-pulse rounded-full bg-signature shadow-glow"></span>
@@ -137,65 +139,65 @@
           <span class="ml-auto shrink-0 translate-y-px type-data text-white/40">{time_label}</span>
         </div>
       {/if}
+    {/snippet}
 
-      <div class="flex flex-col gap-standard p-standard">
-        {#if meta.type === "STORY_START"}
-          <p class="type-data text-frisk/80">The simulation engine has anchored a new narrative sequence.</p>
-        {:else}
-          {#if meta.trigger_image === true}
-            {@const disp = meta.image_signals?.displacement || 0}
-            {@const disp_thresh = meta.image_signals?.displacement_threshold}
-            <div class="flex flex-wrap items-center gap-tight rounded-sharp border border-signature/20 bg-black/40 px-3 py-tight type-data">
-              <span class="size-1.5 animate-pulse rounded-full bg-signature shadow-glow"></span>
-              <span class="type-uppercase-label text-signature">Trigger Image</span>
-              {#if meta.image_tier}
-                <span class="rounded-sharp bg-signature/15 px-1.5 py-0.5 type-uppercase-label text-signature">{meta.image_tier}</span>
-              {/if}
-              {#if meta.image_source}
-                <span class="type-uppercase-label text-frisk/60">({meta.image_source})</span>
-              {/if}
-              {#if meta.image_signals?.band_entry}
-                {@const be = meta.image_signals.band_entry}
-                <span class="type-data text-frisk/60">· Band: {be.axis} {be.from} → {be.to} ({be.band})</span>
-              {/if}
-              {#if disp > 0 && disp_thresh > 0 && disp >= disp_thresh}
-                <span class="type-data text-frisk/60">· Displacement: {disp}/{disp_thresh}</span>
-              {/if}
-            </div>
-          {/if}
-
-          {#if meta.thoughts}{@render InfoRow("Thoughts", meta.thoughts)}{/if}
-
-          {#if meta.type === "CONTINUUM_FORMATION" || meta.type === "MEMORY_FORMATION"}
-            <p class="type-data text-frisk/60">
-              Updated brackets merged into {resolve_entity_name(meta.target, session) || String(meta.target || "target entity")}’s profile fields.
-            </p>
-            <div class="flex flex-col gap-tight">
-              {@render temporal_quadrant("ETERNAL", extract_bracket_items(meta.eternal))}
-              {@render temporal_quadrant("PRESENT", extract_bracket_items(meta.present))}
-              {@render temporal_quadrant("FUTURE", extract_bracket_items(meta.future))}
-              {@render temporal_quadrant("PAST", extract_bracket_items(meta.past))}
-            </div>
-          {/if}
-
-          {#if meta.type === "VECTOR_RESOLUTION"}
-            <div class="flex flex-col gap-tight">
-              {#if meta.vector}
-                {@render temporal_quadrant(vector_label(meta.vector.type, "past"), [meta.vector.content], true)}
-              {/if}
-              {#if meta.resolution}
-                {@render InfoRow("RESOLUTION", render_telemetry_text(meta.resolution), { muted: true, html: true })}
-              {/if}
-            </div>
-          {/if}
-
-          <Accordion label="View Raw Data">
-            <div class="terminal-box max-h-60 overflow-y-auto bg-black/10 p-standard">
-              <pre class="m-0 type-data whitespace-pre-wrap">{JSON.stringify(meta, null, 2)}</pre>
-            </div>
-          </Accordion>
+    <div class="flex flex-col gap-standard p-standard">
+      {#if meta.type === "STORY_START"}
+        <p class="type-data text-frisk/80">The simulation engine has anchored a new narrative sequence.</p>
+      {:else}
+        {#if meta.trigger_image === true}
+          {@const disp = meta.image_signals?.displacement || 0}
+          {@const disp_thresh = meta.image_signals?.displacement_threshold}
+          <div class="flex flex-wrap items-center gap-tight rounded-sharp border border-signature/20 bg-black/40 px-3 py-tight type-data">
+            <span class="size-1.5 animate-pulse rounded-full bg-signature shadow-glow"></span>
+            <span class="type-uppercase-label text-signature">Trigger Image</span>
+            {#if meta.image_tier}
+              <span class="rounded-sharp bg-signature/15 px-1.5 py-0.5 type-uppercase-label text-signature">{meta.image_tier}</span>
+            {/if}
+            {#if meta.image_source}
+              <span class="type-uppercase-label text-frisk/60">({meta.image_source})</span>
+            {/if}
+            {#if meta.image_signals?.band_entry}
+              {@const be = meta.image_signals.band_entry}
+              <span class="type-data text-frisk/60">· Band: {be.axis} {be.from} → {be.to} ({be.band})</span>
+            {/if}
+            {#if disp > 0 && disp_thresh > 0 && disp >= disp_thresh}
+              <span class="type-data text-frisk/60">· Displacement: {disp}/{disp_thresh}</span>
+            {/if}
+          </div>
         {/if}
-      </div>
+
+        {#if meta.thoughts}{@render InfoRow("Thoughts", meta.thoughts)}{/if}
+
+        {#if meta.type === "CONTINUUM_FORMATION" || meta.type === "MEMORY_FORMATION"}
+          <p class="type-data text-frisk/60">
+            Updated brackets merged into {resolve_entity_name(meta.target, session) || String(meta.target || "target entity")}’s profile fields.
+          </p>
+          <div class="flex flex-col gap-tight">
+            {@render temporal_quadrant("ETERNAL", extract_bracket_items(meta.eternal))}
+            {@render temporal_quadrant("PRESENT", extract_bracket_items(meta.present))}
+            {@render temporal_quadrant("FUTURE", extract_bracket_items(meta.future))}
+            {@render temporal_quadrant("PAST", extract_bracket_items(meta.past))}
+          </div>
+        {/if}
+
+        {#if meta.type === "VECTOR_RESOLUTION"}
+          <div class="flex flex-col gap-tight">
+            {#if meta.vector}
+              {@render temporal_quadrant(vector_label(meta.vector.type, "past"), [meta.vector.content], true)}
+            {/if}
+            {#if meta.resolution}
+              {@render InfoRow("RESOLUTION", render_telemetry_text(meta.resolution), { muted: true, html: true })}
+            {/if}
+          </div>
+        {/if}
+
+        <Accordion label="View Raw Data">
+          <div class="terminal-box max-h-60 overflow-y-auto bg-black/10 p-standard">
+            <pre class="m-0 type-data whitespace-pre-wrap">{JSON.stringify(meta, null, 2)}</pre>
+          </div>
+        </Accordion>
+      {/if}
     </div>
-  </div>
+  </FeedShell>
 {/if}

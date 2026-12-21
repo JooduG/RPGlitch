@@ -224,8 +224,8 @@ class AudioEngine {
     return is_muted;
   }
 
-  set is_muted(val) {
-    is_muted = Boolean(val);
+  set is_muted(value) {
+    is_muted = Boolean(value);
     sync_master_gain();
   }
 

@@ -143,7 +143,7 @@ export class SessionStore {
       $effect(() => {
         const current_round = this.round;
         if (this.#hydrated && !this.#auto_save_suspended && this.active_id) {
-          this.#persist_story_snapshot(current_round).catch((err) => console.error("[Session] Auto-save failed:", err));
+          this.#persist_story_snapshot(current_round).catch((error) => console.error("[Session] Auto-save failed:", error));
         }
       });
     });
@@ -418,8 +418,8 @@ export class SessionStore {
       const target_round = typeof round === "number" ? round : this.round;
       await this.#persist_story_snapshot(target_round);
       app.stories_version += 1;
-    } catch (err) {
-      console.error("[Session] Story save failed:", err);
+    } catch (error) {
+      console.error("[Session] Story save failed:", error);
     }
   }
 
@@ -433,9 +433,9 @@ export class SessionStore {
       if (this.active_ai?.id === entity.id) Object.assign(this.active_ai, entity);
       if (this.active_user?.id === entity.id) Object.assign(this.active_user, entity);
       if (this.active_fractal?.id === entity.id) Object.assign(this.active_fractal, entity);
-    } catch (err) {
-      console.error("[Session] Entity save failed:", err);
-      throw err;
+    } catch (error) {
+      console.error("[Session] Entity save failed:", error);
+      throw error;
     }
   }
 
@@ -473,9 +473,9 @@ export class SessionStore {
       } else if (this.active_fractal?.id === id) {
         this.active_fractal = null;
       }
-    } catch (err) {
-      console.error("[Session] Entity delete failed:", err);
-      throw err;
+    } catch (error) {
+      console.error("[Session] Entity delete failed:", error);
+      throw error;
     }
   }
 }

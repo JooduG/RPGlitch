@@ -26,7 +26,7 @@
 
 import { CONTEXT_BUDGET } from "@config";
 import { ENTITY_TAXONOMY } from "@definitions";
-import { MENTION_TOKEN_RE, cosine_similarity, count_tokens } from "@utils";
+import { MENTION_TOKEN_RE, as_string, cosine_similarity, count_tokens } from "@utils";
 import { parse_tagged_fields } from "./brackets.js";
 
 const RRF_K = 15;
@@ -45,7 +45,7 @@ const SUPERSEDE_THRESHOLD = 0.87;
  * @returns {string}
  */
 export function sanitize_for_embedding(text, cast_map = {}) {
-  if (!text || typeof text !== "string") return "";
+  text = as_string(text);
   let clean = text.trim();
   // Strip outer [KEY: ... | flags] wrapper if present
   const bracket_match = /^\[[^\]:]+:\s*([\s\S]*?)\]$/.exec(clean);
@@ -192,8 +192,8 @@ function build_eligible_ranks(scores, eligible_mask) {
   }
   indices.sort((a, b) => scores[b] - scores[a]);
   const ranks = Array.from({ length: scores.length }, () => 0);
-  indices.forEach((idx, pos) => {
-    ranks[idx] = pos + 1;
+  indices.forEach((index, pos) => {
+    ranks[index] = pos + 1;
   });
   return ranks;
 }

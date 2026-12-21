@@ -1,6 +1,7 @@
 export { default as BracketList } from "./BracketList.svelte";
 export { default as CardSkeleton } from "./CardSkeleton.svelte";
 export { default as Dialog } from "./Dialog.svelte";
+export { default as FeedShell } from "./FeedShell.svelte";
 export { default as Dropdown } from "./Dropdown.svelte";
 export { default as MacroText } from "./MacroText.svelte";
 export { default as Modal } from "./Modal.svelte";

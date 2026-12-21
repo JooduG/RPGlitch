@@ -46,8 +46,8 @@ export async function write_back_turn_state({ ai, fractal, user, round, outcome,
   if (prose.trim() && !options.signal?.aborted) {
     const dispatched_story_id = session.active_id;
     const dispatched_round = Number(session.round ?? 0);
-    dispatch_consolidation({ ai, user, fractal, story_id: dispatched_story_id, round: dispatched_round }, get_transport(), options.signal).catch((err) => {
-      console.warn("[Chrono] Caretaker background execution error:", err);
+    dispatch_consolidation({ ai, user, fractal, story_id: dispatched_story_id, round: dispatched_round }, get_transport(), options.signal).catch((error) => {
+      console.warn("[Chrono] Caretaker background execution error:", error);
     });
   }
 }
@@ -106,10 +106,10 @@ async function dedup_and_embed_past_memories(current, delta, target_key, entitie
     const superseded_keys = new Set();
     const vectors_to_upsert = [];
 
-    for (let idx = 0; idx < new_candidates.length; idx++) {
-      const vec = vecs[idx];
+    for (let index = 0; index < new_candidates.length; index++) {
+      const vec = vecs[index];
       if (!vec) continue;
-      const { candidate, clean } = new_candidates[idx];
+      const { candidate, clean } = new_candidates[index];
       for (const old_key of find_superseded_memory_keys(vec, existing_vectors_map, target_key, 0.87, candidate.key)) {
         superseded_keys.add(old_key.toUpperCase());
       }

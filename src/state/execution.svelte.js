@@ -114,8 +114,8 @@ export class ExecutionStore {
     if (this.stream.abort_controller) {
       try {
         this.stream.abort_controller.abort();
-      } catch (err) {
-        console.error("[ExecutionStore] Failed to abort streaming:", err);
+      } catch (error) {
+        console.error("[ExecutionStore] Failed to abort streaming:", error);
       }
     }
   }
@@ -143,8 +143,8 @@ export class ExecutionStore {
     if (controller) {
       try {
         controller.abort();
-      } catch (err) {
-        console.error("[ExecutionStore] Failed to abort streaming during recover:", err);
+      } catch (error) {
+        console.error("[ExecutionStore] Failed to abort streaming during recover:", error);
       }
     }
   }

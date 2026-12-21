@@ -6,7 +6,7 @@
   import { Accordion, Avatar, Button, Icon, Typewriter, tooltip } from "@atoms";
   import { NARRATIVE_STYLES, VISUAL_STYLES } from "@definitions";
 
-  import { StoryboardTitle, TextField } from "@molecules";
+  import { FeedShell, StoryboardTitle, TextField } from "@molecules";
   import { parse_message } from "@simulation";
   import { app, execution, session } from "@state";
   import { entity_avatar_props, format_time_label, resolve_style_entry, safe_html } from "@utils";
@@ -204,30 +204,29 @@
 {/snippet}
 
 {#if (sender !== "system" || app.settings.dev_mode) && (has_display_text || think_block || busy || is_editing || is_bookend)}
-  <div
-    class={[
-      "pointer-events-none relative flex w-full items-start p-standard transition duration-fast",
+  <FeedShell
+    {signature_color}
+    outer_class={[
+      "pointer-events-none items-start",
       is_user ? "justify-end pr-[calc(var(--spacing-grid-column-unit)*2)]"
       : is_ai ? "justify-start pl-[calc(var(--spacing-grid-column-unit)*2)]"
       : "justify-center",
-    ]}>
-    {#if (is_ai || is_fractal) && entity && !is_bookend}
-      {@render speaker_gutter("left", `${is_fractal ? "Fractal" : "Character"} Menu`)}
-    {/if}
+    ]}
+    panel_class="pointer-events-auto w-[calc(var(--spacing-grid-column-unit)*5)] rounded-standard transition-[width,color,background-color,border-color,opacity,transform] duration-slow ease-drawer outline-none"
+    data-active={is_extended}
+    tabindex="0"
+    onclick={handle_message_click}
+    onfocusin={() => (is_focused = true)}
+    onfocusout={handle_focus_out}
+    role="region"
+    aria-label="Message Context">
+    {#snippet leading()}
+      {#if (is_ai || is_fractal) && entity && !is_bookend}
+        {@render speaker_gutter("left", `${is_fractal ? "Fractal" : "Character"} Menu`)}
+      {/if}
+    {/snippet}
 
-    <!-- svelte-ignore a11y_click_events_have_key_events -->
-    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-    <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-    <div
-      data-active={is_extended}
-      class="group glass-panel pointer-events-auto relative flex w-[calc(var(--spacing-grid-column-unit)*5)] min-w-0 flex-col rounded-standard transition-[width,color,background-color,border-color,opacity,transform] duration-slow ease-drawer outline-none"
-      style:--color-signature={signature_color}
-      tabindex="0"
-      onclick={handle_message_click}
-      onfocusin={() => (is_focused = true)}
-      onfocusout={handle_focus_out}
-      role="region"
-      aria-label="Message Context">
+    {#snippet header()}
       {#if is_extended}
         <div
           class="relative flex h-9 w-full items-center justify-between overflow-hidden rounded-t-[15px] border-b border-white/10 bg-signature px-standard transition-opacity duration-standard ease-out">
@@ -252,80 +251,82 @@
           </div>
         </div>
       {/if}
+    {/snippet}
 
-      <div class="relative p-standard">
-        {#if is_bookend}
-          <div
-            class={meta?.is_epilogue ? "flex flex-col items-center gap-standard text-center" : undefined}
-            data-msg-prologue={meta?.is_prologue ? "" : undefined}
-            data-msg-epilogue={meta?.is_epilogue ? "" : undefined}>
-            <StoryboardTitle title={app.story_title} parts={app.story_title_parts} />
-            {@render entity_trio()}
-          </div>
-        {/if}
+    <div class="relative p-standard">
+      {#if is_bookend}
+        <div
+          class={meta?.is_epilogue ? "flex flex-col items-center gap-standard text-center" : undefined}
+          data-msg-prologue={meta?.is_prologue ? "" : undefined}
+          data-msg-epilogue={meta?.is_epilogue ? "" : undefined}>
+          <StoryboardTitle title={app.story_title} parts={app.story_title_parts} />
+          {@render entity_trio()}
+        </div>
+      {/if}
 
-        {#if app.settings.dev_mode && think_block}
-          <div class="mb-standard">
-            <Accordion label="Thoughts">
-              <div
-                class="terminal-box max-h-75 overflow-y-auto p-standard type-data text-pretty text-frisk [&_.think-block-container]:font-mono! [&_.think-block-container_*]:font-mono! [&_em]:italic [&_em]:opacity-75 [&_p]:mb-standard">
-                <div class="think-block-container contents" use:safe_html={think_block}></div>
-              </div>
-            </Accordion>
-          </div>
-        {/if}
+      {#if app.settings.dev_mode && think_block}
+        <div class="mb-standard">
+          <Accordion label="Thoughts">
+            <div
+              class="terminal-box max-h-75 overflow-y-auto p-standard type-data text-pretty text-frisk [&_.think-block-container]:font-mono! [&_.think-block-container_*]:font-mono! [&_em]:italic [&_em]:opacity-75 [&_p]:mb-standard">
+              <div class="think-block-container contents" use:safe_html={think_block}></div>
+            </div>
+          </Accordion>
+        </div>
+      {/if}
 
-        {#snippet PhysicsRow(label, data)}
-          <div class="flex flex-wrap items-center gap-tight">
-            <span class="text-dev uppercase">{label}</span>
-            {#if data.step_distance != null}<span>step:{data.step_distance.toFixed(2)}</span>{/if}
-            {#if data.stagnation != null}<span>stagnation:{data.stagnation.toFixed(2)}</span>{/if}
-            {#if data.future_alignment != null}<span>future:{data.future_alignment.toFixed(2)}</span>{/if}
-            {#each data.flags || [] as flag (flag)}
-              <span class="rounded-sharp border border-dev/40 bg-dev/10 px-1.5 py-0.5 text-dev">{flag}</span>
-            {/each}
-          </div>
-        {/snippet}
+      {#snippet PhysicsRow(label, data)}
+        <div class="flex flex-wrap items-center gap-tight">
+          <span class="text-dev uppercase">{label}</span>
+          {#if data.step_distance != null}<span>step:{data.step_distance.toFixed(2)}</span>{/if}
+          {#if data.stagnation != null}<span>stagnation:{data.stagnation.toFixed(2)}</span>{/if}
+          {#if data.future_alignment != null}<span>future:{data.future_alignment.toFixed(2)}</span>{/if}
+          {#each data.flags || [] as flag (flag)}
+            <span class="rounded-sharp border border-dev/40 bg-dev/10 px-1.5 py-0.5 text-dev">{flag}</span>
+          {/each}
+        </div>
+      {/snippet}
 
-        {#if engine_telemetry}
-          <div class="mb-standard">
-            <Accordion label="Engine Telemetry">
-              <div class="terminal-box flex flex-col gap-tight p-standard type-data text-frisk">
-                {#if engine_telemetry.physics}
-                  {@render PhysicsRow("Physics", engine_telemetry.physics)}
-                  {#if engine_telemetry.physics_cue}
-                    <div class="text-dev/90">{engine_telemetry.physics_cue}</div>
-                  {/if}
+      {#if engine_telemetry}
+        <div class="mb-standard">
+          <Accordion label="Engine Telemetry">
+            <div class="terminal-box flex flex-col gap-tight p-standard type-data text-frisk">
+              {#if engine_telemetry.physics}
+                {@render PhysicsRow("Physics", engine_telemetry.physics)}
+                {#if engine_telemetry.physics_cue}
+                  <div class="text-dev/90">{engine_telemetry.physics_cue}</div>
                 {/if}
+              {/if}
 
-                {#if engine_telemetry.post_physics}
-                  {@render PhysicsRow("Post", engine_telemetry.post_physics)}
-                {/if}
-              </div>
-            </Accordion>
-          </div>
-        {/if}
+              {#if engine_telemetry.post_physics}
+                {@render PhysicsRow("Post", engine_telemetry.post_physics)}
+              {/if}
+            </div>
+          </Accordion>
+        </div>
+      {/if}
 
-        {#if is_editing}
-          <TextField bind:value={local_text} is_edit={true} {signature_color} variant="bare" placeholder="Edit message..." />
-        {:else if has_display_text || busy}
-          <div
-            class="type-body text-pretty text-white [&_.dialogue]:text-[1.12em] [&_.dialogue]:font-bold [&_em]:italic [&_em]:opacity-75 [&_p]:mb-standard [&_p:last-child]:mb-0 [&_strong]:text-signature [&_strong]:[text-shadow:0_0_8px_color-mix(in_oklch,var(--color-signature,var(--color-frozen)),transparent_85%)]"
-            style:content-visibility={!should_use_typewriter ? "auto" : undefined}>
-            {#if !has_display_text}
-              <span role="status" aria-label="Generating response" class="inline-block animate-blink text-signature motion-reduce:animate-none">▌</span>
-            {:else if should_use_typewriter}
-              <Typewriter target_html={display_text} bind:is_finished={is_typing_finished} show_cursor={true} cursor_style="block" />
-            {:else}
-              <div class="display-text-container contents" use:safe_html={display_text}></div>
-            {/if}
-          </div>
-        {/if}
-      </div>
+      {#if is_editing}
+        <TextField bind:value={local_text} is_edit={true} {signature_color} variant="bare" placeholder="Edit message..." />
+      {:else if has_display_text || busy}
+        <div
+          class="type-body text-pretty text-white [&_.dialogue]:text-[1.12em] [&_.dialogue]:font-bold [&_em]:italic [&_em]:opacity-75 [&_p]:mb-standard [&_p:last-child]:mb-0 [&_strong]:text-signature [&_strong]:[text-shadow:0_0_8px_color-mix(in_oklch,var(--color-signature,var(--color-frozen)),transparent_85%)]"
+          style:content-visibility={!should_use_typewriter ? "auto" : undefined}>
+          {#if !has_display_text}
+            <span role="status" aria-label="Generating response" class="inline-block animate-blink text-signature motion-reduce:animate-none">▌</span>
+          {:else if should_use_typewriter}
+            <Typewriter target_html={display_text} bind:is_finished={is_typing_finished} show_cursor={true} cursor_style="block" />
+          {:else}
+            <div class="display-text-container contents" use:safe_html={display_text}></div>
+          {/if}
+        </div>
+      {/if}
     </div>
 
-    {#if is_user && entity && !is_bookend}
-      {@render speaker_gutter("right", "User Persona Menu")}
-    {/if}
-  </div>
+    {#snippet trailing()}
+      {#if is_user && entity && !is_bookend}
+        {@render speaker_gutter("right", "User Persona Menu")}
+      {/if}
+    {/snippet}
+  </FeedShell>
 {/if}

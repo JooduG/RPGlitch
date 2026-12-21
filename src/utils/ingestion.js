@@ -96,7 +96,7 @@ export function blob_to_data_url(blob) {
   return new Promise((resolve, reject) => {
     const reader = new globalThis.FileReader();
     reader.onload = (event) => resolve(/** @type {string} */ (event.target?.result));
-    reader.onerror = (err) => reject(err);
+    reader.onerror = (error) => reject(error);
     reader.readAsDataURL(blob);
   });
 }
@@ -116,8 +116,8 @@ export function validate_url(raw_url, options = {}) {
   let parsed;
   try {
     parsed = new URL(trimmed);
-  } catch (err) {
-    throw new Error(`Invalid URL "${trimmed.slice(0, 80)}". Enter a full web address, e.g. https://example.com/wiki/Page`, { cause: err });
+  } catch (error) {
+    throw new Error(`Invalid URL "${trimmed.slice(0, 80)}". Enter a full web address, e.g. https://example.com/wiki/Page`, { cause: error });
   }
 
   const scheme = parsed.protocol.toLowerCase().replace(":", "");
@@ -165,8 +165,8 @@ async function execute_fetch(url) {
   let response;
   try {
     response = await engine(url);
-  } catch (err) {
-    throw new Error(`Network request to "${url}" failed.`, { cause: err });
+  } catch (error) {
+    throw new Error(`Network request to "${url}" failed.`, { cause: error });
   }
 
   const status =

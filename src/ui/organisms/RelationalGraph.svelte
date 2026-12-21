@@ -158,9 +158,9 @@
     }
 
     const items = Array.from(map.values());
-    return items.map((item, idx) => {
+    return items.map((item, index) => {
       const is_incoming_only = item.outgoing_links.length === 0 && item.incoming_links.length > 0;
-      const angle = (idx * 2 * Math.PI) / items.length - Math.PI / 2;
+      const angle = (index * 2 * Math.PI) / items.length - Math.PI / 2;
       const sat_entity = item.entity;
       const bracket_items = is_incoming_only ? [] : parse_relationship_brackets(item.outgoing_links, false);
       return {

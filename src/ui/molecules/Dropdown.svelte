@@ -28,7 +28,7 @@
   const has_portraits = $derived(items.some((i) => Boolean(i.portrait)));
 </script>
 
-<Select.Root type="single" bind:value onValueChange={(val) => onchange?.(val)} {disabled}>
+<Select.Root type="single" bind:value onValueChange={(value) => onchange?.(value)} {disabled}>
   <Select.Trigger
     {id}
     class={[

@@ -5,7 +5,7 @@
  */
 
 import { LENGTH_THRESHOLDS } from "@config";
-import { MENTION_TOKEN_RE } from "./text.js";
+import { MENTION_TOKEN_RE, as_string } from "./text.js";
 
 /** Reserved perspective/role tokens intercepted by `resolve_role_token` and `match_entity_in_roster`. */
 const RESERVED_MACRO_TOKENS = Object.freeze(["USER", "CHAR", "AI", "FRACTAL", "TARGET", "SPEAKER", "ME", "OWNER", "LISTENER", "YOU"]);
@@ -290,7 +290,7 @@ function escape_regex_literal(str) {
  * @returns {string}
  */
 export function mask_entity_names(text, entities = {}) {
-  if (!text || typeof text !== "string") return "";
+  text = as_string(text);
 
   const slots = [
     { entity: entities?.AI || entities?.ai, label: FALLBACK_LABELS.char },

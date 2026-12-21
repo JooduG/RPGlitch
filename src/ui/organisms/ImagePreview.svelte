@@ -61,8 +61,8 @@
     if (value == null || value === "") return;
     try {
       await navigator.clipboard.writeText(String(value));
-    } catch (err) {
-      console.error("[ImagePreview] Failed to copy text:", err);
+    } catch (error) {
+      console.error("[ImagePreview] Failed to copy text:", error);
     }
   }
 
@@ -78,8 +78,8 @@
     const clean_url = String(src).trim();
     try {
       await session.update_entity(slot === "fractal" ? "fractal" : "character", String(target.id), { profile_picture: clean_url });
-    } catch (err) {
-      console.error("[ImagePreview] Failed to set profile picture:", err);
+    } catch (error) {
+      console.error("[ImagePreview] Failed to set profile picture:", error);
     }
   }
 

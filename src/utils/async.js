@@ -157,7 +157,7 @@ export class CircuitBreaker {
   #success_count = 0;
   #last_failure_time = 0;
   #active_count = 0;
-  /** @type {Array<{ fn: () => Promise<any>, resolve: (val: any) => void, reject: (err: any) => void }>} */
+  /** @type {Array<{ fn: () => Promise<any>, resolve: (value: any) => void, reject: (error: any) => void }>} */
   #queue = [];
 
   /**
@@ -236,9 +236,9 @@ export class CircuitBreaker {
       const result = await item.fn();
       this.#on_success();
       item.resolve(result);
-    } catch (err) {
+    } catch (error) {
       this.#on_failure();
-      item.reject(err);
+      item.reject(error);
     } finally {
       this.#active_count -= 1;
       this.#process_queue();

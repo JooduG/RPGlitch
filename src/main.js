@@ -65,8 +65,8 @@ export const app_bootstrap = {
       }
 
       mount(App, { target: document.body });
-    } catch (err) {
-      console.error("[Engine] 🚫 Critical Failure:", err);
+    } catch (error) {
+      console.error("[Engine] 🚫 Critical Failure:", error);
 
       const error_template = `
                 <div style="background:var(--color-chalk); color:var(--color-red); padding:calc(var(--spacing-unit) * 8); font-family:var(--font-mono); height:100vh; overflow:auto;">
@@ -79,7 +79,7 @@ export const app_bootstrap = {
 
       const error_stack = fragment.querySelector("#user-content-error-stack");
       if (error_stack) {
-        error_stack.textContent = /** @type {any} */ (err).stack || String(err);
+        error_stack.textContent = /** @type {any} */ (error).stack || String(error);
       }
 
       document.body.replaceChildren(fragment);

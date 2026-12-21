@@ -224,8 +224,8 @@ export function roll(node, direction = 1) {
           target.style.transform = "rotate(0deg)";
           return;
         }
-        const val = angle_spring.current;
-        target.style.transform = `rotate(${val}deg)`;
+        const value = angle_spring.current;
+        target.style.transform = `rotate(${value}deg)`;
       });
     });
   }
@@ -750,8 +750,8 @@ export function guarded_transition(callback, options = {}) {
   const transition = document.startViewTransition(async () => {
     try {
       await callback();
-    } catch (err) {
-      console.error("[TransitionGuard] Callback error during view transition:", err);
+    } catch (error) {
+      console.error("[TransitionGuard] Callback error during view transition:", error);
     }
   });
 

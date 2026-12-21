@@ -26,7 +26,7 @@
 
 import { LENGTH_THRESHOLDS, EMOTIONAL_WEIGHT } from "@config";
 import { CLEAR_TOKENS, CLOTHING_KEYS, ENTITY_TAXONOMY, TEMPORAL_KEYS, VISUAL_EXCLUDED_KEYS } from "@definitions";
-import { MENTION_TOKEN_RE, collapse_whitespace, create_relational_context, parse_macros } from "@utils";
+import { MENTION_TOKEN_RE, as_string, collapse_whitespace, create_relational_context, parse_macros } from "@utils";
 
 /**
  * Keys whose repeated brackets aggregate into a single multi-item array.
@@ -187,7 +187,7 @@ function _format_entry_clean(entry, keep_hide_signal = false) {
  * @returns {string} clean tagged-field string
  */
 export function format_tagged_fields(text, options = {}) {
-  if (!text || typeof text !== "string") return "";
+  text = as_string(text);
   const { see_hidden = "own", is_counterpart = false, visual_only = false, reveal_hidden = false } = options;
 
   const entries = parse_tagged_fields(text);

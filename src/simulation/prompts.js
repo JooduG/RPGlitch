@@ -322,11 +322,11 @@ export function build_cast_map(entities = []) {
 function build_recent_block(recent_entries, { ai, user, fractal }) {
   const round_count = recent_entries.length;
   const rendered_recent = recent_entries
-    .map((h, idx) => {
+    .map((h, index) => {
       let recency_attr = "";
       if (round_count > 1) {
-        if (idx === 0) recency_attr = ' recency="oldest"';
-        else if (idx === round_count - 1) recency_attr = ' recency="newest"';
+        if (index === 0) recency_attr = ' recency="oldest"';
+        else if (index === round_count - 1) recency_attr = ' recency="newest"';
       } else if (round_count === 1) {
         recency_attr = ' recency="newest"';
       }
@@ -336,7 +336,7 @@ function build_recent_block(recent_entries, { ai, user, fractal }) {
         : h.role === "fractal" ? fractal?.name || "WORLD"
         : h.role === "system" ? "SYSTEM"
         : ai?.name || "AI");
-      const round_number = h.round !== undefined ? h.round : idx + 1;
+      const round_number = h.round !== undefined ? h.round : index + 1;
       const round_text = h.role === "user" ? h.text : strip_cognition_blocks(h.text);
       const context_attr = h.context_only ? ' context_only="true"' : "";
       return `    <ROUND number="${round_number}" origin="${origin}"${recency_attr}${context_attr}>${round_text}</ROUND>`;

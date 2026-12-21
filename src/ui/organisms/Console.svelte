@@ -251,9 +251,9 @@
                   max={1}
                   step={0.01}
                   bind:value={Audio.volume}
-                  onchange={(val) => {
-                    explicitly_muted = val === 0;
-                    Audio.is_muted = val === 0;
+                  onchange={(value) => {
+                    explicitly_muted = value === 0;
+                    Audio.is_muted = value === 0;
                   }} />
               </div>
             </div>
