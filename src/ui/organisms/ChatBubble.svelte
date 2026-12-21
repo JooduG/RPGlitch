@@ -308,38 +308,6 @@
                     {/each}
                   </div>
                 {/if}
-
-                {#if engine_telemetry.hygiene}
-                  {@const h = engine_telemetry.hygiene}
-                  <div class="flex flex-wrap items-center gap-tight">
-                    <span class="text-dev uppercase">Hygiene</span>
-                    {#if engine_telemetry.hygiene_cue}
-                      <span class="text-dev/90">{engine_telemetry.hygiene_cue}</span>
-                    {:else}
-                      <span class="text-frisk/70">clean</span>
-                    {/if}
-                    {#if h.opener_streak >= 3}<span>opener:{h.opener_streak}</span>{/if}
-                    {#if h.repeated_words?.length}<span>words:{h.repeated_words.length}</span>{/if}
-                    {#if h.repeated_bigrams?.length}<span>bigrams:{h.repeated_bigrams.length}</span>{/if}
-                  </div>
-                {/if}
-
-                {#if engine_telemetry.lawfulness}
-                  {@const l = engine_telemetry.lawfulness}
-                  <div class="flex flex-wrap items-center gap-tight">
-                    <span class="text-dev uppercase">Lawfulness</span>
-                    <span
-                      class={["rounded-sharp border px-1.5 py-0.5", l.passed ? "border-white/10 bg-white/5 text-frisk" : "border-dev/40 bg-dev/10 text-dev"]}>
-                      {l.passed ? "PASS" : "WARN"}
-                    </span>
-                    <span>pov:{l.pov?.expected}{l.pov?.ok ? "" : "!"}</span>
-                    <span>tense:{l.present_tense?.pct ?? 100}%</span>
-                    <span>think:{l.think_words ?? 0}w</span>
-                    {#if l.issues?.length}
-                      <span class="text-dev/90">{l.issues.join(" · ")}</span>
-                    {/if}
-                  </div>
-                {/if}
               </div>
             </Accordion>
           </div>

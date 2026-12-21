@@ -20,6 +20,4 @@ export * from "./history.js";
 export * from "./retrieval.js";
 export * from "./prompts.js";
 export * from "./proofreader.js";
-export * from "./hygiene.js";
 export * from "./physics.js";
-export * from "./lawfulness.js";

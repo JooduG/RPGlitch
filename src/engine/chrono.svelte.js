@@ -21,7 +21,6 @@ import { ENTITY_TAXONOMY, TEMPORAL_KEYS } from "@definitions";
 import { Audio, embedder } from "@media";
 import {
   apply_tagged_field_deltas,
-  audit_turn_lawfulness,
   compile_prompt,
   dequantize_int8,
   evaluate_round_physics,
@@ -378,13 +377,7 @@ async function run_turn(user_input, _options = {}) {
 
     const prose = outcome?.character_turn?.prose || "";
     const think = outcome?.character_turn?.think || "";
-    const initial_telemetry = {
-      physics: physics_result?.telemetry ?? null,
-      physics_cue: physics_result?.cue || "",
-      hygiene: outcome?.character_turn?.hygiene_telemetry ?? null,
-      hygiene_cue: outcome?.character_turn?.hygiene_cue || "",
-      lawfulness: audit_turn_lawfulness({ prose, think, entities: entities_for_turn, history }),
-    };
+    const initial_telemetry = { physics: physics_result?.telemetry ?? null, physics_cue: physics_result?.cue || "" };
 
     const persisted_entry = await persist_turn_rows({
       prose,
@@ -860,7 +853,7 @@ export async function generate_user_draft(
     round: Number(session_source?.round || 1),
     entities: { AI: user_quadrant, USER: ai_quadrant, FRACTAL: fractal_quadrant },
     history,
-    skip_hygiene: true,
+    skip_physics: true,
     signal,
     onChunk: (chunk) => {
       emit_draft_prose(chunk);

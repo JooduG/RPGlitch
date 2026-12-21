@@ -15,6 +15,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Removed `hygiene.js` & `lawfulness.js` (`src/simulation/`, `src/engine/`, `src/ui/organisms/ChatBubble.svelte`, `src/state/session.test.js`, `GEMINI.md`)**:
+  - Deleted `hygiene.js`, `hygiene.test.js`, `lawfulness.js`, and `lawfulness.test.js`, removed their exports from `src/simulation/index.js`, and cleaned up all `hygiene_cue` / `hygiene_telemetry` / `lawfulness` wiring in `prompts.js`, `turns.js`, `chrono.svelte.js`, `ChatBubble.svelte`, and tests (`skip_hygiene` renamed to `skip_physics`).
+
+- **Prologue Badges, `Create New` Polish & Stopword Deduplication (`src/ui/organisms/ChatBubble.svelte`, `src/ui/organisms/EntityCard.svelte`, `src/ui/Profile.svelte.js`, `src/ui/organisms/CardHand.svelte`, `src/simulation/hygiene.js`, `src/simulation/lawfulness.js`)**:
+  - Updated prologue style badges in `ChatBubble.svelte` to use `<EntityCard variant="badge" preview={true} ... />`, switched `badge` titles to bare `<h5>` (`Ubuntu Sans`), and pinned `<Avatar>` initials backdrop to `signature_color`.
+  - Opened `Create New` drafts directly in `Profile` edit mode (`ProfileState` constructor) with a random `signature_color` (`pick_random(SIGNATURE_COLORS)`).
+  - Exported `STOPWORDS` from `hygiene.js` and reused it in `lawfulness.js` (`SECRET_STOPWORDS`) to eliminate `85` duplicate English stopwords.
+
 - **`Create New` Unsaved-Draft Fix (`src/ui/organisms/CardHand.svelte`, `src/ui/Profile.svelte.js`, `src/state/interface.svelte.js`)**:
   - Deferred IndexedDB persistence and Storyboard slot selection until the user saves a new entity in `Profile`: `CardHand.handle_create_new()` now opens the unsaved draft directly in `Profile` edit mode, `Profile.cancel()` / unmodified `handle_close()` discard it by closing the modal, and `Profile.save()` selects the newly persisted entity into `app.editing_slot`.
 

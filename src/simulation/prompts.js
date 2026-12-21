@@ -62,8 +62,7 @@ Inside <think> (under ~80 words, close </think> before visible output):
 - Stay **objective**—no inner monologue in visible prose.`;
       }
 
-      const cues = [context.hygiene_cue, context.physics_cue].filter(Boolean);
-      const cue_block = cues.length > 0 ? `\n\n${cues.join("\n")}` : "";
+      const cue_block = context.physics_cue ? `\n\n${context.physics_cue}` : "";
       return `You are ${context.speaker_name}, the **main character** of ${context.fractal_name}. ${context.listener_name} is also here.
 
 ### Pacing & Style
@@ -461,7 +460,6 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
     is_character: Boolean(ai && ai.type !== "fractal"),
     camera_note: task_options.camera_note || "",
     subject_kind: task_options.subject_kind || "character",
-    hygiene_cue: typeof task_options.hygiene_cue === "string" ? task_options.hygiene_cue.trim() : "",
     physics_cue: typeof task_options.physics_cue === "string" ? task_options.physics_cue.trim() : "",
     round,
   };

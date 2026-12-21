@@ -118,13 +118,10 @@ describe("SessionStore (session)", () => {
     const story_id = await seed_story(2);
     await session.set_active(String(story_id));
 
-    const written = await session.log_message("Hello", "ai", "Silas", {
-      meta: { telemetry: { hygiene: { ok: true }, physics: { step_distance: 0.2, flags: [] } } },
-    });
+    const written = await session.log_message("Hello", "ai", "Silas", { meta: { telemetry: { physics: { step_distance: 0.2, flags: [] } } } });
     await session.patch_entry_meta(written.id, { telemetry: { post_physics: { step_distance: 0.05, flags: [] } } });
 
     const updated = session.feed.find((e) => String(e.id) === String(written.id));
-    expect(updated?.meta?.telemetry?.hygiene).toEqual({ ok: true });
     expect(updated?.meta?.telemetry?.physics).toEqual({ step_distance: 0.2, flags: [] });
     expect(updated?.meta?.telemetry?.post_physics).toEqual({ step_distance: 0.05, flags: [] });
   });
