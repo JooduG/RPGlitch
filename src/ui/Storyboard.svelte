@@ -169,7 +169,7 @@
             variant="badge"
             role_label="Visual Style"
             icon="paintbrush"
-            entity={active_visual.id !== "none" ? { name: active_visual.name, profile_picture: active_visual.portrait } : null} />
+            entity={active_visual.id !== "default" ? { name: active_visual.name, profile_picture: active_visual.portrait } : null} />
         </div>
       {/snippet}
     </Dropdown>

@@ -148,7 +148,7 @@
         <div class="grid shrink-0 grid-cols-2 gap-tight md:gap-standard" data-msg-styles>
           <div
             data-msg-style="narrative"
-            use:tooltip={`${story_narrative.name}: ${story_narrative.description}`}
+            use:tooltip={story_narrative.prompt ? `${story_narrative.name}: ${story_narrative.prompt}` : story_narrative.name}
             role="img"
             aria-label={`Narrative style: ${story_narrative.name}`}
             class="aspect-square min-h-0 w-full">
@@ -161,7 +161,7 @@
           </div>
           <div
             data-msg-style="visual"
-            use:tooltip={`${story_visual.name}: ${story_visual.description}`}
+            use:tooltip={story_visual.prompt ? `${story_visual.name}: ${story_visual.prompt}` : story_visual.name}
             role="img"
             aria-label={`Visual style: ${story_visual.name}`}
             class="aspect-square min-h-0 w-full">
@@ -170,7 +170,7 @@
               preview={true}
               role_label="Visual Style"
               icon="paintbrush"
-              entity={story_visual.id !== "none" ? { name: story_visual.name, profile_picture: story_visual.portrait } : null} />
+              entity={story_visual.id !== "default" ? { name: story_visual.name, profile_picture: story_visual.portrait } : null} />
           </div>
         </div>
       </div>

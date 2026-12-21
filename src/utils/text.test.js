@@ -181,13 +181,15 @@ describe("entity_avatar_props", () => {
 describe("to_style_dropdown_items", () => {
   it("transforms registry map to dropdown options", () => {
     const map = {
-      default: { id: "default", name: "Default Prose", description: "Standard voice" },
-      noir: { id: "noir", name: "Noir Detective", description: "Gritty streets", elements: ["noir", "gritty"], portrait: "noir.png" },
+      default: { id: "default", name: "Default Prose" },
+      noir: { id: "noir", name: "Noir Detective", prompt: "Gritty streets", elements: ["noir", "gritty"], portrait: "noir.png" },
+      film: { id: "film", name: "Film Grain", prompt: "[STOCK: 35mm]", portrait: "film.png" },
     };
     const items = to_style_dropdown_items(map, "default");
     expect(items).toEqual([
-      { value: "default", label: "Default Prose", portrait: "", tag: "DEFAULT", tooltip: "Standard voice" },
+      { value: "default", label: "Default Prose", portrait: "", tag: "DEFAULT", tooltip: "Default Prose" },
       { value: "noir", label: "Noir Detective", portrait: "noir.png", tag: "noir", tooltip: "Gritty streets" },
+      { value: "film", label: "Film Grain", portrait: "film.png", tag: "", tooltip: "[STOCK: 35mm]" },
     ]);
   });
 });

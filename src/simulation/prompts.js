@@ -547,7 +547,7 @@ export function fetch_image_prompt_parts(entity = {}, style_key = null) {
   const parts = [];
 
   const style = VISUAL_STYLES[resolve_style(style_key, null, VISUAL_STYLES, "default")] ?? VISUAL_STYLES.default;
-  if (style?.positive_prompt) parts.push(style.positive_prompt);
+  if (style?.prompt) parts.push(style.prompt);
   const negative_prompt = style?.negative_prompt?.trim() || "";
 
   const color_label = get_signature_label(entity);

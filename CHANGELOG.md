@@ -15,6 +15,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Removed Duplicate Style `description` Fields & Unified `prompt` Key (`src/definitions/narrative-styles.js`, `src/definitions/visual-styles.js`, `src/engine/scenography.js`, `src/simulation/prompts.js`, `src/utils/text.js`, `src/utils/text.test.js`, `src/ui/organisms/ChatBubble.svelte`)**:
+  - Removed `description` from all `NARRATIVE_STYLES` and `VISUAL_STYLES` entries so tooltips read directly from `prompt` (falling back to `name` for `default`).
+  - Renamed `VISUAL_STYLES.*.positive_prompt` → `prompt` so both style catalogs share the same base shape (`{ id, name, portrait?, prompt? }`, with `negative_prompt` unique to visual styles).
+
+- **De-Leaked Narrative & Visual Style Catalogs (`src/definitions/narrative-styles.js`, `src/definitions/visual-styles.js`)**:
+  - Stripped hardcoded setting props, plot tropes, and era furniture across all 23 `NARRATIVE_STYLES` entries in favor of pure prose physics and setting-agnostic sensory priorities (no IDs renamed, merged, or pruned).
+  - Stripped decade/era labels (`1940s`, `1970s`, `1990s`, `1950s`, `1980s`, `Edo-period`, `Baroque`), forced props (venetian blinds, CCTV timestamps, cathedral arches, spiral notebooks, dystopian signage, neon grids), and hostile cross-genre `negative_prompt` exclusions (`ghibli`, `disney`, `pulp`, `cyberpunk`, `synthwave`) across `VISUAL_STYLES`.
+
 - **Style Pipeline Bug Fixes & `default` Sentinel Unification (`src/definitions/narrative-styles.js`, `src/definitions/visual-styles.js`, `src/engine/scenography.js`, `src/simulation/prompts.js`, `src/data/story-library.js`, `src/ui/Storyboard.svelte`, `src/ui/Storyboard.svelte.js`, `src/ui/organisms/ChatBubble.svelte`, `src/ui/organisms/VisualWing.svelte`)**:
   - Removed omitted-punctuation / omitted-quotation-marks instructions from `cormac_mccarthy` and `sally_rooney` in `narrative-styles.js` so dialogue formatting stays intact.
   - Updated `refine_image_prompt()` fallback in `scenography.js` to prepend `style_def?.positive_prompt` on non-`story_scene` timeouts/errors instead of applying `negative_prompt` without its matching positive tokens.

@@ -288,7 +288,7 @@ export function to_style_dropdown_items(styles_map, default_key = "default") {
     label: style.name || style.id || "",
     portrait: style.portrait || "",
     tag: style.id === default_key ? "DEFAULT" : style.elements?.[0] || style.genre || "",
-    tooltip: style.description || style.name || "",
+    tooltip: style.prompt || style.name || "",
   }));
 }
 

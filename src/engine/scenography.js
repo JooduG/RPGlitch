@@ -36,7 +36,7 @@ export async function refine_image_prompt(text, type = "character", entity = nul
 
   try {
     const target_entity = entity || (type === "fractal" ? session.active_fractal : session.active_ai);
-    const style_cues = style_def?.positive_prompt || "";
+    const style_cues = style_def?.prompt || "";
     const trimmed_text = text.trim();
     const camera_note = style_cues && !trimmed_text.includes(style_cues) ? `${trimmed_text} | Aesthetic Style: ${style_cues}` : trimmed_text;
 
@@ -96,7 +96,7 @@ export async function refine_image_prompt(text, type = "character", entity = nul
   } catch (err) {
     if (is_abort_error(err, signal)) throw err;
     return {
-      prompt: type === "story_scene" ? "" : [style_def?.positive_prompt, text.trim()].filter(Boolean).join(", "),
+      prompt: type === "story_scene" ? "" : [style_def?.prompt, text.trim()].filter(Boolean).join(", "),
       negative_prompt: style_def?.negative_prompt || "",
       error: err?.message || String(err),
     };
