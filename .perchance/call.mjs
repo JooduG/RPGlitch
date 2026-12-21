@@ -6,9 +6,9 @@
 //   node .perchance/call.mjs tools [toolName]   (or --help)
 //   node .perchance/call.mjs wait <reqId>
 //   node .perchance/call.mjs cancel <reqId>
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -328,9 +328,7 @@ async function waitForResult(id, waitMs, checkPickup) {
         const data = JSON.parse(raw);
         try {
           await retryIo(() => fs.unlinkSync(resPath));
-        } catch {
-          /* empty */
-        }
+        } catch {}
         return data;
       } catch (e) {
         if (!firstParseErrAt) firstParseErrAt = Date.now();
@@ -430,18 +428,14 @@ function onSignal(sig) {
       try {
         fs.unlinkSync(reqPath);
         unlinkedBeforePickup = true;
-      } catch {
-        /* empty */
-      }
+      } catch {}
       if (!unlinkedBeforePickup) {
         const tmp = path.join(RPC_DIR, "cancel-" + id + ".json.tmp." + process.pid);
         const dst = path.join(RPC_DIR, "cancel-" + id + ".json");
         fs.writeFileSync(tmp, JSON.stringify({ id, requestedAt: Date.now(), noAck: true, reason: sig }), "utf8");
         fs.renameSync(tmp, dst);
       }
-    } catch {
-      /* empty */
-    }
+    } catch {}
   }
   process.exit(sig === "SIGINT" ? 130 : 143);
 }
@@ -499,14 +493,10 @@ async function main() {
           const d = JSON.parse(await retryIo(() => fs.readFileSync(ackPath, "utf8")));
           try {
             await retryIo(() => fs.unlinkSync(ackPath));
-          } catch {
-            /* empty */
-          }
+          } catch {}
           console.log(JSON.stringify(d, null, 2));
           process.exit(d && d.ok !== false ? 0 : 1);
-        } catch {
-          /* empty */
-        }
+        } catch {}
       }
       await sleep(80);
     }

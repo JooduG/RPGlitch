@@ -48,6 +48,7 @@ export default defineConfig([
       "**/*scrobbles**",
       "**/templates/**",
       "**/rpc/**",
+      "**/.perchance/**",
       "**/test-results/**",
       "**/yarn.lock",
       "**/scratch/**",

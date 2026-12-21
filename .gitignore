@@ -30,6 +30,7 @@
 **/*scrobbles**
 **/templates/**
 **/rpc/**
+**/.perchance/**
 **/test-results/**
 **/yarn.lock
 **/scratch/**
