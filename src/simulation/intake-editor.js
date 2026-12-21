@@ -140,11 +140,11 @@ export function safe_parse_json(raw, options = {}) {
  *
  * @param {string|null|undefined} raw - Raw model output
  * @param {string} [start_with=""] - The startWith prefix sent to transport
- * @returns {{ think: string, prose: string, content: string }} `content` aliases `prose`.
+ * @returns {{ think: string, prose: string }}
  */
 export function parse_think_block(raw, start_with = "") {
   if (!raw || typeof raw !== "string") {
-    return { think: "", prose: "", content: "" };
+    return { think: "", prose: "" };
   }
 
   let text = raw;
@@ -198,7 +198,7 @@ export function parse_think_block(raw, start_with = "") {
   const think_string = think_accumulator.length > 0 ? think_accumulator.join("\n\n") : "";
   const cleaned_content = content.trim();
 
-  return { think: think_string || "", prose: cleaned_content, content: cleaned_content };
+  return { think: think_string || "", prose: cleaned_content };
 }
 
 // [TEXT CLEANING & PROSE NORMALIZATION]

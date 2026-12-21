@@ -18,7 +18,6 @@ describe("CardHand", () => {
   });
 
   it("closes when clicking outside on the backdrop", async () => {
-    const close_spy = vi.spyOn(app, "close_card_hand");
     const { container } = render(CardHand, { is_open: true, card_hand_type: "ai" });
 
     const backdrop = container.querySelector('[data-modal-layer="cardhand"]');
@@ -28,8 +27,7 @@ describe("CardHand", () => {
     await fireEvent.pointerDown(backdrop);
     await fireEvent.click(backdrop);
 
-    expect(close_spy).toHaveBeenCalled();
-    close_spy.mockRestore();
+    expect(app.card_hand.open).toBe(false);
   });
 
   it("opens the import modal without prematurely closing card_hand", async () => {
@@ -49,7 +47,6 @@ describe("CardHand", () => {
     const mock_character = { id: "char-123", name: "Imported User", type: "character" };
     vi.spyOn(engine, "import_entities").mockResolvedValue({ character: mock_character, fractal: null });
     const select_spy = vi.spyOn(app, "select_entity");
-    const close_spy = vi.spyOn(app, "close_card_hand");
 
     const { getByLabelText, getByRole } = render(CardHand, { is_open: true, card_hand_type: "user" });
 
@@ -66,7 +63,7 @@ describe("CardHand", () => {
 
     expect(engine.import_entities).toHaveBeenCalled();
     expect(select_spy).toHaveBeenCalledWith("user", mock_character);
-    expect(close_spy).toHaveBeenCalled();
+    expect(app.card_hand.open).toBe(false);
 
     vi.restoreAllMocks();
   });

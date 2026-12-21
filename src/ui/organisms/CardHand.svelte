@@ -9,7 +9,7 @@
   import { fly_card_in, fly_card_out, freeze_card_transitions, motion } from "@media";
   import { Modal, SourceField } from "@molecules";
   import { app, execution } from "@state";
-  import { pick_random, SIGNATURE_COLORS } from "@utils";
+  import { first_line_error, pick_random, SIGNATURE_COLORS } from "@utils";
   import { tick } from "svelte";
   import { quartOut } from "svelte/easing";
   import EntityCard from "./EntityCard.svelte";
@@ -96,9 +96,6 @@
       return;
     }
     import_error_message = "";
-    if (info.kind === "url") console.info(`Fetched ${info.chars?.toLocaleString()} chars from ${info.url}`);
-    else if (info.kind === "file") console.info(`Loaded ${info.name}${info.chars ? ` (${info.chars.toLocaleString()} chars)` : ""}`);
-    else if (info.kind === "image") console.info(`Loaded avatar from ${info.name || info.url}`);
   }
 
   async function execute_entity_import() {
@@ -113,7 +110,7 @@
 
     import_loading = true;
     import_error_message = "";
-    execution.set_intent_active(true);
+    execution.intent_active = true;
 
     try {
       const created = await import_entities(import_raw_text, { import_character, import_fractal, image_data: import_image_data });
@@ -124,13 +121,13 @@
       import_image_data = null;
       await tick();
       show_import_modal = false;
-      app.close_card_hand();
-    } catch (err) {
-      console.error(err);
-      import_error_message = err.message || "Failed to import entities.";
+      app.card_hand.open = false;
+    } catch (error) {
+      console.error(error);
+      import_error_message = first_line_error(error, "Failed to import entities.");
     } finally {
       import_loading = false;
-      execution.set_intent_active(false);
+      execution.intent_active = false;
     }
   }
 
@@ -138,7 +135,7 @@
     const type = card_hand_type === "fractal" ? "fractal" : "character";
     const draft = create_new(type, { name: `New ${type === "character" ? "Character" : "Fractal"}`, signature_color: pick_random(SIGNATURE_COLORS) });
     app.open_profile(draft, card_hand_type);
-    app.close_card_hand();
+    app.card_hand.open = false;
   }
 
   function handle_open_import() {
@@ -154,7 +151,7 @@
 
     if (motion.is_reduced) {
       app.select_entity(card_hand_type, entity);
-      app.close_card_hand();
+      app.card_hand.open = false;
       return;
     }
 
@@ -164,7 +161,7 @@
     );
     if (!source || !target) {
       app.select_entity(card_hand_type, entity);
-      app.close_card_hand();
+      app.card_hand.open = false;
       return;
     }
     fly_card_to_slot(entity, source, target);
@@ -172,7 +169,7 @@
 
   function fly_card_to_slot(entity, source, target) {
     flight_active = true;
-    app.close_card_hand();
+    app.card_hand.open = false;
 
     const existing =
       card_hand_type === "ai" ? app.selected_ai
@@ -250,7 +247,7 @@
 </script>
 
 <svelte:window
-  onkeydown={(e) => e.key === "Escape" && is_open && !show_import_modal && app.close_card_hand()}
+  onkeydown={(e) => e.key === "Escape" && is_open && !show_import_modal && (app.card_hand.open = false)}
   onpointermove={handle_pointer_move}
   onwheel={handle_wheel} />
 
@@ -287,7 +284,7 @@
 {/snippet}
 
 {#if is_open}
-  <Backdrop onclick={() => app.close_card_hand()} layer="cardhand">
+  <Backdrop onclick={() => (app.card_hand.open = false)} layer="cardhand">
     <div
       in:card_hand_in
       out:card_hand_out

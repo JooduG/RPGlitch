@@ -65,8 +65,6 @@ export const app_bootstrap = {
       }
 
       mount(App, { target: document.body });
-
-      console.info("[Engine] >> System Online.");
     } catch (err) {
       console.error("[Engine] 🚫 Critical Failure:", err);
 
@@ -90,7 +88,5 @@ export const app_bootstrap = {
 };
 
 if (import.meta.env.MODE !== "test") {
-  app_bootstrap.init().then(() => {
-    console.info("[Engine] Entry point active. Handing off to Bootstrap.");
-  });
+  app_bootstrap.init();
 }

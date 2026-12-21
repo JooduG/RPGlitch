@@ -139,7 +139,7 @@
         type={slot.type}
         {entity}
         role_label={slot.role_label}
-        onclick={() => (entity ? app.toggle_profile(true, entity, slot.type) : app.open_card_hand(slot.type))} />
+        onclick={() => (entity ? app.toggle_profile(true, entity, slot.type) : ((app.card_hand.type = slot.type), (app.card_hand.open = true)))} />
     {/if}
   </div>
 {/each}

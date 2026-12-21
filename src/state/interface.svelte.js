@@ -12,7 +12,6 @@ import { SvelteSet } from "svelte/reactivity";
 
 /**
  * @typedef {Object} AppSettings
- * @property {boolean} call_mode - Toggles the immersive 'Call' UI overlay for focus.
  * @property {boolean} auto_scroll - Toggles automatic log scrolling to the bottom of the stack.
  * @property {boolean} dev_mode - Enables the Telemetry HUD and system debug overrides.
  * @property {boolean} dev_grid_visible - Toggles the visual chess grid overlay.
@@ -85,7 +84,7 @@ export class InterfaceStore {
   story_title_parts = $state([]);
 
   /** @type {AppSettings} */
-  settings = $state({ call_mode: false, auto_scroll: true, dev_mode: false, dev_grid_visible: false });
+  settings = $state({ auto_scroll: true, dev_mode: false, dev_grid_visible: false });
 
   ghostwrite_request = $state(0);
   stories_version = $state(0);
@@ -189,15 +188,6 @@ export class InterfaceStore {
     if (type === "ai") this.selected_ai = clean;
     else if (type === "user") this.selected_user = clean;
     else if (type === "fractal") this.selected_fractal = clean;
-    this.card_hand.open = false;
-  };
-
-  open_card_hand = (/** @type {'ai' | 'user' | 'fractal' | null} */ type) => {
-    this.card_hand.type = type;
-    this.card_hand.open = true;
-  };
-
-  close_card_hand = () => {
     this.card_hand.open = false;
   };
 

@@ -107,14 +107,14 @@ describe("collapse_whitespace & normalize_comma_spacing", () => {
 });
 
 describe("count_tokens & CONTEXT_BUDGET calibration", () => {
-  const original_generate_text = globalThis.window?.generateText;
+  const original_generate_text = globalThis.window?.generate_text;
 
   afterEach(() => {
     if (globalThis.window) {
       if (original_generate_text === undefined) {
-        delete globalThis.window.generateText;
+        delete globalThis.window.generate_text;
       } else {
-        globalThis.window.generateText = original_generate_text;
+        globalThis.window.generate_text = original_generate_text;
       }
     }
   });
@@ -135,10 +135,10 @@ describe("count_tokens & CONTEXT_BUDGET calibration", () => {
   it("get_context_window_tokens reads Perchance idealMaxContextTokens and falls back to FALLBACK_MAX", () => {
     expect(get_context_window_tokens()).toBe(CONTEXT_BUDGET.FALLBACK_MAX);
 
-    globalThis.window.generateText = () => ({ idealMaxContextTokens: 16384 });
+    globalThis.window.generate_text = () => ({ idealMaxContextTokens: 16384 });
     expect(get_context_window_tokens()).toBe(16384);
 
-    globalThis.window.generateText = () => ({ idealMaxContextTokens: -1 });
+    globalThis.window.generate_text = () => ({ idealMaxContextTokens: -1 });
     expect(get_context_window_tokens()).toBe(CONTEXT_BUDGET.FALLBACK_MAX);
   });
 });

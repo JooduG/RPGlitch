@@ -3,7 +3,7 @@
   import { TIMING_MS } from "@config";
   import { chrono_engine } from "@engine";
   import { item_in, motion } from "@media";
-  import { CardSkeleton, Dialog, UndoToast } from "@molecules";
+  import { CardSkeleton, Dialog } from "@molecules";
   import { ChatBubble, DevBubble, ImageBubble } from "@organisms";
   import { canonicalize_role, is_telemetry_meta } from "@simulation";
   import { app, execution, session } from "@state";
@@ -324,7 +324,20 @@
             ]}
             in:item_in={{ duration: 200 }}>
             <div class="w-[calc(var(--spacing-grid-column-unit)*5)]">
-              <UndoToast undo_window_ms={TIMING_MS.INTERACTION} on_undo={() => undo_delete(entry.id)} />
+              <div
+                role="status"
+                style:--color-signature="var(--color-dev)"
+                class="glass-panel relative flex w-full items-center justify-between gap-standard overflow-hidden rounded-standard px-5 py-3.5 text-whisper text-frisk">
+                <div class="flex items-center gap-tight">
+                  <span class="h-2 w-2 animate-pulse rounded-full bg-signature shadow-glow"></span>
+                  <span class="type-data text-frisk/80">Entry removed</span>
+                </div>
+                <Button variant="secondary" size="small" onclick={() => undo_delete(entry.id)}>Undo</Button>
+                <span
+                  aria-hidden="true"
+                  class="absolute inset-x-0 bottom-0 h-px origin-left bg-signature"
+                  style="animation: undo-countdown-shrink {TIMING_MS.INTERACTION}ms linear forwards;"></span>
+              </div>
             </div>
           </div>
         {:else if is_telemetry_meta(entry.meta)}

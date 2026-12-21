@@ -46,7 +46,7 @@ describe("src/engine/transport.js", () => {
       }
     });
 
-    it("passes startWith and stopSequences down to the underlying generator", async () => {
+    it("passes startWith down to the underlying generator (no stopSequences passthrough)", async () => {
       const original_gen = window.generate_text;
       let captured_params = null;
 
@@ -57,16 +57,16 @@ describe("src/engine/transport.js", () => {
 
       try {
         const stream_fn = create_live_stream_fn();
-        await stream_fn("System prompt", { startWith: "<think>My thoughts</think>\nFirst line", stopSequences: ["\n\n"] });
+        await stream_fn("System prompt", { startWith: "<think>My thoughts</think>\nFirst line" });
 
         expect(captured_params.startWith).toBe("<think>My thoughts</think>\nFirst line");
-        expect(captured_params.stopSequences).toEqual(["\n\n"]);
+        expect(captured_params.stopSequences).toBeUndefined();
       } finally {
         window.generate_text = original_gen;
       }
     });
 
-    it("forwards onToken and onChunk chunks without dedup (callers use one channel)", async () => {
+    it("forwards plugin chunks without dedup (both handler keys feed onChunk)", async () => {
       const original_gen = window.generate_text;
       const chunks_emitted = [];
 
@@ -201,20 +201,18 @@ describe("src/engine/transport.js", () => {
   });
 
   describe("mock runner single delivery + stream teardown", () => {
-    it("delivers each mock chunk once (onChunk preferred) and returns the mock message", async () => {
+    it("delivers each mock chunk once via onChunk and returns the mock message", async () => {
       const saved_text = window.generate_text;
       const saved_text2 = window.generateText;
       delete window.generate_text;
       delete window.generateText;
 
       const on_chunk = vi.fn();
-      const on_token = vi.fn();
       try {
         const stream_fn = create_live_stream_fn();
-        const res = await stream_fn("anything", { onChunk: on_chunk, onToken: on_token, silent: true });
+        const res = await stream_fn("anything", { onChunk: on_chunk, silent: true });
         expect(typeof res).toBe("string");
         expect(res).toContain("long quote");
-        expect(on_token).not.toHaveBeenCalled();
         expect(on_chunk.mock.calls.length).toBeGreaterThan(3);
         expect(on_chunk.mock.calls.map((c) => c[0]).join("")).toBe(get_mock_message());
       } finally {

@@ -262,7 +262,7 @@
           <!-- Deck B: Storyboard -->
           {#if app.view === "storyboard"}
             <Accordion label="Storyboard" content_class="flex flex-col gap-standard">
-              <TextField is_edit={true} placeholder="Optional Prologue Instructions" bind:value={app.prologue} />
+              <TextField is_edit={true} placeholder="Optional Opening Text" bind:value={app.prologue} />
             </Accordion>
           {/if}
 

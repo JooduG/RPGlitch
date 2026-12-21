@@ -34,7 +34,6 @@ async function run_mock_generation(payload, options = {}) {
 
   const deliver = (chunk) => {
     if (options.onChunk) options.onChunk(chunk);
-    else if (options.onToken) options.onToken(chunk);
   };
 
   if (!options.silent) {
@@ -98,7 +97,6 @@ async function run_completion(ai_engine, job, options = {}, gate_signal = null) 
     accumulated += piece;
     if (!options.silent) execution.update_stream(piece);
     if (options.onChunk) options.onChunk(piece);
-    else if (options.onToken) options.onToken(piece);
   };
 
   const handlers = { onToken: handle_chunk, onChunk: handle_chunk };
@@ -107,14 +105,7 @@ async function run_completion(ai_engine, job, options = {}, gate_signal = null) 
     execution.start_stream(job.node_id || "temp", job.role || "ai");
   }
   try {
-    const generation = ai_engine({
-      instruction,
-      startWith: options.startWith != null ? String(options.startWith) : "",
-      stopSequences: options.stopSequences || options.stop_sequences || [],
-      stop_sequences: options.stopSequences || options.stop_sequences || [],
-      signal: effective_signal,
-      ...handlers,
-    });
+    const generation = ai_engine({ instruction, startWith: options.startWith != null ? String(options.startWith) : "", signal: effective_signal, ...handlers });
 
     const timeout_ms = Number.isFinite(options.timeout_ms) && options.timeout_ms > 0 ? options.timeout_ms : TIMING_MS.CEILING;
     let timeout_id = null;
@@ -165,6 +156,10 @@ async function run_completion(ai_engine, job, options = {}, gate_signal = null) 
  */
 export function create_live_stream_fn() {
   return (prompt, options = {}) => {
+    if (options.is_mock) {
+      return run_mock_generation({ role: options.role || "ai", node_id: options.node_id }, options);
+    }
+
     const ai_engine = resolve_perchance_plugin("generate_text");
 
     if (!ai_engine || typeof ai_engine !== "function") {

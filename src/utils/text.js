@@ -5,6 +5,7 @@
  */
 
 import { CONTEXT_BUDGET } from "@config";
+import { resolve_perchance_plugin } from "./dom.js";
 import { get_signature_color } from "./palette.js";
 
 /**
@@ -60,14 +61,13 @@ export function truncate_at_word(text, limit = 200, options = {}) {
  * @returns {Record<string, any> | null}
  */
 function get_perchance_meta() {
-  if (typeof window !== "undefined" && typeof window.generateText === "function") {
-    try {
-      return window.generateText({ getMetaObject: true }) || null;
-    } catch {
-      return null;
-    }
+  const generate_text = resolve_perchance_plugin("generate_text");
+  if (typeof generate_text !== "function") return null;
+  try {
+    return generate_text({ getMetaObject: true }) || null;
+  } catch {
+    return null;
   }
-  return null;
 }
 
 /**

@@ -76,9 +76,9 @@ function render_think_html(raw_think) {
  */
 export function parse_message(raw_text) {
   let text = clean_image_prompts(raw_text || "");
-  const { content, think } = parse_think_block(text);
+  const { prose, think } = parse_think_block(text);
 
-  text = String(content || "")
+  text = String(prose || "")
     .replace(/\[(?:covert|secret|private|hidden)\s*:[^\]]*\]/gi, "")
     .replace(/[ \t]{2,}/g, " ");
   text = format_tagged_fields(text, { see_hidden: "none" });

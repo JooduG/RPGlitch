@@ -11,6 +11,7 @@ import { normalize_entity, create_from_selection, regenerate as regenerate_trail
 import { Audio } from "@media";
 import { compile_prompt, parse_think_block, reconstruct_history_from_feed } from "@simulation";
 import { app, execution, session } from "@state";
+import { first_line_error } from "@utils";
 import { continue_generation_step, create_prefill_suppressing_writer, resolve_continuation_separator, run_generation_step } from "./turns.js";
 import { get_transport, is_abort_error } from "./transport.js";
 import { capture_prologue_image } from "./scenography.js";
@@ -280,7 +281,7 @@ async function stream_fractal_beat(prompt, { node_id, signal = null, start_with 
 async function generate_opening(story_id, { signal = null } = {}) {
   if (!story_id) return null;
 
-  execution.set_loading(true);
+  execution.loading = true;
 
   try {
     const user_quadrant = normalize_entity(session.active_user || app.selected_user || {});
@@ -298,19 +299,27 @@ async function generate_opening(story_id, { signal = null } = {}) {
       attachments: [],
     });
 
-    const prologue_prompt = compile_prompt({
-      core: "CHARACTER",
-      round: 0,
-      entities: { USER: user_quadrant, FRACTAL: fractal_quadrant },
-      task_options: { narrative_style: session.active_story?.narrative_style ?? null },
-    });
-
-    const {
-      raw: raw_prologue,
-      think: prologue_think,
-      prose: prologue_body,
-    } = await stream_fractal_beat(prologue_prompt, { node_id, signal, start_with: "<think>\n" });
-    const prologue_text = prologue_body || raw_prologue || "".trim();
+    // Optional user-written opening text overrides the fractal leg verbatim
+    // (one-shot: consumed here so a later begin never replays it).
+    const user_opening = String(app.prologue || "").trim();
+    let prologue_text;
+    let prologue_think = "";
+    if (user_opening) {
+      app.prologue = "";
+      const parsed = parse_think_block(user_opening);
+      prologue_text = parsed.prose;
+      prologue_think = parsed.think;
+    } else {
+      const prologue_prompt = compile_prompt({
+        core: "CHARACTER",
+        round: 0,
+        entities: { USER: user_quadrant, FRACTAL: fractal_quadrant },
+        task_options: { narrative_style: session.active_story?.narrative_style ?? null },
+      });
+      const { raw: raw_prologue, think, prose: prologue_body } = await stream_fractal_beat(prologue_prompt, { node_id, signal, start_with: "<think>\n" });
+      prologue_text = prologue_body || raw_prologue || "".trim();
+      prologue_think = think;
+    }
 
     await session.edit_entry(node_id, prologue_text, { think: prologue_think });
 
@@ -327,7 +336,7 @@ async function generate_opening(story_id, { signal = null } = {}) {
     console.error("Prologue Failed:", e);
     throw e;
   } finally {
-    execution.set_loading(false);
+    execution.loading = false;
     execution.finish_generation();
   }
 }
@@ -463,8 +472,8 @@ class ChronoEngine {
    * @returns {Promise<any>}
    */
   async #with_stream_lock(fn) {
-    execution.set_intent_active(true);
-    execution.set_loading(true);
+    execution.intent_active = true;
+    execution.loading = true;
     const controller = new AbortController();
     execution.stream.abort_controller = controller;
     execution.stream.active = true;
@@ -475,9 +484,9 @@ class ChronoEngine {
         execution.stream.abort_controller = null;
       }
       execution.end_stream();
-      execution.set_loading(false);
+      execution.loading = false;
       execution.unlock();
-      execution.set_intent_active(false);
+      execution.intent_active = false;
     }
   }
 
@@ -516,7 +525,6 @@ class ChronoEngine {
         execution.start_generation("fractal");
         try {
           await generate_opening(story_id, { signal: controller.signal });
-          console.info("[Chrono] Prologue generated and opening turn executed.");
         } catch (e) {
           console.error("[Chrono] Prologue Failed:", e);
           throw e;
@@ -644,7 +652,6 @@ class ChronoEngine {
     } catch (err) {
       const error = /** @type {any} */ (err);
       if (is_abort_error(error, controller.signal)) {
-        console.info("[Chrono] Generation interrupted cleanly.");
         session.round = previous_round;
         return user_persisted;
       }
@@ -652,7 +659,12 @@ class ChronoEngine {
       console.error("[Chrono] Time Fracture:", error);
       session.round = previous_round;
 
-      session.add({ id: `err-${Date.now()}`, role: "system", text: `Simulation Error: ${error.message || "Unknown Time Fracture"}`, timestamp: Date.now() });
+      session.add({
+        id: `err-${Date.now()}`,
+        role: "system",
+        text: `Simulation Error: ${first_line_error(error, "Unknown Time Fracture")}`,
+        timestamp: Date.now(),
+      });
       return user_persisted;
     }
   }

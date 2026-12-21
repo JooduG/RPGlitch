@@ -5,7 +5,6 @@ export { default as ChatBubble } from "./ChatBubble.svelte";
 export { default as Console } from "./Console.svelte";
 export { default as ContextMenu } from "./ContextMenu.svelte";
 export { default as DevBubble } from "./DevBubble.svelte";
-export { default as DevWing } from "./DevWing.svelte";
 export { default as EntityCard } from "./EntityCard.svelte";
 export { default as ImageBubble } from "./ImageBubble.svelte";
 export { default as ImagePreview } from "./ImagePreview.svelte";

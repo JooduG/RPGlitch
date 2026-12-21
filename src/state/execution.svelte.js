@@ -69,16 +69,6 @@ export class ExecutionStore {
     this.phase = "idle";
   }
 
-  /** @param {boolean} active */
-  set_intent_active(active) {
-    this.intent_active = active;
-  }
-
-  /** @param {boolean} active */
-  set_loading(active) {
-    this.loading = active;
-  }
-
   /**
    * Initializes an active LLM stream for a node and role.
    * @param {string | null} id

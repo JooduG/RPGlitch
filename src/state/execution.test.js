@@ -5,8 +5,8 @@ describe("ExecutionStore (execution)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     execution.complete();
-    execution.set_intent_active(false);
-    execution.set_loading(false);
+    execution.intent_active = false;
+    execution.loading = false;
     execution.end_stream();
     execution.stream.abort_controller = null;
   });
@@ -18,14 +18,14 @@ describe("ExecutionStore (execution)", () => {
   });
 
   it("unifies phase, intent_active, and loading under busy", () => {
-    execution.set_loading(true);
+    execution.loading = true;
     expect(execution.busy).toBe(true);
-    execution.set_loading(false);
+    execution.loading = false;
     expect(execution.busy).toBe(false);
 
-    execution.set_intent_active(true);
+    execution.intent_active = true;
     expect(execution.busy).toBe(true);
-    execution.set_intent_active(false);
+    execution.intent_active = false;
     expect(execution.busy).toBe(false);
 
     execution.start_generation("ai");
@@ -62,8 +62,8 @@ describe("ExecutionStore (execution)", () => {
   it("recover() resets locks, aborts stream, and clears loading", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     execution.lock();
-    execution.set_intent_active(true);
-    execution.set_loading(true);
+    execution.intent_active = true;
+    execution.loading = true;
     execution.start_stream("node-1", "ai");
     execution.update_stream("partial");
     const mock_abort = vi.fn();

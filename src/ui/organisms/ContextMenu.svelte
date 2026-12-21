@@ -66,7 +66,7 @@
     if (surface === "storyboard") {
       const items = [{ label: "Profile", onSelect: () => on_open_profile(entity) }];
       push_portrait(items);
-      items.push({ separator: true }, { label: "Swap", onSelect: () => app.open_card_hand(type) });
+      items.push({ separator: true }, { label: "Swap", onSelect: () => ((app.card_hand.type = type), (app.card_hand.open = true)) });
       return items;
     }
 
@@ -92,18 +92,7 @@
       }
 
       if (type === "user") {
-        items.push(
-          {
-            label: app.settings.call_mode ? "Disable Microphone" : "Enable Microphone",
-            active: app.settings.call_mode,
-            onSelect: () => {
-              app.settings.call_mode = !app.settings.call_mode;
-              app.save_settings();
-            },
-          },
-          { separator: true },
-          { label: "Ghostwrite", onSelect: () => (app.ghostwrite_request += 1), disabled: execution.busy },
-        );
+        items.push({ separator: true }, { label: "Ghostwrite", onSelect: () => (app.ghostwrite_request += 1), disabled: execution.busy });
       }
 
       if (app.settings.dev_mode) {

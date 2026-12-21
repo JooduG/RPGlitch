@@ -26,6 +26,7 @@ _None currently queued — see Parking Lot below._
   11. **`console.info` success logs** (`main.js`, `chrono.svelte.js`, `CardHand.svelte`): keep as intentional runtime telemetry or trim to `warn`/`error` only?
 
 Operator input:
+
 1. approved
 2. So the original thinking here was like if the user had a specific beginning in mind to the story that this text field was like supposed to sort of overwrite the llm-generated beginning with whatever the user put in that text field so that the story started exactly how the user wanted it to start. What do you think, should we re-implement this like in the fractal character prompt or something? Or just double down on the fractal prologue and purge this?
 3. purge the stuff but not audiowing, we're implementing tts and call and all that at some point, all I know is that whatever we had isn't good enough so it's fine to purge it

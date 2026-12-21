@@ -3,14 +3,14 @@
    * @file src/ui/Profile.svelte
    * Entity profile modal orchestrating viewing, editing, time-travel inspection, and auxiliary wings.
    */
-  import { Avatar, Button, Icon, Label, Shimmer, tooltip } from "@atoms";
+  import { Accordion, Avatar, Button, Icon, Label, Shimmer, tooltip } from "@atoms";
   import { serialize_character_card, serialize_entity_for_export } from "@data";
   import { ENTITY_TAXONOMY, QUADRANT_ICONS, TEMPORAL_FIELD_SYNTAX, TEMPORAL_KEYS } from "@definitions";
-  import { motion } from "@media";
+  import { embedder, motion } from "@media";
   import { BracketList, Dialog, MacroText, Modal, TextField } from "@molecules";
-  import { DevWing, RelationalGraph, VisualWing } from "@organisms"; // AudioWing disabled - saved for later
+  import { RelationalGraph, VisualWing } from "@organisms"; // AudioWing disabled - saved for later
   import { app, execution, session } from "@state";
-  import { auto_resize, download_json_file, entity_avatar_props, get_signature_color, resolve_entity_type, sanitize_entity_id } from "@utils";
+  import { auto_resize, download_json_file, entity_avatar_props, format_datetime, get_signature_color, resolve_entity_type, sanitize_entity_id } from "@utils";
   import { fade } from "svelte/transition";
   import { ProfileState, normalize_field_value, parse_bracket_field } from "./Profile.svelte.js";
 
@@ -388,18 +388,51 @@
               class={[WING_CARD_CLASS, "flex flex-col gap-standard max-md:max-h-[65dvh] max-md:scrollbar-none max-md:overflow-y-auto max-md:pb-standard"]}
               transition:fade={{ duration: motion.is_reduced ? 0 : 250 }}>
               <!-- AudioWing disabled - saved for later: <AudioWing {profile_state} /> -->
-              <DevWing {profile_state} />
+              {@render dev_wing()}
             </div>
           {/if}
         {:else if app.settings.dev_mode}
           <div class={WING_CARD_CLASS}>
-            <DevWing {profile_state} />
+            {@render dev_wing()}
           </div>
         {/if}
       </aside>
     </div>
   </Modal>
 {/if}
+
+{#snippet dev_wing()}
+  <div
+    role="region"
+    aria-label="Developer telemetry"
+    class="flex w-full animate-[wing-item-slide-down_var(--motion-elastic)_forwards] flex-col gap-standard rounded-standard bg-frozen/30 p-standard backdrop-blur-mist"
+    style:--color-signature="var(--color-dev)">
+    <Accordion label="View JSON Data">
+      <div class="terminal-box max-h-60 overflow-y-auto bg-black/10 p-standard">
+        <pre class="m-0 type-data whitespace-pre-wrap">{JSON.stringify(profile_state.char, null, 2)}</pre>
+      </div>
+    </Accordion>
+
+    <div class="flex flex-col gap-tight">
+      <div class="flex justify-between gap-standard">
+        <span class="type-uppercase-label text-signature opacity-60">Embeddings:</span>
+        <span class="type-data text-frisk" title={embedder.last_error || ""}>
+          {embedder.status}{embedder.status === "warming" && embedder.progress != null ? ` (${embedder.progress}%)` : ""}{embedder.last_error ?
+            ` (${embedder.last_error})`
+          : ""}
+        </span>
+      </div>
+      <div class="flex justify-between gap-standard">
+        <span class="type-uppercase-label text-signature opacity-60">Born:</span>
+        <span class="type-data text-frisk">{format_datetime(profile_state.char?.created_at)}</span>
+      </div>
+      <div class="flex justify-between gap-standard">
+        <span class="type-uppercase-label text-signature opacity-60">Sync:</span>
+        <span class="type-data text-frisk">{format_datetime(profile_state.char?.updated_at)}</span>
+      </div>
+    </div>
+  </div>
+{/snippet}
 
 {#snippet temporal_grid()}
   {#each active_sections as section (section.id)}

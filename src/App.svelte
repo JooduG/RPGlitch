@@ -40,7 +40,7 @@
     if (!execution.stream.active || !execution.stream.content) return;
 
     const content = String(execution.stream.content);
-    if (!/<\/think\s*>/i.test(content) && !parse_think_block(content).content.trim()) return;
+    if (!/<\/think\s*>/i.test(content) && !parse_think_block(content).prose.trim()) return;
 
     app.begin_flight_claimed = true;
     const assets = capture_storyboard_flight();

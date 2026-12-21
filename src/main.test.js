@@ -94,7 +94,6 @@ describe("app_bootstrap", () => {
 
   test("successfully initializes all services in the correct order and mounts the app", async () => {
     const { mount } = await import("svelte");
-    const console_info_spy = vi.spyOn(console, "info").mockImplementation(() => {});
 
     _mock_session.is_ready = true;
 
@@ -116,9 +115,6 @@ describe("app_bootstrap", () => {
 
     const parallel_init_max_order = Math.max(session_sync_order, app_init_order);
     expect(mount_order).toBeGreaterThan(parallel_init_max_order);
-
-    expect(console_info_spy).toHaveBeenCalledWith(expect.stringContaining("System Online"));
-    console_info_spy.mockRestore();
   });
 
   test("does not use direct innerHTML assignment for the entire error template", async () => {
