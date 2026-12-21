@@ -67,9 +67,9 @@ export const NARRATIVE_STYLES = Object.freeze(
       id: "cormac_mccarthy",
       name: "Cormac McCarthy",
       portrait: "https://user.uploads.dev/file/d765a99e806b05f27cc8ba497ddf9ebe.png",
-      description: "A brutalist, stark narrative style using polysyndeton, omitted punctuation, and an objective, unvarnished gaze.",
+      description: "A brutalist, stark narrative style using polysyndeton and an objective, unvarnished gaze.",
       prompt:
-        "Write in stark, brutalist, biblical-cadence prose using polysyndeton—clauses bound by repeating conjunctions terminating in blunt declarations—with minimal punctuation and omitted quotation marks. Prioritize barren terrain, blood, cold steel, and wind, letting internal states be inferred purely from survival mechanics.",
+        "Write in stark, brutalist, biblical-cadence prose using polysyndeton—clauses bound by repeating conjunctions terminating in blunt declarations. Prioritize barren terrain, blood, cold steel, and wind, letting internal states be inferred purely from survival mechanics.",
     },
 
     david_lynch: {
@@ -175,10 +175,9 @@ export const NARRATIVE_STYLES = Object.freeze(
       id: "sally_rooney",
       name: "Sally Rooney",
       portrait: "https://user.uploads.dev/file/da37829ce26ec85c9c065da0358246ad.png",
-      description:
-        "Flat, unadorned prose stripped of quotation marks. Focuses on interpersonal power dynamics, intellectualized feelings, alienation, and class friction.",
+      description: "Flat, unadorned prose focusing on interpersonal power dynamics, intellectualized feelings, alienation, and class friction.",
       prompt:
-        "Write in flat, unadorned, monotone declarative prose with dialogue merged directly into paragraphs without quotation marks. Prioritize blank expressions, uncomfortable silences, and temperature/numbness, dissecting interpersonal power dynamics and emotional turmoil analytically.",
+        "Write in flat, unadorned, monotone declarative prose. Prioritize blank expressions, uncomfortable silences, and temperature/numbness, dissecting interpersonal power dynamics and emotional turmoil analytically.",
     },
 
     samuel_delany: {

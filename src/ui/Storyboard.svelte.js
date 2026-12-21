@@ -80,8 +80,8 @@ export class StoryboardController {
     const pick_user = pick_unclaimed(app.characters, pick_ai?.id ?? null);
     const base_fractal = pick_unclaimed(app.fractal_list);
     const pick_fractal = base_fractal || null;
-    app.selected_visual_style = pick_random(Object.keys(VISUAL_STYLES));
-    app.selected_narrative_style = pick_random(Object.keys(NARRATIVE_STYLES));
+    app.selected_visual_style = pick_random(Object.keys(VISUAL_STYLES).filter((key) => key !== "default"));
+    app.selected_narrative_style = pick_random(Object.keys(NARRATIVE_STYLES).filter((key) => key !== "default"));
 
     const picks = { ai: pick_ai, user: pick_user, fractal: pick_fractal };
     const commit_slot = (type, entity) => {

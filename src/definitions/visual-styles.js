@@ -15,8 +15,7 @@
  * - Negative bracket keys use neutral category labels (never `NO_*` prefixes)
  *   and remain deterministic (no `{A|B}` randomization) to prevent double
  *   negation or dropped exclusions.
- * - `none` defines `positive_prompt: ""` for uniform downstream consumption.
- * - No "default" tags (reserved sentinel).
+ * - `default` defines `positive_prompt: ""` for uniform downstream consumption.
  */
 
 // 1. Type Definitions
@@ -36,8 +35,8 @@
 /** @type {Readonly<Record<string, VisualStyle>>} */
 export const VISUAL_STYLES = Object.freeze(
   Object.assign(Object.create(null), {
-    none: {
-      id: "none",
+    default: {
+      id: "default",
       name: "Unstyled Draft",
       description: "Raw prompt generation without visual style tokens, enforcing baseline quality guards.",
       positive_prompt: "",

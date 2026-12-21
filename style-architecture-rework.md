@@ -22,7 +22,7 @@ To support wild cross-genre mashups cleanly, the report proposes applying the sa
 This rests on keeping two layers strictly decoupled:
 
 - **Genre / World (Fractal):** Defines what exists and happens—rules, threats, props, and dramatic conflicts—which belongs strictly inside the fractal itself.
-- **Style (The Lens):** Defines purely *how* the world is rendered in prose mechanics and visual craft, stripped completely of era nouns, setting props, and gimmicks.
+- **Style (The Lens):** Defines purely _how_ the world is rendered in prose mechanics and visual craft, stripped completely of era nouns, setting props, and gimmicks.
 
 Fractals, characters, and styles remain completely independent mix-and-match picks. Backwards compatibility is not required—existing catalog entries and IDs can be replaced cleanly.
 

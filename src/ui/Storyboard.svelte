@@ -35,7 +35,7 @@
   let is_custom = $state(false);
 
   const NARRATIVE_STYLE_OPTIONS = to_style_dropdown_items(NARRATIVE_STYLES, "default");
-  const VISUAL_STYLE_OPTIONS = to_style_dropdown_items(VISUAL_STYLES, "none");
+  const VISUAL_STYLE_OPTIONS = to_style_dropdown_items(VISUAL_STYLES, "default");
 
   const rolled_prefixes = $derived.by(() => {
     void app.card_hand.regenerate_count;
@@ -152,7 +152,7 @@
     </Dropdown>
     <Dropdown
       id="story-visual-style"
-      value={app.selected_visual_style ?? "none"}
+      value={app.selected_visual_style ?? "default"}
       items={VISUAL_STYLE_OPTIONS}
       label="Select Visual Style"
       matchWidth={false}
@@ -163,7 +163,7 @@
       trigger_style="min-width: var(--spacing-grid-row-unit); min-height: var(--spacing-grid-row-unit); aspect-ratio: 1 / 1;"
       onchange={(val) => (app.selected_visual_style = typeof val === "string" ? val : null)}>
       {#snippet trigger_content()}
-        {@const active_visual = (app.selected_visual_style && VISUAL_STYLES[app.selected_visual_style]) || VISUAL_STYLES.none}
+        {@const active_visual = (app.selected_visual_style && VISUAL_STYLES[app.selected_visual_style]) || VISUAL_STYLES.default}
         <div class="pointer-events-auto aspect-square size-full">
           <EntityCard
             variant="badge"

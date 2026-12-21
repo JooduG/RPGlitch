@@ -15,6 +15,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Style Pipeline Bug Fixes & `default` Sentinel Unification (`src/definitions/narrative-styles.js`, `src/definitions/visual-styles.js`, `src/engine/scenography.js`, `src/simulation/prompts.js`, `src/data/story-library.js`, `src/ui/Storyboard.svelte`, `src/ui/Storyboard.svelte.js`, `src/ui/organisms/ChatBubble.svelte`, `src/ui/organisms/VisualWing.svelte`)**:
+  - Removed omitted-punctuation / omitted-quotation-marks instructions from `cormac_mccarthy` and `sally_rooney` in `narrative-styles.js` so dialogue formatting stays intact.
+  - Updated `refine_image_prompt()` fallback in `scenography.js` to prepend `style_def?.positive_prompt` on non-`story_scene` timeouts/errors instead of applying `negative_prompt` without its matching positive tokens.
+  - Filtered `"default"` out of `shuffle()`'s random style pools in `Storyboard.svelte.js` so shuffling always picks an active narrative and visual style.
+  - Unified `VISUAL_STYLES.none` → `VISUAL_STYLES.default` across `visual-styles.js`, `story-library.js`, `scenography.js`, `prompts.js`, `ChatBubble.svelte`, `VisualWing.svelte`, `Storyboard.svelte`, and `Storyboard.svelte.js`.
+
 - **Accessibility & Skill Hygiene (`src/ui/organisms/EntityCard.svelte`, `.agents/skills/architect-blueprint/`)**:
   - Split `EntityCard.svelte`'s root `<div>` on `is_badge` with a shared `$derived` `card_class` and `{#snippet card_content()}` so `role="button"` is static on interactive cards, clearing the `a11y_no_noninteractive_tabindex` compiler warning.
   - Updated `architect-blueprint/SKILL.md` (`Dexie v6`, removed stale `egm-brainstorm`/`egm-review` refs, added Park/Incubate step) and condensed `references/memory-retrieval.md` from 890 KB (embedded base64 images) to 6 KB.

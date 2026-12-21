@@ -13,7 +13,7 @@
     .filter(([name]) => SIGNATURE_COLORS.includes(name))
     .sort(([, a], [, b]) => oklch_hue(a) - oklch_hue(b));
 
-  const VISUAL_STYLE_OPTIONS = to_style_dropdown_items(VISUAL_STYLES, "none");
+  const VISUAL_STYLE_OPTIONS = to_style_dropdown_items(VISUAL_STYLES, "default");
 </script>
 
 <script>
@@ -56,7 +56,7 @@
   const is_creative_disabled = $derived(!profile_state.is_editing || is_prompt_busy);
   // Wing-local style: feeds the FETCH button only. Cut off from the story row,
   // the entity row, and every other consumer on purpose.
-  let wing_visual_style = $state("none");
+  let wing_visual_style = $state("default");
 
   async function handle_creative_action() {
     if (profile_state.busy_fields.has("visual-prompt")) return;

@@ -546,7 +546,7 @@ export function fetch_image_prompt_parts(entity = {}, style_key = null) {
   if (!entity) return { prompt: "", negative_prompt: "" };
   const parts = [];
 
-  const style = VISUAL_STYLES[resolve_style(style_key, null, VISUAL_STYLES, "none")] ?? VISUAL_STYLES.none;
+  const style = VISUAL_STYLES[resolve_style(style_key, null, VISUAL_STYLES, "default")] ?? VISUAL_STYLES.default;
   if (style?.positive_prompt) parts.push(style.positive_prompt);
   const negative_prompt = style?.negative_prompt?.trim() || "";
 

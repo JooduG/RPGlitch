@@ -30,9 +30,9 @@ export async function refine_image_prompt(text, type = "character", entity = nul
     return { prompt: "", negative_prompt: "" };
   }
 
-  let style_key = resolve_style(explicit_style, null, VISUAL_STYLES, "none");
+  let style_key = resolve_style(explicit_style, null, VISUAL_STYLES, "default");
 
-  const style_def = VISUAL_STYLES[style_key] ?? VISUAL_STYLES.none;
+  const style_def = VISUAL_STYLES[style_key] ?? VISUAL_STYLES.default;
 
   try {
     const target_entity = entity || (type === "fractal" ? session.active_fractal : session.active_ai);
@@ -95,7 +95,11 @@ export async function refine_image_prompt(text, type = "character", entity = nul
     return { prompt, negative_prompt };
   } catch (err) {
     if (is_abort_error(err, signal)) throw err;
-    return { prompt: type === "story_scene" ? "" : text.trim(), negative_prompt: style_def?.negative_prompt || "", error: err?.message || String(err) };
+    return {
+      prompt: type === "story_scene" ? "" : [style_def?.positive_prompt, text.trim()].filter(Boolean).join(", "),
+      negative_prompt: style_def?.negative_prompt || "",
+      error: err?.message || String(err),
+    };
   }
 }
 

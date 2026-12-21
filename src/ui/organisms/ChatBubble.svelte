@@ -131,9 +131,9 @@
   {@const f = session.active_fractal || app.selected_fractal}
   {@const u = session.active_user || app.selected_user}
   {@const story_narrative_key = session.active_story?.narrative_style ?? app.selected_narrative_style ?? "default"}
-  {@const story_visual_key = session.active_story?.visual_style ?? app.selected_visual_style ?? "none"}
+  {@const story_visual_key = session.active_story?.visual_style ?? app.selected_visual_style ?? "default"}
   {@const story_narrative = NARRATIVE_STYLES[story_narrative_key] || NARRATIVE_STYLES.default}
-  {@const story_visual = VISUAL_STYLES[story_visual_key] || VISUAL_STYLES.none}
+  {@const story_visual = VISUAL_STYLES[story_visual_key] || VISUAL_STYLES.default}
   <div class="my-tight flex h-character-card-height w-full items-stretch gap-tight max-md:overflow-x-auto md:gap-standard" data-msg-trio>
     {#if a}
       <div class="min-w-0 grow max-md:min-w-28" data-msg-card="ai">

@@ -464,7 +464,7 @@ export async function create_from_selection(selection, deps = {}) {
     selection.fractal_id ? db.entities.get(selection.fractal_id) : null,
   ]);
 
-  const visual_style = selection.visual_style || "none";
+  const visual_style = selection.visual_style || "default";
   const narrative_style = selection.narrative_style || "default";
 
   const now = Date.now();
