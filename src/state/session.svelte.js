@@ -284,6 +284,12 @@ export class SessionStore {
   /** @param {string | number} id */
   async delete_entry(id) {
     await delete_log_entry(id, { log_store: this });
+    // A deleted newest turn must not leak its round increment: when the
+    // counter sits past every persisted entry (e.g. a garbled send deleted
+    // before any reply), re-derive it from the feed so the resend reuses
+    // the round instead of drifting every later entry by one.
+    const max_round = this.feed.reduce((max, entry) => Math.max(max, Number(entry?.round) || 0), 0);
+    if (max_round < Number(this.round || 0)) this.round = max_round;
   }
 
   /**

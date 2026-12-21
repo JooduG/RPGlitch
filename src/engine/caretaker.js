@@ -87,10 +87,14 @@ async function dedup_and_embed_past_memories(current, delta, target_key, entitie
 
     const cast_map = build_cast_map([entities.AI, entities.USER, entities.FRACTAL]);
     const existing_entries = parse_tagged_fields(current);
-    const existing_keys = new Set(existing_entries.map((e) => e.key));
+    const existing_by_key = new Map(existing_entries.map((e) => [e.key, e]));
     const new_candidates = [];
     for (const candidate of extract_memory_candidates(delta)) {
-      if (existing_keys.has(candidate.key.toUpperCase())) continue;
+      const existing_entry = existing_by_key.get(candidate.key.toUpperCase());
+      const scoped_id = scope_memory_id(target_key, candidate.key);
+      // Embed new keys, missing vectors, and changed facts under existing
+      // keys; only an unchanged fact with a live vector is skipped.
+      if (existing_entry && existing_vectors_map.has(scoped_id) && existing_entry.value.trim() === candidate.text.trim()) continue;
       const clean = sanitize_for_embedding(candidate.text, cast_map);
       if (!clean) continue;
       new_candidates.push({ candidate, clean });
@@ -247,9 +251,6 @@ async function run_consolidation_pass({ ai, user, fractal, history, story_id = n
     const last_applied_round = caretaker_last_applied_round.get(target_entity_key) ?? -1;
     if (context_round < last_applied_round) return;
 
-    await session.mark_caretaken?.(eligible_ids, target_entity_key);
-    caretaker_last_applied_round.set(target_entity_key, context_round);
-
     const target_key = caretaker_outcome.target.toUpperCase();
     const target_entity =
       target_key === "USER" ? session.active_user
@@ -274,6 +275,11 @@ async function run_consolidation_pass({ ai, user, fractal, history, story_id = n
 
     if (has_changes) {
       await session.save_entity(target_entity);
+      // Mark rows taken only once a change actually landed: parsed-but-empty
+      // passes leave their rows eligible so the next same-target pass can
+      // still record facts this pass declined to write.
+      await session.mark_caretaken?.(eligible_ids, target_entity_key);
+      caretaker_last_applied_round.set(target_entity_key, context_round);
       await emit_caretaker_telemetry_card(target_key, Number(context_round ?? 0), entities, quadrant_updates, caretaker_outcome._thought_process);
     }
   } catch (caretaker_err) {

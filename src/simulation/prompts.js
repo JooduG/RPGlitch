@@ -136,7 +136,7 @@ Output **strict JSON** starting with { and ending with }. No prose, comments, or
 - **Delta & Scope**: Record only concrete changes from \`ROUND\` entries without \`context_only="true"\`; leave untouched fields \`""\`.${user_agency_line}
 - **Continuity**: Ongoing conditions, injuries, locations, and promises persist until explicitly reversed. Emit \`[LOCATION: ...]\` when the scene moves, and \`[KEY: none]\` when an item or state is lost, spent, or removed (\`[CLOTHING: none]\` clears all worn clothing).
 - **Explicit Facts Only**: Record only what the rounds explicitly show—never infer unstated names, motives, or relations.
-- **Key Reuse**: Record each distinct event once in \`past\`. Reuse existing keys verbatim when updating a matching event.${keys_line}
+- **Key Reuse**: Record each distinct event once in \`past\`. Reuse existing keys verbatim when updating a matching event. Existing past keys are immutable history: never overwrite one with a different fact — a new event always gets a new key, even a related one.${keys_line}
 - **Real Values Only**: Never emit placeholder values ("previously established", "see above") — record the concrete fact or leave the field "". One fact carries one key: when an event matches an existing past key, reuse that exact key even if you would phrase it differently.
 - **Syntax**: ${TEMPORAL_FIELD_SYNTAX} Use alphanumeric \`UPPER_SNAKE_CASE\` keys only (\`A–Z\`, \`0–9\`, \`_\`). Matching keys overwrite old values except \`INVENTORY\` and \`STASH\` (which append).${entity_handles_line}
 

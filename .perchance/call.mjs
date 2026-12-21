@@ -6,9 +6,9 @@
 //   node .perchance/call.mjs tools [toolName]   (or --help)
 //   node .perchance/call.mjs wait <reqId>
 //   node .perchance/call.mjs cancel <reqId>
-import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -20,150 +20,8 @@ const HEARTBEAT_STALE_MS = 18000;
 const PARSE_GRACE_MS = 2000;
 const BUSY_RETRY_WINDOW_MS = 8000;
 
-const TOOL_SPECS = {
-  page_refresh: {
-    summary: "Sync disk edits into Perchance, reload live preview, return console/errors/warnings.",
-    args: {
-      preambleJs: { type: "string", desc: "Optional JS injected before generator rendering for this reload" },
-      confirmDeletes: { type: "boolean", desc: "Confirm large src/ deletions if held" },
-    },
-  },
-  page_eval: {
-    summary: "Run an async JS body inside the live preview iframe.",
-    args: {
-      js: { type: "string", desc: "Async JS body (top-level await supported)" },
-      path: { type: "string", desc: "Workspace JS file path to execute instead of --js" },
-      reload: { type: "boolean", desc: "Apply edits and reload preview before running" },
-      resultPath: { type: "string", desc: "Save return value (or data: URL PNG) under scratch/ or src/" },
-      timeoutMs: { type: "number", desc: "Timeout in ms (default 120000, max 500000)" },
-      confirmDeletes: { type: "boolean", desc: "Confirm large src/ deletions if --reload true" },
-    },
-  },
-  screenshot: {
-    summary: "Capture PNG/WebP/JPEG screenshot of the live preview (requires tab screenshare).",
-    args: {
-      outputPath: { type: "string", desc: "Output file under scratch/ or src/ (default scratch/shots/...)" },
-      format: { type: "string", desc: "png | webp | jpeg" },
-      quality: { type: "number", desc: "0.1..1 quality for webp/jpeg (default 0.92)" },
-      fullRes: { type: "boolean", desc: "Keep raw physical capture pixels instead of on-screen CSS size" },
-    },
-  },
-  record_video: {
-    summary:
-      "Record MP4/WebM video of the live preview into scratch/ (requires tab screenshare). One-shot with --durationMs, or interactive --action start then --action stop.",
-    args: {
-      action: { type: "string", desc: "Omit for one-shot clip, or 'start' / 'stop' to run page_eval while recording" },
-      durationMs: { type: "number", desc: "One-shot clip length (500..30000, default 5000) or --action start auto-stop cap (1000..120000, default 120000)" },
-      outputPath: { type: "string", desc: "Output file under scratch/ only (default scratch/videos/clip-<ts>.mp4; accepted on one-shot and start)" },
-    },
-  },
-  set_viewport_size: {
-    summary: "Resize preview iframe CSS pixels and/or toggle fullscreen 1:1 preview.",
-    args: {
-      width: { type: "number", desc: "CSS pixel width (200..131072)" },
-      height: { type: "number", desc: "CSS pixel height (150..131072)" },
-      fullscreen: { type: "boolean", desc: "Expand preview to fill tab at 1:1 scale" },
-      reset: { type: "boolean", desc: "Restore natural editor preview size" },
-    },
-  },
-  sync: {
-    summary: "Run 2-way sync between disk and Perchance without reloading preview.",
-    args: {
-      keep: { type: "string", desc: "Pass 'disk' to resolve conflicts in favor of disk files" },
-      confirmDeletes: { type: "boolean", desc: "Confirm large src/ deletions if held" },
-    },
-  },
-  execute_js: {
-    summary: "Run an async JS body in a sandboxed browser Worker with OPFS fs + tools (supports Browser Devkit & esm.sh).",
-    args: {
-      js: { type: "string", desc: "Async JS function body (provide --js or --path)" },
-      path: { type: "string", desc: "Local UTF-8 script file under src/ or scratch/ (async function body; provide --js or --path)" },
-      timeoutMs: { type: "number", desc: "Timeout in ms (default 120000, max 3600000)" },
-      copyIn: { type: "string", desc: "Comma-separated scratch/... file or dir path(s) to copy disk -> browser OPFS before running" },
-      copyOut: { type: "string", desc: "Comma-separated scratch/... file or dir path(s) to copy browser OPFS -> disk after running" },
-      confirmDeletes: { type: "boolean", desc: "Confirm large src/ deletions during pre-sync if held" },
-    },
-  },
-  generate_image: {
-    summary: "Generate a static image asset and save to scratch/images/ or --outputPath.",
-    args: {
-      prompt: { type: "string", required: true, desc: "Image description" },
-      resolution: { type: "string", desc: "512x512 | 512x768 | 768x512 | 768x768" },
-      negativePrompt: { type: "string", desc: "Things to avoid" },
-      seed: { type: "number", desc: "Optional fixed seed" },
-      outputPath: { type: "string", desc: "Workspace path under src/ or scratch/" },
-    },
-  },
-  generate_music: {
-    summary: "Generate a structured MP3 song (~1-3 min; read .perchance/docs/skills/music-generation.md first).",
-    args: {
-      style: { type: "string", required: true, desc: "Genre, mood, instruments, tempo, voice/language" },
-      isInstrumental: { type: "boolean", required: true, desc: "true for instrumental; false for vocals" },
-      outputPath: { type: "string", required: true, desc: "Workspace MP3 path under src/ or scratch/" },
-      lyrics: { type: "string", desc: "Lyrics under [intro]/[verse]/[chorus]/[outro] tags" },
-      userRequestedSeconds: { type: "number", desc: "Optional target duration (30..300)" },
-      seed: { type: "number", desc: "Optional fixed seed" },
-    },
-  },
-  upload_file: {
-    summary: "Upload a file (--path), plain text (--text), or data URL (--dataUrl) to Perchance CDN.",
-    args: {
-      path: { type: "string", desc: "Workspace file path (src/ or scratch/)" },
-      text: { type: "string", desc: "Plain-text content" },
-      dataUrl: { type: "string", desc: "data: URL" },
-      expiresDays: { type: "number", desc: "Optional expiry in days (omit for permanent)" },
-    },
-  },
-  fetch_url: {
-    summary: "Fetch an http(s) URL via Perchance proxy and save byte-exact to --path.",
-    args: {
-      url: { type: "string", required: true, desc: "Absolute http(s) URL" },
-      path: { type: "string", required: true, desc: "Output file under scratch/ or src/" },
-      method: { type: "string", desc: "GET | POST (default GET)" },
-      body: { type: "string", desc: "Request body (POST only)" },
-      timeoutMs: { type: "number", desc: "Timeout in ms (default 120000, max 3600000)" },
-    },
-  },
-  fetch_generator: {
-    summary: "Download another Perchance generator's source into scratch/generators/<name>/.",
-    args: { generatorName: { type: "string", required: true, desc: "Generator slug from perchance.org/<name>" } },
-  },
-  download_server_plugin_state: {
-    summary: "Back up server-plugin production durable state to scratch/server-state/.",
-    args: { seedEmulator: { type: "boolean", desc: "Also load into preview's server-plugin emulator" } },
-  },
-  upload_server_plugin_state: {
-    summary: "Restore server-plugin durable state from backup (auto-backs up current state first).",
-    args: { path: { type: "string", desc: "Workspace backup file path" }, recoverReplaced: { type: "string", desc: "restoreId to refetch replaced backup" } },
-  },
-  platform_bug_report: {
-    summary: "Report a Perchance platform/tooling bug (NOT the user's generator).",
-    args: {
-      title: { type: "string", desc: "One-line summary" },
-      description: { type: "string", desc: "What happened vs expected, repro steps, errors" },
-      category: { type: "string", desc: "tooling | workspace-files | preview-page | service-worker | browser-compat | other" },
-      severity: { type: "string", desc: "annoyance | degraded | blocking" },
-      forceSubmit: { type: "boolean", desc: "Override known-issue match if false positive" },
-      appendToReportId: { type: "string", desc: "Existing reportId for follow-up" },
-      note: { type: "string", desc: "Follow-up note" },
-    },
-  },
-};
-const ARG_TYPES = {
-  page_refresh: { confirmDeletes: "boolean" },
-  page_eval: { reload: "boolean", timeoutMs: "number", confirmDeletes: "boolean" },
-  screenshot: { quality: "number", fullRes: "boolean" },
-  record_video: { durationMs: "number" },
-  set_viewport_size: { width: "number", height: "number", fullscreen: "boolean", reset: "boolean" },
-  sync: { confirmDeletes: "boolean" },
-  execute_js: { timeoutMs: "number", confirmDeletes: "boolean" },
-  generate_image: { seed: "number" },
-  generate_music: { isInstrumental: "boolean", userRequestedSeconds: "number", seed: "number" },
-  upload_file: { expiresDays: "number" },
-  fetch_url: { timeoutMs: "number" },
-  download_server_plugin_state: { seedEmulator: "boolean" },
-  platform_bug_report: { forceSubmit: "boolean" },
-};
+const TOOL_SPECS = {"page_refresh":{"summary":"Sync disk edits into Perchance, reload live preview, return console/errors/warnings.","args":{"preambleJs":{"type":"string","desc":"Optional JS injected before generator rendering for this reload"},"confirmDeletes":{"type":"boolean","desc":"Confirm large src/ deletions if held"}}},"page_eval":{"summary":"Run an async JS body inside the live preview iframe.","args":{"js":{"type":"string","desc":"Async JS body (top-level await supported)"},"path":{"type":"string","desc":"Workspace JS file path to execute instead of --js"},"reload":{"type":"boolean","desc":"Apply edits and reload preview before running"},"resultPath":{"type":"string","desc":"Save return value (or data: URL PNG) under scratch/ or src/"},"timeoutMs":{"type":"number","desc":"Timeout in ms (default 120000, max 500000)"},"confirmDeletes":{"type":"boolean","desc":"Confirm large src/ deletions if --reload true"}}},"screenshot":{"summary":"Capture PNG/WebP/JPEG screenshot of the live preview (requires tab screenshare).","args":{"outputPath":{"type":"string","desc":"Output file under scratch/ or src/ (default scratch/shots/...)"},"format":{"type":"string","desc":"png | webp | jpeg"},"quality":{"type":"number","desc":"0.1..1 quality for webp/jpeg (default 0.92)"},"fullRes":{"type":"boolean","desc":"Keep raw physical capture pixels instead of on-screen CSS size"}}},"record_video":{"summary":"Record MP4/WebM video of the live preview into scratch/ (requires tab screenshare). One-shot with --durationMs, or interactive --action start then --action stop.","args":{"action":{"type":"string","desc":"Omit for one-shot clip, or 'start' / 'stop' to run page_eval while recording"},"durationMs":{"type":"number","desc":"One-shot clip length (500..30000, default 5000) or --action start auto-stop cap (1000..120000, default 120000)"},"outputPath":{"type":"string","desc":"Output file under scratch/ only (default scratch/videos/clip-<ts>.mp4; accepted on one-shot and start)"}}},"set_viewport_size":{"summary":"Resize preview iframe CSS pixels and/or toggle fullscreen 1:1 preview.","args":{"width":{"type":"number","desc":"CSS pixel width (200..131072)"},"height":{"type":"number","desc":"CSS pixel height (150..131072)"},"fullscreen":{"type":"boolean","desc":"Expand preview to fill tab at 1:1 scale"},"reset":{"type":"boolean","desc":"Restore natural editor preview size"}}},"sync":{"summary":"Run 2-way sync between disk and Perchance without reloading preview.","args":{"keep":{"type":"string","desc":"Pass 'disk' to resolve conflicts in favor of disk files"},"confirmDeletes":{"type":"boolean","desc":"Confirm large src/ deletions if held"}}},"execute_js":{"summary":"Run an async JS body in a sandboxed browser Worker with OPFS fs + tools (supports Browser Devkit & esm.sh).","args":{"js":{"type":"string","desc":"Async JS function body (provide --js or --path)"},"path":{"type":"string","desc":"Local UTF-8 script file under src/ or scratch/ (async function body; provide --js or --path)"},"timeoutMs":{"type":"number","desc":"Timeout in ms (default 120000, max 3600000)"},"copyIn":{"type":"string","desc":"Comma-separated scratch/... file or dir path(s) to copy disk -> browser OPFS before running"},"copyOut":{"type":"string","desc":"Comma-separated scratch/... file or dir path(s) to copy browser OPFS -> disk after running"},"confirmDeletes":{"type":"boolean","desc":"Confirm large src/ deletions during pre-sync if held"}}},"generate_image":{"summary":"Generate a static image asset and save to scratch/images/ or --outputPath.","args":{"prompt":{"type":"string","required":true,"desc":"Image description"},"resolution":{"type":"string","desc":"512x512 | 512x768 | 768x512 | 768x768"},"negativePrompt":{"type":"string","desc":"Things to avoid"},"seed":{"type":"number","desc":"Optional fixed seed"},"outputPath":{"type":"string","desc":"Workspace path under src/ or scratch/"}}},"generate_music":{"summary":"Generate a structured MP3 song (~1-3 min; read .perchance/docs/skills/music-generation.md first).","args":{"style":{"type":"string","required":true,"desc":"Genre, mood, instruments, tempo, voice/language"},"isInstrumental":{"type":"boolean","required":true,"desc":"true for instrumental; false for vocals"},"outputPath":{"type":"string","required":true,"desc":"Workspace MP3 path under src/ or scratch/"},"lyrics":{"type":"string","desc":"Lyrics under [intro]/[verse]/[chorus]/[outro] tags"},"userRequestedSeconds":{"type":"number","desc":"Optional target duration (30..300)"},"seed":{"type":"number","desc":"Optional fixed seed"}}},"upload_file":{"summary":"Upload a file (--path), plain text (--text), or data URL (--dataUrl) to Perchance CDN.","args":{"path":{"type":"string","desc":"Workspace file path (src/ or scratch/)"},"text":{"type":"string","desc":"Plain-text content"},"dataUrl":{"type":"string","desc":"data: URL"},"expiresDays":{"type":"number","desc":"Optional expiry in days (omit for permanent)"}}},"fetch_url":{"summary":"Fetch an http(s) URL via Perchance proxy and save byte-exact to --path.","args":{"url":{"type":"string","required":true,"desc":"Absolute http(s) URL"},"path":{"type":"string","required":true,"desc":"Output file under scratch/ or src/"},"method":{"type":"string","desc":"GET | POST (default GET)"},"body":{"type":"string","desc":"Request body (POST only)"},"timeoutMs":{"type":"number","desc":"Timeout in ms (default 120000, max 3600000)"}}},"fetch_generator":{"summary":"Download another Perchance generator's source into scratch/generators/<name>/.","args":{"generatorName":{"type":"string","required":true,"desc":"Generator slug from perchance.org/<name>"}}},"download_server_plugin_state":{"summary":"Back up server-plugin production durable state to scratch/server-state/.","args":{"seedEmulator":{"type":"boolean","desc":"Also load into preview's server-plugin emulator"}}},"upload_server_plugin_state":{"summary":"Restore server-plugin durable state from backup (auto-backs up current state first).","args":{"path":{"type":"string","desc":"Workspace backup file path"},"recoverReplaced":{"type":"string","desc":"restoreId to refetch replaced backup"}}},"platform_bug_report":{"summary":"Report a Perchance platform/tooling bug (NOT the user's generator).","args":{"title":{"type":"string","desc":"One-line summary"},"description":{"type":"string","desc":"What happened vs expected, repro steps, errors"},"category":{"type":"string","desc":"tooling | workspace-files | preview-page | service-worker | browser-compat | other"},"severity":{"type":"string","desc":"annoyance | degraded | blocking"},"forceSubmit":{"type":"boolean","desc":"Override known-issue match if false positive"},"appendToReportId":{"type":"string","desc":"Existing reportId for follow-up"},"note":{"type":"string","desc":"Follow-up note"}}}};
+const ARG_TYPES = {"page_refresh":{"confirmDeletes":"boolean"},"page_eval":{"reload":"boolean","timeoutMs":"number","confirmDeletes":"boolean"},"screenshot":{"quality":"number","fullRes":"boolean"},"record_video":{"durationMs":"number"},"set_viewport_size":{"width":"number","height":"number","fullscreen":"boolean","reset":"boolean"},"sync":{"confirmDeletes":"boolean"},"execute_js":{"timeoutMs":"number","confirmDeletes":"boolean"},"generate_image":{"seed":"number"},"generate_music":{"isInstrumental":"boolean","userRequestedSeconds":"number","seed":"number"},"upload_file":{"expiresDays":"number"},"fetch_url":{"timeoutMs":"number"},"download_server_plugin_state":{"seedEmulator":"boolean"},"platform_bug_report":{"forceSubmit":"boolean"}};
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -180,18 +38,9 @@ function printHelp(filterTool) {
       }
       return true;
     }
-    if (filterTool === "status") {
-      console.log("status — Check live tab connection, active request, and generator metadata.");
-      return true;
-    }
-    if (filterTool === "wait") {
-      console.log("wait <reqId> [--waitMs N] — Re-attach and wait for a STILL_RUNNING request.");
-      return true;
-    }
-    if (filterTool === "cancel") {
-      console.log("cancel <reqId> — Cancel a running request by id.");
-      return true;
-    }
+    if (filterTool === "status") { console.log("status — Check live tab connection, active request, and generator metadata."); return true; }
+    if (filterTool === "wait") { console.log("wait <reqId> [--waitMs N] — Re-attach and wait for a STILL_RUNNING request."); return true; }
+    if (filterTool === "cancel") { console.log("cancel <reqId> — Cancel a running request by id."); return true; }
     console.error("Unknown tool: " + filterTool + ". Run `node .perchance/call.mjs tools` to list all tools.");
     return false;
   }
@@ -199,9 +48,7 @@ function printHelp(filterTool) {
   console.log("\nTools:");
   for (const name of Object.keys(TOOL_SPECS)) {
     const s = TOOL_SPECS[name];
-    const flags = Object.keys(s.args || {})
-      .map((k) => "--" + k + (s.args[k].required ? "*" : ""))
-      .join(", ");
+    const flags = Object.keys(s.args || {}).map((k) => "--" + k + (s.args[k].required ? "*" : "")).join(", ");
     console.log("  " + name + (flags ? "  [" + flags + "]" : "") + " — " + s.summary);
   }
   console.log("\nRun `node .perchance/call.mjs tools <toolName>` for detailed flag descriptions (* = required).");
@@ -210,9 +57,8 @@ function printHelp(filterTool) {
 
 async function retryIo(fn) {
   for (let i = 0; i < 6; i++) {
-    try {
-      return fn();
-    } catch (e) {
+    try { return fn(); }
+    catch (e) {
       if (i < 5 && (e?.code === "EPERM" || e?.code === "EBUSY" || e?.code === "EACCES")) {
         await sleep(25 * (i + 1));
         continue;
@@ -230,18 +76,11 @@ async function atomicWriteJson(targetPath, obj) {
 }
 
 function selfSha256() {
-  return crypto
-    .createHash("sha256")
-    .update(fs.readFileSync(fileURLToPath(import.meta.url)))
-    .digest("hex");
+  return crypto.createHash("sha256").update(fs.readFileSync(fileURLToPath(import.meta.url))).digest("hex");
 }
 
 function readJsonSafe(p) {
-  try {
-    return JSON.parse(fs.readFileSync(p, "utf8"));
-  } catch {
-    return null;
-  }
+  try { return JSON.parse(fs.readFileSync(p, "utf8")); } catch { return null; }
 }
 
 function parseArgs(tool, argv) {
@@ -263,19 +102,13 @@ function parseArgs(tool, argv) {
       continue;
     }
     if (a === "--json" || a.startsWith("--json=")) {
-      const raw =
-        a.includes("=") ? a.slice(7)
-        : i + 1 < argv.length ? argv[++i]
-        : null;
+      const raw = a.includes("=") ? a.slice(7) : (i + 1 < argv.length ? argv[++i] : null);
       if (raw == null) throw new Error("Missing JSON value after --json");
       out = Object.assign(out, JSON.parse(raw));
       continue;
     }
     if (a === "--waitMs" || a.startsWith("--waitMs=")) {
-      const raw =
-        a.includes("=") ? a.slice(9)
-        : i + 1 < argv.length ? argv[++i]
-        : null;
+      const raw = a.includes("=") ? a.slice(9) : (i + 1 < argv.length ? argv[++i] : null);
       if (raw == null || !String(raw).trim()) throw new Error("Missing numeric value after --waitMs");
       const n = Number(raw);
       if (!Number.isFinite(n)) throw new Error("Invalid numeric value for --waitMs: " + raw);
@@ -326,9 +159,7 @@ async function waitForResult(id, waitMs, checkPickup) {
         const raw = await retryIo(() => fs.readFileSync(resPath, "utf8"));
         if (!raw || !raw.trim()) throw new SyntaxError("empty response");
         const data = JSON.parse(raw);
-        try {
-          await retryIo(() => fs.unlinkSync(resPath));
-        } catch {}
+        try { await retryIo(() => fs.unlinkSync(resPath)); } catch {}
         return data;
       } catch (e) {
         if (!firstParseErrAt) firstParseErrAt = Date.now();
@@ -352,20 +183,11 @@ async function waitForResult(id, waitMs, checkPickup) {
             ok: false,
             code: "TAB_UNRESPONSIVE",
             id,
-            error:
-              "The Perchance editor tab did not pick up the request within 5s (it may be closed, frozen in the background, or unlinked from this folder). Bring the Perchance tab to the front and retry.",
+            error: "The Perchance editor tab did not pick up the request within 5s (it may be closed, frozen in the background, or unlinked from this folder). Bring the Perchance tab to the front and retry.",
           };
         } catch (e) {
-          if (e?.code === "ENOENT") {
-            pickedUp = true;
-            pickedUpAt = now;
-          } else
-            return {
-              ok: false,
-              code: "TAB_UNRESPONSIVE",
-              id,
-              error: "The Perchance tab did not pick up the request within 5s (and could not remove stale request file).",
-            };
+          if (e?.code === "ENOENT") { pickedUp = true; pickedUpAt = now; }
+          else return { ok: false, code: "TAB_UNRESPONSIVE", id, error: "The Perchance tab did not pick up the request within 5s (and could not remove stale request file)." };
         }
       }
     } else if (now - lastStatusCheckAt >= 2000) {
@@ -375,29 +197,11 @@ async function waitForResult(id, waitMs, checkPickup) {
         return { ok: false, code: "TAB_DISCONNECTED", id, error: "The Perchance tab disconnected while the request was running." };
       }
       if (st && st.activeReqId === id && st.heartbeatAt && now - st.heartbeatAt > HEARTBEAT_STALE_MS) {
-        return {
-          ok: false,
-          code: "TAB_LOST",
-          id,
-          error: "The Perchance tab stopped responding while running this request. Focus it and check with: node .perchance/call.mjs wait " + id,
-        };
+        return { ok: false, code: "TAB_LOST", id, error: "The Perchance tab stopped responding while running this request. Focus it and check with: node .perchance/call.mjs wait " + id };
       }
       const lostGrace = checkPickup ? 3000 : 1500;
-      if (
-        pickedUp &&
-        now - pickedUpAt >= lostGrace &&
-        !fs.existsSync(reqPath) &&
-        !fs.existsSync(resPath) &&
-        st &&
-        st.activeReqId !== id &&
-        (!checkPickup || !st.heartbeatAt || st.heartbeatAt >= pickedUpAt)
-      ) {
-        return {
-          ok: false,
-          code: "REQUEST_LOST",
-          id,
-          error: "Request " + id + " is no longer active in the Perchance tab (the tab may have reloaded or finished earlier).",
-        };
+      if (pickedUp && (now - pickedUpAt) >= lostGrace && !fs.existsSync(reqPath) && !fs.existsSync(resPath) && st && st.activeReqId !== id && (!checkPickup || !st.heartbeatAt || st.heartbeatAt >= pickedUpAt)) {
+        return { ok: false, code: "REQUEST_LOST", id, error: "Request " + id + " is no longer active in the Perchance tab (the tab may have reloaded or finished earlier)." };
       }
     }
     await sleep(100);
@@ -406,12 +210,7 @@ async function waitForResult(id, waitMs, checkPickup) {
     ok: false,
     code: "STILL_RUNNING",
     id,
-    note:
-      "Still running in the Perchance tab (not cancelled). Run `node .perchance/call.mjs wait " +
-      id +
-      "` to keep waiting, or `node .perchance/call.mjs cancel " +
-      id +
-      "` to cancel.",
+    note: "Still running in the Perchance tab (not cancelled). Run `node .perchance/call.mjs wait " + id + "` to keep waiting, or `node .perchance/call.mjs cancel " + id + "` to cancel.",
   };
 }
 
@@ -425,10 +224,7 @@ function onSignal(sig) {
     try {
       const reqPath = path.join(RPC_DIR, "req-" + id + ".json");
       let unlinkedBeforePickup = false;
-      try {
-        fs.unlinkSync(reqPath);
-        unlinkedBeforePickup = true;
-      } catch {}
+      try { fs.unlinkSync(reqPath); unlinkedBeforePickup = true; } catch {}
       if (!unlinkedBeforePickup) {
         const tmp = path.join(RPC_DIR, "cancel-" + id + ".json.tmp." + process.pid);
         const dst = path.join(RPC_DIR, "cancel-" + id + ".json");
@@ -446,17 +242,10 @@ async function main() {
   const [cmd, ...rest] = process.argv.slice(2);
   if (!cmd || cmd === "help" || cmd === "--help" || cmd === "-h") {
     const ok = printHelp(rest[0]);
-    process.exit(
-      !cmd ? 2
-      : ok ? 0
-      : 1,
-    );
+    process.exit(!cmd ? 2 : (ok ? 0 : 1));
   }
   if (cmd === "tools") {
-    if (rest[0] && rest[0] === "--json") {
-      console.log(JSON.stringify(TOOL_SPECS, null, 2));
-      process.exit(0);
-    }
+    if (rest[0] && rest[0] === "--json") { console.log(JSON.stringify(TOOL_SPECS, null, 2)); process.exit(0); }
     const ok = printHelp(rest[0]);
     process.exit(ok ? 0 : 1);
   }
@@ -467,10 +256,7 @@ async function main() {
   fs.mkdirSync(RPC_DIR, { recursive: true });
   if (cmd === "wait") {
     const id = rest[0];
-    if (!id) {
-      console.error("Usage: node .perchance/call.mjs wait <reqId>");
-      process.exit(2);
-    }
+    if (!id) { console.error("Usage: node .perchance/call.mjs wait <reqId>"); process.exit(2); }
     const { waitMs } = parseArgs("wait", rest.slice(1));
     activeWaitId = id;
     const res = await waitForResult(id, waitMs, false);
@@ -480,23 +266,13 @@ async function main() {
   }
   if (cmd === "cancel") {
     const id = rest[0];
-    if (!id || !/^[a-z0-9_-]+$/i.test(id)) {
-      console.error("Usage: node .perchance/call.mjs cancel <reqId>");
-      process.exit(2);
-    }
+    if (!id || !/^[a-z0-9_-]+$/i.test(id)) { console.error("Usage: node .perchance/call.mjs cancel <reqId>"); process.exit(2); }
     await atomicWriteJson(path.join(RPC_DIR, "cancel-" + id + ".json"), { id, requestedAt: Date.now() });
     const ackPath = path.join(RPC_DIR, "ack-cancel-" + id + ".json");
     const t0 = Date.now();
     while (Date.now() - t0 < 15000) {
       if (fs.existsSync(ackPath)) {
-        try {
-          const d = JSON.parse(await retryIo(() => fs.readFileSync(ackPath, "utf8")));
-          try {
-            await retryIo(() => fs.unlinkSync(ackPath));
-          } catch {}
-          console.log(JSON.stringify(d, null, 2));
-          process.exit(d && d.ok !== false ? 0 : 1);
-        } catch {}
+        try { const d = JSON.parse(await retryIo(() => fs.readFileSync(ackPath, "utf8"))); try { await retryIo(() => fs.unlinkSync(ackPath)); } catch {} console.log(JSON.stringify(d, null, 2)); process.exit(d && d.ok !== false ? 0 : 1); } catch {}
       }
       await sleep(80);
     }

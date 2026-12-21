@@ -114,6 +114,21 @@ describe("SessionStore (session)", () => {
     expect(session.feed.find((e) => String(e.id) === String(written.id))).toBeUndefined();
   });
 
+  it("rolls the round counter back to the newest persisted entry after deleting the newest turn", async () => {
+    const story_id = await seed_story(5);
+    await session.set_active(String(story_id));
+
+    const first = await session.log_message("First", "user", "You", { round: 3 });
+    const second = await session.log_message("Second", "user", "You", { round: 4 });
+    session.round = 4;
+
+    await session.delete_entry(second.id);
+    expect(session.round).toBe(3);
+
+    await session.delete_entry(first.id);
+    expect(session.round).toBe(0);
+  });
+
   it("patches entry telemetry metadata without clobbering existing fields", async () => {
     const story_id = await seed_story(2);
     await session.set_active(String(story_id));

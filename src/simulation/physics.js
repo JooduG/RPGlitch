@@ -61,8 +61,8 @@ export function select_speaker_turns(history = [], role = "ai", max_turns = 8) {
 
 const FUTURE_FIRE_THRESHOLD = 0.785;
 const FUTURE_REARM_THRESHOLD = 0.755;
-const STALL_STAGNATION_THRESHOLD = 0.86;
-const STALL_STEP_THRESHOLD = 0.18;
+const STALL_STAGNATION_THRESHOLD = 0.88;
+const STALL_STEP_THRESHOLD = 0.16;
 
 /**
  * Evaluates stateless same-speaker movement, future alignment with hysteresis

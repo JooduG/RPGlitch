@@ -69,19 +69,26 @@ describe("evaluate_round_physics", () => {
     expect(result.cue).toMatch(/Scene momentum check/i);
   });
 
-  it("triggers STALL under the calibrated 0.11 step / 0.90 stagnation thresholds", () => {
+  it("triggers STALL for a tight loop (step 0.09 / stagnation 0.91)", () => {
     const result = evaluate_round_physics({ vectors: [unit(1, 0), unit(1, 0), with_dot(0.91)] });
     expect(result.telemetry.step_distance).toBeCloseTo(0.09, 4);
     expect(result.telemetry.stagnation).toBeCloseTo(0.91, 4);
     expect(result.telemetry.flags).toContain("STALL");
   });
 
-  it("triggers STALL inside the recalibrated band (stagnation 0.88 / step 0.12) that the old 0.90/0.11 gate missed", () => {
-    const result = evaluate_round_physics({ vectors: [unit(1, 0), unit(1, 0), with_dot(0.88)] });
-    expect(result.telemetry.stagnation).toBeCloseTo(0.88, 4);
-    expect(result.telemetry.step_distance).toBeCloseTo(0.12, 4);
+  it("triggers STALL inside the recalibrated band (stagnation 0.89 / step 0.11)", () => {
+    const result = evaluate_round_physics({ vectors: [unit(1, 0), unit(1, 0), with_dot(0.89)] });
+    expect(result.telemetry.stagnation).toBeCloseTo(0.89, 4);
+    expect(result.telemetry.step_distance).toBeCloseTo(0.11, 4);
     expect(result.telemetry.flags).toContain("STALL");
     expect(result.cue).toMatch(/Scene momentum check/i);
+  });
+
+  it("does not trigger STALL at stagnation 0.87 (inside the normal prose band)", () => {
+    const result = evaluate_round_physics({ vectors: [unit(1, 0), unit(1, 0), with_dot(0.87)] });
+    expect(result.telemetry.stagnation).toBeCloseTo(0.87, 4);
+    expect(result.telemetry.step_distance).toBeCloseTo(0.13, 4);
+    expect(result.telemetry.flags).not.toContain("STALL");
   });
 
   it("suppresses FUTURE_APPROACH jitter refire until alignment drops <= 0.755", () => {
