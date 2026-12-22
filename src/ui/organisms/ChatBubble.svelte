@@ -266,6 +266,18 @@
     {/snippet}
 
     <div class="relative p-standard">
+      {#if !is_extended && !is_editing && !is_bookend}
+        <button
+          type="button"
+          aria-label="Show message actions"
+          onclick={(e) => {
+            e.stopPropagation();
+            on_toggle_pin?.();
+          }}
+          class="touch-target-coarse absolute top-1 right-1 z-10 inline-flex items-center justify-center text-white/60 transition-colors hover:text-white focus-visible:outline focus-visible:outline-white [@media(hover:hover)]:hidden">
+          <Icon name="chevron_down" class="size-4" />
+        </button>
+      {/if}
       {#if is_bookend}
         <div
           class={meta?.is_epilogue ? "flex flex-col items-center gap-standard text-center" : undefined}

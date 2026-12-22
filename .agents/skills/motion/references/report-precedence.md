@@ -31,3 +31,11 @@ Source reviewed: root report `AI Roleplay UX och Motion.md` (repo HEAD `45896992
 | Hover transforms gated by `(hover: hover) and (pointer: fine)` | Theme hover transforms are a blocking `THEME_HOVER_TRANSFORM` heresy; touch suppression via `(hover: none), (pointer: coarse)` instead |
 | Springs with velocity handoff as the default for grabbable panels | Lane partition: CSS transitions own persistent state (Lane 1), springs are tactile impulses (Lane 2). Draggable surfaces need a skill amendment first |
 | Swipe-variant branching trees, dice/haptics/audio layers | Feature scope, not motion updates; branching conflicts with the current linear trio model (regenerate-rollback) |
+
+## Second source: `web-interaction.md` (Designing Natural Web Interactions, reviewed 2026-12-22)
+
+Sibling generic-web report (109k chars, scratch-local; same evidence family as the report above, including the identical unverified Nov-2026 CSSWG cursor claim — treat future-dated figures in both with caution). Precedence: this skill > AI-RP report > `web-interaction.md` for app specifics; `web-interaction.md` is the deepest available source for pure input semantics (click/hover/keyboard/card patterns). Its full motion ladder (0 ms tier @100+/day, 300–400 ms view-transition cap, >500 ms "sluggish", ease-in exits at 75%) is **rejected** for the same reasons as the rows above — local Tier 1/Tier 2 tokens and the functional-motion purpose test win; GPU-only-property and `content-visibility` guidance already aligns.
+
+Adopted from it (2026-12-22): no-Select-under-5-options rule (corroborated the MOTION dropdown purge; rule lives in design skill §4), hover-never-gates parity (`EntityCard` touch titles, `ChatBubble` coarse-pointer action signifier), searchable Dropdowns past 12 items (24 narrative / 26 visual style pickers), card de-nesting (`EntityCard` heading becomes the tab stop when `MacroText` buttons are present), FanSlot single hit-owner cleanup.
+
+Deferred by user decision (2026-12-22, "need to think about it") — recorded as audit rules in design skill §4, **not yet implemented**: persistent-until-dismissed inline Undo replacing Storymode's 5-second timed undo, and Shift+F10 keyboard parity for custom context menus.

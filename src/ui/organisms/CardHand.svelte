@@ -254,6 +254,7 @@
 {#snippet FanSlot({ index, angle, z_index, entity = undefined, role_label = "", reason = null, lift = -0.75, scale = 1.12, dim_unhovered = true, onclick })}
   {@const is_hovered = hovered_index === index}
   {@const disabled = reason !== null}
+  <!-- Single hit-owner: the nested EntityCard carries the click action; this wrapper only shields the backdrop dismiss. -->
   <div
     role="presentation"
     data-entity-id={entity?.id}
@@ -264,10 +265,7 @@
     onmouseleave={() => {
       if (hovered_index === index) hovered_index = null;
     }}
-    onclick={(e) => {
-      e.stopPropagation();
-      if (!disabled && e.target === e.currentTarget) onclick?.();
-    }}>
+    onclick={(e) => e.stopPropagation()}>
     <div
       use:tooltip={reason}
       class={[

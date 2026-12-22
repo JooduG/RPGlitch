@@ -22,13 +22,38 @@
     trigger_style = "",
     trigger_content = undefined,
     onchange = undefined,
+    searchable = undefined,
   } = $props();
 
   const selected_item = $derived(items.find((item) => item.value === value));
   const has_portraits = $derived(items.some((i) => Boolean(i.portrait)));
+
+  let search_query = $state("");
+
+  const is_searchable = $derived(searchable ?? items.length > 12);
+  const filtered_items = $derived(
+    is_searchable && search_query.trim() ?
+      items.filter((item) => `${item.label} ${item.region ?? ""} ${item.tag ?? ""}`.toLowerCase().includes(search_query.trim().toLowerCase()))
+    : items,
+  );
+
+  function handle_search_keydown(e) {
+    if (e.key.length === 1) e.stopPropagation();
+    if (e.key === "Escape" && search_query) {
+      e.stopPropagation();
+      search_query = "";
+    }
+  }
 </script>
 
-<Select.Root type="single" bind:value onValueChange={(value) => onchange?.(value)} {disabled}>
+<Select.Root
+  type="single"
+  bind:value
+  onValueChange={(value) => onchange?.(value)}
+  onOpenChange={(open) => {
+    if (!open) search_query = "";
+  }}
+  {disabled}>
   <Select.Trigger
     {id}
     class={[
@@ -72,8 +97,21 @@
               : "w-[calc(var(--bits-select-anchor-width)+3.5rem)]",
             ]}
             transition:scale={{ duration: motion.is_reduced ? 0 : 150, start: 0.95, opacity: 0 }}>
+            {#if is_searchable}
+              <div class="shrink-0 px-tight pt-tight">
+                <!-- svelte-ignore a11y_autofocus -->
+                <input
+                  type="text"
+                  bind:value={search_query}
+                  onkeydown={handle_search_keydown}
+                  placeholder="Search options"
+                  aria-label="Filter options"
+                  autofocus
+                  class="w-full rounded-tight border border-white/10 bg-white/5 px-standard py-2 type-interact text-white outline-none placeholder:text-white/40 focus-visible:outline focus-visible:outline-white" />
+              </div>
+            {/if}
             <Select.Viewport class="scrollbar-none overflow-y-auto p-0 [&::-webkit-scrollbar]:hidden" style="max-height: min(70dvh, calc(8 * 3.25rem));">
-              {#each items as item (item.value)}
+              {#each filtered_items as item (item.value)}
                 <Select.Item
                   class="flex w-full cursor-pointer items-center justify-between gap-standard bg-signature px-3 py-tight text-left type-interact text-frisk transition-[background-color,color,box-shadow,transform,filter,border-color] duration-fast ease-out outline-none select-none focus:outline-none active:scale-sink aria-selected:brightness-110 data-disabled:pointer-events-none data-disabled:opacity-30 data-disabled:grayscale data-highlighted:text-white data-highlighted:brightness-125 data-[selected=true]:brightness-110 data-[state=checked]:brightness-110"
                   value={item.value}
@@ -92,6 +130,9 @@
                   </span>
                 </Select.Item>
               {/each}
+              {#if is_searchable && filtered_items.length === 0}
+                <div class="px-standard py-tight type-interact text-white/50">No matching options</div>
+              {/if}
             </Select.Viewport>
           </div>
         </div>

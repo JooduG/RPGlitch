@@ -69,6 +69,8 @@
   const hide_title_for_brackets = $derived(!incoming_only && is_library && has_brackets && (bracket_items.length > 1 || total_bracket_chars > 75));
   const show_description = $derived(!is_empty && !incoming_only && !has_brackets && !is_library && !is_message && !is_badge && app.view !== "storymode");
   const needs_macro_context = $derived(has_brackets || show_description);
+  const has_nested_interactives = $derived(has_brackets || show_description);
+  const is_heading_action = $derived(has_nested_interactives && !disabled && !preview);
 
   const display_entities = $derived.by(() => {
     if (!needs_macro_context) return null;
@@ -127,6 +129,15 @@
   // --- INTERACTION ---
   function handle_select() {
     if (!disabled) onclick?.();
+  }
+
+  function handle_card_keydown(e) {
+    if (e.target !== e.currentTarget || preview || disabled) return;
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      e.stopPropagation();
+      handle_select();
+    }
   }
 
   function handle_contextmenu(e) {
@@ -194,7 +205,9 @@
     class={[
       "pointer-events-none absolute right-0 bottom-0 left-0 z-10 flex h-auto flex-col items-center justify-end overflow-hidden rounded-b-[inherit] text-center transition-opacity duration-standard ease-in-out",
       !(has_brackets || incoming_only) && "bg-linear-to-t from-black/75 via-black/55 via-45% to-transparent",
-      app.view === "storymode" && !is_library ? "opacity-0 group-hover/card:opacity-100" : "opacity-100",
+      app.view === "storymode" && !is_library ?
+        "opacity-0 group-focus-within/card:opacity-100 group-hover/card:opacity-100 [@media(hover:none)]:opacity-100"
+      : "opacity-100",
       is_badge ? "min-h-[45%] px-1 pt-2 pb-1.5"
       : is_library ?
         has_brackets || incoming_only ? "max-h-full px-tight pt-8 pb-tight"
@@ -210,7 +223,12 @@
       <svelte:element
         this={is_library || is_badge ? "h5" : "h2"}
         data-card-text
+        tabindex={is_heading_action ? 0 : undefined}
+        role={is_heading_action ? "button" : undefined}
+        aria-label={is_heading_action ? aria_label : undefined}
+        onkeydown={is_heading_action ? handle_card_keydown : undefined}
         class={[
+          is_heading_action && "cursor-pointer",
           "w-full text-center wrap-break-word",
           is_badge ? "text-frisk" : "text-(--color-signature,var(--color-frisk))",
           is_badge ? "line-clamp-2" : "line-clamp-3",
@@ -267,6 +285,7 @@
     {@render card_content()}
   </div>
 {:else}
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <div
     data-card-root
     class={card_class}
@@ -274,8 +293,8 @@
     style:border-width={is_empty ? empty_pen_width : undefined}
     style:view-transition-name={transition_name}
     style:aspect-ratio={is_storymode_fractal ? fractal_storymode_ratio : undefined}
-    role="button"
-    tabindex={disabled || preview ? -1 : 0}
+    role={has_nested_interactives ? undefined : "button"}
+    tabindex={disabled || preview || has_nested_interactives ? -1 : 0}
     aria-hidden={preview ? "true" : undefined}
     aria-label={aria_label}
     onclick={() => !disabled && !preview && handle_select()}
@@ -283,12 +302,7 @@
     onpointerdown={() => !disabled && !preview && is_library && (is_pressing = true)}
     onpointerup={() => (is_pressing = false)}
     onpointerleave={() => (is_pressing = false)}
-    onkeydown={(e) => {
-      if (!preview && (e.key === "Enter" || e.key === " ")) {
-        e.preventDefault();
-        handle_select();
-      }
-    }}>
+    onkeydown={handle_card_keydown}>
     {@render card_content()}
   </div>
 {/if}

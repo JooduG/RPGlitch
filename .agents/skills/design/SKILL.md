@@ -70,6 +70,13 @@ Always read [DESIGN.md](../../../DESIGN.md) before UI work. `DESIGN.md` is the s
 - **Scrollbar Suppression**: Never use `.no-scrollbar` (fails ESLint). Use [ScrollArea.svelte](../../../src/ui/atoms/ScrollArea.svelte) or `scrollbar-none [&::-webkit-scrollbar]:hidden` (as in `Dropdown.svelte` and `Modal.svelte`).
 - **Modal & Dialog Layout**: Left-align header titles and body copy (`items-start text-left`); right-align footer actions (`justify-end gap-standard` in `Dialog.svelte`, `gap-2` in custom modal footers). Add inline `style="display: flex;"` on HTML5 landmark `<footer>`/`<header>` containers alongside Perchance `normalize.css v3` `:where(...)` rules in `DESIGN.md`.
 - **Disabled vs. Busy States**: Reserve `opacity-30 cursor-not-allowed` for `disabled` controls. Busy controls (`Button`, `Dialog`, `Modal`, `Slider`, `Toggle`) apply `brightness-90` / `brightness-75`, `grayscale*`, `cursor-wait`, `pointer-events-none`, and `finally`-guarded lock release.
+- **Input Semantics Audit Rules** (source: `scratch/web-interaction.md` "Designing Natural Web Interactions", adopted 2026-12-22; input-semantics precedence below the motion skill, above generic report advice):
+  - **No Select under 5 options**: use a segmented control, radios, or a Toggle row instead — a full-width Dropdown for a 3-state setting is the canonical anti-pattern (in-app MOTION preference purged 2026-12-22).
+  - **Hover emphasizes, never gates**: anything hover-revealed needs touch-at-rest parity (`[@media(hover:none)]:opacity-100`) and keyboard parity (`group-focus-within` / `focus-visible`). Applied to EntityCard titles (`StoryCard.svelte` is the precedent pattern).
+  - **Reversible actions get persistent Undo, not upfront confirmations**: routine reversible operations execute immediately with inline Undo that stays until dismissed. Known non-compliant pattern: Storymode entry delete (confirm dialog, then a 5-second timed undo). Conversion deferred pending user decision (2026-12-22); recorded here as the audit target.
+  - **Custom context menus need keyboard parity**: any `contextmenu` surface must also open on Shift+F10 anchored to the element (`EntityCard`, speaker gutter, `MacroText` handle menus). Implementation deferred pending user decision (2026-12-22); audit target recorded.
+  - **Dropdowns auto-search past 12 items**: `Dropdown.svelte` renders a filter input when `searchable` is unset and `items.length > 12` (style pickers: 24 narrative / 26 visual).
+  - **Never nest interactives inside a card button**: when `EntityCard` renders `MacroText` buttons (brackets/description), the card root drops `role="button"`/tabindex and the heading becomes the card's single keyboard activation stop (de-nested 2026-12-22).
 
 ## 5. UI Atoms, Molecules, Organisms & State Sovereignty
 
@@ -114,6 +121,7 @@ Always read [DESIGN.md](../../../DESIGN.md) before UI work. `DESIGN.md` is the s
 
 - [ ] New or modified components follow [references/anti-slop.md](./references/anti-slop.md) dark-surface, contrast, and token rules.
 - [ ] All dynamic slots survive Phase 2 adversarial inputs from [break-ui.md](./references/adversarial/break-ui.md) and [worst-case-catalog.md](./references/adversarial/worst-case-catalog.md) (no horizontal overflow at `320px`, `< 48rem`, or `200%` zoom).
+- [ ] New Dropdown/Select usage justified (≥5 options; search filter auto-engages >12 items); hover-only reveals have touch + focus parity; custom context menus have a Shift+F10 path (see §4 Input Semantics Audit Rules — undo/menu implementations are recorded audit targets, not yet shipped).
 - [ ] `npm run design:sync` and `npm run design:sync:test` pass if `DESIGN.md` changed.
 - [ ] `npm run audit:design` and `npm run verify` exit `0`.
 - [ ] Browser layout & CLS (`< 0.1`) inspected via `chrome-devtools` on modified views/modals (`:4001` or `:8080`).
