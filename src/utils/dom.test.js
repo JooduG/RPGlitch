@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { on_dismiss_outside, safe_html } from "./actions.js";
+import { colorize_entity_mentions, on_dismiss_outside, safe_html } from "./actions.js";
 import {
   download_json_file,
   download_markdown_file,
@@ -126,6 +126,51 @@ describe("safe_html action", () => {
 
     action.update(null);
     expect(html_utils.sanitize_to_fragment).toHaveBeenCalledWith("");
+  });
+});
+
+describe("colorize_entity_mentions", () => {
+  const ai = { id: "char_julien", handle: "JULIEN", name: "Julien", type: "character", signature_color: "#f43f5e" };
+  const user = { id: "usr_alice", handle: "ALICE", name: "Alice", type: "user", signature_color: "#38bdf8" };
+  const fractal = { id: "frac_nova", handle: "NOVA", name: "Nova City", type: "fractal", signature_color: "#4ade80" };
+  const tartarus = { id: "frac_tart", handle: "TARTARUS", name: "Tartarus", type: "fractal", signature_color: "#fb923c" };
+  const entities = { AI: ai, USER: user, FRACTAL: fractal, ALL: [ai, user, fractal, tartarus] };
+
+  it("colors roster mentions in prose, including entities outside the active cast", () => {
+    const container = document.createElement("div");
+    container.innerHTML = "<p>He nodded at @TARTARUS, then @ALICE.</p>";
+    expect(colorize_entity_mentions(container, ai, entities)).toBe(2);
+
+    const spans = container.querySelectorAll("span[data-entity-mention]");
+    expect(spans).toHaveLength(2);
+    expect(spans[0].textContent).toContain("TARTARUS");
+    expect(spans[0].style.color).toBeTruthy();
+    expect(spans[1].textContent).toContain("ALICE");
+    expect(container.textContent).toBe("He nodded at @TARTARUS, then @ALICE.");
+  });
+
+  it("leaves unresolved tokens verbatim and skips code subtrees", () => {
+    const container = document.createElement("div");
+    container.innerHTML = "<p>@UNKNOWN_KEY watches quietly.</p><code>@TARTARUS</code>";
+    expect(colorize_entity_mentions(container, ai, entities)).toBe(0);
+    expect(container.querySelectorAll("span[data-entity-mention]")).toHaveLength(0);
+    expect(container.textContent).toBe("@UNKNOWN_KEY watches quietly.@TARTARUS");
+  });
+
+  it("keeps role tokens verbatim instead of substituting fallback labels into prose", () => {
+    const container = document.createElement("div");
+    container.innerHTML = "<p>@CHAR watches.</p>";
+    expect(colorize_entity_mentions(container, null, {})).toBe(0);
+    expect(container.textContent).toBe("@CHAR watches.");
+  });
+
+  it("is idempotent across repeated passes", () => {
+    const container = document.createElement("div");
+    container.innerHTML = "<p><strong>@JULIEN</strong> spoke.</p>";
+    expect(colorize_entity_mentions(container, user, entities)).toBe(1);
+    expect(colorize_entity_mentions(container, user, entities)).toBe(0);
+    expect(container.querySelectorAll("span[data-entity-mention]")).toHaveLength(1);
+    expect(container.textContent).toBe("@JULIEN spoke.");
   });
 });
 

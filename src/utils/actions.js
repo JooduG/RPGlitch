@@ -6,6 +6,8 @@
 
 import { resolve_px } from "./dom.js";
 import { sanitize_to_fragment } from "./html.js";
+import { resolve_display_macro_segments } from "./macros.js";
+import { get_signature_color } from "./palette.js";
 
 /**
  * Injects DOMPurify-sanitized HTML fragments into `node` without `innerHTML`.
@@ -184,4 +186,62 @@ export function on_dismiss_outside(should_ignore, on_dismiss) {
     window.removeEventListener("keydown", handle_key, true);
     window.removeEventListener("blur", handle_blur, false);
   };
+}
+
+const MENTION_SKIP_TAGS = new Set(["SCRIPT", "STYLE", "CODE", "PRE", "TEXTAREA", "INPUT", "SELECT", "BUTTON", "A"]);
+
+/**
+ * Colors resolved `@HANDLE` mentions in rendered prose with their entity
+ * signature color (chat counterpart of MacroText, which only runs in
+ * Profile/BracketList/DevBubble surfaces). Unresolved tokens and role
+ * fallbacks keep their verbatim source text; code/interactive subtrees are
+ * never touched. Idempotent: already-colored spans are skipped.
+ *
+ * @param {Element} root Container whose text-node descendants are scanned.
+ * @param {any} [owner=null] Perspective entity for @ME/@YOU role resolution.
+ * @param {Record<string, any>} [entities={}] `{ AI, USER, FRACTAL, ALL }` roster (e.g. session.display_entities).
+ * @returns {number} Count of mention spans colored.
+ */
+export function colorize_entity_mentions(root, owner = null, entities = {}) {
+  if (!root || root.nodeType !== 1) return 0;
+
+  const text_nodes = [];
+  const collect = (/** @type {Node} */ node) => {
+    for (const child of node.childNodes) {
+      if (child.nodeType === 3) {
+        if (child.textContent?.includes("@")) text_nodes.push(child);
+      } else if (child.nodeType === 1) {
+        const element = /** @type {Element} */ (child);
+        if (MENTION_SKIP_TAGS.has(element.tagName) || element.hasAttribute("data-entity-mention") || element.dataset?.entityMention !== undefined) continue;
+        collect(element);
+      }
+    }
+  };
+  collect(root);
+
+  let colored = 0;
+  for (const text_node of text_nodes) {
+    const segments = resolve_display_macro_segments(text_node.textContent || "", owner, entities);
+    if (!segments.some((segment) => segment.macro && segment.entity)) continue;
+
+    const fragment = document.createDocumentFragment();
+    for (const segment of segments) {
+      if (segment.macro && segment.entity) {
+        const span = document.createElement("span");
+        span.dataset.entityMention = "";
+        span.className = "entity-mention font-bold";
+        span.style.color = get_signature_color(segment.entity, "var(--color-frozen)");
+        span.textContent = segment.text;
+        fragment.appendChild(span);
+        colored++;
+      } else if (segment.macro) {
+        // Unresolved/role tokens keep their verbatim `@TOKEN` source text.
+        fragment.appendChild(document.createTextNode(`@${segment.macro}`));
+      } else {
+        fragment.appendChild(document.createTextNode(segment.text));
+      }
+    }
+    text_node.parentNode?.replaceChild(fragment, text_node);
+  }
+  return colored;
 }

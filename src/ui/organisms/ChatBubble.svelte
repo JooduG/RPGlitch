@@ -9,7 +9,7 @@
   import { FeedShell, StoryboardTitle, TextField } from "@molecules";
   import { parse_message } from "@simulation";
   import { app, execution, session } from "@state";
-  import { entity_avatar_props, format_time_label, resolve_style_entry, safe_html } from "@utils";
+  import { colorize_entity_mentions, entity_avatar_props, format_time_label, resolve_style_entry, safe_html } from "@utils";
   import { open_context_menu } from "./ContextMenu.svelte";
   import EntityCard from "./EntityCard.svelte";
 
@@ -37,6 +37,7 @@
   let local_text = $state("");
   let is_typing_finished = $state(false);
   let was_streaming = $state(false);
+  let prose_el = $state(null);
 
   const is_user = $derived(sender === "user");
   const is_ai = $derived(sender === "ai");
@@ -74,6 +75,17 @@
 
   $effect(() => {
     if (is_editing) local_text = clean_markdown;
+  });
+
+  // Settled prose only: the Typewriter owns the DOM while streaming, and the
+  // safe_html branch owns this container once typing finishes.
+  $effect(() => {
+    const container = prose_el;
+    const settled_text = should_use_typewriter ? "" : display_text;
+    const current_entities = session.display_entities;
+    const speaker = entity;
+    if (!container || !settled_text) return;
+    colorize_entity_mentions(container, speaker, current_entities);
   });
 
   function handle_message_click(e) {
@@ -317,7 +329,7 @@
           {:else if should_use_typewriter}
             <Typewriter target_html={display_text} bind:is_finished={is_typing_finished} show_cursor={true} cursor_style="block" />
           {:else}
-            <div class="display-text-container contents" use:safe_html={display_text}></div>
+            <div bind:this={prose_el} class="display-text-container contents" use:safe_html={display_text}></div>
           {/if}
         </div>
       {/if}
