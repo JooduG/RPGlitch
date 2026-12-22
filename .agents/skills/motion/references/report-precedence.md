@@ -6,7 +6,7 @@ Source reviewed: root report `AI Roleplay UX och Motion.md` (repo HEAD `45896992
 
 | Report item | RPGlitch implementation |
 | :-- | :-- |
-| In-app motion setting (System / Normal / Reduced) on top of the OS query | `app.settings.motion_preference` + `set_reduced_motion_override()` in `@media`; Advanced deck dropdown in `Console.svelte` |
+| In-app motion setting (System / Normal / Reduced) on top of the OS query | **Rejected by user 2026-12-22** (hates the dropdown; primary-audience app). Implemented briefly, then purged whole: no setting, no override API — OS query only |
 | `prefers-reduced-transparency: reduce` solidifies glass surfaces | DESIGN.md CSS layer: `.glass-panel` / `.glass-input` drop `backdrop-filter`, solid `--color-frozen` |
 | Screen-reader streaming pattern: silent stream (`aria-busy`) + one polite completion announcement, no focus theft | `Storymode.svelte`: pre-mounted sr-only `role="status"` announcer fires once per finished turn |
 | 44 px coarse-pointer targets with spacing | Already present (`.touch-target-coarse`); extended to ChatBubble header actions |

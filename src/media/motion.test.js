@@ -2,7 +2,6 @@ import { flushSync } from "svelte";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
   motion,
-  set_reduced_motion_override,
   pulse,
   roll,
   fly_card_in,
@@ -26,18 +25,6 @@ describe("kinetic utilities", () => {
   afterEach(() => {
     node.remove();
     vi.restoreAllMocks();
-  });
-
-  describe("reduced-motion override", () => {
-    it("forces reduced on/off, and null restores the OS media-query value", () => {
-      const system_reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      set_reduced_motion_override(true);
-      expect(motion.is_reduced).toBe(true);
-      set_reduced_motion_override(false);
-      expect(motion.is_reduced).toBe(false);
-      set_reduced_motion_override(null);
-      expect(motion.is_reduced).toBe(system_reduced);
-    });
   });
 
   describe("pulse", () => {

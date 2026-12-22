@@ -17,8 +17,6 @@ import { Spring } from "svelte/motion";
 const media_query = typeof window !== "undefined" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
 
 let is_reduced_state = $state(!!media_query?.matches);
-/** In-app preference override: true/false force a state, null follows the OS media query. */
-let reduced_motion_override = $state(null);
 
 if (media_query) {
   media_query.addEventListener("change", (e) => {
@@ -33,21 +31,12 @@ if (media_query) {
  */
 export const motion = $state({
   get is_reduced() {
-    return reduced_motion_override ?? is_reduced_state;
+    return is_reduced_state;
   },
   set is_reduced(value) {
-    reduced_motion_override = value;
+    is_reduced_state = value;
   },
 });
-
-/**
- * Sets the in-app reduced-motion override. Pass null to follow the OS
- * `(prefers-reduced-motion: reduce)` media query again.
- * @param {boolean | null} value
- */
-export function set_reduced_motion_override(value) {
-  reduced_motion_override = typeof value === "boolean" ? value : null;
-}
 
 // [SECTION 2: KINETIC HOVER & SPRING PRIMITIVES]
 

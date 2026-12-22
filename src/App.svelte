@@ -5,7 +5,7 @@
    * Console mounts once here while Storyboard and Storymode swap inside the persistent 12-column root grid.
    */
   import { LayoutGrid, Tooltip, unpin_tooltip } from "@atoms";
-  import { Audio, capture_storyboard_flight, embedder, fly_storyboard_cards_into_prologue, motion, set_reduced_motion_override } from "@media";
+  import { Audio, capture_storyboard_flight, embedder, fly_storyboard_cards_into_prologue, motion } from "@media";
   import { ContextMenu, EntityCard, ImagePreview } from "@organisms";
   import { parse_think_block } from "@simulation";
   import { app, execution, session } from "@state";
@@ -31,16 +31,6 @@
       Audio.destroy();
       embedder.recycle();
     };
-  });
-
-  // In-app motion preference overrides the OS media query (system/normal/reduced)
-  $effect(() => {
-    const preference = app.settings.motion_preference;
-    set_reduced_motion_override(
-      preference === "reduced" ? true
-      : preference === "normal" ? false
-      : null,
-    );
   });
 
   // Begin-story flight watcher: flies storyboard title + cards into prologue once streaming produces visible prose
