@@ -102,36 +102,28 @@ describe("src/engine/transport.js", () => {
       expect(t3).not.toBe(t1);
     });
 
-    it("preempts background job when foreground job arrives", async () => {
+    it("never interrupts a started job when another job arrives; the later job waits", async () => {
       reset_transport();
       const original_gen = window.generate_text;
+      const started_prompts = [];
 
-      window.generate_text = vi.fn(({ instruction, signal }) => {
+      window.generate_text = vi.fn(({ instruction }) => {
         const prompt = typeof instruction === "function" ? instruction() : instruction;
-        if (prompt.includes("background-job")) {
-          return new Promise((_, reject) => {
-            if (signal) {
-              signal.addEventListener("abort", () => {
-                const error = new Error("Background preempted by foreground");
-                error.name = "AbortError";
-                reject(error);
-              });
-            }
-          });
-        }
-        return Promise.resolve(`Foreground answer: ${prompt}`);
+        started_prompts.push(prompt);
+        const delay = prompt.includes("first-job") ? 30 : 1;
+        return new Promise((resolve) => setTimeout(() => resolve(`Answer: ${prompt}`), delay));
       });
 
       try {
         const transport = get_transport();
-        const background_promise = transport.stream("background-job-1", { priority: "background" });
+        const first_promise = transport.stream("first-job-1");
 
         await new Promise((r) => setTimeout(r, 10));
-        const foreground_promise = transport.stream("foreground-job-1", { priority: "foreground" });
+        const second_promise = transport.stream("second-job-1");
 
-        await expect(background_promise).rejects.toThrow();
-        const foreground_result = await foreground_promise;
-        expect(foreground_result).toContain("foreground-job-1");
+        await expect(first_promise).resolves.toContain("first-job-1");
+        await expect(second_promise).resolves.toContain("second-job-1");
+        expect(started_prompts).toEqual(["first-job-1", "second-job-1"]);
       } finally {
         window.generate_text = original_gen;
         reset_transport();

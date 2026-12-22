@@ -177,12 +177,13 @@ async function emit_caretaker_telemetry_card(target_key, entry_round, entities, 
 // mid-stream. The rotation cursor is claimed synchronously at pass start so
 // concurrent dispatches can never pick the same target, and passes apply
 // strictly in dispatch order so older state can never overwrite newer. A
-// pass preempted by the priority gate (AbortError from a fast foreground
-// turn) releases its cursor claim and is retried in the next idle gap
-// (bounded), so fast-paced play cannot starve consolidation.
+// started pass is never interrupted: it runs to completion or failure, so
+// steady play consolidates every pass instead of losing the spent tokens.
 let caretaker_active_run = null;
 let caretaker_pending_request = null;
 const caretaker_last_applied_round = new Map();
+/** Consecutive parsed-but-empty passes per target; second strike drains the rows (see run_consolidation_pass). */
+const caretaker_empty_streaks = new Map();
 
 export function dispatch_consolidation({ ai, user, fractal, history, story_id = null, round } = {}, transport, _signal = null) {
   const request = { ai, user, fractal, history, story_id, round, transport };
@@ -192,15 +193,9 @@ export function dispatch_consolidation({ ai, user, fractal, history, story_id = 
   }
   caretaker_active_run = (async () => {
     let current = request;
-    let preemption_retries = 0;
     try {
       while (current) {
-        const preempted = await run_consolidation_pass(current);
-        if (preempted && preemption_retries < 3 && !caretaker_pending_request) {
-          preemption_retries += 1;
-          continue;
-        }
-        preemption_retries = 0;
+        await run_consolidation_pass(current);
         current = caretaker_pending_request;
         caretaker_pending_request = null;
         if (current && current.story_id != null && String(session.active_id) !== String(current.story_id)) current = null;
@@ -241,13 +236,13 @@ async function run_consolidation_pass({ ai, user, fractal, history, story_id = n
       caretaker_result = await run_caretaker_with_retry({ transport, round: context_round, entities, used_history, target_entity_key, signal: null });
     } catch (error) {
       if (error?.name === "AbortError") {
-        // Preempted by a foreground turn via the priority gate: release the
+        // Aborted pass (only reachable via a caller abort): release the
         // rotation claim so the same target and rounds are retried in the
-        // next idle gap instead of being burned as an unparseable pass.
+        // next dispatch instead of being burned as an unparseable pass.
         if (Number(session.back_shot_cursor) === claimed_cursor + 1) {
           session.back_shot_cursor = claimed_cursor;
         }
-        return true;
+        return;
       }
       throw error;
     }
@@ -260,6 +255,12 @@ async function run_consolidation_pass({ ai, user, fractal, history, story_id = n
         raw_length: caretaker_outcome.raw?.length || 0,
         raw_preview: caretaker_outcome.raw?.slice(0, 120) || "",
       });
+      // Double-unparseable (initial + slim retry both failed): the same rows
+      // resent next cycle would fail the same way, freezing the FIFO head.
+      // Mark this pass's rows taken for this target so newer rows can drain;
+      // other targets still see these rows in their own passes.
+      caretaker_empty_streaks.delete(target_entity_key);
+      await session.mark_caretaken?.(eligible_ids_in(used_history), target_entity_key);
       return;
     }
 
@@ -291,6 +292,7 @@ async function run_consolidation_pass({ ai, user, fractal, history, story_id = n
     }
 
     if (has_changes) {
+      caretaker_empty_streaks.delete(target_entity_key);
       await session.save_entity(target_entity);
       // Mark rows taken only once a change actually landed: parsed-but-empty
       // passes leave their rows eligible so the next same-target pass can
@@ -298,6 +300,18 @@ async function run_consolidation_pass({ ai, user, fractal, history, story_id = n
       await session.mark_caretaken?.(eligible_ids, target_entity_key);
       caretaker_last_applied_round.set(target_entity_key, context_round);
       await emit_caretaker_telemetry_card(target_key, Number(context_round ?? 0), entities, quadrant_updates, caretaker_outcome._thought_process);
+    } else {
+      // Parsed-but-empty: first strike leaves rows eligible (drive-5 #3);
+      // a second consecutive empty pass for the same target marks them taken
+      // so a model that keeps declining the same head rows cannot freeze
+      // the FIFO forever.
+      const strikes = (caretaker_empty_streaks.get(target_entity_key) ?? 0) + 1;
+      if (strikes >= 2) {
+        caretaker_empty_streaks.delete(target_entity_key);
+        await session.mark_caretaken?.(eligible_ids, target_entity_key);
+      } else {
+        caretaker_empty_streaks.set(target_entity_key, strikes);
+      }
     }
   } catch (caretaker_err) {
     console.warn(`[Caretaker] Caretaker execution warning: ${caretaker_err?.message || caretaker_err}`);

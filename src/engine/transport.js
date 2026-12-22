@@ -1,12 +1,12 @@
 /**
  * @file src/engine/transport.js
  * Single home for LLM transport: plugin discovery, local mock fallback,
- * priority-gated streaming, and abort detection.
+ * single-flight queued streaming, and abort detection.
  */
 
 import { TIMING_MS } from "@config";
 import { execution } from "@state";
-import { enqueue_llm_job, merge_abort_signals, resolve_perchance_plugin } from "@utils";
+import { enqueue_llm_job, resolve_perchance_plugin } from "@utils";
 
 export function get_mock_message() {
   return `<think>Evaluating physical variables and drafting response vector.</think>\n\nHere's a "long quote, with *italics* and **bold** and even ***both***". Just the *italics* and just the **bold** and here's ***both***.`;
@@ -72,12 +72,14 @@ function stop_generation(generation) {
 /**
  * Single-attempt completion core: accumulates chunks and wires
  * generation.stop() before the first await. No clone retry, no dedup —
- * the gate owns reliability.
+ * the single-flight queue owns serialization. A started run ends only by
+ * completing, failing (including its declared timeout), or by the caller's
+ * own abort signal (the user's Stop button); nothing else can interrupt it.
  */
-async function run_completion(ai_engine, job, options = {}, gate_signal = null) {
-  const effective_signal = merge_abort_signals(options.signal, gate_signal);
+async function run_completion(ai_engine, job, options = {}) {
+  const caller_signal = options.signal || null;
 
-  if (effective_signal?.aborted) {
+  if (caller_signal?.aborted) {
     const error = new Error("Stream aborted by user.");
     error.name = "AbortError";
     throw error;
@@ -104,7 +106,7 @@ async function run_completion(ai_engine, job, options = {}, gate_signal = null) 
     execution.start_stream(job.node_id || "temp", job.role || "ai");
   }
   try {
-    const generation = ai_engine({ instruction, startWith: options.startWith != null ? String(options.startWith) : "", signal: effective_signal, ...handlers });
+    const generation = ai_engine({ instruction, startWith: options.startWith != null ? String(options.startWith) : "", signal: caller_signal, ...handlers });
 
     const timeout_ms = Number.isFinite(options.timeout_ms) && options.timeout_ms > 0 ? options.timeout_ms : TIMING_MS.CEILING;
     let timeout_id = null;
@@ -117,7 +119,7 @@ async function run_completion(ai_engine, job, options = {}, gate_signal = null) 
         }, timeout_ms);
       }),
     ];
-    if (effective_signal) {
+    if (caller_signal) {
       guards.push(
         new Promise((_, reject) => {
           on_abort = () => {
@@ -126,8 +128,8 @@ async function run_completion(ai_engine, job, options = {}, gate_signal = null) 
             error.name = "AbortError";
             reject(error);
           };
-          if (effective_signal.aborted) on_abort();
-          else effective_signal.addEventListener("abort", on_abort, { once: true });
+          if (caller_signal.aborted) on_abort();
+          else caller_signal.addEventListener("abort", on_abort, { once: true });
         }),
       );
     }
@@ -137,9 +139,9 @@ async function run_completion(ai_engine, job, options = {}, gate_signal = null) 
       res = await Promise.race([Promise.resolve(generation), ...guards]);
     } finally {
       if (timeout_id !== null) clearTimeout(timeout_id);
-      if (on_abort && effective_signal) effective_signal.removeEventListener("abort", on_abort);
+      if (on_abort && caller_signal) caller_signal.removeEventListener("abort", on_abort);
     }
-    if (effective_signal?.aborted) {
+    if (caller_signal?.aborted) {
       const error = new Error("Stream aborted by user.");
       error.name = "AbortError";
       throw error;
@@ -170,16 +172,13 @@ export function create_live_stream_fn() {
       return run_mock_generation({ role: options.role || "ai", node_id: options.node_id }, options);
     }
 
-    return enqueue_llm_job(
-      (gate_signal) => run_completion(ai_engine, { prompt, role: options.role, node_id: options.node_id }, options, gate_signal),
-      options.priority,
-    );
+    return enqueue_llm_job(() => run_completion(ai_engine, { prompt, role: options.role, node_id: options.node_id }, options));
   };
 }
 
 let _shared_transport = null;
 
-/** Shared gate-backed transport adapter for the active session. */
+/** Shared single-flight-queue-backed transport adapter for the active session. */
 export function get_transport() {
   if (!_shared_transport) {
     _shared_transport = Object.freeze({ stream: create_live_stream_fn() });
@@ -188,7 +187,7 @@ export function get_transport() {
 }
 
 /**
- * Drops the shared gate-backed transport adapter.
+ * Drops the shared transport adapter.
  * Test hook: forces a fresh adapter on the next get_transport() call.
  */
 export function reset_transport() {

@@ -1,7 +1,9 @@
 /**
  * @file src/state/execution.svelte.js
- * Unified simulation execution state machine, LLM token streaming
- * and forced recovery (Rank 3, state).
+ * Unified simulation execution state machine and LLM token streaming
+ * (Rank 3, state). The only abort path is interrupt(), driven by the
+ * user's explicit Stop actions — nothing interrupts a started generation
+ * automatically.
  */
 
 /**
@@ -152,36 +154,6 @@ export class ExecutionStore {
         console.error("[ExecutionStore] Interrupt listener failed:", error);
       }
     }
-  }
-
-  /**
-   * Forcefully recovers execution state from a frozen or hung condition.
-   * Resets all synchronous state fields before aborting in-flight work.
-   * @param {string} reason
-   */
-  recover(reason) {
-    console.warn("[Watchdog] Detected frozen simulation state - force-recovering.", {
-      reason,
-      phase: this.phase,
-      intent_active: this.intent_active,
-      loading: this.loading,
-      streaming_active: this.stream.active,
-    });
-
-    const controller = this.stream.abort_controller;
-    this.intent_active = false;
-    this.loading = false;
-    this.stream.abort_controller = null;
-    this.finish_generation();
-
-    if (controller) {
-      try {
-        controller.abort();
-      } catch (error) {
-        console.error("[ExecutionStore] Failed to abort streaming during recover:", error);
-      }
-    }
-    this.notify_interrupt_listeners();
   }
 }
 

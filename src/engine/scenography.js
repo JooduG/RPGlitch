@@ -212,9 +212,9 @@ export async function capture_story_image({ subject = "ai", prompt = "", kind = 
   let placeholder_entry = null;
   const attach_idx = 0;
 
-  // Owns an AbortController so Interrupt/Unstick can cancel BOTH legs below
-  // (the visualizer LLM refine leg + the diffusion dispatch). Stored on the
-  // shared execution stream, which is what interrupt()/recover() abort.
+  // Owns an AbortController so the user's Stop (interrupt) can cancel BOTH
+  // legs below (the visualizer LLM refine leg + the diffusion dispatch).
+  // Stored on the shared execution stream, which is what interrupt() aborts.
   const controller = new AbortController();
   const signal = controller.signal;
   let refined_prompt = prompt;
@@ -297,7 +297,7 @@ export async function capture_prologue_image(story_id, prologue_text) {
         refined = await refine_image_prompt(prologue_text, "story", session.active_fractal, story_style, signal);
       }
     } catch (refine_err) {
-      console.warn("[Prologue Image] Visualizer failed or was preempted, falling back to draft prompt:", refine_err);
+      console.warn("[Prologue Image] Visualizer failed, falling back to draft prompt:", refine_err);
     }
     if (signal?.aborted) return null;
     // Draft fallback: raw prologue prose beats a failed row. Diffusion takes

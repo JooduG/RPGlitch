@@ -1,27 +1,46 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { CircuitBreaker, enqueue_llm_job, reset_queue_for_testing } from "./async.js";
+import { CircuitBreaker, enqueue_llm_job } from "./async.js";
 
 const tick = (ms = 5) => new Promise((r) => setTimeout(r, ms));
 
-describe("llm priority gate", () => {
-  it("preempts background jobs when foreground queues", async () => {
-    reset_queue_for_testing();
-    let bg_aborted = false;
-    const bg = enqueue_llm_job(
-      (signal) =>
-        new Promise((_, reject) => {
-          signal.addEventListener("abort", () => {
-            bg_aborted = true;
-            reject(new Error("preempted"));
-          });
-        }),
-      "background",
-    );
-    bg.catch(() => {});
+describe("llm queue (single-flight FIFO)", () => {
+  it("never interrupts a started job; later jobs wait their turn", async () => {
+    const order = [];
+    let release_first;
+    const first_gate = new Promise((resolve) => {
+      release_first = resolve;
+    });
+    const first = enqueue_llm_job(async () => {
+      order.push("first-start");
+      await first_gate;
+      order.push("first-end");
+      return "first-done";
+    });
     await tick(5);
-    await expect(enqueue_llm_job(async () => "fg-wins")).resolves.toBe("fg-wins");
-    expect(bg_aborted).toBe(true);
-    reset_queue_for_testing();
+    const second = enqueue_llm_job(async () => {
+      order.push("second-run");
+      return "second-done";
+    });
+    await tick(20);
+    // The second job must not start (and must not abort the first) while
+    // the first generation is in flight.
+    expect(order).toEqual(["first-start"]);
+    release_first();
+    await expect(first).resolves.toBe("first-done");
+    await expect(second).resolves.toBe("second-done");
+    expect(order).toEqual(["first-start", "first-end", "second-run"]);
+  });
+
+  it("runs queued jobs in enqueue order", async () => {
+    const order = [];
+    await Promise.all(
+      [1, 2, 3].map((n) =>
+        enqueue_llm_job(async () => {
+          order.push(n);
+        }),
+      ),
+    );
+    expect(order).toEqual([1, 2, 3]);
   });
 });
 

@@ -240,7 +240,9 @@ export async function run_image_regeneration(options = {}) {
     return;
   }
 
-  _active_controller?.abort();
+  // A new regeneration never aborts the previous one mid-flight: the
+  // request_id guard below discards the stale result when it lands, but a
+  // generation that has begun always runs to completion or failure.
   const controller = new AbortController();
   _active_controller = controller;
 

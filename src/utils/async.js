@@ -1,79 +1,40 @@
 /**
  * @file src/utils/async.js
- * Bounded worker queues, single-flight LLM priority gate, abort signal composition,
- * exponential backoff retries, and concurrency-aware circuit breaking.
+ * Bounded worker queues, single-flight LLM queue, exponential backoff
+ * retries, and concurrency-aware circuit breaking.
  */
 
-import { LLM_PRIORITY, PATIENCE_POLICY, TIMING_MS } from "@config";
+import { PATIENCE_POLICY, TIMING_MS } from "@config";
 
-// 1. Global LLM Priority Gate
+// 1. Global LLM Queue (single-flight FIFO)
 
-/** Foreground turns outrank background consolidation/optics jobs. */
-// (LLM_PRIORITY lives in @config)
-
+/**
+ * Single-flight FIFO queue for LLM generations. A job that has started runs
+ * to completion, failure, or its caller's own abort — the queue never
+ * interrupts, preempts, or force-releases in-flight work. Later jobs simply
+ * wait their turn: once a generation has begun, its tokens are already
+ * spent and the only remaining act is waiting for the provider to answer.
+ */
 /** @type {any} */
 let active_job = null;
-/** @type {AbortController | null} */
-let active_controller = null;
-let active_priority = 0;
 /** @type {Array<any>} */
 const gate_waiting = [];
-let sequence = 0;
-/** @type {ReturnType<typeof setTimeout> | null} */
-let preempt_timer = null;
-
-function clear_preempt_timer() {
-  if (preempt_timer !== null) {
-    clearTimeout(preempt_timer);
-    preempt_timer = null;
-  }
-}
 
 function release_slot(job) {
   if (active_job !== job) return;
   active_job = null;
-  active_controller = null;
-  active_priority = 0;
-  clear_preempt_timer();
   pump();
 }
 
-function preempt_active() {
-  const job = active_job;
-  if (!job || !active_controller) return;
-  active_controller.abort();
-  const controller = active_controller;
-  clear_preempt_timer();
-  preempt_timer = setTimeout(() => {
-    if (active_job === job && active_controller === controller) {
-      preempt_timer = null;
-      release_slot(job);
-    } else {
-      preempt_timer = null;
-    }
-  }, TIMING_MS.INTERACTION);
-}
-
 function pump() {
-  if (active_job) {
-    const foreground_waiting = gate_waiting.some((job) => job.priority >= LLM_PRIORITY.FOREGROUND);
-    if (active_priority < LLM_PRIORITY.FOREGROUND && foreground_waiting) preempt_active();
-    return;
-  }
+  if (active_job || gate_waiting.length === 0) return;
 
-  if (gate_waiting.length === 0) return;
-
-  gate_waiting.sort((a, b) => b.priority - a.priority || a.seq - b.seq);
   const job = gate_waiting.shift();
   if (!job) return;
-
-  const controller = new AbortController();
   active_job = job;
-  active_controller = controller;
-  active_priority = job.priority;
 
   Promise.resolve()
-    .then(() => job.run(controller.signal))
+    .then(() => job.run())
     .then(
       (value) => {
         release_slot(job);
@@ -87,69 +48,22 @@ function pump() {
 }
 
 /**
- * Enqueues an LLM generation under the single-flight global priority gate.
+ * Enqueues an LLM generation under the single-flight FIFO queue.
+ * The job starts only when the queue is idle, and from that moment nothing
+ * in the queue can stop it — it ends by completing, failing, or by its own
+ * caller-supplied abort signal (the user's Stop button).
  * @template T
- * @param {(signal: AbortSignal) => Promise<T>} run
- * @param {number | "foreground" | "background"} [priority="foreground"]
+ * @param {() => Promise<T>} run
  * @returns {Promise<T>}
  */
-export function enqueue_llm_job(run, priority = "foreground") {
-  const numeric_priority =
-    typeof priority === "number" ? priority
-    : priority === "background" ? LLM_PRIORITY.BACKGROUND
-    : LLM_PRIORITY.FOREGROUND;
+export function enqueue_llm_job(run) {
   return new Promise((resolve, reject) => {
-    gate_waiting.push({ run, priority: numeric_priority, seq: sequence++, resolve, reject });
+    gate_waiting.push({ run, resolve, reject });
     pump();
   });
 }
 
-/**
- * Resets global LLM gate state for isolated test suites.
- * Test hook: only the test suite calls this; production code never resets the gate.
- */
-export function reset_queue_for_testing() {
-  if (active_controller) {
-    active_controller.abort();
-  }
-  clear_preempt_timer();
-  active_job = null;
-  active_controller = null;
-  active_priority = 0;
-  // Reject (never strand) jobs still waiting in the queue.
-  const stranded = gate_waiting.splice(0, gate_waiting.length);
-  for (const job of stranded) {
-    job.reject(new Error("LLM queue reset during testing."));
-  }
-  sequence = 0;
-}
-
-// 2. Abort Signals & Circuit Breaker
-
-/**
- * Merges two optional `AbortSignal` instances into a single signal.
- * @param {AbortSignal | undefined | null} caller
- * @param {AbortSignal | undefined | null} secondary
- * @returns {AbortSignal | undefined}
- */
-export function merge_abort_signals(caller, secondary) {
-  if (!caller) return secondary || undefined;
-  if (!secondary) return caller;
-  if (caller.aborted) return caller;
-  if (secondary.aborted) return secondary;
-  if (typeof AbortSignal !== "undefined" && typeof AbortSignal.any === "function") {
-    return AbortSignal.any([caller, secondary]);
-  }
-  const controller = new AbortController();
-  const relay = (event) => {
-    caller.removeEventListener("abort", relay);
-    secondary.removeEventListener("abort", relay);
-    controller.abort(event?.target?.reason);
-  };
-  caller.addEventListener("abort", relay, { once: true });
-  secondary.addEventListener("abort", relay, { once: true });
-  return controller.signal;
-}
+// 2. Circuit Breaker
 
 /**
  * Concurrency-aware circuit breaker (`CLOSED` -> `OPEN` -> `HALF_OPEN`).

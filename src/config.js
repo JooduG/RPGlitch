@@ -14,7 +14,7 @@
  * Standard latency tiers (ms) for network probes, timeouts, and watchdog evaluation.
  */
 export const TIMING_MS = Object.freeze({
-  INTERACTION: 5000, // 5,000ms (5s): UI undo-delete toast window and background task preemption wait
+  INTERACTION: 5000, // 5,000ms (5s): UI undo-delete toast window
   STEP: 30000, // 30,000ms (30s): Standard circuit breaker recovery probe timeout and prompt build vector budget
   CEILING: 120000, // 120,000ms (2m): Hard timeout for text-to-image neural diffusion synthesis
 });
@@ -26,11 +26,6 @@ export const PATIENCE_POLICY = Object.freeze({
   SOFT_LIMIT: 2, // 2 strikes/attempts: consecutive successful probes required to heal circuit breaker
   HARD_LIMIT: 3, // 3 strikes/attempts: max retry attempts, failure trip threshold, max concurrent probes
 });
-
-/**
- * Priority tiers for the single-flight LLM request gate.
- */
-export const LLM_PRIORITY = Object.freeze({ FOREGROUND: 10, BACKGROUND: 1 });
 
 // [SECTION 2: CANONICAL DOMAIN HOMES - every number and shared vocabulary lives here exactly once]
 

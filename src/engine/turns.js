@@ -113,8 +113,8 @@ export function create_prefill_suppressing_writer({ prose = "", think = "", stri
   };
 }
 
-async function run_json_step({ transport, prompt, start_prefix, signal = null, priority = "foreground" }) {
-  const stream_options = { startWith: start_prefix, signal, silent: true, ...(priority === "background" ? { priority: "background" } : {}) };
+async function run_json_step({ transport, prompt, start_prefix, signal = null }) {
+  const stream_options = { startWith: start_prefix, signal, silent: true };
   const raw = await transport.stream(prompt, stream_options);
 
   const { think, prose } = parse_think_block(raw, start_prefix);
@@ -203,7 +203,7 @@ export async function run_memory_consolidation_step({ transport, round = 1, enti
   const target = target_entity_key || resolve_caretaker_target((Number(round) || 1) - 1);
   const prompt = compile_prompt({ core: "CARETAKER", round, entities, history, task_options: { target_entity_key: target } });
   const start_prefix = PURPOSE_CORES.CARETAKER.start_with();
-  const { raw, think, parsed } = await run_json_step({ transport, prompt, start_prefix, signal, priority: "background" });
+  const { raw, think, parsed } = await run_json_step({ transport, prompt, start_prefix, signal });
 
   const parse_succeeded = Boolean(parsed);
   const _thought_process = think || parsed?._thought_process || "";
@@ -233,7 +233,7 @@ export async function run_image_prompt_step({
 
   const prompt = compile_prompt({ core: "VISUALIZER", round, entities, task_options: { image_prompt, image_negative_prompt, target_type } });
   const start_prefix = PURPOSE_CORES.VISUALIZER.start_with();
-  const { raw, think, parsed } = await run_json_step({ transport, prompt, start_prefix, signal, priority: "background" });
+  const { raw, think, parsed } = await run_json_step({ transport, prompt, start_prefix, signal });
 
   const candidate_prompt = typeof parsed?.prompt === "string" ? parsed.prompt.trim() : "";
   const candidate_negative = typeof parsed?.negative_prompt === "string" ? parsed.negative_prompt.trim() : "";
@@ -262,7 +262,7 @@ export async function run_schema_extraction_step({ transport, input_data = "", t
     task_options: { target_name: type === "fractal" ? "New Fractal" : "New Character", target_type: type, input_data },
   });
   const start_prefix = PURPOSE_CORES.CARETAKER.start_with();
-  const { parsed } = await run_json_step({ transport, prompt, start_prefix, signal, priority: "background" });
+  const { parsed } = await run_json_step({ transport, prompt, start_prefix, signal });
 
   return parsed;
 }

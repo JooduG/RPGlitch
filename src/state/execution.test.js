@@ -68,26 +68,4 @@ describe("ExecutionStore (execution)", () => {
     execution.interrupt();
     expect(listener).toHaveBeenCalledTimes(1);
   });
-
-  it("recover() resets locks, aborts stream, and clears loading", () => {
-    vi.spyOn(console, "warn").mockImplementation(() => {});
-    execution.lock();
-    execution.intent_active = true;
-    execution.loading = true;
-    execution.start_stream("node-1", "ai");
-    execution.update_stream("partial");
-    const mock_abort = vi.fn();
-    // @ts-ignore
-    execution.stream.abort_controller = { abort: mock_abort };
-
-    execution.recover("Unit test forced unstick");
-
-    expect(execution.phase).toBe("idle");
-    expect(execution.intent_active).toBe(false);
-    expect(execution.loading).toBe(false);
-    expect(execution.stream.active).toBe(false);
-    expect(execution.stream.content).toBe("");
-    expect(mock_abort).toHaveBeenCalled();
-    expect(execution.stream.abort_controller).toBeNull();
-  });
 });
