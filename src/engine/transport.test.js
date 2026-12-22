@@ -169,6 +169,28 @@ describe("src/engine/transport.js", () => {
       }
     });
 
+    it("throws AbortError even when the engine resolves empty on abort", async () => {
+      const original_gen = window.generate_text;
+      window.generate_text = vi.fn(({ signal }) => {
+        const p = new Promise((resolve) => {
+          signal?.addEventListener("abort", () => resolve(""));
+        });
+        p.stop = () => {};
+        return p;
+      });
+
+      try {
+        const controller = new AbortController();
+        const stream_fn = create_live_stream_fn();
+        const pending = stream_fn("hello", { signal: controller.signal });
+        await new Promise((r) => setTimeout(r, 5));
+        controller.abort();
+        await expect(pending).rejects.toThrow(/aborted/i);
+      } finally {
+        window.generate_text = original_gen;
+      }
+    });
+
     it("wires generation.stop() to the effective signal before the first await", async () => {
       const original_gen = window.generate_text;
       let stop_called = false;

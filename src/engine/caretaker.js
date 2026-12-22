@@ -176,7 +176,10 @@ async function emit_caretaker_telemetry_card(target_key, entry_round, entities, 
 // the originating turn's AbortSignal so a fast next send cannot kill them
 // mid-stream. The rotation cursor is claimed synchronously at pass start so
 // concurrent dispatches can never pick the same target, and passes apply
-// strictly in dispatch order so older state can never overwrite newer.
+// strictly in dispatch order so older state can never overwrite newer. A
+// pass preempted by the priority gate (AbortError from a fast foreground
+// turn) releases its cursor claim and is retried in the next idle gap
+// (bounded), so fast-paced play cannot starve consolidation.
 let caretaker_active_run = null;
 let caretaker_pending_request = null;
 const caretaker_last_applied_round = new Map();
@@ -189,9 +192,15 @@ export function dispatch_consolidation({ ai, user, fractal, history, story_id = 
   }
   caretaker_active_run = (async () => {
     let current = request;
+    let preemption_retries = 0;
     try {
       while (current) {
-        await run_consolidation_pass(current);
+        const preempted = await run_consolidation_pass(current);
+        if (preempted && preemption_retries < 3 && !caretaker_pending_request) {
+          preemption_retries += 1;
+          continue;
+        }
+        preemption_retries = 0;
         current = caretaker_pending_request;
         caretaker_pending_request = null;
         if (current && current.story_id != null && String(session.active_id) !== String(current.story_id)) current = null;
@@ -227,14 +236,22 @@ async function run_consolidation_pass({ ai, user, fractal, history, story_id = n
       return;
     }
 
-    const { caretaker_outcome, eligible_ids } = await run_caretaker_with_retry({
-      transport,
-      round: context_round,
-      entities,
-      used_history,
-      target_entity_key,
-      signal: null,
-    });
+    let caretaker_result;
+    try {
+      caretaker_result = await run_caretaker_with_retry({ transport, round: context_round, entities, used_history, target_entity_key, signal: null });
+    } catch (error) {
+      if (error?.name === "AbortError") {
+        // Preempted by a foreground turn via the priority gate: release the
+        // rotation claim so the same target and rounds are retried in the
+        // next idle gap instead of being burned as an unparseable pass.
+        if (Number(session.back_shot_cursor) === claimed_cursor + 1) {
+          session.back_shot_cursor = claimed_cursor;
+        }
+        return true;
+      }
+      throw error;
+    }
+    const { caretaker_outcome, eligible_ids } = caretaker_result;
 
     if (!caretaker_outcome?.target) return;
 

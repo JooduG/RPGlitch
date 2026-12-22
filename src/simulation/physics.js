@@ -65,6 +65,27 @@ const STALL_STAGNATION_THRESHOLD = 0.88;
 const STALL_STEP_THRESHOLD = 0.16;
 
 /**
+ * Counts trailing same-speaker suffixes that each satisfy the STALL
+ * condition, scanning newest-to-oldest. Stateless: derived purely from the
+ * supplied vectors so retry/edit/continue need no rollback bookkeeping.
+ * @param {Array<Float32Array>} normalized_vectors
+ * @returns {number}
+ */
+function stall_suffix_streak(normalized_vectors) {
+  let streak = 0;
+  for (let end = normalized_vectors.length - 1; end >= 2; end--) {
+    const window = normalized_vectors.slice(Math.max(0, end - 7), end + 1);
+    if (window.length < 3) break;
+    const current = window[window.length - 1];
+    const step = 1 - dot(current, window[window.length - 2]);
+    const stagnation = dot(current, normalize_vector(mean_vector(window.slice(Math.max(0, window.length - 4), window.length - 1))));
+    if (stagnation > STALL_STAGNATION_THRESHOLD && step < STALL_STEP_THRESHOLD) streak++;
+    else break;
+  }
+  return streak;
+}
+
+/**
  * Evaluates stateless same-speaker movement, future alignment with hysteresis
  * cooldown, and priority-ordered steering cue.
  */
@@ -122,12 +143,21 @@ export function evaluate_round_physics({ vectors = [], future_vectors = [] } = {
   }
 
   let cue = "";
+  const stall_streak = stall_suffix_streak(normalized_vectors);
   if (flags.includes("STALL")) {
-    cue =
-      "Scene momentum check: The exchange is looping in place — introduce a concrete physical shift, interruption, or environmental friction from the setting to move the beat forward.";
+    if (stall_streak >= 3) {
+      cue =
+        "Scene momentum check (persistent stall): The exchange has stalled repeatedly. You MUST change the scene state this turn: shift location or time, introduce a new character, object, or force, or reverse the current goal. Do not repeat the previous turn's physical action or dialogue pattern; a static continuation is a failed turn.";
+    } else if (stall_streak === 2) {
+      cue =
+        "Scene momentum check (repeated stall): The exchange is still looping in place after the last momentum check. Break the current physical arrangement this turn — introduce a new element, interruption, or environmental change, and end on a changed situation rather than another static beat.";
+    } else {
+      cue =
+        "Scene momentum check: The exchange is looping in place — introduce a concrete physical shift, interruption, or environmental friction from the setting to move the beat forward.";
+    }
   } else if (flags.includes("FUTURE_APPROACH")) {
     cue = "Future check: The scene is converging on an active future thread — let the looming pressure or turning point surface naturally.";
   }
 
-  return { cue, telemetry: { step_distance, stagnation, future_alignment, flags } };
+  return { cue, telemetry: { step_distance, stagnation, future_alignment, flags, stall_streak } };
 }

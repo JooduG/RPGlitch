@@ -139,6 +139,11 @@ async function run_completion(ai_engine, job, options = {}, gate_signal = null) 
       if (timeout_id !== null) clearTimeout(timeout_id);
       if (on_abort && effective_signal) effective_signal.removeEventListener("abort", on_abort);
     }
+    if (effective_signal?.aborted) {
+      const error = new Error("Stream aborted by user.");
+      error.name = "AbortError";
+      throw error;
+    }
     if (typeof res === "string") return res;
     if (res?.text || res?.generatedText) return res.text || res.generatedText;
     if (accumulated) return accumulated;

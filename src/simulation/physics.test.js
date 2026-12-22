@@ -91,6 +91,31 @@ describe("evaluate_round_physics", () => {
     expect(result.telemetry.flags).not.toContain("STALL");
   });
 
+  it("escalates the momentum cue on a second consecutive stall suffix", () => {
+    const v = unit(1, 0);
+    const result = evaluate_round_physics({ vectors: [unit(0, 1), v, v, v, v] });
+    expect(result.telemetry.flags).toContain("STALL");
+    expect(result.telemetry.stall_streak).toBe(2);
+    expect(result.cue).toMatch(/repeated stall/i);
+  });
+
+  it("escalates to a mandatory scene-state change on a persistent stall", () => {
+    const v = unit(1, 0);
+    const result = evaluate_round_physics({ vectors: [v, v, v, v, v, v] });
+    expect(result.telemetry.flags).toContain("STALL");
+    expect(result.telemetry.stall_streak).toBe(4);
+    expect(result.cue).toMatch(/persistent stall/i);
+    expect(result.cue).toMatch(/MUST change the scene state/i);
+  });
+
+  it("keeps the first-stall cue at the base tier with streak 1", () => {
+    const v = unit(1, 0);
+    const result = evaluate_round_physics({ vectors: [unit(0.8, 0.6), v, v] });
+    expect(result.telemetry.stall_streak).toBe(1);
+    expect(result.cue).toMatch(/Scene momentum check:/i);
+    expect(result.cue).not.toMatch(/repeated|persistent/i);
+  });
+
   it("suppresses FUTURE_APPROACH jitter refire until alignment drops <= 0.755", () => {
     const future = [unit(1, 0)];
 
