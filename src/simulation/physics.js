@@ -145,7 +145,10 @@ export function evaluate_round_physics({ vectors = [], future_vectors = [] } = {
   let cue = "";
   const stall_streak = stall_suffix_streak(normalized_vectors);
   if (flags.includes("STALL")) {
-    if (stall_streak >= 3) {
+    if (stall_streak >= 4) {
+      cue =
+        "Scene momentum check (critical stall): The persistent-stall check was already ignored — the same arrangement is still looping. This turn breaks the loop; it does not describe it again. FORBIDDEN: holding the same physical arrangement, positions, or posture; restating the setting or the previous beat; repeating the previous turn's action or dialogue pattern; ending on another static hold. REQUIRED END STATE: by the final line the scene must be measurably different — new location or time, a new character/object/force on stage, the goal reversed or broken, or an irreversible action completed. Break the arrangement in the first paragraph.";
+    } else if (stall_streak === 3) {
       cue =
         "Scene momentum check (persistent stall): The exchange has stalled repeatedly. You MUST change the scene state this turn: shift location or time, introduce a new character, object, or force, or reverse the current goal. Do not repeat the previous turn's physical action or dialogue pattern; a static continuation is a failed turn.";
     } else if (stall_streak === 2) {

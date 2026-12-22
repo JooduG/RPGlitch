@@ -132,6 +132,25 @@ describe("caretaker slim rendering (bug #6)", () => {
     expect(with_physics).toContain("Scene momentum check: Shift the beat.");
   });
 
+  it("repeats only the critical-stall cue at the RECENT tail, after the history it must override", () => {
+    const ai = entity();
+    const base = { core: "CHARACTER", round: 3, entities: { AI: ai, USER: entity({ id: "E2" }), FRACTAL: fractal() }, history: hist };
+
+    const critical = compile_prompt({ ...base, task_options: { physics_cue: "Scene momentum check (critical stall): BREAK." } });
+    const critical_sites = critical.split("critical stall").length - 1;
+    expect(critical_sites).toBe(2);
+    const recent_close = critical.indexOf("</RECENT>");
+    expect(recent_close).toBeGreaterThan(-1);
+    expect(critical.indexOf("critical stall", recent_close)).toBeGreaterThan(recent_close);
+
+    const persistent = compile_prompt({ ...base, task_options: { physics_cue: "Scene momentum check (persistent stall): MUST." } });
+    expect(persistent.split("persistent stall").length - 1).toBe(1);
+
+    // No RECENT block (empty history) -> critical cue renders only at the TASK site.
+    const no_history = compile_prompt({ ...base, history: [], task_options: { physics_cue: "Scene momentum check (critical stall): BREAK." } });
+    expect(no_history.split("critical stall").length - 1).toBe(1);
+  });
+
   it("emits canonical handle attributes on XML entity tags instead of raw UUID ids", () => {
     const ai_uuid = "11111111-2222-3333-4444-555555555555";
     const user_uuid = "66666666-7777-8888-9999-000000000000";

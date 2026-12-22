@@ -101,11 +101,23 @@ describe("evaluate_round_physics", () => {
 
   it("escalates to a mandatory scene-state change on a persistent stall", () => {
     const v = unit(1, 0);
+    const result = evaluate_round_physics({ vectors: [v, v, v, v, v] });
+    expect(result.telemetry.flags).toContain("STALL");
+    expect(result.telemetry.stall_streak).toBe(3);
+    expect(result.cue).toMatch(/persistent stall/i);
+    expect(result.cue).toMatch(/MUST change the scene state/i);
+    expect(result.cue).not.toMatch(/critical stall/i);
+  });
+
+  it("escalates to a critical stall with forbidden patterns and a required end state", () => {
+    const v = unit(1, 0);
     const result = evaluate_round_physics({ vectors: [v, v, v, v, v, v] });
     expect(result.telemetry.flags).toContain("STALL");
     expect(result.telemetry.stall_streak).toBe(4);
-    expect(result.cue).toMatch(/persistent stall/i);
-    expect(result.cue).toMatch(/MUST change the scene state/i);
+    expect(result.cue).toMatch(/critical stall/i);
+    expect(result.cue).toMatch(/FORBIDDEN/);
+    expect(result.cue).toMatch(/REQUIRED END STATE/);
+    expect(result.cue).not.toMatch(/persistent stall/i);
   });
 
   it("keeps the first-stall cue at the base tier with streak 1", () => {

@@ -539,11 +539,16 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
   const narrative_style_block = resolved_core_key === "CHARACTER" ? render_narrative_style_block(task_options.narrative_style) : "";
   const recent_entries = Array.isArray(history) ? history : [];
   const recent_block = build_recent_block(recent_entries, { ai, user, fractal });
+  // Critical-stall teeth: the tier-4 cue repeats at the RECENT tail (right after
+  // the history it must override), in addition to its TASK Commit-step site.
+  const raw_physics_cue = typeof task_options.physics_cue === "string" ? task_options.physics_cue.trim() : "";
+  const critical_stall_tail = recent_block && raw_physics_cue.includes("(critical stall)") ? `\n    ${raw_physics_cue}` : "";
+  const recent_block_with_tail = recent_block + critical_stall_tail;
   const task_block = `  <TASK round="${round}" identity="${identity}">\n${purpose_core.task_block(core_context)}\n  </TASK>`;
 
   const limit = Math.floor(get_context_window_tokens() * CONTEXT_BUDGET.IDEAL_MAX_MULTIPLIER);
   const guaranteed = count_tokens(
-    [b1, b2, characters_block, b5_scenario, trajectory_block, narrative_style_block, recent_block, task_block].filter(Boolean).join("\n\n"),
+    [b1, b2, characters_block, b5_scenario, trajectory_block, narrative_style_block, recent_block_with_tail, task_block].filter(Boolean).join("\n\n"),
   );
   if (guaranteed > limit) console.warn(`[Prompts] Guaranteed context ${guaranteed} exceeds limit ${limit}.`);
   const memory_tokens = Math.max(0, limit - guaranteed);
@@ -553,7 +558,7 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
       resolve_prompt_memories({ ai, user, fractal, see_hidden, is_fractal_counterpart, recent_entries, task_options, memory_tokens })
     : [];
 
-  const history_block = build_history_block(resolved_memories, recent_block);
+  const history_block = build_history_block(resolved_memories, recent_block_with_tail);
   const spine_blocks = [b1, b2, characters_block, b5_scenario, trajectory_block, narrative_style_block, history_block, task_block].filter(Boolean);
   return `${spine_blocks.join("\n\n")}\n</SYSTEM>`;
 }
