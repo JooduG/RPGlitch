@@ -36,6 +36,28 @@
       : ""),
   );
 
+  // Screen-reader completion announcer: the streaming node itself stays silent
+  // (aria-busy on the feed region); one polite status line announces the
+  // finished turn without ever stealing focus from the composer.
+  let turn_announcement = $state("");
+  let announcement_suffix = false;
+  let was_active_turn = false;
+  let active_turn_announcement_name = "";
+
+  $effect(() => {
+    const active = is_active_turn;
+    if (active && !was_active_turn) {
+      active_turn_announcement_name = active_turn_name || "";
+    }
+    if (!active && was_active_turn) {
+      announcement_suffix = !announcement_suffix;
+      const name = active_turn_announcement_name || active_turn_name || "Reply";
+      turn_announcement = `${name} finished.${announcement_suffix ? " " : ""}`;
+      active_turn_announcement_name = "";
+    }
+    was_active_turn = active;
+  });
+
   const visible_feed = $derived.by(() => {
     const list = session.feed.filter((entry) => {
       if (!app.settings.dev_mode && entry.role === "system") return false;
@@ -309,6 +331,7 @@
     "relative z-10 flex h-full min-h-0 flex-col justify-center overflow-hidden",
     app.viewport.mobile ? "inset-auto col-span-full row-3 items-center" : "col-start-2 col-end-12 row-start-1 row-end-13 items-center",
   ]}>
+  <div role="status" aria-live="polite" class="sr-only">{turn_announcement}</div>
   {#if !app.entities_loaded}
     <CardSkeleton />
   {:else}

@@ -133,7 +133,7 @@
     actions={[tooltip]}
     {onclick}
     {disabled}
-    class="text-white/85 transition-colors hover:text-white disabled:opacity-30">
+    class="touch-target-coarse text-white/85 transition-colors hover:text-white disabled:opacity-30">
     <Icon name={icon} class="size-4" />
   </Button>
 {/snippet}

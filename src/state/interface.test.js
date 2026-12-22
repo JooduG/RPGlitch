@@ -22,7 +22,7 @@ describe("InterfaceStore (app)", () => {
   it("exports a singleton app instance with clean default state", () => {
     expect(app).toBeInstanceOf(InterfaceStore);
     expect(app.view).toBe("storyboard");
-    expect(app.settings).toEqual({ auto_scroll: true, dev_mode: false, dev_grid_visible: false });
+    expect(app.settings).toEqual({ auto_scroll: true, dev_mode: false, dev_grid_visible: false, motion_preference: "system" });
   });
 
   it("selects storyboard slots by stable UUID id and preserves handles (F65)", () => {

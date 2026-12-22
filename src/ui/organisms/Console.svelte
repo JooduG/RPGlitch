@@ -5,13 +5,19 @@
    */
   import { Accordion, Backdrop, Button, Icon, ProgressBar, ScrollArea, Shimmer, Slider, Toggle, tooltip } from "@atoms";
   import { Audio, embedder, pulse, roll, shimmy, stab } from "@media";
-  import { Dialog, TextField } from "@molecules";
+  import { Dialog, Dropdown, TextField } from "@molecules";
   import { app, execution, session } from "@state";
   import { get_signature_color } from "@utils";
   import StoryLibrary from "./StoryLibrary.svelte";
   import { ConsoleState, is_active_epilogue } from "./Console.svelte.js";
 
   const PROLOGUE_PHRASES = ["INITIALIZING SIMULATION...", "SETTING THE STAGE...", "ONCE UPON A TIMING...", "WRITING PROLOGUE..."];
+
+  const MOTION_PREFERENCE_OPTIONS = [
+    { value: "system", label: "MOTION: SYSTEM" },
+    { value: "normal", label: "MOTION: NORMAL" },
+    { value: "reduced", label: "MOTION: REDUCED" },
+  ];
 
   /** @type {{ on_shuffle?: () => void; on_begin?: () => void; is_shuffling?: boolean }} */
   let { on_shuffle = () => {}, on_begin = () => {}, is_shuffling = false } = $props();
@@ -286,6 +292,13 @@
           <Accordion label="Advanced" content_class="flex w-full flex-wrap items-center justify-between gap-standard">
             <Toggle label="DEVMODE" bind:value={app.settings.dev_mode} onchange={() => app.save_settings()} />
             <Toggle label="GRID" bind:value={app.settings.dev_grid_visible} onchange={() => app.save_settings()} />
+            <Dropdown
+              id="motion-preference-select"
+              class="w-44"
+              bind:value={app.settings.motion_preference}
+              items={MOTION_PREFERENCE_OPTIONS}
+              label="Motion Preference"
+              onchange={() => app.save_settings()} />
             <Button variant="danger" size="small" onclick={() => (console_state.is_confirming_reset = true)} title="Delete All">
               <Icon name="trash" class="size-3.5 -translate-y-kinetic-shimmy-y" />
               <span>Delete All</span>

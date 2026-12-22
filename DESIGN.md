@@ -923,6 +923,27 @@ html:active-view-transition *::after {
     animation-duration: 0.01ms !important;
   }
 }
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass-panel,
+  .glass-input {
+    backdrop-filter: none;
+    background-color: var(--color-frozen);
+  }
+
+  .glass-panel[data-active="true"],
+  .glass-panel[data-expanded="true"] {
+    background-color: var(--color-frozen);
+  }
+}
+
+@media (pointer: coarse) {
+  textarea,
+  input,
+  select {
+    font-size: 16px !important;
+  }
+}
 ```
 
 ## Do's and Don'ts

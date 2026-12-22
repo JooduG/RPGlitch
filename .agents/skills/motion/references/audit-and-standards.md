@@ -35,7 +35,7 @@ Before adding or keeping motion, apply the decision test:
 
 Verify all three layers when auditing reduced-motion compliance:
 
-1. **CSS Layer (`DESIGN.md`)**: `@media (prefers-reduced-motion: reduce)` sets `animation-duration: 0.01ms`, `animation-iteration-count: 1`, `scroll-behavior: auto`, and `::view-transition-* { animation-duration: 0.01ms; }`. `DESIGN.md` does **not** override CSS `transition-duration` globally.
+1. **CSS Layer (`DESIGN.md`)**: `@media (prefers-reduced-motion: reduce)` sets `animation-duration` and `transition-duration` to `0.01ms !important`, `animation-iteration-count: 1`, `scroll-behavior: auto`, and `::view-transition-* { animation-duration: 0.01ms; }`. This covers CSS-authored motion only — Svelte JS transition durations (`overlay_in` etc.) are unaffected here and handled by layer 2. Companion: `@media (prefers-reduced-transparency: reduce)` strips `backdrop-filter` and solidifies `.glass-panel` / `.glass-input` onto `--color-frozen`.
 2. **Engine Layer (`@media`)**: `motion.is_reduced` tracks `(prefers-reduced-motion: reduce)`, automatically suppressing kinetic actions (`pulse`, `roll`, `shimmy`, `stab`), collapsing Svelte transition helper durations (`overlay_in`, `overlay_out`, `item_in`) to `0`, and bypassing `fly_storyboard_cards_into_prologue`.
 3. **Caller & Component Layer**: Programmatic clone flights (`fly_card_in`, `fly_card_out`) and custom Tailwind `duration-*` transitions (such as drawers or non-profile `Backdrop` `fade(150)`) are not suppressed by the CSS `animation-duration` override; callers must gate `fly_card_in` / `fly_card_out` explicitly with `if (!motion.is_reduced)`.
 

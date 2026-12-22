@@ -99,3 +99,11 @@
 - **Trigger**: A bottom-anchored panel or console (`Console.svelte`) that expands upward (`absolute bottom-0`) and collapses via CSS Grid (`grid-rows-[1fr]` -> `grid-rows-[0fr]`).
 - **Wrong Behavior**: Switching back to `position: relative` on frame 0 when `panel_open` turns `false` teleports the still-tall collapsing panel downward off-screen before the collapse transition finishes.
 - **Correct Behavior**: Keep `md:absolute md:bottom-0` in both open and closed states inside a `relative` wrapper with explicit `min-height` (and `items-start` on the grid cell when top-edge alignment is desired) so `bottom: 0` never snaps during collapse.
+
+---
+
+## Pitfall 17: Importing Generic Motion Advice Over Local Law (Occurrences: 1)
+
+- **Trigger**: Applying recommendations from generic AI-RP/web motion reports (spring-physics guides, design-system token tables, View Transition tutorials) directly to RPGlitch surfaces.
+- **Wrong Behavior**: Adding underdamped overshoot springs (ζ ≈ 0.6–0.85), calling raw `document.startViewTransition()`, adopting a 0 ms tier for high-frequency controls, animating streamed prose word-by-word, or permitting theme hover transforms — each silently violates a lane invariant, the zero-overshoot rule, or the `guarded_transition()` single-flight contract. See [report-precedence.md](./references/report-precedence.md) for the adopted/rejected ledger.
+- **Correct Behavior**: Treat external reports as references, not amendments. Local empirical rules (this skill + PITFALLS) govern: springs stay critically damped for UI, View Transitions go through `guarded_transition()` on true slot morphs only, the 150 ms fast token stays the high-frequency floor, live token streaming carries no per-word motion, and hover transforms stay banned in theme CSS.

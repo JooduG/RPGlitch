@@ -15,6 +15,7 @@ import { SvelteSet } from "svelte/reactivity";
  * @property {boolean} auto_scroll - Toggles automatic log scrolling to the bottom of the stack.
  * @property {boolean} dev_mode - Enables the Telemetry HUD and system debug overrides.
  * @property {boolean} dev_grid_visible - Toggles the visual chess grid overlay.
+ * @property {'system' | 'normal' | 'reduced'} motion_preference - In-app motion override: follow the OS setting, always animate, or always reduce.
  */
 
 /**
@@ -84,7 +85,7 @@ export class InterfaceStore {
   story_title_parts = $state([]);
 
   /** @type {AppSettings} */
-  settings = $state({ auto_scroll: true, dev_mode: false, dev_grid_visible: false });
+  settings = $state({ auto_scroll: true, dev_mode: false, dev_grid_visible: false, motion_preference: "system" });
 
   ghostwrite_request = $state(0);
   stories_version = $state(0);

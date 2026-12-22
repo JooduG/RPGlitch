@@ -117,15 +117,7 @@ export function switch_view(target_view) {
 Gate `fly_card_in` (`Promise<void>`) and `fly_card_out` (`void`) with `motion.is_reduced` in callers; use `capture_storyboard_flight()` + `fly_storyboard_cards_into_prologue()` for Storyboard -> Storymode transitions:
 
 ```javascript
-import {
-  motion,
-  fly_card_in,
-  fly_card_out,
-  capture_storyboard_flight,
-  fly_storyboard_cards_into_prologue,
-  update_card_scrub,
-  clear_card_location,
-} from "@media";
+import { motion, fly_card_in, fly_card_out, capture_storyboard_flight, fly_storyboard_cards_into_prologue } from "@media";
 
 if (!motion.is_reduced && card_node && from_rect && to_rect) {
   await fly_card_in(card_node, from_rect, to_rect, { glide_ms: 380 });
@@ -140,12 +132,6 @@ if (!motion.is_reduced && old_card_node && deck_rect) {
 const assets = capture_storyboard_flight();
 // ...switch view & flushSync()...
 await fly_storyboard_cards_into_prologue(assets, destination_rects);
-
-// Zero-argument prologue card visibility helpers:
-// update_card_scrub(): no-ops while _begin_flight_running is active; otherwise shows message cards/badge/title, hides panel cards/badge, and resets title state.
-// clear_card_location(): restores visibility on all [data-card-root], badge, and [data-msg-title] elements and resets title state.
-update_card_scrub();
-clear_card_location();
 ```
 
 ## 7. Token Resolution & Damped `Spring` (`svelte/motion`)
@@ -158,7 +144,7 @@ import { resolve_number } from "@utils";
 import { motion } from "./motion.svelte.js";
 
 export function spin_action(node) {
-  if (motion.is_reduced || motion.intensity === 0) {
+  if (motion.is_reduced) {
     return { destroy() {} };
   }
 
@@ -170,7 +156,7 @@ export function spin_action(node) {
 
   const cleanup_effect = $effect.root(() => {
     $effect(() => {
-      if (motion.is_reduced || motion.intensity === 0) {
+      if (motion.is_reduced) {
         angle_spring.set(0, { instant: true });
         node.style.transform = "rotate(0deg)";
         return;
