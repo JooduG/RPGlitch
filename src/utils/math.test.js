@@ -50,6 +50,12 @@ describe("math, vector similarity, and crypto utilities", () => {
       expect(cosine_similarity([], [])).toBe(0);
       expect(cosine_similarity([1, 2], [1, 2, 3])).toBe(0);
     });
+
+    it("returns 0 (not NaN) when vector entries are non-finite", () => {
+      expect(cosine_similarity([NaN, 1], [1, 0])).toBe(0);
+      expect(cosine_similarity([Infinity, 0], [1, 0])).toBe(0);
+      expect(cosine_similarity([1, -Infinity], [1, 0])).toBe(0);
+    });
   });
 
   describe("generate_uuid", () => {

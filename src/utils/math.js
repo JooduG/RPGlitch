@@ -37,7 +37,7 @@ export function cosine_similarity(vec_a, vec_b) {
   }
 
   const denominator = Math.sqrt(norm_a) * Math.sqrt(norm_b);
-  if (denominator === 0) return 0;
+  if (denominator === 0 || !Number.isFinite(denominator) || !Number.isFinite(dot)) return 0;
 
   return dot / denominator;
 }

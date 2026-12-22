@@ -53,7 +53,27 @@ export function sanitize_entity_id(raw, { trim_trailing = true } = {}) {
  */
 export function normalize_relational_brackets(text) {
   if (typeof text !== "string" || !text.includes("@")) return text || "";
-  return text.replace(/\[[^\]]+\]/g, (bracket) => bracket.replace(MENTION_TOKEN_RE, (_, target) => `@${target.toUpperCase()}`));
+  let result = "";
+  let index = 0;
+  while (index < text.length) {
+    if (text[index] === "[") {
+      let depth = 1;
+      let cursor = index + 1;
+      while (cursor < text.length && depth > 0) {
+        if (text[cursor] === "[") depth++;
+        else if (text[cursor] === "]") depth--;
+        cursor++;
+      }
+      if (depth === 0) {
+        result += text.slice(index, cursor).replace(MENTION_TOKEN_RE, (_, target) => `@${target.toUpperCase()}`);
+        index = cursor;
+        continue;
+      }
+    }
+    result += text[index];
+    index++;
+  }
+  return result;
 }
 
 export function create_relational_context({ me = null, you = null, speaker = null, listener = null, owner = null, target = null, witnesses = [] } = {}) {
@@ -176,7 +196,9 @@ export function match_entity_in_roster(raw_token, entities = {}, owner = null) {
         .trim()
         .toLowerCase();
       if (!cand_name) return false;
-      return cand_name.split(/\s+/).includes(spaced_token) || token_words.includes(cand_name);
+      const name_words = cand_name.split(/\s+/);
+      if (name_words.includes(spaced_token)) return true;
+      return token_words.length > 1 && token_words.every((word) => name_words.includes(word));
     }) || null
   );
 }
@@ -338,10 +360,19 @@ export function mask_entity_names(text, entities = {}) {
   patterns.sort((a, b) => b.token.length + (b.is_handle ? 1 : 0) - (a.token.length + (a.is_handle ? 1 : 0)));
 
   let result = text;
+  // Substituted labels are parked behind sentinels until every pattern has
+  // run: a later pattern must never re-match words inside an earlier label
+  // ("the companion" -> "the the traveler" when USER is named Companion).
+  const parked_labels = [];
   for (const { token, label, is_handle } of patterns) {
     const escaped = escape_regex_literal(token);
     const regex = is_handle ? new RegExp(`@${escaped}\\b`, "gi") : new RegExp(`\\b${escaped}\\b`, "gi");
-    result = result.replace(regex, label);
+    result = result.replace(regex, () => {
+      const sentinel = `\uFDD0${parked_labels.length}\uFDD1`;
+      parked_labels.push(label);
+      return sentinel;
+    });
   }
+  result = result.replace(/\uFDD0(\d+)\uFDD1/g, (_match, index) => parked_labels[Number(index)] ?? _match);
   return result;
 }

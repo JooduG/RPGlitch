@@ -402,6 +402,19 @@ export async function mark_caretaken(ids, entity_key, env = null) {
 }
 
 /**
+ * Validates an attachment index against an entry's attachments array.
+ * Negative indices must never reach splice()/assignment: splice(-1) silently
+ * removes the LAST attachment and arr[-1] writes a "-1" property that
+ * structuredClone then drops. Append-at-end (idx === length) stays legal.
+ * @param {any} entry
+ * @param {number} attachment_index
+ * @returns {boolean}
+ */
+function is_valid_attachment_index(entry, attachment_index) {
+  return Array.isArray(entry?.attachments) && Number.isInteger(attachment_index) && attachment_index >= 0 && attachment_index <= entry.attachments.length;
+}
+
+/**
  * Updates an attachment at a specific index in a log entry.
  * @param {string | number} id
  * @param {number} attachment_index
@@ -415,6 +428,7 @@ export async function update_log_attachment(id, attachment_index, new_attachment
   if (!Array.isArray(entry.attachments)) {
     entry.attachments = [];
   }
+  if (!is_valid_attachment_index(entry, attachment_index)) return;
   entry.attachments[attachment_index] = structuredClone(new_attachment);
   const plain_entry = structuredClone(entry);
   await db.simulation_log.put(plain_entry);
@@ -431,7 +445,8 @@ export async function update_log_attachment(id, attachment_index, new_attachment
  */
 export async function delete_log_attachment(id, attachment_index, env = null) {
   const entry = await find_log_entry(id, env?.log_store?.feed);
-  if (!entry || !Array.isArray(entry.attachments)) return;
+  if (!entry || !Array.isArray(entry.attachments) || !is_valid_attachment_index(entry, attachment_index) || attachment_index >= entry.attachments.length)
+    return;
 
   entry.attachments.splice(attachment_index, 1);
   if (is_empty_narrative_message(entry.text, { attachments: entry.attachments, meta: entry.meta })) {
@@ -561,6 +576,9 @@ export async function regenerate(deps = {}) {
         found_user_turn = true;
         continue;
       }
+      // Regenerating before the first user turn must stop at the protected
+      // prologue instead of walking past it and deleting it as a stale tail.
+      if (is_protected_init) break;
       if (is_telemetry_meta(entry.meta) && !is_protected_init) {
         if (target_round == null || entry.round === target_round) {
           await db.simulation_log.delete(entry.id);

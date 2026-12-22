@@ -118,12 +118,20 @@ export function parse_character_card(payload_json) {
  * @param {ArrayBuffer | Uint8Array} binary_buffer - Raw binary data of the PNG file.
  * @returns {string | null} Decoded JSON string if present, or null.
  */
+function bytes_to_ascii_string(bytes) {
+  let out = "";
+  for (let index = 0; index < bytes.length; index += 8192) {
+    out += String.fromCharCode(...bytes.slice(index, index + 8192));
+  }
+  return out;
+}
+
 function decode_chara_text_chunk(chunk_data) {
   const null_separator_index = chunk_data.indexOf(0);
   if (null_separator_index === -1) return null;
-  const keyword = String.fromCharCode(...chunk_data.slice(0, null_separator_index));
+  const keyword = bytes_to_ascii_string(chunk_data.slice(0, null_separator_index));
   if (keyword !== "chara") return null;
-  const base64_payload = String.fromCharCode(...chunk_data.slice(null_separator_index + 1));
+  const base64_payload = bytes_to_ascii_string(chunk_data.slice(null_separator_index + 1));
   try {
     const raw_bytes = Uint8Array.from(atob(base64_payload), (character) => character.charCodeAt(0));
     return new TextDecoder("utf-8").decode(raw_bytes);

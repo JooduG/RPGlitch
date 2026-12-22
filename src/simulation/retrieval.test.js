@@ -62,6 +62,13 @@ describe("select_context_memories", () => {
     expect(selected.map((s) => s.id)).toEqual(["p"]);
     expect(total_tokens).toBeLessThanOrEqual(20);
   });
+
+  it("does not select the same candidate twice when it appears in both pools", () => {
+    const shared = { id: "s", text: "x".repeat(30) };
+    const { selected } = select_context_memories({ primary_memories: [shared], lore_memories: [shared], total_budget_tokens: 500 });
+    expect(selected).toHaveLength(1);
+    expect(selected[0].id).toBe("s");
+  });
 });
 
 describe("scope_memory_id (owner-scoped vector cache)", () => {

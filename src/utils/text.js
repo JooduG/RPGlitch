@@ -50,12 +50,14 @@ export function truncate_at_word(text, limit = 200, options = {}) {
   text = as_string(text);
   const { ellipsis = "…", reserve_ellipsis = false, min_bound_ratio = 0, min_bound_chars = 0, strip_trailing_punctuation = false } = options;
 
+  const safe_limit = Math.max(0, Math.floor(Number(limit) || 0));
   const trimmed = text.trim();
-  if (trimmed.length <= limit) {
+  if (trimmed.length <= safe_limit) {
     return strip_trailing_punctuation ? trimmed.replace(/[.,;:]+$/, "") : trimmed;
   }
 
-  const budget = reserve_ellipsis ? Math.max(1, limit - ellipsis.length) : limit;
+  const budget = reserve_ellipsis ? Math.max(0, safe_limit - ellipsis.length) : safe_limit;
+  if (budget <= 0) return ellipsis.slice(0, safe_limit);
   const sub = trimmed.slice(0, budget);
   const last_space = sub.lastIndexOf(" ");
   const threshold = Math.max(min_bound_chars, Math.floor(budget * min_bound_ratio));
@@ -136,8 +138,10 @@ export function compute_initials(text, stop_words = NAME_PREFIX_STEMS) {
  * @returns {string}
  */
 export function format_datetime(ts) {
-  if (!ts) return "---";
-  return new Date(ts).toLocaleString("sv-SE", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", "");
+  if (ts == null || ts === "") return "---";
+  const parsed = new Date(ts);
+  if (Number.isNaN(parsed.getTime())) return "---";
+  return parsed.toLocaleString("sv-SE", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", "");
 }
 
 /**
@@ -146,7 +150,7 @@ export function format_datetime(ts) {
  * @returns {string}
  */
 export function format_iso_date(ts) {
-  if (!ts) return "---";
+  if (ts == null || ts === "") return "---";
   const d = new Date(ts);
   if (Number.isNaN(d.getTime())) return "---";
   const year = d.getFullYear();
@@ -161,7 +165,10 @@ export function format_iso_date(ts) {
  * @returns {string}
  */
 export function format_time_label(timestamp) {
-  return timestamp.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+  if (timestamp == null || timestamp === "") return "--:--";
+  const parsed = timestamp instanceof Date ? timestamp : new Date(timestamp);
+  if (Number.isNaN(parsed.getTime())) return "--:--";
+  return parsed.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
 }
 
 /**
@@ -169,7 +176,8 @@ export function format_time_label(timestamp) {
  * @param {string} str
  * @returns {string}
  */
-export const normalize_comma_spacing = (str) => String(str ?? "").replace(/,([^\s])/g, ", $1");
+export const normalize_comma_spacing = (str) =>
+  String(str ?? "").replace(/,([^\s])/g, (match, next, offset, whole) => (/\d/.test(whole[offset - 1] || "") && /\d/.test(next) ? match : `, ${next}`));
 
 /**
  * Resolves a style key directly to its registry entry, falling back to `fallback`.
@@ -353,7 +361,11 @@ export function resolve_alternation_variants(text, rng = Math.random) {
   if (typeof text !== "string" || !text.includes("{") || !text.includes("|")) return text ?? "";
   let current = text;
   const innermost_re = /\{([^{}]*\|[^{}]*)\}/g;
-  for (let pass = 0; pass < 32; pass++) {
+  // Each pass resolves one brace-nesting level; the cap must exceed any
+  // realistic nesting depth or outer braces leak into the output unresolved.
+  // Termination is structural (every changed pass removes a brace pair), so
+  // the cap is only a safety bound, not a depth limit in practice.
+  for (let pass = 0; pass < 1024; pass++) {
     let changed = false;
     const next = current.replace(innermost_re, (_, inner) => {
       changed = true;

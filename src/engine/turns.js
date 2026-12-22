@@ -47,17 +47,31 @@ export function create_prefill_suppressing_writer({ prose = "", think = "", stri
   let pre_think_emitted_len = 0;
   let post_think_emitted_len = 0;
   let has_emitted_any = false;
+  // Echo suppression must tolerate the echoed prefill arriving split across
+  // chunks: buffer while the accumulated text is still a proper prefix of
+  // an echo target instead of emitting the partial echo as prose.
+  let echo_buffer = "";
+  let echo_resolved = !clean_prose && !clean_think;
 
   return (chunk) => {
     if (!chunk) return "";
 
     let out_chunk = chunk;
-    if (!has_emitted_any) {
-      if (clean_think && out_chunk.trimStart().startsWith(clean_think)) {
-        out_chunk = out_chunk.trimStart().slice(clean_think.length).trimStart();
-      }
-      if (clean_prose && out_chunk.trimStart().startsWith(clean_prose)) {
-        out_chunk = out_chunk.trimStart().slice(clean_prose.length).trimStart();
+    if (!echo_resolved) {
+      echo_buffer += out_chunk;
+      const buffered = echo_buffer.trimStart();
+      const echo_targets = [clean_think, clean_prose].filter(Boolean);
+      const full_target = echo_targets.find((target) => buffered.startsWith(target));
+      if (full_target) {
+        out_chunk = buffered.slice(full_target.length).trimStart();
+        echo_buffer = "";
+        echo_resolved = true;
+      } else if (echo_targets.some((target) => target.startsWith(buffered))) {
+        return "";
+      } else {
+        out_chunk = echo_buffer;
+        echo_buffer = "";
+        echo_resolved = true;
       }
       if (!out_chunk) return "";
     }

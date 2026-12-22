@@ -65,4 +65,20 @@ describe("normalize_entity & apply_profile_to_entity flat temporal symmetry", ()
     expect(normalized.past).toBe("Survived the breach [EVENT: won]");
     expect(normalized.future).toBe("[GOAL: escape]");
   });
+
+  it("ignores extractor output that would corrupt the record shape", () => {
+    const entity = normalize_entity({ name: "Kai", tags: ["a"] });
+    const modifiers_before = structuredClone(entity.modifiers);
+
+    apply_profile_to_entity(entity, { modifiers: "corrupted", tags: "not-an-array", evil_injected: "payload", summary: "A wanderer", pov: "first" });
+
+    expect(entity.modifiers).toEqual(modifiers_before);
+    expect(entity.tags).toEqual(["a"]);
+    expect(entity.evil_injected).toBeUndefined();
+    expect(entity.summary).toBe("A wanderer");
+    expect(entity.pov).toBe("first");
+
+    apply_profile_to_entity(entity, { tags: [" b ", "", "c"] });
+    expect(entity.tags).toEqual(["b", "c"]);
+  });
 });

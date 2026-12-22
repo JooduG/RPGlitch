@@ -115,7 +115,9 @@ export function get_cached_masked_vector(text, entities) {
   if (!text || typeof text !== "string") return null;
   const masked = mask_entity_names(text, entities).trim();
   if (!masked) return null;
-  return _turn_vector_cache.get(fnv1a_hash(masked)) || null;
+  // Key by the masked text itself: a 32-bit hash key can collide two
+  // different turns onto one wrong vector.
+  return _turn_vector_cache.get(masked) || null;
 }
 
 export async function embed_masked_texts_cached(texts, entities) {
@@ -125,7 +127,7 @@ export async function embed_masked_texts_cached(texts, entities) {
     if (!text || typeof text !== "string") continue;
     const masked = mask_entity_names(text, entities).trim();
     if (!masked) continue;
-    const key = fnv1a_hash(masked);
+    const key = masked;
     if (!_turn_vector_cache.has(key) && !uncached_by_key.has(key)) {
       uncached_by_key.set(key, masked);
     }

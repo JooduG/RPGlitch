@@ -116,7 +116,11 @@ export function reset_queue_for_testing() {
   active_job = null;
   active_controller = null;
   active_priority = 0;
-  gate_waiting.length = 0;
+  // Reject (never strand) jobs still waiting in the queue.
+  const stranded = gate_waiting.splice(0, gate_waiting.length);
+  for (const job of stranded) {
+    job.reject(new Error("LLM queue reset during testing."));
+  }
   sequence = 0;
 }
 
@@ -159,6 +163,8 @@ export class CircuitBreaker {
   #active_count = 0;
   /** @type {Array<{ fn: () => Promise<any>, resolve: (value: any) => void, reject: (error: any) => void }>} */
   #queue = [];
+  /** @type {number} Fencing token: reset() increments it so completions from pre-reset in-flight work cannot move fresh counters. */
+  #generation = 0;
 
   /**
    * @param {{ failure_threshold?: number, success_threshold?: number, recovery_timeout?: number, max_concurrent?: number }} [options={}]
@@ -195,6 +201,7 @@ export class CircuitBreaker {
     this.#failure_count = 0;
     this.#success_count = 0;
     this.#last_failure_time = 0;
+    this.#generation += 1;
     const pending = this.#queue.splice(0, this.#queue.length);
     for (const item of pending) {
       item?.reject(new Error("Circuit breaker reset. Dropping queued request."));
@@ -213,7 +220,7 @@ export class CircuitBreaker {
     }
 
     return new Promise((resolve, reject) => {
-      this.#queue.push({ fn, resolve, reject });
+      this.#queue.push({ fn, resolve, reject, generation: this.#generation });
       this.#process_queue();
     });
   }
@@ -234,10 +241,10 @@ export class CircuitBreaker {
     this.#active_count += 1;
     try {
       const result = await item.fn();
-      this.#on_success();
+      this.#on_success(item.generation);
       item.resolve(result);
     } catch (error) {
-      this.#on_failure();
+      this.#on_failure(item.generation);
       item.reject(error);
     } finally {
       this.#active_count -= 1;
@@ -245,7 +252,8 @@ export class CircuitBreaker {
     }
   }
 
-  #on_success() {
+  #on_success(generation) {
+    if (generation !== this.#generation) return;
     this.#failure_count = 0;
     if (!this.is_half_open) return;
     this.#success_count += 1;
@@ -255,7 +263,8 @@ export class CircuitBreaker {
     }
   }
 
-  #on_failure() {
+  #on_failure(generation) {
+    if (generation !== this.#generation) return;
     this.#failure_count += 1;
     this.#last_failure_time = Date.now();
     if (this.is_half_open || this.#failure_count >= this.failure_threshold) {

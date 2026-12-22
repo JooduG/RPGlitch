@@ -23,9 +23,9 @@ export function safe_html(node, content) {
 }
 
 function patch_input_value_setter(node, update) {
-  if (!(node instanceof HTMLTextAreaElement || node instanceof HTMLInputElement)) return;
+  if (!(node instanceof HTMLTextAreaElement || node instanceof HTMLInputElement)) return null;
   const desc = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(node), "value");
-  if (!desc?.set) return;
+  if (!desc?.set) return null;
   const original_value_set = desc.set;
   try {
     Object.defineProperty(node, "value", {
@@ -38,8 +38,19 @@ function patch_input_value_setter(node, update) {
       },
       configurable: true,
     });
+    // Undo deletes the own property so the prototype setter applies again.
+    // Without this, destroy() leaves a live closure scheduling resizes on a
+    // detached node for the rest of its lifetime.
+    return () => {
+      try {
+        delete node.value;
+      } catch {
+        /* Property is non-configurable after all */
+      }
+    };
   } catch {
     /* Property is non-configurable */
+    return null;
   }
 }
 
@@ -92,7 +103,7 @@ export function auto_resize(node, options = {}) {
     });
   };
 
-  patch_input_value_setter(node, update);
+  const restore_value_setter = patch_input_value_setter(node, update);
   node.addEventListener("input", update);
   node.addEventListener("change", update);
   const observer = new ResizeObserver(update);
@@ -112,6 +123,7 @@ export function auto_resize(node, options = {}) {
     },
     destroy() {
       if (frame) cancelAnimationFrame(frame);
+      restore_value_setter?.();
       node.removeEventListener("input", update);
       node.removeEventListener("change", update);
       observer.disconnect();

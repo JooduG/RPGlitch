@@ -50,8 +50,13 @@ export function sanitize_for_embedding(text, cast_map = {}) {
   // Strip outer [KEY: ... | flags] wrapper if present
   const bracket_match = /^\[[^\]:]+:\s*([\s\S]*?)\]$/.exec(clean);
   if (bracket_match) clean = bracket_match[1];
-  // Strip trailing | flags
-  clean = clean.replace(/\|[^|\]]*$/g, "");
+  // Strip trailing | flag segments only (hide/show/private/w:N/weight:N/
+  // flag:word). A blanket pipe strip would eat alternation tails like
+  // "{in|out}" inside genuine values.
+  const trailing_flag_re = /\|\s*(?:hide|show|private|w:\d+|weight:\d+|flag:[^\s|\]]+)\s*$/i;
+  while (trailing_flag_re.test(clean)) {
+    clean = clean.replace(trailing_flag_re, "");
+  }
   // Replace @ENTITY_ID with display name or readable form
   clean = clean.replace(MENTION_TOKEN_RE, (_, id) => {
     const upper = id.toUpperCase();
@@ -404,7 +409,9 @@ export function select_context_memories({
 }) {
   const rank_opts = { query_text, query_vector, active_entity_ids, cast_map };
   const primary_set = new Set(primary_memories);
-  const ranked_all = rank_memories([...primary_memories, ...lore_memories], rank_opts);
+  // Dedupe by identity: the same candidate object present in both pools must
+  // rank and select once, not twice with doubled token cost.
+  const ranked_all = rank_memories([...new Set([...primary_memories, ...lore_memories])], rank_opts);
   const ranked_primary = ranked_all.filter((entry) => primary_set.has(entry.item));
   const ranked_lore = ranked_all.filter((entry) => !primary_set.has(entry.item));
 

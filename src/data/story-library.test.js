@@ -16,6 +16,7 @@ import {
   regenerate,
   resolve_log_entity_id,
   send,
+  update_log_attachment,
 } from "./story-library.js";
 
 async function clear_all_tables() {
@@ -99,6 +100,19 @@ describe("src/data/db.js & story-library.js", () => {
       expect(remaining).toHaveLength(1);
       expect(remaining[0].attachments).toEqual([]);
     });
+
+    it("rejects negative attachment indexes instead of mutating the wrong slot", async () => {
+      const story_id = await seed_story();
+      const entry = await log_message("captioned", "fractal", "Nova", { story_id, attachments: [{ src: "a" }, { src: "b" }] });
+
+      await delete_log_attachment(entry.id, -1);
+      await update_log_attachment(entry.id, -1, { src: "evil" });
+
+      const remaining = await load_log(story_id);
+      expect(remaining).toHaveLength(1);
+      expect(remaining[0].attachments).toEqual([{ src: "a" }, { src: "b" }]);
+      expect(Object.keys(remaining[0].attachments)).toEqual(["0", "1"]);
+    });
   });
 
   describe("speaker resolution (case-insensitive snapshots)", () => {
@@ -164,6 +178,16 @@ describe("src/data/db.js & story-library.js", () => {
       await regenerate({ active_id: story_id });
       const remaining = await load_log(story_id);
       expect(remaining.map((entry) => entry.text)).toEqual(["Story Started: T", "", "go"]);
+    });
+
+    it("preserves the protected prologue when regenerating before the first user turn", async () => {
+      const story_id = String(await seed_story());
+      await log_message("Story Started: T", "system", "", { story_id, meta: { type: "STORY_START" }, turn_type: "SYSTEM_TURN" });
+      await log_message("Once upon a time", "fractal", "Setting", { story_id, meta: { is_prologue: true }, round: 0 });
+      await log_message("", "fractal", "Setting", { story_id, meta: { is_prologue_image: true }, round: 0 });
+      await regenerate({ active_id: story_id });
+      const remaining = await load_log(story_id);
+      expect(remaining.map((entry) => entry.text)).toEqual(["Story Started: T", "Once upon a time", ""]);
     });
   });
 

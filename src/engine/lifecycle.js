@@ -45,20 +45,24 @@ async function create_entity_with_profile(type, draft = {}, options = {}) {
   const raw_color = String(draft?.signature_color || "").trim();
   const summary = String(draft?.summary || "").trim();
   const scene_context = String(draft?.scene_context || "").trim();
+  const will_sort = Boolean(options.run_sorter || (!draft?.eternal_physical && !draft?.present_physical && (name || summary)));
 
   let entity = create_entity(entity_type, {
     ...(name ? { name } : {}),
     ...(summary ? { summary } : {}),
     ...(raw_color ? { signature_color: raw_color } : {}),
-    eternal_physical: summary,
+    // Only seed temporal quadrants from the raw summary when the sorter
+    // will not run; otherwise the profile fills them and the summary would
+    // be duplicated into both eternal and present physical.
+    eternal_physical: will_sort ? "" : summary,
     eternal_non_physical: "",
-    present_physical: summary,
+    present_physical: will_sort ? "" : summary,
     present_non_physical: "",
     future: "",
     past: "",
   });
 
-  if (options.run_sorter || (!draft?.eternal_physical && !draft?.present_physical && (name || summary))) {
+  if (will_sort) {
     const synthesis_source = [
       name ? `Entity Name: ${name}` : "",
       summary ? `Core Concept: ${summary}` : "",
@@ -88,6 +92,10 @@ async function create_entity_with_profile(type, draft = {}, options = {}) {
   // Backstop: the sorter must never wipe an explicitly provided summary.
   if (summary && !entity.summary) entity.summary = summary;
   if (raw_color) entity.signature_color = raw_color;
+  // Profile application reserves asset keys; apply the draft picture here
+  // so imported images (card PNGs, paste-image imports) are not dropped.
+  const draft_picture = [draft?.profile_picture, draft?.portrait, draft?.avatar_url].find((value) => typeof value === "string" && value.trim());
+  if (draft_picture) entity.profile_picture = draft_picture.trim();
 
   return entities.upsert(entity);
 }

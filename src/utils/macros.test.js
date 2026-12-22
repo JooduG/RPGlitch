@@ -97,5 +97,16 @@ describe("Universal @ENTITY Macro Engine", () => {
       expect(mask_entity_names("", { AI: { name: "Kai" } })).toBe("");
       expect(mask_entity_names("Kailua met Kai.", { AI: { name: "Kai" } })).toBe("Kailua met the companion.");
     });
+
+    it("does not re-mask its own fallback labels when a later entity is named like a label", () => {
+      const cast = {
+        ai: { id: "char_alex", handle: "ALEXANDERZED", name: "Alexanderzed" },
+        user: { id: "usr_comp", handle: "COMPANION", name: "Companion" },
+        fractal: { id: "frac_spire", handle: "SPIRE", name: "The Obsidian Spire" },
+      };
+      // "the companion" is the AI label; the USER named Companion must not re-match inside it.
+      expect(mask_entity_names("@ALEXANDERZED entered.", cast)).toBe("the companion entered.");
+      expect(mask_entity_names("Companion entered.", cast)).toBe("the traveler entered.");
+    });
   });
 });

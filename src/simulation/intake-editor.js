@@ -37,8 +37,8 @@ const MODEL_ARTIFACT_PATTERNS = [/^Mattis\.\s*Archetypes:[^\n]*\n*/i];
  */
 export function strip_cognition_blocks(text) {
   if (!text) return "";
-  let clean = text.replace(/<think\b[^>]*>[\s\S]*?(?:<\/think\s*>|$)\r?\n?/gi, "");
-  clean = clean.replace(/<\/think\s*>/gi, "");
+  let clean = text.replace(/<(?:think|thinking)\b[^>]*>[\s\S]*?(?:<\/(?:think|thinking)\s*>|$)\r?\n?/gi, "");
+  clean = clean.replace(/<\/?(?:think|thinking)\s*>/gi, "");
   clean = clean.replace(/<DYNAMICS\b[^>]*>[\s\S]*?(?:<\/DYNAMICS\s*>|$)\r?\n?/gi, "");
   clean = clean.replace(/<\/?DYNAMICS\s*>/gi, "");
   for (const pattern of MODEL_ARTIFACT_PATTERNS) {
@@ -84,6 +84,70 @@ function repair_unescaped_newlines(json_text) {
 }
 
 /**
+ * Finds the balanced span starting at `start` (which must point at the open
+ * bracket) respecting string literals and escapes, or returns -1 when the
+ * span never closes.
+ * @param {string} text
+ * @param {number} start
+ * @param {string} open_char
+ * @param {string} close_char
+ * @returns {number} index just past the matching close, or -1
+ */
+function find_balanced_span_end(text, start, open_char, close_char) {
+  let depth = 0;
+  let in_string = false;
+  let escaped = false;
+  for (let index = start; index < text.length; index++) {
+    const char = text[index];
+    if (in_string) {
+      if (escaped) escaped = false;
+      else if (char === "\\") escaped = true;
+      else if (char === '"') in_string = false;
+      continue;
+    }
+    if (char === '"') in_string = true;
+    else if (char === open_char) depth++;
+    else if (char === close_char) {
+      depth--;
+      if (depth === 0) return index + 1;
+    }
+  }
+  return -1;
+}
+
+/**
+ * Tries to parse one bracketed JSON span (with unescaped-newline repair as
+ * the retry) starting at or after `from_index`.
+ * @param {string} candidate
+ * @param {string} open_char
+ * @param {string} close_char
+ * @param {number} from_index
+ * @returns {any | null}
+ */
+function try_parse_json_span(candidate, open_char, close_char, from_index) {
+  let search_from = from_index;
+  while (search_from < candidate.length) {
+    const start = candidate.indexOf(open_char, search_from);
+    if (start === -1) return null;
+    const end = find_balanced_span_end(candidate, start, open_char, close_char);
+    if (end !== -1) {
+      const sliced = candidate.slice(start, end);
+      try {
+        return JSON.parse(sliced);
+      } catch {
+        try {
+          return JSON.parse(repair_unescaped_newlines(sliced));
+        } catch {
+          // Not JSON at this occurrence; keep scanning from the next opener.
+        }
+      }
+    }
+    search_from = start + 1;
+  }
+  return null;
+}
+
+/**
  * Safely parses the first JSON object or array contained within raw text/prose.
  * If prefix is supplied (e.g. from startWith), it evaluates raw with and without prefix.
  * Falls back to unescaped-newline repair before giving up.
@@ -103,31 +167,13 @@ export function safe_parse_json(raw, options = {}) {
   }
 
   for (const candidate of candidates) {
-    const start = candidate.indexOf("{");
-    const end = candidate.lastIndexOf("}");
-
-    if (start !== -1 && end !== -1 && end > start) {
-      const sliced = candidate.slice(start, end + 1);
-      try {
-        return JSON.parse(sliced);
-      } catch (_) {
-        try {
-          return JSON.parse(repair_unescaped_newlines(sliced));
-        } catch (_) {
-          // Continue to array check or next candidate
-        }
-      }
-    }
-
-    const arr_start = candidate.indexOf("[");
-    const arr_end = candidate.lastIndexOf("]");
-    if (arr_start !== -1 && arr_end !== -1 && arr_end > arr_start) {
-      try {
-        return JSON.parse(candidate.slice(arr_start, arr_end + 1));
-      } catch (_) {
-        // Continue to next candidate
-      }
-    }
+    // Balanced-span extraction per opener occurrence: slicing first-"{" to
+    // last-"}" swallows prose braces (`note {x} {"a":1}`) and fails outright,
+    // while stopping at the first span misses the real payload entirely.
+    const object_payload = try_parse_json_span(candidate, "{", "}", 0);
+    if (object_payload !== null) return object_payload;
+    const array_payload = try_parse_json_span(candidate, "[", "]", 0);
+    if (array_payload !== null) return array_payload;
   }
 
   return null;
@@ -191,12 +237,19 @@ export function parse_think_block(raw, start_with = "") {
       if (partial_think) {
         think_accumulator.push(partial_think);
       }
-      content = text.slice(0, last_think_index);
+      // Truncate the already-cleaned content (closed blocks removed above),
+      // not the original text, so extracted blocks never reappear as prose.
+      const partial_index = content.toLowerCase().lastIndexOf("<think>");
+      if (partial_index !== -1) {
+        content = content.slice(0, partial_index);
+      }
     }
   }
 
   const think_string = think_accumulator.length > 0 ? think_accumulator.join("\n\n") : "";
-  const cleaned_content = content.trim();
+  // Stray orphan close/open tags (a lone "</think>" with no opener) survive
+  // both extraction passes above; strip them so markup never reaches prose.
+  const cleaned_content = content.replace(/<\/?(?:think|thinking)\s*>/gi, "").trim();
 
   return { think: think_string || "", prose: cleaned_content };
 }

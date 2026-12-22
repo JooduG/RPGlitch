@@ -43,6 +43,43 @@ import { load_log } from "./story-library.js";
 // [SECTION 2: BEAT FORMATTING ENGINE]
 
 /**
+ * Escapes a markdown image caption so `]`/newlines in prompt text cannot
+ * break out of the `![caption](src)` enclosure.
+ * @param {string} caption
+ * @returns {string}
+ */
+function escape_image_caption(caption) {
+  return String(caption)
+    .replace(/\\/g, "\\\\")
+    .replace(/\[/g, "\\[")
+    .replace(/\]/g, "\\]")
+    .replace(/\s*\n\s*/g, " ")
+    .trim();
+}
+
+/**
+ * Formats an image destination, angle-wrapping when the URL contains
+ * characters that would terminate a bare markdown destination.
+ * @param {string} src
+ * @returns {string}
+ */
+function format_image_destination(src) {
+  return /[\s()]/.test(src) ? `<${src}>` : src;
+}
+
+/**
+ * Collapses embedded newlines so names/titles cannot inject structure
+ * (headings, new beats) into the exported document.
+ * @param {string} value
+ * @returns {string}
+ */
+function flatten_inline_text(value) {
+  return String(value)
+    .replace(/\s*\n\s*/g, " ")
+    .trim();
+}
+
+/**
  * Formats a raw simulation-log entry into a clean markdown beat. Returns null for empty entries.
  * @param {Record<string, any> | unknown} entry - Log entry to format.
  * @param {StoryExportOptions} [options={}]
@@ -68,7 +105,7 @@ function format_story_beat(entry, options = {}) {
       typeof first_attachment?.metadata?.prompt === "string" && first_attachment.metadata.prompt.trim() ?
         first_attachment.metadata.prompt.trim()
       : "Scene Illustration";
-    const image_md = `![${prompt_caption}](${image_src})`;
+    const image_md = `![${escape_image_caption(prompt_caption)}](${format_image_destination(image_src)})`;
     if (!beat.text) return image_md;
     return `${image_md}\n\n${is_narrator_or_fractal ? `> ${beat.text.replace(/\n+/g, "\n> ")}` : beat.text}`;
   }
@@ -81,7 +118,7 @@ function format_story_beat(entry, options = {}) {
     return `_${beat.text.replace(/\n+/g, " ")}_`;
   }
 
-  const raw_name = String(/** @type {Record<string, any>} */ (entry).character_name || "").trim();
+  const raw_name = flatten_inline_text(String(/** @type {Record<string, any>} */ (entry).character_name || "")).replace(/\*/g, "\\*");
   const label = beat.role === "user" ? raw_name || "You" : raw_name || beat.origin || "Unknown";
   return `**${label}:** ${beat.text.replace(/\n+/g, " ")}`;
 }
@@ -96,7 +133,7 @@ function format_story_beat(entry, options = {}) {
  * @returns {string} Fully compiled markdown transcript.
  */
 function export_story_markdown(story = {}, entries = [], options = {}) {
-  const title = String(story.title || "Untitled Fragment");
+  const title = flatten_inline_text(String(story.title || "Untitled Fragment")) || "Untitled Fragment";
   const is_collapsed = story.conclusion_status === "COLLAPSED" || story.state === "collapsed";
   const is_concluded = is_collapsed || story.state === "concluded" || !!story.is_concluded;
   const state_label =
@@ -140,7 +177,8 @@ function build_story_export_filename(story = {}, date = new Date()) {
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-+|-+$/g, "")
-      .slice(0, 48) || "story";
+      .slice(0, 48)
+      .replace(/-+$/g, "") || "story";
 
   return `story-${slug}-${format_iso_date(date)}.md`;
 }

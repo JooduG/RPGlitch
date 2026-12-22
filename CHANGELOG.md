@@ -15,6 +15,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Macros Control-Regex Fix**:
+  - Replaced ASCII control-character sentinels (`\u0000` / `\u0001`) with Unicode noncharacter sentinels (`\uFDD0` / `\uFDD1`) in `src/utils/macros.js` to resolve ESLint `no-control-regex`.
+
 - **Queued Big Refactors Completed (Engine, Motion, UI, State & Prompts)**:
   - **Engine (`chrono.svelte.js` split)**: Split vector retrieval into `src/engine/vectors.js` (`create_first_chunk_stager`, `compute_turn_physics`, `hydrate_retrieval_context`) and turn write-back into `src/engine/caretaker.js` (`write_back_turn_state`), consolidated stream/loading/round cleanup, and extracted shared `stream_fractal_beat()` for `generate_opening` and `generate_closing`.
   - **Media & Motion (`motion.svelte.js`)**: Removed dead `motion.intensity` across `src/media/motion.svelte.js`, `src/App.svelte`, and `src/ui/atoms/Typewriter.svelte`; removed vestigial `update_card_scrub` / `clear_card_location` and the `src/ui/Storymode.svelte` scroll-rAF loop; extracted shared `freeze_card_transitions()` for `CardHand` / `Storyboard`; fixed `no-undef` error in `fly_storyboard_cards_into_prologue()` by replacing the undefined `msg_title()` call with `document.querySelector("[data-msg-prologue] [data-msg-title]")`.

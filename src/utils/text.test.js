@@ -95,6 +95,12 @@ describe("truncate_at_word", () => {
     expect(truncate_at_word(null)).toBe("");
     expect(truncate_at_word("")).toBe("");
   });
+
+  it("never exceeds the limit for degenerate limits", () => {
+    expect(truncate_at_word("hello world", 0)).toBe("");
+    expect(truncate_at_word("hello wonderful world", -5)).toBe("");
+    expect(truncate_at_word("hello world", 1, { reserve_ellipsis: true })).toBe("…");
+  });
 });
 
 describe("collapse_whitespace & normalize_comma_spacing", () => {
@@ -295,5 +301,16 @@ describe("format_iso_date", () => {
     expect(format_iso_date(new Date(2026, 11, 31, 14, 30))).toBe("2026-12-31");
     expect(format_iso_date(null)).toBe("---");
     expect(format_iso_date("not-a-date")).toBe("---");
+    expect(format_iso_date(0)).toBe("1970-01-01");
+  });
+});
+
+describe("resolve_alternation_variants", () => {
+  it("resolves deeply nested alternations without leaving braces behind", async () => {
+    const { resolve_alternation_variants } = await import("./text.js");
+    let nested = "X";
+    for (let depth = 0; depth < 40; depth++) nested = `{a|${nested}}`;
+    expect(resolve_alternation_variants(nested, () => 0.99)).toBe("X");
+    expect(resolve_alternation_variants("{red|blue} {x}", () => 0)).toBe("red {x}");
   });
 });

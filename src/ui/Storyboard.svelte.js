@@ -51,8 +51,11 @@ function pick_unclaimed(list, exclude_id = null) {
   const items = Array.isArray(list) ? list : [];
   const filtered = items.filter((e) => e && e.id !== exclude_id && !app.claimed_entity_ids.has(String(e.id)));
   if (filtered.length) return pick_random(filtered);
+  // Falling back to the full list re-picks the excluded entity, producing an
+  // AI === USER duplicate cast when only one character exists. No candidate
+  // is the honest result (begin() already requires all three slots filled).
   const fallback = exclude_id != null ? items.filter((e) => e && e.id !== exclude_id) : items;
-  return pick_random(fallback.length ? fallback : items) || null;
+  return pick_random(fallback) || null;
 }
 
 export class StoryboardController {

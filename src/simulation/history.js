@@ -144,20 +144,35 @@ export function decompose_story_title(title, entities = {}) {
   const { ai, user, fractal, get_color = () => "" } = entities;
   const matches = [];
 
+  // Names must match on word boundaries: a bare indexOf highlights "Beast"
+  // inside "Beastly" and splits the word across styled segments.
+  const find_name_match = (/** @type {string} */ name) => {
+    let from_index = 0;
+    while (from_index <= clean.length - name.length) {
+      const index = clean.indexOf(name, from_index);
+      if (index === -1) return -1;
+      const before = clean[index - 1] || "";
+      const after = clean[index + name.length] || "";
+      if (!/[A-Za-z0-9]/.test(before) && !/[A-Za-z0-9]/.test(after)) return index;
+      from_index = index + 1;
+    }
+    return -1;
+  };
+
   if (ai?.name) {
-    const index = clean.indexOf(ai.name);
+    const index = find_name_match(ai.name);
     if (index !== -1) {
       matches.push({ name: ai.name, color: get_color(ai), start: index, end: index + ai.name.length });
     }
   }
   if (user?.name && (!ai?.name || user.name !== ai.name)) {
-    const index = clean.indexOf(user.name);
+    const index = find_name_match(user.name);
     if (index !== -1) {
       matches.push({ name: user.name, color: get_color(user), start: index, end: index + user.name.length });
     }
   }
   if (fractal?.name) {
-    const index = clean.indexOf(fractal.name);
+    const index = find_name_match(fractal.name);
     if (index !== -1) {
       matches.push({ name: fractal.name, color: get_color(fractal), start: index, end: index + fractal.name.length });
     }
@@ -167,7 +182,9 @@ export function decompose_story_title(title, entities = {}) {
     return [{ text: clean }];
   }
 
-  matches.sort((a, b) => a.start - b.start);
+  // Same-start ties go to the longer name ("Nova City" beats "Nova") so the
+  // cursor-skip below keeps the most specific match instead of the shortest.
+  matches.sort((a, b) => a.start - b.start || b.end - b.start - (a.end - a.start));
 
   const parts = [];
   let cursor = 0;
@@ -270,7 +287,10 @@ export function select_caretaker_history(
     if (!kept_rounds.has(round_key) && kept_rounds.size >= max_rounds) return false;
     if (has_budget) {
       const cost = count_tokens(typeof h?.text === "string" ? h.text : "");
-      if (used + cost > budget) return false;
+      // The first eligible row is kept even when it alone exceeds the budget:
+      // otherwise one oversize row is dropped by every pass forever (it stays
+      // unmarked and re-blocks the FIFO head on each dispatch).
+      if (used + cost > budget && kept_rounds.size > 0) return false;
       used += cost;
     }
     kept_rounds.add(round_key);
@@ -319,13 +339,8 @@ export function is_telemetry_meta(meta) {
  * @returns {boolean}
  */
 export function is_empty_narrative_message(text, { attachments = [], meta = {} } = {}) {
+  const body = typeof text === "string" ? text.trim() : "";
   return (
-    typeof text === "string" &&
-    !text.trim() &&
-    (!attachments || attachments.length === 0) &&
-    !meta?.is_prologue &&
-    !meta?.is_epilogue &&
-    !meta?.is_prologue_image &&
-    !is_telemetry_meta(meta)
+    !body && (!attachments || attachments.length === 0) && !meta?.is_prologue && !meta?.is_epilogue && !meta?.is_prologue_image && !is_telemetry_meta(meta)
   );
 }

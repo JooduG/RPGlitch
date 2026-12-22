@@ -15,7 +15,14 @@
 import { ENTITY_TAXONOMY, TEMPORAL_KEYS } from "@definitions";
 import { resolve_entity_type, generate_uuid, normalize_relational_brackets, sanitize_entity_id, sanitize_extracted_field } from "@utils";
 
-const RESERVED_PROFILE_KEYS = new Set(["profile_picture", "image", "id", "handle", "type"]);
+const RESERVED_PROFILE_KEYS = new Set(["profile_picture", "image", "id", "handle", "type", "modifiers"]);
+
+/**
+ * Scalar entity keys a structured profile may set through the generic
+ * string branch. Anything else (unknown keys, `modifiers`, string `tags`)
+ * is ignored so extractor output can never corrupt the record shape.
+ */
+const PROFILE_SCALAR_KEYS = new Set(["summary", "signature_color", "pov"]);
 
 /**
  * Normalizes a temporal string field: strips leading/trailing whitespace and
@@ -146,11 +153,14 @@ export function apply_profile_to_entity(entity, profile) {
     // Identity/asset keys are set by the orchestrator, never by the profile.
     if (RESERVED_PROFILE_KEYS.has(key)) continue;
 
-    if (key === "tags" && Array.isArray(value)) {
-      entity.tags = value
-        .map((tag) => String(tag).trim())
-        .filter(Boolean)
-        .slice(0, 30);
+    if (key === "tags") {
+      if (Array.isArray(value)) {
+        entity.tags = value
+          .map((tag) => String(tag).trim())
+          .filter(Boolean)
+          .slice(0, 30);
+      }
+      continue;
     } else if (typeof value === "string") {
       const cleaned_value = sanitize_extracted_field(value);
       if (!cleaned_value) continue;
@@ -169,7 +179,7 @@ export function apply_profile_to_entity(entity, profile) {
         if (lower !== "new character" && lower !== "new fractal") {
           entity.name = cleaned_value.slice(0, 80);
         }
-      } else {
+      } else if (PROFILE_SCALAR_KEYS.has(key)) {
         entity[key] = cleaned_value;
       }
     }

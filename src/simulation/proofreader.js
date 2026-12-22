@@ -36,9 +36,17 @@ function wrap_dialogue(html) {
   if (!html) return "";
   const parts = html.split(/(<[^>]+>)/);
   let in_quote = false;
+  let code_depth = 0;
 
   for (let i = 0; i < parts.length; i++) {
-    if (parts[i].startsWith("<")) continue;
+    if (parts[i].startsWith("<")) {
+      const tag_match = /^<\/?(code|pre)\b/i.exec(parts[i]);
+      if (tag_match) {
+        code_depth = Math.max(0, code_depth + (parts[i].startsWith("</") ? -1 : 1));
+      }
+      continue;
+    }
+    if (code_depth > 0) continue;
 
     const text = parts[i].replace(/&quot;/g, '"').replace(/&apos;/g, "'");
     let new_text = "";

@@ -59,4 +59,24 @@ describe("CircuitBreaker", () => {
     expect(results).toEqual(["ok", "ok", "ok"]);
     expect(peak_active).toBeLessThanOrEqual(2);
   });
+
+  it("ignores completions from work that was in flight across a reset", async () => {
+    let release_gate;
+    const gate = new Promise((resolve) => (release_gate = resolve));
+    const inflight = breaker
+      .execute(async () => {
+        await gate;
+        throw new Error("pre-reset failure");
+      })
+      .catch(() => "rejected");
+    await tick(5);
+    breaker.reset();
+    release_gate();
+    await inflight;
+    // failure_threshold is 2: the fenced pre-reset failure must not count, so
+    // one fresh failure leaves the breaker CLOSED and work still runs.
+    await expect(breaker.execute(vi.fn().mockRejectedValue(new Error("fresh")))).rejects.toThrow("fresh");
+    expect(breaker.is_closed).toBe(true);
+    await expect(breaker.execute(vi.fn().mockResolvedValue("ok"))).resolves.toBe("ok");
+  });
 });

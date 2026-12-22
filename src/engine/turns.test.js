@@ -195,4 +195,14 @@ describe("create_prefill_suppressing_writer", () => {
     expect(think_writer("Hello ")).toBe("Hello ");
     expect(think_writer("<think>thought</think>World!")).toBe("World!");
   });
+
+  it("suppresses a prefill echo split across chunks without eating divergent prose", () => {
+    const writer = create_prefill_suppressing_writer({ prose: "The door creaked open slowly", strip_think: true });
+    expect(writer("The door creaked")).toBe("");
+    expect(writer(" open slowly and she stepped in")).toBe("and she stepped in");
+
+    const divergent = create_prefill_suppressing_writer({ prose: "The door creaked open slowly", strip_think: true });
+    expect(divergent("The door creaked")).toBe("");
+    expect(divergent(" shut loudly.")).toBe("The door creaked shut loudly.");
+  });
 });

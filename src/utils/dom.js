@@ -193,11 +193,35 @@ function resolve_var_expression(raw, context, fallback, recurse_fn) {
 
   if (raw.startsWith("--")) {
     var_name = raw;
-  } else {
-    const var_match = raw.match(/^var\((--[^,)]+)(?:,\s*([^)]+))?\)$/);
-    if (var_match) {
-      var_name = var_match[1].trim();
-      var_fallback = var_match[2]?.trim() || "";
+  } else if (raw.startsWith("var(")) {
+    // Balanced-paren scan: a [^)]+ capture truncates fallbacks that contain
+    // their own parentheses (e.g. var(--x, calc(10px + 2px))).
+    let depth = 0;
+    let close_index = -1;
+    for (let index = 3; index < raw.length; index++) {
+      if (raw[index] === "(") depth++;
+      else if (raw[index] === ")") {
+        depth--;
+        if (depth === 0) {
+          close_index = index;
+          break;
+        }
+      }
+    }
+    if (close_index === raw.length - 1) {
+      const inner = raw.slice(4, close_index);
+      let inner_depth = 0;
+      let comma_index = -1;
+      for (let index = 0; index < inner.length; index++) {
+        if (inner[index] === "(") inner_depth++;
+        else if (inner[index] === ")") inner_depth--;
+        else if (inner[index] === "," && inner_depth === 0) {
+          comma_index = index;
+          break;
+        }
+      }
+      var_name = (comma_index === -1 ? inner : inner.slice(0, comma_index)).trim();
+      var_fallback = comma_index === -1 ? "" : inner.slice(comma_index + 1).trim();
     }
   }
 
@@ -258,13 +282,33 @@ export function resolve_px(value, fallback = 0, context = null) {
 
     if (raw.startsWith("calc(") && raw.endsWith(")")) {
       const inner = raw.slice(5, -1).trim();
-      const additive_match = inner.match(/^(.+?)\s+([+-])\s+(.+)$/);
-      if (additive_match) {
-        const left = resolve_px(additive_match[1].trim(), NaN, context);
-        const right = resolve_px(additive_match[3].trim(), NaN, context);
-        if (!Number.isNaN(left) && !Number.isNaN(right)) {
-          return additive_match[2] === "+" ? left + right : left - right;
+      // Additive chains fold left-to-right over top-level +/- operators
+      // (paren-depth aware, so var(--my-var) dashes never split). A single
+      // binary split loses every term after the second.
+      const terms = [];
+      let term_start = 0;
+      let paren_depth = 0;
+      let has_operator = false;
+      for (let index = 0; index < inner.length; index++) {
+        const char = inner[index];
+        if (char === "(") paren_depth++;
+        else if (char === ")") paren_depth--;
+        else if (paren_depth === 0 && (char === "+" || char === "-") && inner.slice(term_start, index).trim() !== "") {
+          terms.push({ text: inner.slice(term_start, index).trim(), operator: has_operator ? inner[term_start - 1] : "+" });
+          term_start = index + 1;
+          has_operator = true;
         }
+      }
+      terms.push({ text: inner.slice(term_start).trim(), operator: has_operator ? inner[term_start - 1] : "+" });
+      if (terms.length > 1 && terms.every((term) => term.text !== "")) {
+        let total = resolve_px(terms[0].text, NaN, context);
+        let fold_ok = !Number.isNaN(total);
+        for (let index = 1; fold_ok && index < terms.length; index++) {
+          const operand = resolve_px(terms[index].text, NaN, context);
+          if (Number.isNaN(operand)) fold_ok = false;
+          else total = terms[index].operator === "-" ? total - operand : total + operand;
+        }
+        if (fold_ok) return total;
       }
       const mult_match = inner.match(/^(.+?)\s*([*/])\s*(.+)$/);
       if (mult_match) {
@@ -300,13 +344,13 @@ export function resolve_ms(value, fallback = 0, context = null) {
   const ms_match = raw.match(/^([-.\d]+)ms$/);
   if (ms_match) {
     const num = parseFloat(ms_match[1]);
-    return Number.isNaN(num) ? fallback : num;
+    return Number.isNaN(num) || num < 0 ? fallback : num;
   }
 
   const s_match = raw.match(/^([-.\d]+)s$/);
   if (s_match) {
     const num = parseFloat(s_match[1]);
-    return Number.isNaN(num) ? fallback : num * 1000;
+    return Number.isNaN(num) || num < 0 ? fallback : num * 1000;
   }
 
   if (raw === "0") return 0;

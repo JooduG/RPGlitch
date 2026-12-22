@@ -22,6 +22,8 @@ describe("history filters", () => {
   it("drops empty narrative messages", () => {
     expect(is_empty_narrative_message("   ", { attachments: [], meta: {} })).toBe(true);
     expect(is_empty_narrative_message("hello", { attachments: [], meta: {} })).toBe(false);
+    expect(is_empty_narrative_message(null)).toBe(true);
+    expect(is_empty_narrative_message(undefined)).toBe(true);
   });
   it("detects telemetry meta", () => {
     expect(is_telemetry_meta({ type: "CONTINUUM_FORMATION" })).toBe(true);
@@ -103,6 +105,16 @@ describe("decompose_story_title", () => {
     expect(decompose_story_title(null)).toEqual([{ text: "" }]);
     expect(decompose_story_title("")).toEqual([{ text: "" }]);
   });
+
+  it("does not match entity names inside larger words", () => {
+    const parts = decompose_story_title("The Beastly Tales of Nova City", { ai: { name: "Beast" }, fractal: { name: "Nova City" }, get_color: () => "c" });
+    expect(parts).toEqual([{ text: "The Beastly Tales of " }, { text: "Nova City", color: "c" }]);
+  });
+
+  it("prefers the longer name when matches share a start", () => {
+    const parts = decompose_story_title("Nova City Journey", { ai: { name: "Nova" }, fractal: { name: "Nova City" }, get_color: (entity) => entity.name });
+    expect(parts).toEqual([{ text: "Nova City", color: "Nova City" }, { text: " Journey" }]);
+  });
 });
 
 const row = (round, text, id) => ({ id, round, role: "user", origin: "Hank", text, caretaken: [] });
@@ -129,8 +141,10 @@ describe("select_caretaker_history backlog cap (bug #6)", () => {
   it("keeps context_only rows even when the budget is exhausted", () => {
     const h = [big(1, "old", 700), big(9, "c9"), big(10, "c10")];
     const out = select_caretaker_history(h, { target: "AI", current_round: 10, history_budget_tokens: 50 });
-    // cutoff 7: rounds 9,10 context; round 1 (~209 tokens) exceeds 50 -> dropped.
-    expect(out.map((r) => r.id).sort()).toEqual(["c10", "c9"]);
+    // cutoff 7: rounds 9,10 context; round 1 (~209 tokens) exceeds 50 but is
+    // the first eligible row, so it is kept anyway — otherwise one oversize
+    // row would be dropped by every pass forever and never consolidate.
+    expect(out.map((r) => r.id).sort()).toEqual(["c10", "c9", "old"]);
   });
 
   it("still omits rows already stamped by the target", () => {

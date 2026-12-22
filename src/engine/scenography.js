@@ -145,7 +145,10 @@ async function resolve_story_image_prompt(envision_source, target_mode, entity, 
 }
 
 async function commit_story_image_result(story_id, placeholder_id, attach_idx, target_mode, refined_prompt, result) {
-  if (session.active_id !== story_id || !placeholder_id) return;
+  // String comparison: active_id is stringified by session sync while the
+  // captured id may be numeric — strict !== silently drops the commit and
+  // strands the placeholder in its shimmer state forever.
+  if (String(session.active_id) !== String(story_id) || !placeholder_id) return;
   if (result?.image_url) {
     await session.update_attachment(placeholder_id, attach_idx, {
       src: result.image_url,
@@ -180,7 +183,7 @@ function resolve_capture_target(subject, kind, target_entity) {
 async function handle_capture_error(error, { subject, story_id, placeholder_entry, attach_idx, target_mode, refined_prompt, prompt, signal }) {
   const aborted = is_abort_error(error, signal);
   if (!aborted) console.error(`[capture_story_image: ${subject}]`, error);
-  if (session.active_id === story_id && placeholder_entry?.id) {
+  if (String(session.active_id) === String(story_id) && placeholder_entry?.id) {
     await session.update_attachment(placeholder_entry.id, attach_idx, {
       src: null,
       metadata: {

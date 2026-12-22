@@ -60,6 +60,10 @@ describe("CSS token resolvers", () => {
     expect(resolve_px("var(--nested-var)", 0, context_el)).toBe(20);
     expect(resolve_px("calc(10px + 5px)")).toBe(15);
     expect(resolve_px("calc(var(--local-px) * 2)", 0, context_el)).toBe(40);
+    expect(resolve_px("calc(10px + 5px + 2px)")).toBe(17);
+    expect(resolve_px("calc(20px - 5px - 3px)")).toBe(12);
+    expect(resolve_px("var(--missing-token, calc(10px + 2px))")).toBe(12);
+    expect(resolve_px("var(--missing-token, 7px)")).toBe(7);
     expect(resolve_px("invalid", 123)).toBe(123);
   });
 
@@ -70,6 +74,8 @@ describe("CSS token resolvers", () => {
     expect(resolve_ms("--local-duration", 0, context_el)).toBe(500);
     expect(resolve_ms("500", 999)).toBe(999);
     expect(resolve_ms("invalid", 999)).toBe(999);
+    expect(resolve_ms("-5s", 999)).toBe(999);
+    expect(resolve_ms("-200ms", 999)).toBe(999);
   });
 
   it("resolve_number and resolve_string resolve typed CSS tokens", () => {

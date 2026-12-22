@@ -65,6 +65,25 @@ describe("html_to_plain_text", () => {
       globalThis.DOMParser = original_dom_parser;
     }
   });
+
+  it("strips nested noise subtrees and void noise tags in the regex fallback", () => {
+    const original_dom_parser = globalThis.DOMParser;
+    try {
+      // @ts-ignore
+      delete globalThis.DOMParser;
+      // Nested same-tag noise: lazy paired-tag matching used to leak the tail after the inner close.
+      const nested = html_to_plain_text("<p>before</p><script>a<script>b</script>LEAKED</script><p>after</p>");
+      expect(nested).not.toContain("LEAKED");
+      expect(nested).toContain("before");
+      expect(nested).toContain("after");
+      // Void noise elements never open a subtree, so surrounding text must survive.
+      const voided = html_to_plain_text("<p>before</p><input value=x><p>after</p>");
+      expect(voided).toContain("before");
+      expect(voided).toContain("after");
+    } finally {
+      globalThis.DOMParser = original_dom_parser;
+    }
+  });
 });
 
 describe("html_to_plain_text truncation & constants", () => {

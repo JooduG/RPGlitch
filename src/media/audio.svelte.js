@@ -97,7 +97,8 @@ export function play_sfx(type, options = {}) {
   const master_gain = master_gain_node;
   if (!context || !master_gain || is_muted || typeof context.createOscillator !== "function") return;
 
-  const volume = Math.max(0, Math.min(1, Number(options.volume ?? 1.0)));
+  const requested_volume = Number(options.volume ?? 1.0);
+  const volume = Number.isFinite(requested_volume) ? Math.max(0, Math.min(1, requested_volume)) : 1.0;
 
   if (context.state === "closed") return;
 
@@ -216,7 +217,9 @@ class AudioEngine {
   }
 
   set volume(vol) {
-    this.#volume_value = Math.max(0, Math.min(1, Number(vol)));
+    const numeric_volume = Number(vol);
+    if (!Number.isFinite(numeric_volume)) return;
+    this.#volume_value = Math.max(0, Math.min(1, numeric_volume));
     sync_master_gain();
   }
 

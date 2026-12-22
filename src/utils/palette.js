@@ -12,7 +12,7 @@ import { PALETTE, PALETTE_CSS_VARIABLES, SIGNATURE_COLORS } from "./tokens.js";
  * @returns {string | null}
  */
 function resolve_token(color) {
-  if (!color) return null;
+  if (typeof color !== "string" || !color) return null;
   if (color.startsWith("var(")) return color;
   return PALETTE_CSS_VARIABLES[color] || null;
 }
@@ -23,7 +23,7 @@ function resolve_token(color) {
  * @returns {string}
  */
 function get_color_name(color_value) {
-  if (!color_value) return "";
+  if (typeof color_value !== "string" || !color_value) return "";
 
   const match = Object.entries(PALETTE).find(([, value]) => value.toLowerCase() === color_value.toLowerCase());
   if (match) return match[0];
@@ -43,7 +43,8 @@ function get_color_name(color_value) {
  */
 function build_entity_seed(entity) {
   if (typeof entity !== "object" || !entity) return String(entity || "default");
-  const joined = [entity.name || "", ...(entity.tags || [])].filter(Boolean).join(",");
+  const tags = Array.isArray(entity.tags) ? entity.tags : [];
+  const joined = [entity.name || "", ...tags].filter(Boolean).join(",");
   return joined || entity.id || "default";
 }
 
@@ -104,7 +105,7 @@ export function get_signature_color(entity, fallback = "var(--color-frozen)") {
       return resolve_token(value) || value;
     }
 
-    if (/^(#|oklch\(|oklab\(|rgb\(|rgba\(|hsl\(|hsla\()/i.test(color.trim())) {
+    if (typeof color === "string" && /^(#|oklch\(|oklab\(|rgb\(|rgba\(|hsl\(|hsla\()/i.test(color.trim())) {
       return color.trim();
     }
   }

@@ -191,7 +191,7 @@ export class SessionStore {
 
     const messages = await load_story_log(effective_story_id);
     this.feed = messages;
-    this.#id_set = new Set(messages.filter((m) => m.id != null).map((m) => m.id));
+    this.#id_set = new Set(messages.filter((m) => m.id != null).map((m) => String(m.id)));
   }
 
   /**
@@ -201,8 +201,8 @@ export class SessionStore {
    * @param {{ AI?: any, USER?: any, FRACTAL?: any } | null} [snapshots=null]
    */
   add(entry, snapshots = null) {
-    if (entry.id != null && this.#id_set.has(entry.id)) return;
-    if (entry.id != null) this.#id_set.add(entry.id);
+    if (entry.id != null && this.#id_set.has(String(entry.id))) return;
+    if (entry.id != null) this.#id_set.add(String(entry.id));
     if (entry.entity_id == null && entry.character_name) {
       const stamped = match_speaker_snapshots(snapshots, entry.character_name);
       if (stamped) entry = { ...entry, entity_id: stamped };
@@ -233,7 +233,7 @@ export class SessionStore {
     if (index !== -1) {
       const removed_id = this.feed[index].id;
       this.feed.splice(index, 1);
-      if (removed_id != null) this.#id_set.delete(removed_id);
+      if (removed_id != null) this.#id_set.delete(String(removed_id));
     }
   }
 
@@ -364,6 +364,10 @@ export class SessionStore {
       const db_key = coerce_numeric_key(active_id);
       const story = await db.stories.get(db_key);
       if (!story) {
+        this.active_story = null;
+        this.active_user = null;
+        this.active_ai = null;
+        this.active_fractal = null;
         clear_round_checkpoint();
         return;
       }
@@ -380,17 +384,12 @@ export class SessionStore {
         /** @type {Promise<SimulationEntity | null>} */ (entities.get(story.fractal_id, "fractal")),
       ]);
 
-      if (user_data) {
-        this.active_user = { ...user_data };
-      }
+      // Missing cast records must clear the slot, never leak the previous
+      // story's cast into this session.
+      this.active_user = user_data ? { ...user_data } : null;
 
-      if (ai_data) {
-        this.active_ai = ai_data;
-      }
-
-      if (fractal_data) {
-        this.active_fractal = { ...fractal_data };
-      }
+      this.active_ai = ai_data || null;
+      this.active_fractal = fractal_data ? { ...fractal_data } : null;
 
       if (story.title) {
         const parts = decompose_story_title(story.title, {
@@ -461,7 +460,7 @@ export class SessionStore {
       const payload = { ...$state.snapshot(data), updated_at: Date.now() };
       await entities.update(String(id), payload);
       for (const target of new Set([this.active_user, this.active_ai, this.active_fractal])) {
-        if (target && target.id === id) Object.assign(target, payload);
+        if (target && String(target.id) === String(id)) Object.assign(target, payload);
       }
     }
   }

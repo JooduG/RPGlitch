@@ -20,6 +20,12 @@ describe("Audio SFX interface", () => {
 
     Audio.volume = 0.3;
     expect(Audio.volume).toBe(0.3);
+    Audio.volume = undefined;
+    expect(Audio.volume).toBe(0.3);
+    Audio.volume = "loud";
+    expect(Audio.volume).toBe(0.3);
+    Audio.volume = 2;
+    expect(Audio.volume).toBe(1);
     const initial_mute = Audio.is_muted;
     Audio.is_muted = !initial_mute;
     expect(Audio.is_muted).toBe(!initial_mute);

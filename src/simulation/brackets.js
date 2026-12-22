@@ -300,7 +300,7 @@ function _drop_span(working_text, start_index, end_index) {
   const boundary = kept_before.length;
   const window_start = Math.max(0, boundary - 12);
   const window_end = boundary + 12;
-  const window_text = joined.slice(window_start, window_end).replace(/,[ \t]*,/g, ",");
+  const window_text = joined.slice(window_start, window_end).replace(/,(?:[ \t]*,)+/g, ",");
   joined = joined.slice(0, window_start) + window_text + joined.slice(window_end);
 
   return joined;
@@ -398,11 +398,20 @@ function _apply_single_delta(current, delta, multi_keys) {
       .filter(Boolean);
     if (existing_index !== -1 && incoming.length > 0) {
       const merged = _merge_aggregate_value(current[existing_index].value, incoming);
+      const merged_weight = Math.max(current[existing_index].weight, typeof delta.weight === "number" ? delta.weight : EMOTIONAL_WEIGHT.DEFAULT_WEIGHT);
       current[existing_index] = {
         key: delta_key,
-        raw: `[${delta_key}: ${merged}]`,
+        raw: _reconstruct_entry({
+          key: delta_key,
+          value: merged,
+          visibility: current[existing_index].visibility,
+          explicit_show: current[existing_index].explicit_show,
+          weight: merged_weight,
+        }),
         value: merged,
-        weight: Math.max(current[existing_index].weight, typeof delta.weight === "number" ? delta.weight : EMOTIONAL_WEIGHT.DEFAULT_WEIGHT),
+        visibility: current[existing_index].visibility,
+        explicit_show: current[existing_index].explicit_show,
+        weight: merged_weight,
       };
       return;
     }
@@ -410,6 +419,8 @@ function _apply_single_delta(current, delta, multi_keys) {
       key: delta_key,
       raw: normalized_raw,
       value: delta.value,
+      visibility: delta.visibility,
+      explicit_show: Boolean(delta.explicit_show),
       weight: typeof delta.weight === "number" ? delta.weight : EMOTIONAL_WEIGHT.DEFAULT_WEIGHT,
     });
     return;
@@ -430,17 +441,29 @@ function _apply_single_delta(current, delta, multi_keys) {
   const existing_had_hide = current[existing_index].visibility === "hide";
   const incoming_has_show = Boolean(delta.explicit_show);
   const incoming_has_hide = delta.visibility === "hide";
+  const final_weight = Math.max(
+    current[existing_index].weight ?? EMOTIONAL_WEIGHT.DEFAULT_WEIGHT,
+    typeof delta.weight === "number" ? delta.weight : EMOTIONAL_WEIGHT.DEFAULT_WEIGHT,
+  );
   let final_raw = normalized_raw;
   let final_visibility = delta.visibility;
   let final_explicit_show = Boolean(delta.explicit_show);
   if (existing_had_hide && !incoming_has_show && !incoming_has_hide) {
     final_visibility = "hide";
     final_explicit_show = false;
-    final_raw = _reconstruct_entry({ key: delta_key, value: delta.value, visibility: "hide", weight: delta.weight });
+    final_raw = _reconstruct_entry({ key: delta_key, value: delta.value, visibility: "hide", weight: final_weight });
   } else if (incoming_has_show) {
     final_visibility = "show";
     final_explicit_show = false;
-    final_raw = _reconstruct_entry({ key: delta_key, value: delta.value, visibility: "show", explicit_show: false, weight: delta.weight });
+    final_raw = _reconstruct_entry({ key: delta_key, value: delta.value, visibility: "show", explicit_show: false, weight: final_weight });
+  } else if (final_weight !== delta.weight) {
+    final_raw = _reconstruct_entry({
+      key: delta_key,
+      value: delta.value,
+      visibility: final_visibility,
+      explicit_show: final_explicit_show,
+      weight: final_weight,
+    });
   }
   current[existing_index] = {
     key: delta_key,
@@ -448,7 +471,7 @@ function _apply_single_delta(current, delta, multi_keys) {
     value: delta.value,
     visibility: final_visibility,
     explicit_show: final_explicit_show,
-    weight: typeof delta.weight === "number" ? delta.weight : current[existing_index].weight,
+    weight: final_weight,
   };
 }
 
