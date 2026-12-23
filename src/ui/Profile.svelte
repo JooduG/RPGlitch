@@ -39,6 +39,7 @@
   const is_fractal = $derived(entity_type === "fractal");
   const is_mobile = $derived(app.viewport.mobile);
   const signature_color = $derived(get_signature_color(profile_state.char, "var(--color-gunmetal)"));
+  const can_swap_slot = $derived(app.view === "storyboard" && (app.editing_slot === "ai" || app.editing_slot === "user" || app.editing_slot === "fractal"));
 
   const active_sections = $derived.by(() => {
     const type = resolve_entity_type(entity_type);
@@ -172,6 +173,14 @@
       if (info_container_el) info_container_el.scrollTop = scroll_top;
     });
   }
+
+  function handle_swap_slot() {
+    const slot = app.editing_slot;
+    if (slot !== "ai" && slot !== "user" && slot !== "fractal") return;
+    app.card_hand.type = slot;
+    app.card_hand.open = true;
+    app.toggle_profile(false);
+  }
 </script>
 
 <svelte:window
@@ -220,7 +229,7 @@
   <Modal
     bind:open={modal_open}
     animate={false}
-    dismissible={!profile_state.show_delete_confirm && !show_export_modal}
+    dismissible={!profile_state.show_delete_confirm && !profile_state.pending_swap_confirm && !show_export_modal}
     on_close={async () => {
       // Dismiss already hid the dialog: route through handle_close so edit-mode
       // outside clicks save AND release app.profile_open (restoring the card).
@@ -637,6 +646,11 @@
           <Icon name="trash" class="size-5" />
         </Button>
       {:else}
+        {#if can_swap_slot}
+          <Button variant="secondary" square={true} actions={[tooltip]} aria-label="Swap entity" onclick={handle_swap_slot} class="touch-target-coarse">
+            <Icon name="shuffle" class="size-5" />
+          </Button>
+        {/if}
         <Button
           variant="secondary"
           square={true}

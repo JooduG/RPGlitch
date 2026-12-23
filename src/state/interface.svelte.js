@@ -80,6 +80,7 @@ export class InterfaceStore {
 
   // NARRATIVE CONFIG & SHELL SIGNALS
   prologue = $state("");
+  custom_story_title = $state("");
   story_title = $state("");
   story_title_parts = $state([]);
 

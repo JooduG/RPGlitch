@@ -10,7 +10,7 @@
 <script>
   /**
    * @file src/ui/organisms/EntityCard.svelte
-   * Unified card component supporting library fan, storyboard slot/panel, and message variants.
+   * Unified card component supporting library fan, storyboard slot, badge, and message variants.
    */
   import { Avatar, Icon } from "@atoms";
   import { BracketList, MacroText } from "@molecules";
@@ -20,10 +20,11 @@
 
   /**
    * @typedef {Object} Props
-   * @property {"library" | "slot" | "panel" | "message" | "badge"} [variant]
+   * @property {"library" | "slot" | "message" | "badge"} [variant]
    * @property {any} [entity]
    * @property {"ai" | "user" | "fractal"} [type]
    * @property {boolean} [disabled]
+   * @property {string | null} [unavailable_reason]
    * @property {string} [role_label]
    * @property {string} [icon]
    * @property {() => void} [onclick]
@@ -39,6 +40,7 @@
     entity = undefined,
     type = "ai",
     disabled = false,
+    unavailable_reason = null,
     role_label = "",
     icon = "",
     onclick = undefined,
@@ -50,7 +52,7 @@
 
   let is_pressing = $state(false);
   let fractal_storymode_ratio = $state("4 / 3");
-  let my_morph_epoch = 0;
+  let my_morph_epoch = $state(0);
 
   // --- LAYOUT & MODE DERIVATIONS ---
   const is_empty = $derived(!entity);
@@ -85,7 +87,7 @@
   const aria_label = $derived(
     is_library ?
       is_empty ? role_label || "Create New"
-      : disabled ? "Already selected"
+      : disabled ? unavailable_reason || "Already selected"
       : `Select ${name}`
     : is_empty ? `Select ${role_label}`
     : `Open ${name} profile`,
@@ -128,7 +130,9 @@
 
   // --- INTERACTION ---
   function handle_select() {
-    if (!disabled) onclick?.();
+    if (disabled) return;
+    my_morph_epoch = claim_morph_epoch();
+    onclick?.();
   }
 
   function handle_card_keydown(e) {
@@ -149,25 +153,28 @@
   }
 
   let card_class = $derived([
-    "group group/card @container relative isolate overflow-visible border border-signature bg-gunmetal/25 shadow-standard transition duration-standard ease-in-out outline-none select-none after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-[inherit] after:border after:border-transparent after:shadow-[inset_0_0_0_1px_transparent] after:transition after:duration-standard after:ease-in-out",
+    "group group/card @container relative isolate overflow-visible border border-signature bg-gunmetal/25 shadow-standard transition duration-standard ease-in-out outline-none select-none motion-reduce:transition-none after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-[inherit] after:border after:border-transparent after:shadow-[inset_0_0_0_1px_transparent] after:transition after:duration-standard after:ease-in-out after:motion-reduce:transition-none",
     preview ? "pointer-events-none rounded-standard" : (
       [
-        "cursor-pointer rounded-none backdrop-blur-haze active:scale-sink active:brightness-dim md:rounded-standard",
-        is_empty ? "hover:border-frisk/60 hover:bg-gunmetal/40" : "hover:scale-lift hover:brightness-glow",
+        "cursor-pointer rounded-none backdrop-blur-haze active:scale-sink active:brightness-dim motion-reduce:active:scale-100 md:rounded-standard",
+        is_empty ?
+          "hover:border-frisk/60 hover:bg-gunmetal/40"
+        : ["hover:border-signature hover:brightness-glow", !is_badge && !is_library && "hover:scale-lift motion-reduce:hover:scale-100"],
       ]
     ),
+    !disabled && !preview && !is_badge && !has_nested_interactives && "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
     disabled ?
       "pointer-events-none transform-none! border-white/15 bg-transparent opacity-85 shadow-none! grayscale-[0.6] filter after:border-transparent after:shadow-none"
     : !preview &&
-      "hover:border-signature hover:shadow-[0_0_calc(var(--spacing-unit)*4)_color-mix(in_oklch,var(--color-signature)_15%,transparent)] hover:after:border-(--color-signature,var(--color-frisk)) hover:after:shadow-[inset_0_0_0_1px_var(--color-signature,var(--color-frisk))]",
-    is_pressing && !disabled && !preview && "scale-sink border-signature",
+      "hover:shadow-[0_0_calc(var(--spacing-unit)*4)_color-mix(in_oklch,var(--color-signature)_15%,transparent)] hover:after:border-(--color-signature,var(--color-frisk)) hover:after:shadow-[inset_0_0_0_1px_var(--color-signature,var(--color-frisk))]",
+    is_pressing && !disabled && !preview && "scale-sink border-signature motion-reduce:scale-100",
     is_library &&
       (is_fractal ?
         "h-[calc(var(--spacing-fractal-card-height)*0.5)] w-[calc(var(--spacing-fractal-card-width)*0.5)]"
       : "h-[calc(var(--spacing-character-card-height)*0.5)] w-[calc(var(--spacing-character-card-width)*0.5)]"),
     !is_library && !is_storymode_fractal && "h-full w-full",
     is_badge &&
-      "aspect-square group-data-[state=open]/trigger:scale-[calc(1+(var(--scale-lift)-1)*5)] group-data-[state=open]/trigger:border-signature group-data-[state=open]/trigger:shadow-[0_0_calc(var(--spacing-unit)*4)_color-mix(in_oklch,var(--color-signature)_15%,transparent)] group-data-[state=open]/trigger:brightness-glow group-data-[state=open]/trigger:after:border-(--color-signature,var(--color-frisk)) group-data-[state=open]/trigger:after:shadow-[inset_0_0_0_1px_var(--color-signature,var(--color-frisk))] hover:scale-[calc(1+(var(--scale-lift)-1)*5)]",
+      "aspect-square group-data-[state=open]/trigger:scale-[calc(1+(var(--scale-lift)-1)*5)] group-data-[state=open]/trigger:border-signature group-data-[state=open]/trigger:shadow-[0_0_calc(var(--spacing-unit)*4)_color-mix(in_oklch,var(--color-signature)_15%,transparent)] group-data-[state=open]/trigger:brightness-glow group-data-[state=open]/trigger:after:border-(--color-signature,var(--color-frisk)) group-data-[state=open]/trigger:after:shadow-[inset_0_0_0_1px_var(--color-signature,var(--color-frisk))] hover:scale-[calc(1+(var(--scale-lift)-1)*5)] motion-reduce:group-data-[state=open]/trigger:scale-100 motion-reduce:hover:scale-100",
     !is_library &&
       !is_message &&
       !is_badge &&
@@ -180,7 +187,7 @@
 {#snippet card_content()}
   <div
     class={[
-      "pointer-events-auto relative h-full w-full overflow-hidden rounded-[inherit] transition-opacity duration-standard ease-in-out [&_img]:h-full [&_img]:w-full [&_img]:object-cover",
+      "pointer-events-auto relative h-full w-full overflow-hidden rounded-[inherit] transition-opacity duration-standard ease-in-out motion-reduce:transition-none [&_img]:h-full [&_img]:w-full [&_img]:object-cover",
       disabled ? "opacity-20 grayscale filter"
       : incoming_only ? "opacity-muted grayscale"
       : is_empty ?
@@ -206,7 +213,7 @@
 
   <div
     class={[
-      "pointer-events-none absolute right-0 bottom-0 left-0 z-10 flex h-auto flex-col items-center justify-end overflow-hidden rounded-b-[inherit] text-center transition-opacity duration-standard ease-in-out",
+      "pointer-events-none absolute right-0 bottom-0 left-0 z-10 flex h-auto flex-col items-center justify-end overflow-hidden rounded-b-[inherit] text-center transition-opacity duration-standard ease-in-out motion-reduce:transition-none",
       !(has_brackets || incoming_only) && "bg-linear-to-t from-black/75 via-black/55 via-45% to-transparent",
       app.view === "storymode" && !is_library ?
         "opacity-0 group-focus-within/card:opacity-100 group-hover/card:opacity-100 [@media(hover:none)]:opacity-100"
@@ -231,7 +238,8 @@
         aria-label={is_heading_action ? aria_label : undefined}
         onkeydown={is_heading_action ? handle_card_keydown : undefined}
         class={[
-          is_heading_action && "cursor-pointer",
+          is_heading_action &&
+            "pointer-events-auto cursor-pointer outline-none focus-visible:rounded-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
           "w-full text-center wrap-break-word",
           is_badge ? "text-frisk" : "text-(--color-signature,var(--color-frisk))",
           is_badge ? "line-clamp-2" : "line-clamp-3",
@@ -239,7 +247,7 @@
             "[text-shadow:0_1px_3px_var(--color-bg-gradient-1),0_2px_6px_var(--color-bg-gradient-1)]"
           : "[text-shadow:0_2px_4px_var(--color-black)]",
           is_empty &&
-            "text-frisk opacity-60 transition-opacity duration-standard ease-in-out group-hover/card:opacity-100 group-data-[state=open]/trigger:opacity-100",
+            "text-frisk opacity-60 transition-opacity duration-standard ease-in-out group-hover/card:opacity-100 group-data-[state=open]/trigger:opacity-100 motion-reduce:transition-none",
         ]}>
         {is_empty ? role_label || "Create New" : name}
       </svelte:element>
@@ -265,7 +273,7 @@
     {:else if show_description}
       <p
         data-card-text
-        class="mt-tight line-clamp-3 max-h-18 type-body wrap-break-word whitespace-normal text-frisk opacity-80 transition-opacity duration-standard ease-in-out [text-shadow:0_1px_3px_oklch(from_var(--color-bg-gradient-1)_l_c_h/0.8)]">
+        class="mt-tight line-clamp-3 max-h-18 type-body wrap-break-word whitespace-normal text-frisk opacity-80 transition-opacity duration-standard ease-in-out [text-shadow:0_1px_3px_oklch(from_var(--color-bg-gradient-1)_l_c_h/0.8)] motion-reduce:transition-none">
         {#if entity?.summary}
           <MacroText text={entity.summary} owner={entity} entities={display_entities} on_select={(ent) => app.open_profile(ent)} />
         {:else}

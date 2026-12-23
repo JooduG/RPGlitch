@@ -5,6 +5,7 @@
   import { CardHand, EntityCard } from "@organisms";
   import { app } from "@state";
   import { get_signature_color, pick_random, resolve_style_entry, to_style_dropdown_items } from "@utils";
+  import { storyboard } from "./Storyboard.svelte.js";
 
   const PREFIXES = {
     STANDARD: ["The Story of", "The Adventures of", "The Tale of", "The Legend of", "The Saga of", "Chronicles of", "The Journey of"],
@@ -31,8 +32,8 @@
     },
   ];
 
-  let custom_title = $state("");
-  let is_custom = $state(false);
+  const custom_title = $derived(app.custom_story_title);
+  const is_custom = $derived(Boolean(app.custom_story_title.trim()));
 
   const STYLE_PICKERS = [
     {
@@ -96,7 +97,7 @@
 
   function get_slot_entity(type) {
     // Storyboard slots render the next-story draft ONLY. The active story's
-    // cast lives in storymode; showing it here made deployed entities look
+    // entities live in storymode; showing them here made deployed entities look
     // like they were still waiting to be picked.
     if (type === "ai") return app.selected_ai;
     if (type === "fractal") return app.selected_fractal;
@@ -115,12 +116,10 @@
       {custom_title}
       parts={title_parts}
       oninput={(text) => {
-        custom_title = text;
-        is_custom = true;
+        app.custom_story_title = text;
       }}
       onreset={() => {
-        is_custom = false;
-        custom_title = "";
+        app.custom_story_title = "";
         app.card_hand.regenerate_count++;
       }} />
   </div>
@@ -136,11 +135,19 @@
     {:else}
       <div class="contents" in:item_in={{ duration: 300 }}>
         <EntityCard
-          variant={entity ? "panel" : "slot"}
+          variant="slot"
           type={slot.type}
           {entity}
           role_label={slot.role_label}
-          onclick={() => (entity ? app.toggle_profile(true, entity, slot.type) : ((app.card_hand.type = slot.type), (app.card_hand.open = true)))} />
+          onclick={() => {
+            storyboard.clear_error();
+            if (entity) {
+              app.toggle_profile(true, entity, slot.type);
+            } else {
+              app.card_hand.type = slot.type;
+              app.card_hand.open = true;
+            }
+          }} />
       </div>
     {/if}
   </div>
@@ -159,9 +166,9 @@
         dropdownWidth="w-80"
         align="center"
         variant="bare"
-        class="group/trigger pointer-events-auto block cursor-pointer p-0 outline-none data-disabled:cursor-default"
+        class="group/trigger pointer-events-auto block cursor-pointer p-0 outline-none focus-visible:rounded-standard focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white data-disabled:cursor-default"
         trigger_style="min-width: var(--spacing-grid-row-unit); min-height: var(--spacing-grid-row-unit); aspect-ratio: 1 / 1;"
-        onchange={(value) => picker.set(typeof value === "string" ? value : null)}>
+        onchange={(value) => picker.set(typeof value === "string" && value !== "default" ? value : null)}>
         {#snippet trigger_content()}
           {@const active_style = resolve_style_entry(picker.get(), picker.registry)}
           <div class="pointer-events-auto aspect-square size-full">
@@ -175,6 +182,15 @@
       </Dropdown>
     {/each}
   </div>
+
+  {#if storyboard.begin_error}
+    <div
+      role="alert"
+      in:item_in={{ duration: 200 }}
+      class="pointer-events-auto fixed bottom-[calc(var(--spacing-grid-row-unit)*1.25)] left-1/2 z-toast -translate-x-1/2 rounded-standard border border-red/40 bg-chalk/90 px-standard py-tight text-center type-data text-red shadow-standard backdrop-blur-haze">
+      {storyboard.begin_error}
+    </div>
+  {/if}
 
   <CardHand is_open={app.card_hand.open} card_hand_type={app.card_hand.type} />
 {/if}

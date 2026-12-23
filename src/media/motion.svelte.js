@@ -1,6 +1,6 @@
 /**
  * @file src/media/motion.svelte.js
- * 🌌 THE UNIFIED MOTION & KINETIC ENGINE
+ * ⚡ THE UNIFIED MOTION & KINETIC ENGINE
  * Centralized Svelte 5 native physics, spring curves, card flight travel,
  * and shared enter/exit transitions.
  *
@@ -439,6 +439,7 @@ export function fly_card_in(source_el, from_rect, to_rect, options = {}) {
     on_clone?.(clone);
 
     const { dx, dy, sx, sy } = compute_flight_delta(from_rect, to_rect);
+    const aspect_diverges = Math.abs(sx - sy) > 0.08;
 
     // Pickup: quick pull up and slight tilt out of wherever the card was.
     requestAnimationFrame(() => {
@@ -465,10 +466,17 @@ export function fly_card_in(source_el, from_rect, to_rect, options = {}) {
       }
     };
 
-    // Glide: carry the card across the stage.
+    // Glide: carry the card across the stage without stretching portraits on aspect-ratio mismatch.
     setTimeout(() => {
-      clone.style.transition = `transform ${glide_ms}ms ${GLIDE_EASE}, filter ${glide_ms}ms ${GLIDE_EASE}`;
-      clone.style.transform = `translate(${dx}px, ${dy}px) rotate(0deg) scale(${sx}, ${sy})`;
+      if (aspect_diverges) {
+        clone.style.willChange = "left, top, width, height, transform";
+        clone.style.transition = `left ${glide_ms}ms ${GLIDE_EASE}, top ${glide_ms}ms ${GLIDE_EASE}, width ${glide_ms}ms ${GLIDE_EASE}, height ${glide_ms}ms ${GLIDE_EASE}, transform ${glide_ms}ms ${GLIDE_EASE}, filter ${glide_ms}ms ${GLIDE_EASE}`;
+        place(clone, to_rect);
+        clone.style.transform = "translate(0px, 0px) rotate(0deg) scale(1)";
+      } else {
+        clone.style.transition = `transform ${glide_ms}ms ${GLIDE_EASE}, filter ${glide_ms}ms ${GLIDE_EASE}`;
+        clone.style.transform = `translate(${dx}px, ${dy}px) rotate(0deg) scale(${sx}, ${sy})`;
+      }
       clone.style.filter = "none";
       clone.addEventListener("transitionend", (e) => {
         if (e.target === clone && e.propertyName === "transform") land();
@@ -644,7 +652,7 @@ function fly_title_element(source_el, from_rect, to_rect, options = {}) {
 /**
  * Freezes a landed card's transitions for one frame pair, then restores them.
  * The slot card transitions opacity/border/brightness from its empty state;
- * snapping it to final lets the opaque flight clone hand off seamlessly.
+ * snapping it to final lets the opaque flight clone hand off cleanly.
  * @param {HTMLElement} root
  */
 export function freeze_card_transitions(root) {

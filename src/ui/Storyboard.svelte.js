@@ -60,13 +60,38 @@ function pick_unclaimed(list, exclude_id = null) {
 
 export class StoryboardController {
   #is_shuffling = $state(false);
+  #begin_error = $state("");
+  /** @type {ReturnType<typeof setTimeout> | null} */
+  #error_timer = null;
 
   get is_shuffling() {
     return this.#is_shuffling;
   }
 
+  get begin_error() {
+    return this.#begin_error;
+  }
+
+  clear_error() {
+    if (this.#error_timer) {
+      clearTimeout(this.#error_timer);
+      this.#error_timer = null;
+    }
+    this.#begin_error = "";
+  }
+
+  #set_error(message) {
+    this.clear_error();
+    this.#begin_error = message;
+    this.#error_timer = setTimeout(() => {
+      this.#error_timer = null;
+      this.#begin_error = "";
+    }, 5000);
+  }
+
   async shuffle() {
     if (execution.loading || this.#is_shuffling) return;
+    this.clear_error();
     if (!app.characters.length) await app.load_entities();
     if (!app.characters.length) return;
 
@@ -74,14 +99,22 @@ export class StoryboardController {
     const pick_user = pick_unclaimed(app.characters, pick_ai?.id ?? null);
     const base_fractal = pick_unclaimed(app.fractal_list);
     const pick_fractal = base_fractal || null;
-    app.selected_visual_style = pick_random(Object.keys(VISUAL_STYLES).filter((key) => key !== "default"));
-    app.selected_narrative_style = pick_random(Object.keys(NARRATIVE_STYLES).filter((key) => key !== "default"));
+    const pick_visual_style = pick_random(Object.keys(VISUAL_STYLES).filter((key) => key !== "default")) ?? null;
+    const pick_narrative_style = pick_random(Object.keys(NARRATIVE_STYLES).filter((key) => key !== "default")) ?? null;
 
     const picks = { ai: pick_ai, user: pick_user, fractal: pick_fractal };
     const commit_slot = (type, entity) => {
       if (type === "ai") app.selected_ai = entity;
       else if (type === "user") app.selected_user = entity;
       else app.selected_fractal = entity;
+    };
+
+    let styles_committed = false;
+    const commit_styles = () => {
+      if (styles_committed) return;
+      styles_committed = true;
+      app.selected_visual_style = pick_visual_style;
+      app.selected_narrative_style = pick_narrative_style;
     };
 
     const slots = ["ai", "user", "fractal"].map((type) => {
@@ -92,6 +125,7 @@ export class StoryboardController {
 
     if (motion.is_reduced || app.view !== "storyboard" || slots.some((s) => !s.root || !s.rect)) {
       for (const type of ["ai", "user", "fractal"]) commit_slot(type, picks[type]);
+      commit_styles();
       app.card_hand.regenerate_count++;
       return;
     }
@@ -118,6 +152,7 @@ export class StoryboardController {
           s.root.style.transition = "";
         }
       }
+      commit_styles();
       if (!title_done) {
         title_done = true;
         app.card_hand.regenerate_count++;
@@ -154,6 +189,7 @@ export class StoryboardController {
               s.root.style.opacity = "";
               freeze_card_transitions(s.root);
             }
+            commit_styles();
             if (!title_done) {
               title_done = true;
               app.card_hand.regenerate_count++;
@@ -166,23 +202,32 @@ export class StoryboardController {
   }
 
   async begin() {
+    if (execution.loading || this.#is_shuffling) return;
     if (!app.selected_ai || !app.selected_user || !app.selected_fractal) return;
+    this.clear_error();
+
     const claimed = await stories.active_entity_ids();
     const locked = claimed_entity_lock([app.selected_ai, app.selected_user, app.selected_fractal], claimed);
     if (locked) {
-      console.error(`"${locked.name || "Entity"}" is claimed by an active story. End or delete that story first.`);
+      const message = `"${locked.name || "Entity"}" is claimed by an active story. End or delete that story first.`;
+      console.error(message);
+      this.#set_error(message);
+      await app.load_entities();
+      app.clean_claimed_selections(true);
       return;
     }
+
     const story_id = await chrono_engine.begin_selected_story();
-    // The draft is consumed by the begin: a begun cast belongs to the active
-    // story (see its CONTINUUM in storymode), so the board returns to a
-    // pristine empty state instead of looking ready to re-begin the same cast.
+    // The draft is consumed by the begin: active entities belong to the active
+    // story, so the board returns to an empty state instead of looking ready to
+    // re-begin the same draft.
     if (story_id != null) {
       app.selected_ai = null;
       app.selected_user = null;
       app.selected_fractal = null;
       app.selected_visual_style = null;
       app.selected_narrative_style = null;
+      app.custom_story_title = "";
     }
     await app.load_entities();
   }

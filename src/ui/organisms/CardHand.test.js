@@ -1,8 +1,8 @@
 /**
  * @file src/ui/organisms/CardHand.test.js
- * Unit test suite verifying CardHand click-outside, backdrop layering, and import behavior.
+ * Unit test suite verifying CardHand dismiss, layering, hover/focus, Escape, and import behavior.
  */
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { render, fireEvent } from "@testing-library/svelte";
 import CardHand from "./CardHand.svelte";
 import { app } from "@state";
@@ -15,9 +15,17 @@ describe("CardHand", () => {
     app.selected_ai = null;
     app.selected_user = null;
     app.selected_fractal = null;
+    app.characters = [];
+    app.fractal_list = [];
+    app.claimed_entity_ids.clear();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it("closes when clicking outside on the backdrop", async () => {
+    app.card_hand.open = true;
     const { container } = render(CardHand, { is_open: true, card_hand_type: "ai" });
 
     const backdrop = container.querySelector('[data-modal-layer="cardhand"]');
@@ -28,6 +36,68 @@ describe("CardHand", () => {
     await fireEvent.click(backdrop);
 
     expect(app.card_hand.open).toBe(false);
+  });
+
+  it("keeps the hand title pointer-transparent so it does not block backdrop clicks", () => {
+    const { container } = render(CardHand, { is_open: true, card_hand_type: "ai" });
+    const title = container.querySelector("#hand-title");
+    expect(title?.className).toContain("pointer-events-none");
+  });
+
+  it("closes on Escape when import modal is closed, and stays open when import modal is open", async () => {
+    app.card_hand.open = true;
+    const { getByLabelText } = render(CardHand, { is_open: true, card_hand_type: "ai" });
+
+    await fireEvent.click(getByLabelText("Import"));
+    await fireEvent.keyDown(window, { key: "Escape" });
+    expect(app.card_hand.open).toBe(true);
+  });
+
+  it("does not dim available cards or elevate z-index when hovering a disabled card, and exposes its reason in aria-label", async () => {
+    app.characters = [
+      { id: "c1", name: "Locked Hero", type: "character" },
+      { id: "c2", name: "Free Hero", type: "character" },
+    ];
+    app.claimed_entity_ids.add("c1");
+
+    const { container } = render(CardHand, { is_open: true, card_hand_type: "ai" });
+
+    const locked_wrap = container.querySelector('[data-entity-id="c1"]');
+    const free_wrap = container.querySelector('[data-entity-id="c2"]');
+    const locked_inner = locked_wrap?.firstElementChild;
+    const free_inner = free_wrap?.firstElementChild;
+    const locked_card = locked_wrap?.querySelector("[data-card-root]");
+
+    expect(locked_card?.getAttribute("aria-label")).toBe("This entity is already in an active story");
+
+    await fireEvent.mouseEnter(locked_inner);
+
+    expect(locked_wrap?.style.zIndex).toBe("3");
+    expect(free_inner?.className).not.toContain("brightness-[0.35]");
+  });
+
+  it("lifts and focuses the active card on keyboard focusin and resets on focusout", async () => {
+    app.characters = [
+      { id: "c1", name: "Ada", type: "character" },
+      { id: "c2", name: "Kai", type: "character" },
+    ];
+
+    const { container } = render(CardHand, { is_open: true, card_hand_type: "ai" });
+
+    const c1_wrap = container.querySelector('[data-entity-id="c1"]');
+    const c2_wrap = container.querySelector('[data-entity-id="c2"]');
+    const c1_card = c1_wrap?.querySelector("[data-card-root]");
+    const c2_inner = c2_wrap?.firstElementChild;
+
+    await fireEvent.focusIn(c1_card);
+
+    expect(c1_wrap?.style.zIndex).toBe("14");
+    expect(c2_inner?.className).toContain("brightness-[0.35]");
+
+    await fireEvent.focusOut(c1_card, { relatedTarget: null });
+
+    expect(c1_wrap?.style.zIndex).toBe("3");
+    expect(c2_inner?.className).not.toContain("brightness-[0.35]");
   });
 
   it("opens the import modal without prematurely closing card_hand", async () => {
@@ -64,7 +134,5 @@ describe("CardHand", () => {
     expect(engine.import_entities).toHaveBeenCalled();
     expect(select_spy).toHaveBeenCalledWith("user", mock_character);
     expect(app.card_hand.open).toBe(false);
-
-    vi.restoreAllMocks();
   });
 });

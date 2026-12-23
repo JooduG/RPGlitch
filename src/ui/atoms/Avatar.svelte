@@ -41,6 +41,7 @@
         {src}
         alt=""
         aria-hidden="true"
+        draggable={false}
         decoding="sync"
         class="pointer-events-none absolute inset-0 z-0 block h-full w-full scale-125 object-cover opacity-45 blur-mist saturate-200 select-none" />
       <div
@@ -52,6 +53,7 @@
     <img
       {src}
       {alt}
+      draggable={false}
       decoding="sync"
       onerror={() => (failed_src = src)}
       class={[

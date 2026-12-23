@@ -1,5 +1,10 @@
 <script module>
-  const LAYER_Z = { console: "var(--z-index-sticky)", image: "calc(var(--z-index-modal) + 10)", modal: "var(--z-index-modal)" };
+  const LAYER_Z = {
+    console: "var(--z-index-sticky)",
+    cardhand: "var(--z-index-overlay)",
+    image: "calc(var(--z-index-modal) + 10)",
+    modal: "var(--z-index-modal)",
+  };
 </script>
 
 <script>

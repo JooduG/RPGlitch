@@ -200,12 +200,13 @@
     role="menu"
     tabindex="-1"
     onclick={(e) => e.stopPropagation()}
-    onkeydown={(e) => e.key === "Escape" && dismiss()}>
+    onkeydown={embedded ? (e) => e.key === "Escape" && dismiss() : undefined}>
     {#if embedded && resolved_portrait_src}
       <img
         src={resolved_portrait_src}
         alt=""
         aria-hidden="true"
+        draggable={false}
         class="pointer-events-none absolute inset-0 h-full w-full scale-x-[-1.1] scale-y-110 object-cover opacity-whisper blur-haze brightness-muted" />
       <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-[color-mix(in_oklch,var(--color-signature)_10%,var(--color-chalk))]/80"></div>
     {/if}
@@ -238,7 +239,7 @@
               onclick={() => handle_select(item)}
               class={[
                 "flex min-h-9 w-full! shrink-0 cursor-pointer items-center justify-start gap-tight rounded-none px-standard py-2 text-left type-interact transition-[background-color,color,transform] duration-fast ease-out outline-none select-none active:scale-sink disabled:cursor-not-allowed disabled:opacity-30",
-                "text-frisk/90 hover:bg-signature/16 hover:text-white",
+                "text-frisk/90 hover:bg-signature/16 hover:text-white focus-visible:bg-signature/16 focus-visible:text-white",
               ]}>
               <span class="truncate">{item.label}</span>
             </Button>

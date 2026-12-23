@@ -1,12 +1,15 @@
 /**
- * @file src/ui/Storyboard.svelte.test.js
- * Unit test suite verifying the Storyboard state helpers
- * (compute_initials, deck_geometry, claimed_entity_lock).
+ * @file src/ui/Storyboard.test.js
+ * Unit test suite verifying Storyboard helpers and StoryboardController state/guards.
  */
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { claimed_entity_lock, deck_geometry, StoryboardController, storyboard } from "./Storyboard.svelte.js";
+import { stories } from "@data";
+import { chrono_engine } from "@engine";
+import { motion } from "@media";
+import { app, execution } from "@state";
 import { compute_initials } from "@utils";
+import { claimed_entity_lock, deck_geometry, StoryboardController, storyboard } from "./Storyboard.svelte.js";
 
 // HELPER LOGIC TESTS
 
@@ -81,12 +84,32 @@ describe("claimed_entity_lock", () => {
   });
 });
 
-// STORYBOARD CONTROLLER REACTIVITY TESTS
+// STORYBOARD CONTROLLER REACTIVITY & GUARD TESTS
 
 describe("StoryboardController", () => {
+  beforeEach(() => {
+    app.view = "storyboard";
+    app.selected_ai = null;
+    app.selected_user = null;
+    app.selected_fractal = null;
+    app.selected_visual_style = null;
+    app.selected_narrative_style = null;
+    app.custom_story_title = "";
+    app.characters = [];
+    app.fractal_list = [];
+    app.claimed_entity_ids.clear();
+    execution.loading = false;
+    motion.is_reduced = true;
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("initializes with default non-shuffling state", () => {
     const controller = new StoryboardController();
     expect(controller.is_shuffling).toBe(false);
+    expect(controller.begin_error).toBe("");
   });
 
   it("exports a singleton storyboard instance with reactive properties", () => {
@@ -95,10 +118,84 @@ describe("StoryboardController", () => {
     expect(typeof storyboard.begin).toBe("function");
     expect(typeof storyboard.is_shuffling).toBe("boolean");
   });
-});
 
-/**
- * CHANGELOG:
- * - 2026-09-24: Added unit tests for StoryboardController reactive properties (is_shuffling).
- * - 2026-06-15: Initialized unit tests for deck_geometry and claimed_entity_lock.
- */
+  it("guards begin() while execution.loading is true", async () => {
+    const controller = new StoryboardController();
+    app.selected_ai = { id: "a1", name: "Nova" };
+    app.selected_user = { id: "u1", name: "Alex" };
+    app.selected_fractal = { id: "f1", name: "Spire" };
+    execution.loading = true;
+
+    const begin_spy = vi.spyOn(chrono_engine, "begin_selected_story").mockResolvedValue("story-1");
+    await controller.begin();
+
+    expect(begin_spy).not.toHaveBeenCalled();
+  });
+
+  it("sets begin_error and cleans selections when an entity is claimed by an active story", async () => {
+    const controller = new StoryboardController();
+    app.selected_ai = { id: "a1", name: "Nova" };
+    app.selected_user = { id: "u1", name: "Alex" };
+    app.selected_fractal = { id: "f1", name: "Spire" };
+
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(stories, "active_entity_ids").mockResolvedValue(["a1"]);
+    const load_spy = vi.spyOn(app, "load_entities").mockImplementation(async () => {
+      app.claimed_entity_ids.add("a1");
+    });
+    const begin_spy = vi.spyOn(chrono_engine, "begin_selected_story").mockResolvedValue("story-1");
+
+    await controller.begin();
+
+    expect(begin_spy).not.toHaveBeenCalled();
+    expect(load_spy).toHaveBeenCalledTimes(1);
+    expect(controller.begin_error).toContain("Nova");
+    expect(app.selected_ai).toBeNull();
+    controller.clear_error();
+  });
+
+  it("clears draft selections and custom_story_title when begin() succeeds", async () => {
+    const controller = new StoryboardController();
+    app.selected_ai = { id: "a1", name: "Nova" };
+    app.selected_user = { id: "u1", name: "Alex" };
+    app.selected_fractal = { id: "f1", name: "Spire" };
+    app.selected_visual_style = "synthwave";
+    app.selected_narrative_style = "noir";
+    app.custom_story_title = "My Custom Saga";
+
+    vi.spyOn(stories, "active_entity_ids").mockResolvedValue([]);
+    vi.spyOn(chrono_engine, "begin_selected_story").mockResolvedValue("story-99");
+    vi.spyOn(app, "load_entities").mockResolvedValue(undefined);
+
+    await controller.begin();
+
+    expect(app.selected_ai).toBeNull();
+    expect(app.selected_user).toBeNull();
+    expect(app.selected_fractal).toBeNull();
+    expect(app.selected_visual_style).toBeNull();
+    expect(app.selected_narrative_style).toBeNull();
+    expect(app.custom_story_title).toBe("");
+  });
+
+  it("commits styles and increments regenerate_count on shuffle()", async () => {
+    const controller = new StoryboardController();
+    app.characters = [
+      { id: "c1", name: "Ada" },
+      { id: "c2", name: "Kai" },
+    ];
+    app.fractal_list = [{ id: "f1", name: "Glass Sea" }];
+    const before_count = app.card_hand.regenerate_count;
+
+    await controller.shuffle();
+
+    expect(app.selected_ai).not.toBeNull();
+    expect(app.selected_user).not.toBeNull();
+    expect(app.selected_ai.id).not.toBe(app.selected_user.id);
+    expect(app.selected_fractal?.id).toBe("f1");
+    expect(app.selected_visual_style).not.toBeNull();
+    expect(app.selected_visual_style).not.toBe("default");
+    expect(app.selected_narrative_style).not.toBeNull();
+    expect(app.selected_narrative_style).not.toBe("default");
+    expect(app.card_hand.regenerate_count).toBe(before_count + 1);
+  });
+});

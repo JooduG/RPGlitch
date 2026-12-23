@@ -28,6 +28,7 @@
   import { first_line_error, pick_random, SIGNATURE_COLORS } from "@utils";
   import { tick } from "svelte";
   import { quartOut } from "svelte/easing";
+  import { Spring } from "svelte/motion";
   import EntityCard from "./EntityCard.svelte";
 
   const TITLES = { ai: "Select AI Character", user: "Select User Persona", fractal: "Select Fractal" };
@@ -47,6 +48,7 @@
   let flight_active = $state(false);
   let cursor_x = $state(0);
   let scroll_angle = $state(0);
+  const fan_spring = new Spring(0, { stiffness: 0.14, damping: 0.82 });
 
   // Import modal state
   let import_raw_text = $state("");
@@ -72,7 +74,8 @@
   );
   const action_gap = $derived(card_step * 0.5);
   const max_fan_tilt = $derived(motion.is_reduced ? 0 : Math.min(35, Math.max(8, (total_slots - 4) * 1.4)));
-  const fan_rotation = $derived(motion.is_reduced ? 0 : -cursor_x * max_fan_tilt + scroll_angle);
+  const target_fan_rotation = $derived(motion.is_reduced ? 0 : -cursor_x * max_fan_tilt + scroll_angle);
+  const fan_rotation = $derived(motion.is_reduced ? 0 : fan_spring.current);
   const total_span = $derived((total_slots - 1) * card_step + (total_cards > 0 ? action_gap : 0));
   const import_angle = $derived(-total_span / 2);
   const create_angle = $derived(import_angle + card_step);
@@ -83,9 +86,19 @@
       cursor_x = 0;
       scroll_angle = 0;
       hovered_index = null;
+      fan_spring.set(0, { instant: true });
     } else {
       hovered_index = null;
+      fan_spring.set(0, { instant: true });
     }
+  });
+
+  $effect(() => {
+    if (!is_open || motion.is_reduced) {
+      fan_spring.set(0, { instant: true });
+      return;
+    }
+    fan_spring.target = target_fan_rotation;
   });
 
   $effect(() => {
@@ -280,8 +293,14 @@
 
   function handle_wheel(e) {
     if (!is_open || show_import_modal || motion.is_reduced || hovered_index !== null) return;
-    const delta = e.deltaY || e.deltaX;
-    if (delta) scroll_angle = Math.max(-45, Math.min(45, scroll_angle + (delta > 0 ? 3 : -3)));
+    const raw = e.deltaY || e.deltaX;
+    if (!raw) return;
+    const scale =
+      e.deltaMode === 1 ? 16
+      : e.deltaMode === 2 ? 400
+      : 1;
+    const step = Math.max(-4, Math.min(4, raw * scale * 0.04));
+    scroll_angle = Math.max(-45, Math.min(45, scroll_angle + step));
   }
 </script>
 
@@ -304,27 +323,35 @@
       : "ml-[calc(-0.425*var(--spacing-grid-column-unit))] w-[calc(var(--spacing-grid-column-unit)*0.85)]",
     ]}
     style:transform="rotate({angle + fan_rotation}deg) translateY(0)"
-    style:z-index={is_hovered ? total_slots + 10 : z_index}>
+    style:z-index={is_hovered && !disabled ? total_slots + 10 : z_index}>
     <div
       role="presentation"
       in:card_deal_in|global={{ index }}
       use:tooltip={reason}
-      onmouseenter={() => (hovered_index = index)}
+      onmouseenter={() => {
+        if (!disabled) hovered_index = index;
+      }}
       onmouseleave={() => {
         if (hovered_index === index) hovered_index = null;
       }}
+      onfocusin={() => {
+        if (!disabled) hovered_index = index;
+      }}
+      onfocusout={(e) => {
+        if (hovered_index === index && !e.currentTarget.contains(e.relatedTarget)) hovered_index = null;
+      }}
       class={[
-        "pointer-events-auto relative z-10 rounded-tight transition-[transform,filter,opacity] duration-standard ease-in-out will-change-transform",
+        "pointer-events-auto relative z-10 rounded-tight transition-[transform,filter,opacity] duration-standard ease-in-out will-change-transform motion-reduce:transition-none",
         is_fractal_hand ?
           "h-[calc(var(--spacing-fractal-card-height)*0.5)] w-[calc(var(--spacing-fractal-card-width)*0.5)]"
         : "h-[calc(var(--spacing-character-card-height)*0.5)] w-[calc(var(--spacing-character-card-width)*0.5)]",
         disabled && "opacity-85 grayscale-[0.6]",
         dim_unhovered && hovered_index !== null && !is_hovered && !disabled && "blur-[1px] brightness-[0.35] grayscale-[0.4]",
       ]}
-      style:transform={is_hovered && !disabled ?
+      style:transform={is_hovered && !disabled && !motion.is_reduced ?
         `rotate(${-(angle + fan_rotation)}deg) translateY(calc(var(--spacing-grid-row-unit) * ${lift})) scale(${scale})`
       : "none"}>
-      <EntityCard variant="library" {entity} type={card_hand_type ?? undefined} {role_label} {disabled} {onclick} />
+      <EntityCard variant="library" {entity} type={card_hand_type ?? undefined} {role_label} {disabled} unavailable_reason={reason} {onclick} />
     </div>
   </div>
 {/snippet}
@@ -337,20 +364,20 @@
       class="pointer-events-none fixed right-0 bottom-0 left-0 isolate z-overlay flex h-dvh w-screen flex-col items-center justify-end pb-[calc(var(--spacing-grid-row-unit)*0.6)]"
       role="dialog"
       aria-labelledby="hand-title">
-      <h2 id="hand-title" class="pointer-events-auto z-0 -mb-standard text-center text-frozen text-shadow-(--shadow-standard)">
+      <h2 id="hand-title" class="pointer-events-none z-0 -mb-standard text-center text-frozen text-shadow-(--shadow-standard)">
         {hand_title}
       </h2>
 
       <div
         role="presentation"
-        class="relative z-10 h-[calc(var(--spacing-grid-row-unit)*3.5)] w-full max-w-(--grid-width-max) origin-bottom pb-[calc(var(--spacing-grid-row-unit)*0.2)] transition-transform duration-standard"
+        class="relative z-10 h-[calc(var(--spacing-grid-row-unit)*3.5)] w-full max-w-(--grid-width-max) origin-bottom pb-[calc(var(--spacing-grid-row-unit)*0.2)]"
         onclick={(e) => e.stopPropagation()}>
         {@render FanSlot({ index: -2, angle: import_angle, z_index: 1, role_label: "Import", onclick: handle_open_import })}
         {@render FanSlot({ index: -1, angle: create_angle, z_index: 2, role_label: "Create New", onclick: handle_create_new })}
 
         {#each entity_list as entity, index (entity.id)}
           {@render FanSlot({
-            index: index,
+            index,
             angle: first_card_angle + index * card_step,
             z_index: index + 3,
             entity,
