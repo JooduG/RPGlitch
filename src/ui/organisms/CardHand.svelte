@@ -302,7 +302,7 @@
   <Backdrop onclick={() => (app.card_hand.open = false)} layer="cardhand">
     <div
       in:card_hand_in
-      out:card_hand_out
+      out:card_hand_out|global
       class="pointer-events-none fixed right-0 bottom-0 left-0 isolate z-overlay flex h-dvh w-screen flex-col items-center justify-end pb-[calc(var(--spacing-grid-row-unit)*0.6)]"
       role="dialog"
       aria-labelledby="hand-title">

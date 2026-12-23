@@ -140,7 +140,7 @@
             {...props}
             data-dropdown-menu
             class={[
-              "glass-panel flex flex-col overflow-hidden rounded-tight border border-solid border-white/10 shadow-ambient",
+              "flex flex-col overflow-hidden rounded-tight border border-solid border-white/10 bg-frozen/30 shadow-ambient backdrop-blur-mist",
               dropdownWidth ? dropdownWidth
               : matchWidth ? "w-(--bits-select-anchor-width)"
               : "w-[calc(var(--bits-select-anchor-width)+3.5rem)]",
