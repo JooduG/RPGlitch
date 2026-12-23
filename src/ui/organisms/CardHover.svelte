@@ -71,8 +71,8 @@
   const layer_background = $derived(portrait_url ? `url("${portrait_url}")` : `linear-gradient(135deg, ${signature_color}, var(--color-black))`);
   const abyss_background = $derived(
     type === "user" ?
-      "radial-gradient(circle at var(--ch-mx, 50%) var(--ch-my, 50%), color-mix(in oklch, var(--color-signature) 22%, oklch(from var(--color-black) l c h / 0.24)) 0%, color-mix(in oklch, var(--color-signature) 10%, oklch(from var(--color-black) l c h / 0.52)) 46%, oklch(from var(--color-black) l c h / 0.72) 100%)"
-    : "radial-gradient(circle at 50% 50%, oklch(from var(--color-black) l c h / 0.76) 0%, color-mix(in oklch, var(--color-signature) 13%, oklch(from var(--color-black) l c h / 0.54)) 42%, color-mix(in oklch, var(--color-signature) 9%, oklch(from var(--color-black) l c h / 0.42)) 72%, oklch(from var(--color-black) l c h / 0.66) 100%)",
+      "radial-gradient(circle at var(--ch-mx, 50%) var(--ch-my, 50%), color-mix(in oklch, var(--color-signature) 22%, oklch(from var(--color-black) l c h / 0.12)) 0%, color-mix(in oklch, var(--color-signature) 10%, oklch(from var(--color-black) l c h / 0.26)) 46%, oklch(from var(--color-black) l c h / 0.38) 100%)"
+    : "radial-gradient(circle at 50% 50%, oklch(from var(--color-black) l c h / 0.40) 0%, color-mix(in oklch, var(--color-signature) 13%, oklch(from var(--color-black) l c h / 0.28)) 42%, color-mix(in oklch, var(--color-signature) 9%, oklch(from var(--color-black) l c h / 0.22)) 72%, oklch(from var(--color-black) l c h / 0.34) 100%)",
   );
 
   let raf_id = 0;
@@ -140,7 +140,7 @@
       <svg
         aria-hidden="true"
         viewBox="0 0 420 420"
-        class="pointer-events-none absolute top-1/2 left-1/2 z-10 aspect-square w-[52cqmin] -translate-x-1/2 -translate-y-1/2 opacity-80">
+        class="pointer-events-none absolute top-1/2 left-1/2 z-10 aspect-square w-[84cqmin] -translate-x-1/2 -translate-y-1/2 opacity-80">
         {#if type === "ai"}
           <polygon
             points={HERO_HEX_POINTS}
@@ -171,7 +171,7 @@
       {#if type === "ai"}
         <div
           aria-hidden="true"
-          class="pointer-events-none absolute top-1/2 left-1/2 z-0 aspect-square w-[112cqmin] -translate-x-1/2 -translate-y-1/2 [@media(hover:none)]:hidden">
+          class="pointer-events-none absolute top-1/2 left-1/2 z-0 aspect-square w-[168cqmin] -translate-x-1/2 -translate-y-1/2 [@media(hover:none)]:hidden">
           <div
             data-ch-hex-layer="1"
             class="absolute inset-0 animate-[ch-hex-cw-12_22s_var(--ease-mech)_infinite] bg-cover bg-center opacity-0 [clip-path:polygon(50%_3%,90.7%_26.5%,90.7%_73.5%,50%_97%,9.3%_73.5%,9.3%_26.5%)] [transition:scale_480ms_var(--ease-mech),opacity_360ms_var(--ease-out),filter_340ms_var(--ease-out)] group-focus-within/card:scale-105 group-focus-within/card:opacity-100 group-hover/card:scale-105 group-hover/card:opacity-100 {PAUSED} {PLAY}"
@@ -191,7 +191,7 @@
         <svg
           aria-hidden="true"
           viewBox="0 0 420 420"
-          class="pointer-events-none absolute top-1/2 left-1/2 z-10 aspect-square w-[118cqmin] -translate-x-1/2 -translate-y-1/2 overflow-visible [@media(hover:none)]:hidden">
+          class="pointer-events-none absolute top-1/2 left-1/2 z-10 aspect-square w-[176cqmin] -translate-x-1/2 -translate-y-1/2 overflow-visible [@media(hover:none)]:hidden">
           <g
             fill="none"
             stroke="var(--color-signature)"
@@ -262,7 +262,7 @@
       {#if type === "fractal"}
         <div
           aria-hidden="true"
-          class="pointer-events-none absolute top-1/2 left-1/2 z-0 aspect-square w-[135cqmin] -translate-x-1/2 -translate-y-1/2 scale-[1.12] opacity-0 transition duration-[780ms] ease-[var(--ease-drawer)] group-focus-within/card:scale-100 group-focus-within/card:opacity-100 group-focus-within/card:[filter:brightness(0.82)_contrast(1.16)_saturate(1.14)] group-hover/card:scale-100 group-hover/card:opacity-100 group-hover/card:[filter:brightness(0.82)_contrast(1.16)_saturate(1.14)] motion-reduce:transition-none [@media(hover:none)]:hidden">
+          class="pointer-events-none absolute top-1/2 left-1/2 z-0 aspect-square w-[196cqmin] -translate-x-1/2 -translate-y-1/2 scale-[1.12] opacity-0 transition duration-[780ms] ease-[var(--ease-drawer)] group-focus-within/card:scale-100 group-focus-within/card:opacity-100 group-focus-within/card:[filter:brightness(0.82)_contrast(1.16)_saturate(1.14)] group-hover/card:scale-100 group-hover/card:opacity-100 group-hover/card:[filter:brightness(0.82)_contrast(1.16)_saturate(1.14)] motion-reduce:transition-none [@media(hover:none)]:hidden">
           <div class="absolute inset-0 animate-[ch-kaleido-orbit_62s_linear_infinite] {PAUSED} {PLAY}">
             {#each WEDGES as i (i)}
               <div
@@ -295,7 +295,7 @@
           <svg
             aria-hidden="true"
             viewBox="0 0 420 420"
-            class="pointer-events-none absolute top-1/2 left-1/2 z-10 aspect-square w-[58cqmin] -translate-x-1/2 -translate-y-1/2 [transform:scale(0.32)_rotate(0deg)] opacity-0 transition duration-[980ms] ease-[var(--ease-drawer)] group-focus-within/card:[transform:scale(var(--ch-echo-scale))_rotate(var(--ch-echo-rot))] group-focus-within/card:opacity-[clamp(0,calc((0.36-var(--ch-si)*0.055)*max(var(--ch-rest-opacity),0.25)*var(--f6-spiral-gain)),0.72)] group-hover/card:[transform:scale(var(--ch-echo-scale))_rotate(var(--ch-echo-rot))] group-hover/card:opacity-[clamp(0,calc((0.36-var(--ch-si)*0.055)*max(var(--ch-rest-opacity),0.25)*var(--f6-spiral-gain)),0.72)] motion-reduce:transition-none [@media(hover:none)]:hidden"
+            class="pointer-events-none absolute top-1/2 left-1/2 z-10 aspect-square w-[88cqmin] -translate-x-1/2 -translate-y-1/2 [transform:scale(0.32)_rotate(0deg)] opacity-0 transition duration-[980ms] ease-[var(--ease-drawer)] group-focus-within/card:[transform:scale(var(--ch-echo-scale))_rotate(var(--ch-echo-rot))] group-focus-within/card:opacity-[clamp(0,calc((0.36-var(--ch-si)*0.055)*max(var(--ch-rest-opacity),0.25)*var(--f6-spiral-gain)),0.72)] group-hover/card:[transform:scale(var(--ch-echo-scale))_rotate(var(--ch-echo-rot))] group-hover/card:opacity-[clamp(0,calc((0.36-var(--ch-si)*0.055)*max(var(--ch-rest-opacity),0.25)*var(--f6-spiral-gain)),0.72)] motion-reduce:transition-none [@media(hover:none)]:hidden"
             style:--ch-si={i + 1}
             style:--ch-echo-scale={0.56 + (i + 1) * 0.34}
             style:--ch-echo-rot={`${(i + 1) * 38}deg`}>
@@ -305,7 +305,7 @@
         <svg
           aria-hidden="true"
           viewBox="0 0 420 420"
-          class="pointer-events-none absolute top-1/2 left-1/2 z-10 aspect-square w-[115cqmin] -translate-x-1/2 -translate-y-1/2 overflow-visible [@media(hover:none)]:hidden">
+          class="pointer-events-none absolute top-1/2 left-1/2 z-10 aspect-square w-[168cqmin] -translate-x-1/2 -translate-y-1/2 overflow-visible [@media(hover:none)]:hidden">
           <g class="[transform-origin:210px_210px] animate-[ch-kaleido-orbit_38s_linear_infinite] {PAUSED} {PLAY}">
             <path
               d={SPIRAL_D}
@@ -391,7 +391,7 @@
         <svg
           aria-hidden="true"
           viewBox="0 0 420 420"
-          class="pointer-events-none absolute top-1/2 left-1/2 z-10 aspect-square w-[115cqmin] -translate-x-1/2 -translate-y-1/2 overflow-visible [@media(hover:none)]:hidden">
+          class="pointer-events-none absolute top-1/2 left-1/2 z-10 aspect-square w-[168cqmin] -translate-x-1/2 -translate-y-1/2 overflow-visible [@media(hover:none)]:hidden">
           <circle
             cx="210"
             cy="210"
