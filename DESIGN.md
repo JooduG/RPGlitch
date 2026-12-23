@@ -85,6 +85,7 @@ theme:
   ease-out: cubic-bezier(0.23, 1, 0.32, 1)
   ease-in-out: cubic-bezier(0.77, 0, 0.175, 1)
   ease-drawer: cubic-bezier(0.32, 0.72, 0, 1)
+  ease-mech: cubic-bezier(0.74, 0, 0.2, 1)
   motion-dissolve: opacity var(--transition-duration-fast) var(--ease-out)
   motion-elastic: var(--transition-duration-standard) var(--ease-drawer)
 
@@ -131,6 +132,27 @@ theme:
   brightness-glow: "1.1"
   state-fill-start: 0%
   state-fill-end: 100%
+
+  # Card Flight Calibration (Final Trinity hover stage, CardHover.svelte)
+  ch-rest-opacity: "0.50"
+  ch-hover-opacity: "0.75"
+  ch-glass-blur: 18px
+  ch-light: "color-mix(in oklch, var(--color-signature) 62%, var(--color-frisk))"
+  ch-soft-light: "color-mix(in oklch, var(--color-signature) 78%, var(--color-frisk))"
+  ch-mx: 50%
+  ch-my: 50%
+  ch-ux: 0px
+  ch-uy: 0px
+  ch-si: "1"
+  ch-echo-scale: "1"
+  ch-echo-rot: 0deg
+  ch-dx: 0%
+  ch-rot: 0deg
+  ch-dly: 0ms
+  ch-suck-y: -3em
+  f6-twist: "2"
+  f6-spiral-gain: "1.25"
+  u1-pulse-gain: "1"
 
   # Z-Index (lowest -> highest)
   z-index-sticky: "100"
@@ -500,6 +522,7 @@ Active T4 utilities compiled from this specification:
 - `@utility glass-input`: Full-width glassmorphic field wrapper with signature-tinted hover/focus border glow and translucent well.
 - `@utility terminal-box`: Monospaced console container styled with `--color-chalk` (at `--opacity-muted`), `--blur-mist`, `--radius-sharp`, and `--color-dev` borders.
 - `@utility message--prologue` / `@utility prologue-awaiting-flight`: Opacity staging utilities for storyboard-to-storymode prologue card flight landing.
+- `@utility ch-fractal-char`: Fractal title characters that spiral inward on card hover/focus (per-char `--ch-dx`/`--ch-rot`/`--ch-dly` set inline by EntityCard).
 
 Two-tier motion discipline governs animations:
 
@@ -896,6 +919,361 @@ html:active-view-transition *::after {
     transform: perspective(1200px) rotateY(0deg);
     filter: drop-shadow(0 0 0 transparent);
     opacity: 1;
+  }
+}
+
+/* CardHover (Final Trinity): stepped hex optics, kaleidoscope spiral, waking eye. */
+@keyframes ch-hex-cw-12 {
+  0%,
+  5.8% {
+    rotate: 0deg;
+  }
+  8.3%,
+  14.1% {
+    rotate: 30deg;
+  }
+  16.7%,
+  22.5% {
+    rotate: 60deg;
+  }
+  25%,
+  30.8% {
+    rotate: 90deg;
+  }
+  33.3%,
+  39.1% {
+    rotate: 120deg;
+  }
+  41.7%,
+  47.5% {
+    rotate: 150deg;
+  }
+  50%,
+  55.8% {
+    rotate: 180deg;
+  }
+  58.3%,
+  64.1% {
+    rotate: 210deg;
+  }
+  66.7%,
+  72.5% {
+    rotate: 240deg;
+  }
+  75%,
+  80.8% {
+    rotate: 270deg;
+  }
+  83.3%,
+  89.1% {
+    rotate: 300deg;
+  }
+  91.7%,
+  97.5% {
+    rotate: 330deg;
+  }
+  100% {
+    rotate: 360deg;
+  }
+}
+
+@keyframes ch-hex-cw-6 {
+  0%,
+  11.6% {
+    rotate: 0deg;
+  }
+  16.7%,
+  28.3% {
+    rotate: 60deg;
+  }
+  33.3%,
+  45% {
+    rotate: 120deg;
+  }
+  50%,
+  61.6% {
+    rotate: 180deg;
+  }
+  66.7%,
+  78.3% {
+    rotate: 240deg;
+  }
+  83.3%,
+  94.9% {
+    rotate: 300deg;
+  }
+  100% {
+    rotate: 360deg;
+  }
+}
+
+@keyframes ch-hex-ccw-6 {
+  0%,
+  11.6% {
+    rotate: 0deg;
+  }
+  16.7%,
+  28.3% {
+    rotate: -60deg;
+  }
+  33.3%,
+  45% {
+    rotate: -120deg;
+  }
+  50%,
+  61.6% {
+    rotate: -180deg;
+  }
+  66.7%,
+  78.3% {
+    rotate: -240deg;
+  }
+  83.3%,
+  94.9% {
+    rotate: -300deg;
+  }
+  100% {
+    rotate: -360deg;
+  }
+}
+
+@keyframes ch-aperture-lock {
+  0% {
+    stroke-dashoffset: 100;
+    opacity: 0;
+  }
+  24% {
+    opacity: 0.66;
+  }
+  72% {
+    stroke-dashoffset: -28;
+    opacity: 0.24;
+  }
+  100% {
+    stroke-dashoffset: -70;
+    opacity: 0;
+  }
+}
+
+@keyframes ch-scan-pos {
+  0%,
+  10% {
+    transform: translate(0px, 0px);
+  }
+  14%,
+  28% {
+    transform: translate(-2.35px, 0px);
+  }
+  32%,
+  46% {
+    transform: translate(2.35px, 0px);
+  }
+  50%,
+  62% {
+    transform: translate(-1.6px, -0.6px);
+  }
+  66%,
+  78% {
+    transform: translate(1.6px, 0.5px);
+  }
+  82%,
+  100% {
+    transform: translate(0px, 0px);
+  }
+}
+
+@keyframes ch-iris-focus {
+  0%,
+  14% {
+    transform: rotate(0deg) scale(1);
+  }
+  18% {
+    transform: rotate(60deg) scale(0.86);
+  }
+  22%,
+  32% {
+    transform: rotate(60deg) scale(1);
+  }
+  36% {
+    transform: rotate(120deg) scale(0.86);
+  }
+  40%,
+  50% {
+    transform: rotate(120deg) scale(1);
+  }
+  54% {
+    transform: rotate(60deg) scale(0.88);
+  }
+  58%,
+  66% {
+    transform: rotate(60deg) scale(1);
+  }
+  70% {
+    transform: rotate(120deg) scale(0.88);
+  }
+  74%,
+  82% {
+    transform: rotate(120deg) scale(1);
+  }
+  86% {
+    transform: rotate(180deg) scale(0.88);
+  }
+  90%,
+  100% {
+    transform: rotate(180deg) scale(1);
+  }
+}
+
+@keyframes ch-kaleido-orbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ch-kaleido-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(calc(1.02 + var(--f6-twist) * 0.06));
+  }
+  25% {
+    transform: translate3d(calc(3.6cqw * var(--f6-twist)), calc(-2.8cqw * var(--f6-twist)), 0) scale(calc(1.08 + var(--f6-twist) * 0.08));
+  }
+  50% {
+    transform: translate3d(calc(-3.2cqw * var(--f6-twist)), calc(-1.6cqw * var(--f6-twist)), 0) scale(calc(1.04 + var(--f6-twist) * 0.06));
+  }
+  75% {
+    transform: translate3d(calc(-2cqw * var(--f6-twist)), calc(3.6cqw * var(--f6-twist)), 0) scale(calc(1.1 + var(--f6-twist) * 0.08));
+  }
+}
+
+@keyframes ch-kaleido-tumble {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ch-ignite {
+  0% {
+    stroke-dashoffset: 100;
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.8;
+  }
+  100% {
+    stroke-dashoffset: -60;
+    opacity: 0;
+  }
+}
+
+@keyframes ch-gentle-breathe {
+  0%,
+  100% {
+    scale: 1;
+  }
+  50% {
+    scale: 1.05;
+  }
+}
+
+@keyframes ch-wake-bloom {
+  0% {
+    transform: scale(0.25);
+    opacity: 0;
+  }
+  20% {
+    opacity: calc(0.55 * var(--u1-pulse-gain, 1));
+  }
+  100% {
+    transform: scale(3.4);
+    opacity: 0;
+  }
+}
+
+@keyframes ch-heartbeat-ripple {
+  0% {
+    transform: scale(0.42);
+    opacity: 0;
+  }
+  16% {
+    opacity: clamp(0, calc(0.42 * max(var(--ch-rest-opacity), 0.25) * var(--u1-pulse-gain, 1)), 0.82);
+  }
+  100% {
+    transform: scale(3.3);
+    opacity: 0;
+  }
+}
+
+@keyframes ch-aura-breathe {
+  0%,
+  100% {
+    scale: 1;
+  }
+  18% {
+    scale: 1.07;
+  }
+  30% {
+    scale: 1.02;
+  }
+  44% {
+    scale: 1.09;
+  }
+  72% {
+    scale: 1;
+  }
+}
+
+@keyframes ch-natural-blink {
+  0%,
+  91%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.12);
+  }
+}
+
+/* Fractal black-hole title pull: chars spiral inward on card hover/focus. */
+@utility ch-fractal-char {
+  display: inline-block;
+  white-space: pre;
+  will-change: transform, opacity, filter;
+  transition:
+    transform 520ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 320ms var(--ease-out),
+    filter 320ms var(--ease-out);
+}
+
+@media (hover: hover) {
+  .group\/card:hover .ch-fractal-char,
+  .group\/card:focus-within .ch-fractal-char {
+    transform: translate3d(var(--ch-dx, 0%), var(--ch-suck-y, -3em), 0) rotate(var(--ch-rot, 0deg)) scale(0.06);
+    opacity: 0;
+    filter: blur(2.5px);
+    transition:
+      transform 580ms cubic-bezier(0.55, 0.04, 0.72, 0.12) var(--ch-dly, 0ms),
+      opacity 420ms ease-in var(--ch-dly, 0ms),
+      filter 320ms var(--ease-out) var(--ch-dly, 0ms);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ch-fractal-char {
+    transition: none;
+  }
+
+  .group\/card:hover .ch-fractal-char,
+  .group\/card:focus-within .ch-fractal-char {
+    transform: none;
+    opacity: 1;
+    filter: none;
   }
 }
 

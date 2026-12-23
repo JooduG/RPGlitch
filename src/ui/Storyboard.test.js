@@ -198,4 +198,34 @@ describe("StoryboardController", () => {
     expect(app.selected_narrative_style).not.toBe("default");
     expect(app.card_hand.regenerate_count).toBe(before_count + 1);
   });
+
+  it("pick_up_slot clears the filled slot and opens its hand (reduced motion: no flight)", () => {
+    const controller = new StoryboardController();
+    app.selected_ai = { id: "a1", name: "Nova" };
+    app.selected_user = { id: "u1", name: "Alex" };
+    app.selected_fractal = { id: "f1", name: "Spire" };
+    app.card_hand.open = false;
+
+    controller.pick_up_slot("ai");
+
+    expect(app.selected_ai).toBeNull();
+    expect(app.selected_user).not.toBeNull();
+    expect(app.card_hand.open).toBe(true);
+    expect(app.card_hand.type).toBe("ai");
+  });
+
+  it("pick_up_slot clears fractal and user selections independently", () => {
+    const controller = new StoryboardController();
+    app.selected_user = { id: "u1", name: "Alex" };
+    app.selected_fractal = { id: "f1", name: "Spire" };
+
+    controller.pick_up_slot("fractal");
+    expect(app.selected_fractal).toBeNull();
+    expect(app.card_hand.type).toBe("fractal");
+
+    controller.pick_up_slot("user");
+    expect(app.selected_user).toBeNull();
+    expect(app.card_hand.type).toBe("user");
+    expect(app.card_hand.open).toBe(true);
+  });
 });

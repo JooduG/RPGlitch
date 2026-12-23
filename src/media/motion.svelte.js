@@ -359,6 +359,7 @@ function make_card_clone(el, tag, z) {
   clone.removeAttribute("data-scrub-prev-tabindex");
   clone.style.cursor = "default";
   clone.querySelectorAll(".pointer-events-auto").forEach((n) => n.style.setProperty("pointer-events", "none", "important"));
+  clone.querySelectorAll("[data-card-hover]").forEach((n) => n.remove());
   strip_card_text(clone);
   return clone;
 }

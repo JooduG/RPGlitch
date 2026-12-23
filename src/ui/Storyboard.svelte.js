@@ -201,6 +201,33 @@ export class StoryboardController {
     });
   }
 
+  pick_up_slot(type) {
+    this.clear_error();
+    const wrap = document.querySelector(`[data-slot-type="${type}"]`);
+    const root = wrap?.querySelector("[data-card-root]") || null;
+    const occupied =
+      type === "ai" ? app.selected_ai
+      : type === "user" ? app.selected_user
+      : app.selected_fractal;
+    if (occupied && root && !motion.is_reduced && app.view === "storyboard") {
+      const rect = root.getBoundingClientRect();
+      root.style.transition = "none";
+      root.style.opacity = "0";
+      fly_card_out(root, deck_geometry({ width: window.innerWidth, height: window.innerHeight }, rect), { duration_ms: 210 });
+      setTimeout(() => {
+        if (root.isConnected) {
+          root.style.opacity = "";
+          root.style.transition = "";
+        }
+      }, 240);
+    }
+    if (type === "ai") app.selected_ai = null;
+    else if (type === "user") app.selected_user = null;
+    else app.selected_fractal = null;
+    app.card_hand.type = type;
+    app.card_hand.open = true;
+  }
+
   async begin() {
     if (execution.loading || this.#is_shuffling) return;
     if (!app.selected_ai || !app.selected_user || !app.selected_fractal) return;

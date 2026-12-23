@@ -17,6 +17,7 @@
   import { app, session } from "@state";
   import { entity_avatar_props, get_signature_color } from "@utils";
   import { open_context_menu } from "./ContextMenu.svelte";
+  import CardHover from "./CardHover.svelte";
 
   /**
    * @typedef {Object} Props
@@ -61,6 +62,7 @@
   const is_message = $derived(variant === "message");
   const is_badge = $derived(variant === "badge");
   const is_storymode_fractal = $derived(is_fractal && app.view === "storymode" && !is_library && !is_message && !is_badge);
+  const is_filled_slot = $derived(variant === "slot" && !is_empty && !disabled && !preview);
   const signature_color = $derived(is_badge ? "var(--color-gunmetal)" : get_signature_color(entity, is_library ? undefined : "var(--color-gunmetal)"));
   const name = $derived(entity?.name || "Untitled");
 
@@ -90,6 +92,7 @@
       : disabled ? unavailable_reason || "Already selected"
       : `Select ${name}`
     : is_empty ? `Select ${role_label}`
+    : is_filled_slot ? `Change ${name}`
     : `Open ${name} profile`,
   );
 
@@ -145,6 +148,11 @@
   }
 
   function handle_contextmenu(e) {
+    if (variant === "slot" && app.view === "storyboard" && !is_empty && entity) {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
     if (disabled || preview || is_library || is_empty || !entity) return;
     e.preventDefault();
     e.stopPropagation();
@@ -209,6 +217,9 @@
         : "size-36"}
         style={`stroke-width: ${is_badge ? "calc(var(--text-small) * 0.15)" : empty_pen_width}`} />
     {/if}
+    {#if is_filled_slot}
+      <CardHover {type} {entity} {signature_color} actions={[{ label: "Profile", icon: "user", handler: () => app.toggle_profile(true, entity, type) }]} />
+    {/if}
   </div>
 
   <div
@@ -249,7 +260,13 @@
           is_empty &&
             "text-frisk opacity-60 transition-opacity duration-standard ease-in-out group-hover/card:opacity-100 group-data-[state=open]/trigger:opacity-100 motion-reduce:transition-none",
         ]}>
-        {is_empty ? role_label || "Create New" : name}
+        {#if is_empty}{role_label || "Create New"}{:else if is_filled_slot && is_fractal}{#each name.split("") as ch, i (i)}<span
+              class="ch-fractal-char"
+              style:--ch-dx={`${(((name.length - 1) / 2 - i) * 16).toFixed(1)}%`}
+              style:--ch-rot={`${((i - (name.length - 1) / 2) * 20).toFixed(0)}deg`}
+              style:--ch-dly={`${i * 22}ms`}>
+              {ch}
+            </span>{/each}{:else}{name}{/if}
       </svelte:element>
     {/if}
 
@@ -275,7 +292,7 @@
         data-card-text
         class="mt-tight line-clamp-3 max-h-18 type-body wrap-break-word whitespace-normal text-frisk opacity-80 transition-opacity duration-standard ease-in-out [text-shadow:0_1px_3px_oklch(from_var(--color-bg-gradient-1)_l_c_h/0.8)] motion-reduce:transition-none">
         {#if entity?.summary}
-          <MacroText text={entity.summary} owner={entity} entities={display_entities} on_select={(ent) => app.open_profile(ent)} />
+          <MacroText text={entity.summary} owner={entity} entities={display_entities} on_select={is_filled_slot ? undefined : (ent) => app.open_profile(ent)} />
         {:else}
           No summary provided.
         {/if}

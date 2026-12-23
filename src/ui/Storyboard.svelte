@@ -142,7 +142,7 @@
           onclick={() => {
             storyboard.clear_error();
             if (entity) {
-              app.toggle_profile(true, entity, slot.type);
+              storyboard.pick_up_slot(slot.type);
             } else {
               app.card_hand.type = slot.type;
               app.card_hand.open = true;
