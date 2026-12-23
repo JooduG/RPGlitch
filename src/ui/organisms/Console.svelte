@@ -174,7 +174,7 @@
         console_state.handle_send();
       }
     }}
-    oninput={console_state.adjust_height}
+    oninput={() => console_state.adjust_height()}
     placeholder={panel_open ? ""
     : console_state.is_ghostwriting ? "Ghostwriting..."
     : "Type a message..."}
@@ -197,7 +197,7 @@
     <Button
       variant="invisible"
       disabled={panel_open}
-      onclick={console_state.handle_stop}
+      onclick={() => console_state.handle_stop()}
       aria-label="Stop Generation"
       actions={[[roll, -1], tooltip]}
       class="touch-target-coarse text-frisk/60 hover:text-red!">
@@ -206,7 +206,7 @@
   {:else}
     <Button
       variant="invisible"
-      onclick={console_state.handle_send}
+      onclick={() => console_state.handle_send()}
       disabled={!console_state.value.trim() || send_blocked}
       aria-label="Send Message"
       actions={[stab, tooltip]}
@@ -344,13 +344,13 @@
                 await session.clear_active();
                 app.set_view("storyboard");
               }} />
-            <Button label="Export Story" variant="primary" size="small" busy={console_state.is_exporting} onclick={console_state.handle_export_story} />
+            <Button label="Export Story" variant="primary" size="small" busy={console_state.is_exporting} onclick={() => console_state.handle_export_story()} />
             <Button
               label={console_state.is_rewinding ? "Rewinding…" : "⟲ Keep Chatting"}
               variant="secondary"
               size="small"
               busy={console_state.is_rewinding}
-              onclick={console_state.handle_rewind} />
+              onclick={() => console_state.handle_rewind()} />
           </div>
         </div>
       {:else}
