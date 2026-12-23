@@ -1,3 +1,19 @@
+<script module>
+  const preloaded_hand_portraits = new Set();
+
+  function preload_hand_portraits(entities) {
+    if (typeof Image === "undefined") return;
+    for (const entity of entities ?? []) {
+      const url = entity?.profile_picture;
+      if (!url || preloaded_hand_portraits.has(url)) continue;
+      preloaded_hand_portraits.add(url);
+      const img = new Image();
+      img.src = url;
+      img.decode?.().catch(() => {});
+    }
+  }
+</script>
+
 <script>
   /**
    * @file src/ui/organisms/CardHand.svelte
@@ -70,6 +86,11 @@
     } else {
       hovered_index = null;
     }
+  });
+
+  $effect(() => {
+    preload_hand_portraits(app.characters);
+    preload_hand_portraits(app.fractal_list);
   });
 
   function card_hand_in() {
@@ -258,7 +279,7 @@
   }
 
   function handle_wheel(e) {
-    if (!is_open || show_import_modal || motion.is_reduced) return;
+    if (!is_open || show_import_modal || motion.is_reduced || hovered_index !== null) return;
     const delta = e.deltaY || e.deltaX;
     if (delta) scroll_angle = Math.max(-45, Math.min(45, scroll_angle + (delta > 0 ? 3 : -3)));
   }
@@ -272,28 +293,31 @@
 {#snippet FanSlot({ index, angle, z_index, entity = undefined, role_label = "", reason = null, lift = -0.3, scale = 1.08, dim_unhovered = true, onclick })}
   {@const is_hovered = hovered_index === index}
   {@const disabled = reason !== null}
-  <!-- Single hit-owner: the nested EntityCard carries the click action; this wrapper only shields the backdrop dismiss. -->
+  <!-- Hit area follows the card's visual surface: the rotated wrapper is pointer-transparent, the card-sized inner div owns hover and the nested EntityCard owns the click. -->
   <div
     role="presentation"
     data-entity-id={entity?.id}
     class={[
-      "pointer-events-auto absolute bottom-0 left-1/2 h-[calc(var(--spacing-grid-row-unit)*2.8)] origin-[center_calc(100%+calc(var(--spacing-grid-row-unit)*25))]",
+      "pointer-events-none absolute bottom-0 left-1/2 h-[calc(var(--spacing-grid-row-unit)*2.8)] origin-[center_calc(100%+calc(var(--spacing-grid-row-unit)*25))]",
       is_fractal_hand ?
         "ml-[calc(-0.25*var(--spacing-fractal-card-width))] w-[calc(var(--spacing-fractal-card-width)*0.5)]"
       : "ml-[calc(-0.425*var(--spacing-grid-column-unit))] w-[calc(var(--spacing-grid-column-unit)*0.85)]",
     ]}
     style:transform="rotate({angle + fan_rotation}deg) translateY(0)"
-    style:z-index={is_hovered ? total_slots + 10 : z_index}
-    onmouseenter={() => (hovered_index = index)}
-    onmouseleave={() => {
-      if (hovered_index === index) hovered_index = null;
-    }}
-    onclick={(e) => e.stopPropagation()}>
+    style:z-index={is_hovered ? total_slots + 10 : z_index}>
     <div
+      role="presentation"
       in:card_deal_in|global={{ index }}
       use:tooltip={reason}
+      onmouseenter={() => (hovered_index = index)}
+      onmouseleave={() => {
+        if (hovered_index === index) hovered_index = null;
+      }}
       class={[
-        "relative z-10 h-full w-full rounded-tight transition-[transform,filter,opacity] duration-standard ease-in-out will-change-transform",
+        "pointer-events-auto relative z-10 rounded-tight transition-[transform,filter,opacity] duration-standard ease-in-out will-change-transform",
+        is_fractal_hand ?
+          "h-[calc(var(--spacing-fractal-card-height)*0.5)] w-[calc(var(--spacing-fractal-card-width)*0.5)]"
+        : "h-[calc(var(--spacing-character-card-height)*0.5)] w-[calc(var(--spacing-character-card-width)*0.5)]",
         disabled && "opacity-85 grayscale-[0.6]",
         dim_unhovered && hovered_index !== null && !is_hovered && !disabled && "blur-[1px] brightness-[0.35] grayscale-[0.4]",
       ]}
@@ -318,7 +342,9 @@
       </h2>
 
       <div
-        class="relative z-10 h-[calc(var(--spacing-grid-row-unit)*3.5)] w-full max-w-(--grid-width-max) origin-bottom pb-[calc(var(--spacing-grid-row-unit)*0.2)] transition-transform duration-standard">
+        role="presentation"
+        class="relative z-10 h-[calc(var(--spacing-grid-row-unit)*3.5)] w-full max-w-(--grid-width-max) origin-bottom pb-[calc(var(--spacing-grid-row-unit)*0.2)] transition-transform duration-standard"
+        onclick={(e) => e.stopPropagation()}>
         {@render FanSlot({ index: -2, angle: import_angle, z_index: 1, role_label: "Import", onclick: handle_open_import })}
         {@render FanSlot({ index: -1, angle: create_angle, z_index: 2, role_label: "Create New", onclick: handle_create_new })}
 

@@ -11,7 +11,7 @@
     FRACTAL: ["Adventures in", "Tales from", "The Fractal of", "Journey to"],
   };
 
-  /** @type {Array<{ type: "ai" | "fractal" | "user"; role_label: string; grid_class: string; extra_class?: string; panel_card?: string }>} */
+  /** @type {Array<{ type: "ai" | "fractal" | "user"; role_label: string; grid_class: string; extra_class?: string }>} */
   const SLOTS = [
     {
       type: "ai",
@@ -28,7 +28,6 @@
       type: "user",
       role_label: "User Persona",
       grid_class: "col-start-7 col-end-13 row-start-6 row-end-12 md:col-start-10 md:col-end-12 md:row-start-3 md:row-end-11",
-      panel_card: "user",
     },
   ];
 
@@ -131,7 +130,6 @@
   {@const entity = get_slot_entity(slot.type)}
   <div
     data-slot-type={app.entities_loaded ? slot.type : undefined}
-    data-panel-card={app.entities_loaded ? slot.panel_card : undefined}
     class={["relative z-10 flex h-full min-h-0 items-center justify-center", slot.extra_class, slot.grid_class]}>
     {#if !app.entities_loaded}
       <CardSkeleton />

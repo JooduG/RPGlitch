@@ -117,7 +117,6 @@ export class StoryboardController {
           s.root.style.opacity = "";
           s.root.style.transition = "";
         }
-        s.wrap?.classList.add("deal-revealed");
       }
       if (!title_done) {
         title_done = true;
@@ -128,9 +127,6 @@ export class StoryboardController {
     const safety_timer = setTimeout(finish_shuffle, 1000);
 
     slots.forEach((s, i) => {
-      s.wrap?.classList.remove("deal-reveal", "deal-revealed");
-      s.wrap?.classList.add("deal-reveal");
-
       const r = /** @type {{ left: number, top: number, width: number, height: number }} */ (s.rect);
       const deck = deck_geometry(viewport, r);
 
@@ -158,7 +154,6 @@ export class StoryboardController {
               s.root.style.opacity = "";
               freeze_card_transitions(s.root);
             }
-            s.wrap?.classList.add("deal-revealed");
             if (!title_done) {
               title_done = true;
               app.card_hand.regenerate_count++;

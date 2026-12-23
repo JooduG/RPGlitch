@@ -9,14 +9,14 @@
   import { get_signature_color, on_dismiss_outside } from "@utils";
   import { open_image_preview } from "./ImagePreview.svelte.js";
 
-  const context_menu_state = $state({ open: false, entity: null, type: "ai", surface: "default", x: 0, y: 0, on_close: null });
+  const context_menu_state = $state({ open: false, entity: null, type: "ai", surface: "storyboard", x: 0, y: 0, on_close: null });
 
   /** @param {{ entity: any, type?: string, surface?: string, x: number, y: number, on_close?: () => void }} options */
   export function open_context_menu(options) {
     if (!options?.entity) return;
     context_menu_state.entity = options.entity;
     context_menu_state.type = options.type || options.entity.type || "ai";
-    context_menu_state.surface = options.surface || "default";
+    context_menu_state.surface = options.surface || "storyboard";
     context_menu_state.x = options.x;
     context_menu_state.y = options.y;
     context_menu_state.on_close = options.on_close || null;
@@ -109,9 +109,7 @@
       return items;
     }
 
-    const items = [{ label: "Inspect Profile", onSelect: () => app.open_profile(entity) }];
-    push_portrait(items, "View Portrait", entity.modifiers || null);
-    return items;
+    return [];
   }
 </script>
 
@@ -122,7 +120,7 @@
     embedded = false,
     open = false,
     entity = null,
-    surface = "default",
+    surface = "storyboard",
     target_name: explicit_name = "",
     portrait_src = "",
     signature_color: explicit_signature_color = "",
@@ -240,11 +238,8 @@
               onclick={() => handle_select(item)}
               class={[
                 "flex min-h-9 w-full! shrink-0 cursor-pointer items-center justify-start gap-tight rounded-none px-standard py-2 text-left type-interact transition-[background-color,color,transform] duration-fast ease-out outline-none select-none active:scale-sink disabled:cursor-not-allowed disabled:opacity-30",
-                item.active ? "text-signature hover:bg-signature/16 hover:text-white" : "text-frisk/90 hover:bg-signature/16 hover:text-white",
+                "text-frisk/90 hover:bg-signature/16 hover:text-white",
               ]}>
-              {#if item.active}
-                <span class="size-1.5 shrink-0 rounded-full bg-signature shadow-glow"></span>
-              {/if}
               <span class="truncate">{item.label}</span>
             </Button>
           {/if}

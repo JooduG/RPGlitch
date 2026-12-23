@@ -15,6 +15,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Cleanup & Lint Fixes**:
+  - Removed undefined `signature-transition` class from `src/ui/Profile.svelte`.
+  - Unified tooltip delay (`650ms`) and `sideOffset` (`20px`) across text and preview tooltips in `src/ui/atoms/Tooltip.svelte`, softened entrance (`in:scale` `280ms`, `out:scale` `160ms`), and smoothed `CardHand.svelte` close slide-down (`220ms`).
+  - Consolidated `**/.*cache` in `ignores.master.json` `common`, replaced `*ignore` with `*ignore` + `!.gitignore` under `gitignore`, synced ignore layers, and untracked generated ignore/cache files.
+
 - **Glass Panel, CardHand Deal-In & Dropdown Portrait Preload Fixes**:
   - Updated `@media (prefers-reduced-transparency: reduce)` in `DESIGN.md` (and synced `src/media/design.css`) to use `color-mix(in oklch, var(--color-signature) 6%/12%, var(--color-chalk))` instead of flat solid `--color-frozen`, preserving dark surfaces and signature tint on `.glass-panel` and `.glass-input`.
   - Fixed `CardHand.svelte` deal-in stagger by adding the `|global` modifier to `in:card_deal_in`, increasing travel to `48px`, and fading the outer hand container instead of sliding it from `100%` below the viewport.
