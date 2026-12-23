@@ -6,6 +6,7 @@
   import { Avatar, Icon, tooltip } from "@atoms";
   import { motion } from "@media";
   import { Select } from "bits-ui";
+  import { onDestroy, onMount } from "svelte";
   import { scale } from "svelte/transition";
 
   let {
@@ -43,6 +44,39 @@
       e.stopPropagation();
       search_query = "";
     }
+  }
+
+  // bits-ui Select handles keydown in capture phase (typeahead), so an
+  // input-level bubble handler never sees printable keys first. Guard at
+  // window capture, scoped to the search input only.
+  function handle_search_keydown_capture(e) {
+    if (!(e.target instanceof HTMLInputElement) || !("dropdownSearchInput" in e.target.dataset)) return;
+    if (e.key.length === 1) {
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+    } else if (e.key === "Escape" && search_query) {
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      search_query = "";
+    }
+  }
+
+  onMount(() => {
+    window.addEventListener("keydown", handle_search_keydown_capture, true);
+  });
+
+  onDestroy(() => {
+    window.removeEventListener("keydown", handle_search_keydown_capture, true);
+  });
+
+  function search_input_mount(node) {
+    search_query = "";
+    const raf = requestAnimationFrame(() => node.focus());
+    return {
+      destroy() {
+        cancelAnimationFrame(raf);
+      },
+    };
   }
 </script>
 
@@ -99,14 +133,14 @@
             transition:scale={{ duration: motion.is_reduced ? 0 : 150, start: 0.95, opacity: 0 }}>
             {#if is_searchable}
               <div class="shrink-0 px-tight pt-tight">
-                <!-- svelte-ignore a11y_autofocus -->
                 <input
                   type="text"
                   bind:value={search_query}
                   onkeydown={handle_search_keydown}
+                  use:search_input_mount
+                  data-dropdown-search-input="true"
                   placeholder="Search options"
                   aria-label="Filter options"
-                  autofocus
                   class="w-full rounded-tight border border-white/10 bg-white/5 px-standard py-2 type-interact text-white outline-none placeholder:text-white/40 focus-visible:outline focus-visible:outline-white" />
               </div>
             {/if}

@@ -36,6 +36,15 @@ describe("kinetic utilities", () => {
       action.destroy?.();
     });
 
+    it("wraps --scale-pulse in scale() for valid WAAPI keyframes", () => {
+      const action = pulse(node);
+      node.dispatchEvent(new MouseEvent("mouseenter"));
+      const keyframes = /** @type {any} */ (node.animate).mock.calls[0][0];
+      expect(keyframes).toContainEqual({ transform: "scale(var(--scale-pulse))", offset: 0.14 });
+      expect(keyframes).toContainEqual({ transform: "scale(var(--scale-pulse))", offset: 0.42 });
+      action.destroy?.();
+    });
+
     it("cancels existing animation on trigger", () => {
       const action = pulse(node);
       node.dispatchEvent(new MouseEvent("mouseenter"));

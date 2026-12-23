@@ -1,7 +1,7 @@
 {
   "version": 2,
   "connected": true,
-  "tabId": "tab_mxz5dauh_46aa3f2e3d",
+  "tabId": "tab_mxzbegi3_af937ac99e",
   "linkId": "lnk_mxx1r7nc_8e49cc8b62",
   "workspaceId": "b2bcdbc4cafd4114919a0f88b3ddc9dd",
   "generatorName": "rpglitch",
@@ -13,5 +13,5 @@
     "Not synced to Perchance (root-level): .agents/, .aislop/, .aislopignore, .antigravityignore, .env, .env.example, .gitattributes, .github/ (+29 more). Only main.pjs, index.html, and src/ sync to the generator — move files into src/ to ship them, or into scratch/ for local-only files."
   ],
   "activeReqId": null,
-  "heartbeatAt": 1797976373610
+  "heartbeatAt": 1797988704301
 }

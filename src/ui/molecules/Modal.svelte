@@ -24,6 +24,14 @@
   }
 </script>
 
+<svelte:window
+  onkeydown={(e) => {
+    if (e.key === "Escape" && !e.defaultPrevented && open && dismissible) {
+      e.preventDefault();
+      dismiss();
+    }
+  }} />
+
 <Dialog.Root
   {open}
   onOpenChange={(next) => {

@@ -15,6 +15,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **P0 UX & Motion Bug Fixes**:
+  - Wrapped `--scale-pulse` in `scale()` inside `pulse()` WAAPI keyframes (`src/media/motion.svelte.js`) so hovering the primary console button scales properly instead of emitting an invalid `transform` value; added keyframe assertion in `src/media/motion.test.js`.
+  - Added a window-level `Escape` handler in `src/ui/molecules/Modal.svelte` (respecting `e.defaultPrevented`, `open`, and `dismissible`) so Escape reliably closes `Profile` and other modals when `onOpenAutoFocus` is prevented.
+  - Updated filled non-library `EntityCard` `aria-label` from `Change ${role_label}` to `Open ${name} profile` (`src/ui/organisms/EntityCard.svelte`) to match click behavior.
+  - Started `fly_card_in` before closing `app.card_hand.open = false` in `src/ui/organisms/CardHand.svelte` (`fly_card_to_slot`) so the flying clone measures and snapshots the mounted card cleanly before exit transition.
+
 - **Macros Control-Regex Fix**:
   - Replaced ASCII control-character sentinels (`\u0000` / `\u0001`) with Unicode noncharacter sentinels (`\uFDD0` / `\uFDD1`) in `src/utils/macros.js` to resolve ESLint `no-control-regex`.
 

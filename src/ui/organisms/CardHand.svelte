@@ -169,7 +169,6 @@
 
   function fly_card_to_slot(entity, source, target) {
     flight_active = true;
-    app.card_hand.open = false;
 
     const existing =
       card_hand_type === "ai" ? app.selected_ai
@@ -199,7 +198,7 @@
       }
     }
 
-    fly_card_in(source, source_rect, target_rect, {
+    const flight = fly_card_in(source, source_rect, target_rect, {
       on_land: async () => {
         app.select_entity(card_hand_type, entity);
         await tick();
@@ -223,7 +222,11 @@
           });
         }
       },
-    }).finally(() => {
+    });
+
+    app.card_hand.open = false;
+
+    flight.finally(() => {
       source.style.opacity = "";
       source.style.transition = "";
       if (old_root) {

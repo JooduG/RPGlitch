@@ -88,7 +88,7 @@
       : disabled ? "Already selected"
       : `Select ${name}`
     : is_empty ? `Select ${role_label}`
-    : `Change ${role_label}`,
+    : `Open ${name} profile`,
   );
 
   const empty_icon = $derived(
