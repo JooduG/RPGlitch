@@ -151,7 +151,10 @@
   let card_class = $derived([
     "group group/card @container relative isolate overflow-visible border border-signature bg-gunmetal/25 shadow-standard transition duration-standard ease-in-out outline-none select-none after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-[inherit] after:border after:border-transparent after:shadow-[inset_0_0_0_1px_transparent] after:transition after:duration-standard after:ease-in-out",
     preview ? "pointer-events-none rounded-standard" : (
-      "cursor-pointer rounded-none backdrop-blur-haze hover:scale-lift hover:brightness-glow active:scale-sink active:brightness-dim md:rounded-standard"
+      [
+        "cursor-pointer rounded-none backdrop-blur-haze active:scale-sink active:brightness-dim md:rounded-standard",
+        is_empty ? "hover:border-frisk/60 hover:bg-gunmetal/40" : "hover:scale-lift hover:brightness-glow",
+      ]
     ),
     disabled ?
       "pointer-events-none transform-none! border-white/15 bg-transparent opacity-85 shadow-none! grayscale-[0.6] filter after:border-transparent after:shadow-none"

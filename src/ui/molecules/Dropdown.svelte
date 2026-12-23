@@ -125,7 +125,7 @@
             {...props}
             data-dropdown-menu
             class={[
-              "flex flex-col overflow-hidden rounded-tight border border-solid border-transparent bg-signature shadow-ambient",
+              "glass-panel flex flex-col overflow-hidden rounded-tight border border-solid border-white/10 shadow-ambient",
               dropdownWidth ? dropdownWidth
               : matchWidth ? "w-(--bits-select-anchor-width)"
               : "w-[calc(var(--bits-select-anchor-width)+3.5rem)]",
@@ -147,7 +147,7 @@
             <Select.Viewport class="scrollbar-none overflow-y-auto p-0 [&::-webkit-scrollbar]:hidden" style="max-height: min(70dvh, calc(8 * 3.25rem));">
               {#each filtered_items as item (item.value)}
                 <Select.Item
-                  class="flex w-full cursor-pointer items-center justify-between gap-standard bg-signature px-3 py-tight text-left type-interact text-frisk transition-[background-color,color,box-shadow,transform,filter,border-color] duration-fast ease-out outline-none select-none focus:outline-none active:scale-sink aria-selected:brightness-110 data-disabled:pointer-events-none data-disabled:opacity-30 data-disabled:grayscale data-highlighted:text-white data-highlighted:brightness-125 data-[selected=true]:brightness-110 data-[state=checked]:brightness-110"
+                  class="flex w-full cursor-pointer items-center justify-between gap-standard bg-transparent px-3 py-tight text-left type-interact text-frisk transition-[background-color,color,box-shadow,transform,filter,border-color] duration-fast ease-out outline-none select-none hover:bg-white/10 focus:outline-none active:scale-sink aria-selected:bg-white/10 data-disabled:pointer-events-none data-disabled:opacity-30 data-disabled:grayscale data-highlighted:bg-white/10 data-highlighted:text-white data-[selected=true]:bg-white/15 data-[state=checked]:bg-white/15"
                   value={item.value}
                   label={item.label}
                   disabled={item.disabled}>

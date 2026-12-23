@@ -48,9 +48,12 @@
     : [],
   );
 
+  const is_fractal_hand = $derived(card_hand_type === "fractal");
   const total_cards = $derived(entity_list.length);
   const total_slots = $derived(total_cards + 2);
-  const card_step = $derived(Math.max(2.0, Math.min(3.4, 48 / Math.max(1, total_slots))));
+  const card_step = $derived(
+    is_fractal_hand ? Math.max(3.2, Math.min(5.2, 64 / Math.max(1, total_slots))) : Math.max(2.0, Math.min(3.4, 48 / Math.max(1, total_slots))),
+  );
   const action_gap = $derived(card_step * 0.5);
   const max_fan_tilt = $derived(motion.is_reduced ? 0 : Math.min(35, Math.max(8, (total_slots - 4) * 1.4)));
   const fan_rotation = $derived(motion.is_reduced ? 0 : -cursor_x * max_fan_tilt + scroll_angle);
@@ -77,6 +80,11 @@
   function card_hand_out() {
     if (motion.is_reduced || show_import_modal) return { duration: 0 };
     return { duration: 150, easing: quartOut, css: (t, u) => `transform: translateY(${u * 100}%); opacity: ${t};` };
+  }
+
+  function card_deal_in(_node, { index = 0 } = {}) {
+    if (motion.is_reduced) return { duration: 0 };
+    return { duration: 240, delay: Math.min((index + 2) * 22, 220), easing: quartOut, css: (t, u) => `transform: translateY(${u * 28}px); opacity: ${t};` };
   }
 
   function get_unavailable_reason(entity) {
@@ -254,14 +262,19 @@
   onpointermove={handle_pointer_move}
   onwheel={handle_wheel} />
 
-{#snippet FanSlot({ index, angle, z_index, entity = undefined, role_label = "", reason = null, lift = -0.75, scale = 1.12, dim_unhovered = true, onclick })}
+{#snippet FanSlot({ index, angle, z_index, entity = undefined, role_label = "", reason = null, lift = -0.3, scale = 1.08, dim_unhovered = true, onclick })}
   {@const is_hovered = hovered_index === index}
   {@const disabled = reason !== null}
   <!-- Single hit-owner: the nested EntityCard carries the click action; this wrapper only shields the backdrop dismiss. -->
   <div
     role="presentation"
     data-entity-id={entity?.id}
-    class="pointer-events-auto absolute bottom-0 left-1/2 ml-[calc(-0.425*var(--spacing-grid-column-unit))] h-[calc(var(--spacing-grid-row-unit)*2.8)] w-[calc(var(--spacing-grid-column-unit)*0.85)] origin-[center_calc(100%+calc(var(--spacing-grid-row-unit)*25))]"
+    class={[
+      "pointer-events-auto absolute bottom-0 left-1/2 h-[calc(var(--spacing-grid-row-unit)*2.8)] origin-[center_calc(100%+calc(var(--spacing-grid-row-unit)*25))]",
+      is_fractal_hand ?
+        "ml-[calc(-0.25*var(--spacing-fractal-card-width))] w-[calc(var(--spacing-fractal-card-width)*0.5)]"
+      : "ml-[calc(-0.425*var(--spacing-grid-column-unit))] w-[calc(var(--spacing-grid-column-unit)*0.85)]",
+    ]}
     style:transform="rotate({angle + fan_rotation}deg) translateY(0)"
     style:z-index={is_hovered ? total_slots + 10 : z_index}
     onmouseenter={() => (hovered_index = index)}
@@ -270,6 +283,7 @@
     }}
     onclick={(e) => e.stopPropagation()}>
     <div
+      in:card_deal_in={{ index }}
       use:tooltip={reason}
       class={[
         "relative z-10 h-full w-full rounded-tight transition-[transform,filter,opacity] duration-standard ease-in-out will-change-transform",
@@ -289,7 +303,7 @@
     <div
       in:card_hand_in
       out:card_hand_out
-      class="pointer-events-none fixed right-0 bottom-0 left-0 isolate z-overlay flex h-dvh w-screen flex-col items-center justify-end overflow-hidden pb-[calc(var(--spacing-grid-row-unit)*0.1)]"
+      class="pointer-events-none fixed right-0 bottom-0 left-0 isolate z-overlay flex h-dvh w-screen flex-col items-center justify-end pb-[calc(var(--spacing-grid-row-unit)*0.6)]"
       role="dialog"
       aria-labelledby="hand-title">
       <h2 id="hand-title" class="pointer-events-auto z-0 -mb-standard text-center text-frozen text-shadow-(--shadow-standard)">
@@ -308,8 +322,8 @@
             z_index: index + 3,
             entity,
             reason: get_unavailable_reason(entity),
-            lift: -0.85,
-            scale: 1.18,
+            lift: -0.35,
+            scale: 1.08,
             dim_unhovered: true,
             onclick: () => handle_select(entity),
           })}

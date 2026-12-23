@@ -15,6 +15,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **P1–P2 UX & Motion Improvements**:
+  - **CardHand** (`src/ui/organisms/CardHand.svelte`): Kept mouse-X tilt while fixing bottom-edge clipping, widening fractal card width/step spacing, softening hover lift/scale to keep cards under the pointer, and adding a `22ms`-per-card `card_deal_in` stagger (capped at `220ms`, reduced-motion safe).
+  - **Avatar, Dropdown & Tooltip**: Switched `Avatar.svelte` to eager synchronous decode (`decoding="sync"`) to prevent black flashes in overlays; restyled `Dropdown.svelte` with `.glass-panel` and translucent item states; added `collisionPadding={16}`, `max-w-72`, and `backdrop-blur-haze` in `Tooltip.svelte`.
+  - **Profile** (`src/ui/Profile.svelte`): Removed `content_dipping` flicker, solidified card backdrop opacity (`0.92`) to stop ghosting during morph/open, and added `transition-colors duration-standard` on signature-colored border and heading.
+  - **Storyboard & Console**: Added hover edit icon + updated tooltip on `StoryboardTitle.svelte`; removed hover lift/scale from empty `EntityCard` placeholders in favor of clearer hover contrast/glow; added `in:item_in` entry transition on loaded Storyboard banner and slots; added a pulsing green status dot and resume tooltip on `Console.svelte` when an active story exists.
+
 - **P0 UX & Motion Bug Fixes**:
   - Wrapped `--scale-pulse` in `scale()` inside `pulse()` WAAPI keyframes (`src/media/motion.svelte.js`) so hovering the primary console button scales properly instead of emitting an invalid `transform` value; added keyframe assertion in `src/media/motion.test.js`.
   - Added a window-level `Escape` handler in `src/ui/molecules/Modal.svelte` (respecting `e.defaultPrevented`, `open`, and `dismissible`) so Escape reliably closes `Profile` and other modals when `onOpenAutoFocus` is prevented.

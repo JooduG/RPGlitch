@@ -41,8 +41,7 @@
         {src}
         alt=""
         aria-hidden="true"
-        loading="lazy"
-        decoding="async"
+        decoding="sync"
         class="pointer-events-none absolute inset-0 z-0 block h-full w-full scale-125 object-cover opacity-45 blur-mist saturate-200 select-none" />
       <div
         aria-hidden="true"
@@ -53,8 +52,7 @@
     <img
       {src}
       {alt}
-      loading="lazy"
-      decoding="async"
+      decoding="sync"
       onerror={() => (failed_src = src)}
       class={[
         "pointer-events-none z-10 block select-none",

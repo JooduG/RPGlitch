@@ -134,14 +134,17 @@
       busy={!ready_to_begin || execution.loading}
       disabled={panel_open}
       onclick={handle_primary_storyboard_click}
-      actions={[pulse]}>
+      actions={[pulse, [tooltip, has_active_story ? "Active story in progress - click to resume" : null]]}>
       <h6
         class={[
-          "whitespace-nowrap transition duration-standard",
+          "inline-flex items-center gap-tight whitespace-nowrap transition duration-standard",
           ready_to_begin ?
             "text-green [text-shadow:0_0_0.5rem_color-mix(in_oklch,var(--color-green)_25%,transparent)] group-hover:scale-105 group-hover:brightness-125"
           : "text-frisk/80",
         ]}>
+        {#if has_active_story}
+          <span aria-hidden="true" class="inline-block size-2 shrink-0 animate-pulse rounded-full bg-green shadow-glow"></span>
+        {/if}
         {label_text}
       </h6>
     </Button>

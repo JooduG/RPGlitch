@@ -308,6 +308,7 @@
           sideOffset={display_snapshot.preview ? 14 : 10}
           align="center"
           avoidCollisions={true}
+          collisionPadding={16}
           strategy="fixed"
           forceMount>
           {#snippet child({ wrapperProps, props, open })}
@@ -344,7 +345,7 @@
                     </div>
 
                     <div
-                      class="isolate w-max max-w-100 transform-gpu rounded-sharp border border-gunmetal bg-chalk/95 px-tight py-1.5 text-center type-interact text-balance whitespace-pre-line text-frisk shadow-standard backface-hidden">
+                      class="isolate w-max max-w-72 transform-gpu rounded-sharp border border-gunmetal bg-chalk/90 px-2.5 py-1 text-center type-interact text-balance whitespace-pre-line text-frisk shadow-standard backdrop-blur-haze backface-hidden">
                       {display_snapshot.text}
                     </div>
                   {/if}

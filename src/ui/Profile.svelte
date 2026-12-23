@@ -33,9 +33,7 @@
   let modal_open = $state(true);
 
   let show_export_modal = $state(false);
-  let content_dipping = $state(false);
   let _prev_has_wings = null;
-  let _prev_is_editing = null;
 
   // --- DERIVED ---
   const is_fractal = $derived(entity_type === "fractal");
@@ -142,26 +140,6 @@
     }
   });
 
-  // Brief opacity dip on edit-mode swap
-  $effect(() => {
-    const editing = profile_state.is_editing;
-    if (app.transitioning_profile || is_mobile || motion.is_reduced) {
-      _prev_is_editing = editing;
-      content_dipping = false;
-      return;
-    }
-    if (_prev_is_editing === null) {
-      _prev_is_editing = editing;
-      return;
-    }
-    if (_prev_is_editing !== editing) {
-      _prev_is_editing = editing;
-      content_dipping = true;
-      const timer = setTimeout(() => (content_dipping = false), 90);
-      return () => clearTimeout(timer);
-    }
-  });
-
   // --- HELPERS ---
   function should_show_bracket_tip(field_key, value) {
     if (!profile_state.is_editing || !value || !TEMPORAL_KEYS.includes(field_key)) return false;
@@ -261,7 +239,7 @@
       <article
         bind:this={card_ref}
         class={[
-          "pointer-events-auto relative z-10 flex overflow-hidden border border-solid border-signature/30 bg-[color-mix(in_oklch,var(--color-signature)_1%,oklch(from_var(--color-chalk)_l_c_h/var(--opacity-muted)))] backdrop-blur-mist transition-[grid-template-columns,grid-template-rows,transform,opacity] duration-standard",
+          "pointer-events-auto relative z-10 flex overflow-hidden border border-solid border-signature/30 bg-[oklch(from_var(--color-chalk)_l_c_h/0.92)] backdrop-blur-mist transition-[grid-template-columns,grid-template-rows,transform,opacity,border-color] duration-standard",
           "col-span-full h-full flex-col rounded-none md:col-start-2 md:col-end-3 md:row-start-1 md:my-auto md:h-[90dvh] md:rounded-standard",
           !is_fractal && "md:flex-row",
         ]}
@@ -290,15 +268,12 @@
         <!-- Scrollable Body + Sticky Frosted Footer -->
         <div
           bind:this={info_container_el}
-          class={[
-            "flex min-h-0 min-w-0 flex-1 scrollbar-none scrollbar-track-transparent flex-col gap-standard overflow-x-clip overflow-y-auto pt-standard transition-opacity duration-fast ease-out",
-            content_dipping && !motion.is_reduced && "opacity-0",
-          ]}>
+          class="flex min-h-0 min-w-0 flex-1 scrollbar-none scrollbar-track-transparent flex-col gap-standard overflow-x-clip overflow-y-auto pt-standard transition-opacity duration-fast ease-out">
           <header
             data-testid="profile-header"
             class={["flex min-h-10 w-full min-w-0 shrink-0 flex-col gap-tight px-standard", is_fractal && "md:pr-44 md:pl-10"]}>
             <h1
-              class={["w-full min-w-0 text-balance", is_fractal ? "text-left" : "text-right"]}
+              class={["w-full min-w-0 text-balance transition-colors duration-standard", is_fractal ? "text-left" : "text-right"]}
               style="/* stylelint-disable-next-line property-disallowed-list */
               color: {signature_color}; filter: drop-shadow(0 4px 16px oklch(from var(--color-chalk) l c h / 0.4)); font-size: clamp(3rem, 7vw, 6rem); margin: 0;">
               {#if profile_state.is_editing}

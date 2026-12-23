@@ -3,7 +3,7 @@
    * @file src/ui/molecules/StoryboardTitle.svelte
    * Stateless prop-driven colored and editable story title shared by Storyboard and ChatBubble.
    */
-  import { tooltip } from "@atoms";
+  import { Icon, tooltip } from "@atoms";
 
   /**
    * @typedef {Object} TitlePart
@@ -137,8 +137,8 @@
       <button
         type="button"
         aria-label="Edit Story Title"
-        use:tooltip={{ text: "Double-click to regenerate title" }}
-        class="pointer-events-auto m-0 inline cursor-text border-0 bg-transparent p-0 font-[inherit] text-[length:inherit] leading-[inherit] text-balance text-inherit outline-none select-none"
+        use:tooltip={{ text: "Click to edit · Double-click to regenerate" }}
+        class="group/title pointer-events-auto m-0 inline cursor-text border-0 bg-transparent p-0 font-[inherit] text-[length:inherit] leading-[inherit] text-balance text-inherit outline-none select-none"
         onclick={enter_edit}
         ondblclick={handle_reset}>
         {#if is_custom}
@@ -148,6 +148,9 @@
         {:else}
           {@render PartSpans(true)}
         {/if}
+        <Icon
+          name="edit"
+          class="ml-tight inline-block size-5 align-middle text-frisk/60 opacity-0 transition-opacity duration-fast group-hover/title:opacity-70" />
       </button>
     {/if}
   </h1>

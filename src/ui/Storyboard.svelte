@@ -1,5 +1,6 @@
 <script>
   import { NARRATIVE_STYLES, VISUAL_STYLES } from "@definitions";
+  import { item_in } from "@media";
   import { CardSkeleton, Dropdown, StoryboardTitle } from "@molecules";
   import { CardHand, EntityCard } from "@organisms";
   import { app } from "@state";
@@ -107,6 +108,7 @@
 {#if app.entities_loaded}
   <div
     role="banner"
+    in:item_in={{ duration: 300 }}
     class="@container pointer-events-none z-sticky col-start-1 col-end-13 row-start-1 row-end-3 flex items-center justify-center self-end md:col-start-1 md:col-end-13 md:row-start-1 md:row-end-4 md:items-stretch md:pb-[calc(var(--spacing-grid-row-unit)*0.5)]">
     <StoryboardTitle
       editable={true}
@@ -134,12 +136,14 @@
     {#if !app.entities_loaded}
       <CardSkeleton />
     {:else}
-      <EntityCard
-        variant={entity ? "panel" : "slot"}
-        type={slot.type}
-        {entity}
-        role_label={slot.role_label}
-        onclick={() => (entity ? app.toggle_profile(true, entity, slot.type) : ((app.card_hand.type = slot.type), (app.card_hand.open = true)))} />
+      <div class="contents" in:item_in={{ duration: 300 }}>
+        <EntityCard
+          variant={entity ? "panel" : "slot"}
+          type={slot.type}
+          {entity}
+          role_label={slot.role_label}
+          onclick={() => (entity ? app.toggle_profile(true, entity, slot.type) : ((app.card_hand.type = slot.type), (app.card_hand.open = true)))} />
+      </div>
     {/if}
   </div>
 {/each}
