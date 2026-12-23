@@ -1,3 +1,7 @@
+<script module>
+  const preloaded_portraits = new Set();
+</script>
+
 <script>
   /**
    * @file src/ui/molecules/Dropdown.svelte
@@ -28,6 +32,17 @@
 
   const selected_item = $derived(items.find((item) => item.value === value));
   const has_portraits = $derived(items.some((i) => Boolean(i.portrait)));
+
+  $effect(() => {
+    if (typeof Image === "undefined") return;
+    for (const item of items) {
+      const url = item?.portrait;
+      if (!url || preloaded_portraits.has(url)) continue;
+      preloaded_portraits.add(url);
+      const img = new Image();
+      img.src = url;
+    }
+  });
 
   let search_query = $state("");
 

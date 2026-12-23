@@ -928,12 +928,13 @@ html:active-view-transition *::after {
   .glass-panel,
   .glass-input {
     backdrop-filter: none;
-    background-color: var(--color-frozen);
+    background-color: color-mix(in oklch, var(--color-signature) 6%, var(--color-chalk));
   }
 
   .glass-panel[data-active="true"],
-  .glass-panel[data-expanded="true"] {
-    background-color: var(--color-frozen);
+  .glass-panel[data-expanded="true"],
+  .glass-input[data-expanded="true"] {
+    background-color: color-mix(in oklch, var(--color-signature) 12%, var(--color-chalk));
   }
 }
 

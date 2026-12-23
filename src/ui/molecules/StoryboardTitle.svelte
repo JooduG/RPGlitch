@@ -150,7 +150,7 @@
         {/if}
         <Icon
           name="edit"
-          class="ml-tight inline-block size-5 align-middle text-frisk/60 opacity-0 transition-opacity duration-fast group-hover/title:opacity-70" />
+          class="ml-[0.35em] inline-block size-[0.35em] -translate-y-[0.06em] align-middle text-frisk/60 opacity-0 transition-opacity duration-fast group-hover/title:opacity-70" />
       </button>
     {/if}
   </h1>

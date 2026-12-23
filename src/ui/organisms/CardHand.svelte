@@ -74,7 +74,7 @@
 
   function card_hand_in() {
     if (motion.is_reduced) return { duration: 0 };
-    return { duration: 280, easing: quartOut, css: (t, u) => `transform: translateY(${u * 100}%); opacity: ${t};` };
+    return { duration: 180, easing: quartOut, css: (t) => `opacity: ${t};` };
   }
 
   function card_hand_out() {
@@ -84,7 +84,7 @@
 
   function card_deal_in(_node, { index = 0 } = {}) {
     if (motion.is_reduced) return { duration: 0 };
-    return { duration: 240, delay: Math.min((index + 2) * 22, 220), easing: quartOut, css: (t, u) => `transform: translateY(${u * 28}px); opacity: ${t};` };
+    return { duration: 240, delay: Math.min((index + 2) * 22, 220), easing: quartOut, css: (t, u) => `transform: translateY(${u * 48}px); opacity: ${t};` };
   }
 
   function get_unavailable_reason(entity) {
@@ -283,7 +283,7 @@
     }}
     onclick={(e) => e.stopPropagation()}>
     <div
-      in:card_deal_in={{ index }}
+      in:card_deal_in|global={{ index }}
       use:tooltip={reason}
       class={[
         "relative z-10 h-full w-full rounded-tight transition-[transform,filter,opacity] duration-standard ease-in-out will-change-transform",

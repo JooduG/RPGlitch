@@ -15,6 +15,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Glass Panel, CardHand Deal-In & Dropdown Portrait Preload Fixes**:
+  - Updated `@media (prefers-reduced-transparency: reduce)` in `DESIGN.md` (and synced `src/media/design.css`) to use `color-mix(in oklch, var(--color-signature) 6%/12%, var(--color-chalk))` instead of flat solid `--color-frozen`, preserving dark surfaces and signature tint on `.glass-panel` and `.glass-input`.
+  - Fixed `CardHand.svelte` deal-in stagger by adding the `|global` modifier to `in:card_deal_in`, increasing travel to `48px`, and fading the outer hand container instead of sliding it from `100%` below the viewport.
+  - Added module-level `preloaded_portraits` cache in `Dropdown.svelte` so style portraits stay warm across open/close cycles.
+  - Sized and spaced the `StoryboardTitle.svelte` edit icon in `em` units (`ml-[0.35em] size-[0.35em] -translate-y-[0.06em]`) to align cleanly with the responsive title.
+
 - **P1–P2 UX & Motion Improvements**:
   - **CardHand** (`src/ui/organisms/CardHand.svelte`): Kept mouse-X tilt while fixing bottom-edge clipping, widening fractal card width/step spacing, softening hover lift/scale to keep cards under the pointer, and adding a `22ms`-per-card `card_deal_in` stagger (capped at `220ms`, reduced-motion safe).
   - **Avatar, Dropdown & Tooltip**: Switched `Avatar.svelte` to eager synchronous decode (`decoding="sync"`) to prevent black flashes in overlays; restyled `Dropdown.svelte` with `.glass-panel` and translucent item states; added `collisionPadding={16}`, `max-w-72`, and `backdrop-blur-haze` in `Tooltip.svelte`.
