@@ -370,7 +370,7 @@
 
       <div
         role="presentation"
-        class="relative z-10 h-[calc(var(--spacing-grid-row-unit)*3.5)] w-full max-w-(--grid-width-max) origin-bottom pb-[calc(var(--spacing-grid-row-unit)*0.2)]"
+        class="pointer-events-auto relative z-10 h-[calc(var(--spacing-grid-row-unit)*3.5)] w-full max-w-(--grid-width-max) origin-bottom pb-[calc(var(--spacing-grid-row-unit)*0.2)]"
         onclick={(e) => e.stopPropagation()}>
         {@render FanSlot({ index: -2, angle: import_angle, z_index: 1, role_label: "Import", onclick: handle_open_import })}
         {@render FanSlot({ index: -1, angle: create_angle, z_index: 2, role_label: "Create New", onclick: handle_create_new })}
