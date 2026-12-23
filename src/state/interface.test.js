@@ -16,7 +16,6 @@ describe("InterfaceStore (app)", () => {
     app.selected_fractal = null;
     app.claimed_entity_ids.clear();
     app.view = "storyboard";
-    app.ghostwrite_request = 0;
   });
 
   it("exports a singleton app instance with clean default state", () => {

@@ -87,7 +87,6 @@ export class InterfaceStore {
   /** @type {AppSettings} */
   settings = $state({ auto_scroll: true, dev_mode: false, dev_grid_visible: false });
 
-  ghostwrite_request = $state(0);
   stories_version = $state(0);
 
   /** @type {any} */

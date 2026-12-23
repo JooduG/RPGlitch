@@ -68,7 +68,9 @@ describe("CardHand", () => {
     const free_inner = free_wrap?.firstElementChild;
     const locked_card = locked_wrap?.querySelector("[data-card-root]");
 
-    expect(locked_card?.getAttribute("aria-label")).toBe("This entity is already in an active story");
+    expect(locked_card?.getAttribute("aria-label")).toBe("Locked Hero: This entity is already in an active story");
+    expect(locked_card?.getAttribute("aria-disabled")).toBe("true");
+    expect(locked_card?.getAttribute("tabindex")).toBe("0");
 
     await fireEvent.mouseEnter(locked_inner);
 

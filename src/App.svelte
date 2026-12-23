@@ -4,13 +4,12 @@
    * Central view orchestration shell executing view-switching logic natively.
    * Console mounts once here while Storyboard and Storymode swap inside the persistent 12-column root grid.
    */
-  import { LayoutGrid, Tooltip, unpin_tooltip } from "@atoms";
+  import { LayoutGrid, Tooltip } from "@atoms";
   import { Audio, capture_storyboard_flight, embedder, fly_storyboard_cards_into_prologue, motion } from "@media";
-  import { ContextMenu, EntityCard, ImagePreview } from "@organisms";
+  import { EntityCard, ImagePreview } from "@organisms";
   import { parse_think_block } from "@simulation";
   import { app, execution, session } from "@state";
   import { Console, Profile, Storyboard, storyboard, Storymode } from "@ui";
-  import { get_signature_color } from "@utils";
   import { onMount, tick } from "svelte";
   import { fade } from "svelte/transition";
 
@@ -141,41 +140,20 @@
   {/if}
 
   <ImagePreview />
-  <ContextMenu />
 </main>
 
 <Tooltip>
-  {#snippet preview_content({ preview, pinned })}
+  {#snippet preview_content({ preview })}
     {@const preview_entity = preview?.entity ?? preview}
-    {@const is_pinned = Boolean(pinned)}
-    <div class="perspective-distant" data-testid="relational-hover-card">
-      <div class="relative" data-card-flip-rotor data-pinned={is_pinned} data-reduced={motion.is_reduced}>
-        <div class="pointer-events-none transform-[rotateY(0deg)] rounded-standard backface-hidden">
-          <EntityCard
-            variant="library"
-            preview={true}
-            entity={preview_entity}
-            type={preview_entity?.type === "fractal" ? "fractal" : "ai"}
-            bracket_items={preview?.bracket_items ?? null}
-            description_owner={preview?.description_owner ?? null}
-            incoming_only={preview?.incoming_only ?? false} />
-        </div>
-        <div
-          class={[
-            "absolute inset-0 transform-[rotateY(180deg)] overflow-hidden rounded-standard backface-hidden",
-            is_pinned ? "pointer-events-auto" : "pointer-events-none",
-          ]}>
-          <ContextMenu
-            embedded={true}
-            open={is_pinned}
-            entity={preview_entity}
-            surface="preview"
-            target_name={preview_entity?.name || ""}
-            portrait_src={preview_entity?.profile_picture || ""}
-            signature_color={get_signature_color(preview_entity)}
-            on_close={unpin_tooltip} />
-        </div>
-      </div>
+    <div class="pointer-events-none rounded-standard [&_button]:pointer-events-none" data-testid="relational-hover-card">
+      <EntityCard
+        variant="library"
+        preview={true}
+        entity={preview_entity}
+        type={preview_entity?.type === "fractal" ? "fractal" : "ai"}
+        bracket_items={preview?.bracket_items ?? null}
+        description_owner={preview?.description_owner ?? null}
+        incoming_only={preview?.incoming_only ?? false} />
     </div>
   {/snippet}
 </Tooltip>
@@ -196,25 +174,5 @@
     background-size: cover;
     background-attachment: fixed;
     background-repeat: no-repeat;
-  }
-
-  [data-card-flip-rotor] {
-    transform-style: preserve-3d;
-    transform: rotateY(0deg);
-    transition: transform var(--transition-duration-standard) var(--ease-drawer);
-  }
-
-  [data-card-flip-rotor][data-pinned="true"] {
-    transform: rotateY(180deg);
-  }
-
-  @starting-style {
-    [data-card-flip-rotor][data-pinned="true"] {
-      transform: rotateY(0deg);
-    }
-  }
-
-  [data-card-flip-rotor][data-reduced="true"] {
-    transition: none;
   }
 </style>

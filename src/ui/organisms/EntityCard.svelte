@@ -16,7 +16,6 @@
   import { BracketList, MacroText } from "@molecules";
   import { app, session } from "@state";
   import { entity_avatar_props, get_signature_color } from "@utils";
-  import { open_context_menu } from "./ContextMenu.svelte";
   import CardHover from "./CardHover.svelte";
 
   /**
@@ -33,6 +32,7 @@
    * @property {Array<{ key: string, value: string, is_hidden?: boolean }> | null} [bracket_items]
    * @property {boolean} [incoming_only]
    * @property {boolean} [preview]
+   * @property {Array<{ label: string, icon?: string, disabled?: boolean, handler?: () => void }>} [actions]
    */
 
   /** @type {Props} */
@@ -49,6 +49,7 @@
     bracket_items = null,
     incoming_only = false,
     preview = false,
+    actions = [],
   } = $props();
 
   let is_pressing = $state(false);
@@ -89,7 +90,7 @@
   const aria_label = $derived(
     is_library ?
       is_empty ? role_label || "Create New"
-      : disabled ? unavailable_reason || "Already selected"
+      : disabled ? `${name}: ${unavailable_reason || "Already selected"}`
       : `Select ${name}`
     : is_empty ? `Select ${role_label}`
     : is_filled_slot ? `Change ${name}`
@@ -148,16 +149,8 @@
   }
 
   function handle_contextmenu(e) {
-    if (variant === "slot" && app.view === "storyboard" && !is_empty && entity) {
-      e.preventDefault();
-      e.stopPropagation();
-      return;
-    }
-    if (disabled || preview || is_library || is_empty || !entity) return;
+    if (disabled || preview || is_badge) return;
     e.preventDefault();
-    e.stopPropagation();
-    my_morph_epoch = claim_morph_epoch();
-    open_context_menu({ entity, type, surface: app.view === "storyboard" ? "storyboard" : "storymode", x: e.clientX, y: e.clientY });
   }
 
   let card_class = $derived([
@@ -172,7 +165,10 @@
     ),
     !disabled && !preview && !is_badge && !has_nested_interactives && "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
     disabled ?
-      "pointer-events-none transform-none! border-white/15 bg-transparent opacity-85 shadow-none! grayscale-[0.6] filter after:border-transparent after:shadow-none"
+      [
+        "transform-none! border-white/15 bg-transparent opacity-85 shadow-none! grayscale-[0.6] filter after:border-transparent after:shadow-none",
+        is_library ? "cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" : "pointer-events-none",
+      ]
     : !preview &&
       "hover:shadow-[0_0_calc(var(--spacing-unit)*4)_color-mix(in_oklch,var(--color-signature)_15%,transparent)] hover:after:border-(--color-signature,var(--color-frisk)) hover:after:shadow-[inset_0_0_0_1px_var(--color-signature,var(--color-frisk))]",
     is_pressing && !disabled && !preview && "scale-sink border-signature motion-reduce:scale-100",
@@ -219,6 +215,8 @@
     {/if}
     {#if is_filled_slot}
       <CardHover {type} {entity} {signature_color} actions={[{ label: "Profile", icon: "user", handler: () => app.toggle_profile(true, entity, type) }]} />
+    {:else if is_message && !is_empty && !disabled && !preview && actions.length > 0}
+      <CardHover {type} {entity} {signature_color} {actions} />
     {/if}
   </div>
 
@@ -322,7 +320,8 @@
     style:view-transition-name={transition_name}
     style:aspect-ratio={is_storymode_fractal ? fractal_storymode_ratio : undefined}
     role={has_nested_interactives ? undefined : "button"}
-    tabindex={disabled || preview || has_nested_interactives ? -1 : 0}
+    tabindex={(disabled && !is_library) || preview || has_nested_interactives ? -1 : 0}
+    aria-disabled={disabled ? "true" : undefined}
     aria-hidden={preview ? "true" : undefined}
     aria-label={aria_label}
     onclick={() => !disabled && !preview && handle_select()}

@@ -1,7 +1,7 @@
 <script>
   import { Button, ScrollArea } from "@atoms";
   import { TIMING_MS } from "@config";
-  import { chrono_engine } from "@engine";
+  import { capture_story_image, chrono_engine, is_ai_vs_ai_active, run_mock, toggle_ai_vs_ai } from "@engine";
   import { item_in, motion } from "@media";
   import { CardSkeleton, Dialog } from "@molecules";
   import { ChatBubble, DevBubble, ImageBubble } from "@organisms";
@@ -10,7 +10,7 @@
   import { onDestroy, tick } from "svelte";
 
   const AUTO_SCROLL_SLACK = 24;
-  const WHEEL_IGNORE_SELECTOR = "[data-modal-layer], [data-dropdown-menu], [role='menu'], [data-tooltip-preview]";
+  const WHEEL_IGNORE_SELECTOR = "[data-modal-layer], [data-dropdown-menu]";
 
   const is_image_only = (entry) =>
     Array.isArray(entry?.attachments) && entry.attachments.length > 0 && !(typeof entry?.text === "string" && entry.text.trim().length > 0);
@@ -313,6 +313,54 @@
     if (role === "system") return "SYSTEM";
     return "";
   }
+
+  const fire_capture = (options) => () => void capture_story_image(options).catch(() => {});
+
+  function build_storymode_actions(type) {
+    const actions = [];
+    if (type === "ai") {
+      actions.push({
+        label: "Generate AI Character Image",
+        icon: "camera",
+        disabled: execution.busy,
+        handler: fire_capture({ subject: "ai", kind: "character" }),
+      });
+    } else if (type === "user") {
+      actions.push({
+        label: "Generate User Persona Image",
+        icon: "camera",
+        disabled: execution.busy,
+        handler: fire_capture({ subject: "user", kind: "character" }),
+      });
+    } else {
+      const ai_name = session.active_ai?.name || "the AI character";
+      const user_name = session.active_user?.name || "the user persona";
+      actions.push(
+        { label: "Generate Fractal Image", icon: "camera", disabled: execution.busy, handler: fire_capture({ subject: "fractal", kind: "fractal" }) },
+        {
+          label: "Generate Story Image",
+          icon: "paintbrush",
+          disabled: execution.busy,
+          handler: fire_capture({ subject: "fractal", prompt: `A scene featuring both ${ai_name} and ${user_name} together`, kind: "story" }),
+        },
+      );
+    }
+
+    if (app.settings.dev_mode) {
+      const ai_vs_ai_active = is_ai_vs_ai_active();
+      actions.push(
+        { label: "Mock Message", icon: "play", disabled: execution.busy, handler: () => run_mock(type) },
+        {
+          label: ai_vs_ai_active ? "Stop AI vs AI" : "AI vs AI Auto-Play",
+          icon: ai_vs_ai_active ? "octagon" : "refresh",
+          disabled: execution.busy && !ai_vs_ai_active,
+          handler: () => toggle_ai_vs_ai(),
+        },
+      );
+    }
+
+    return actions;
+  }
 </script>
 
 <Dialog
@@ -396,6 +444,7 @@
               meta={entry.meta}
               busy={entry.busy}
               is_locked={Boolean(entry.meta?.caretaken?.length)}
+              get_entity_actions={build_storymode_actions}
               is_pinned={pinned_message_id != null && String(pinned_message_id) === String(entry.id)}
               on_toggle_pin={() => {
                 const key = String(entry.id);

@@ -67,13 +67,6 @@
     if (!send_blocked && console_state.pending.length > 0) console_state.drain_pending_queue();
   });
 
-  // Ghostwriter trigger watcher
-  $effect(() => {
-    const req = app.ghostwrite_request;
-    if (req === 0 || req === console_state.handled_ghostwrite_req || console_state.is_ghostwriting || execution.busy) return;
-    console_state.run_ghostwrite(req);
-  });
-
   // --- AUDIO ACTIONS ---
   function unmute_audio() {
     explicitly_muted = false;
@@ -166,7 +159,7 @@
   <textarea
     bind:this={console_state.textarea}
     name="message-composer"
-    class="m-0 box-border field-sizing-content max-h-60 flex-1 resize-none border-none bg-transparent p-standard type-body text-frisk outline-none placeholder:text-frozen disabled:cursor-wait disabled:opacity-30"
+    class="m-0 box-border field-sizing-content max-h-60 min-w-0 flex-1 resize-none border-none bg-transparent p-standard type-body text-frisk outline-none placeholder:text-frozen disabled:cursor-wait disabled:opacity-30"
     bind:value={console_state.value}
     onkeydown={(e) => {
       if (e.key === "Enter" && !e.shiftKey) {
@@ -192,6 +185,16 @@
       {console_state.pending.length > 1 ? `${console_state.pending.length} queued` : "Queued"}
     </span>
   {/if}
+
+  <Button
+    variant="invisible"
+    onclick={() => console_state.run_ghostwrite()}
+    disabled={execution.busy || panel_open || console_state.is_ghostwriting}
+    aria-label="Ghostwrite"
+    actions={[tooltip]}
+    class="touch-target-coarse shrink-0">
+    <Icon name="teardrop-fill-up" class="block size-icon-medium" />
+  </Button>
 
   {#if execution.busy || execution.stream.active || execution.loading}
     <Button

@@ -28,7 +28,6 @@ export class ConsoleState {
   is_rewinding = $state(false);
   is_confirming_reset = $state(false);
 
-  handled_ghostwrite_req = 0;
   ghostwrite_generation = 0;
   /** @type {AbortController | null} */
   ghostwrite_controller = null;
@@ -86,15 +85,14 @@ export class ConsoleState {
 
   handle_stop() {
     this.ghostwrite_generation += 1;
-    this.handled_ghostwrite_req = app.ghostwrite_request;
     this.is_ghostwriting = false;
     this.ghostwrite_controller?.abort();
     this.ghostwrite_controller = null;
     chrono_engine.abort();
   }
 
-  run_ghostwrite(request_id) {
-    this.handled_ghostwrite_req = request_id;
+  run_ghostwrite() {
+    if (this.is_ghostwriting || execution.busy || app.control_panel_open) return;
     const my_generation = ++this.ghostwrite_generation;
     const previous_text = this.value;
     this.is_ghostwriting = true;

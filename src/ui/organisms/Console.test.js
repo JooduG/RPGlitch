@@ -34,38 +34,35 @@ describe("Console & Settings State", () => {
     expect(session.active_id).toBe(mock_story_id);
   });
 
-  it("triggers ghostwriter exactly once per request and prevents loop", async () => {
+  it("triggers ghostwriter from the direct Ghostwrite button and disables it while busy", async () => {
     const ghostwriter_spy = vi.spyOn(engine, "generate_user_draft").mockResolvedValue("Generated ghost text");
     app.view = "storymode";
-    app.ghostwrite_request = 0;
+    const { execution } = await import("@state");
+    execution.phase = "idle";
 
-    render(Console);
+    const { getByLabelText } = render(Console);
+    const btn = getByLabelText("Ghostwrite");
 
-    // Initial state: not triggered
+    expect(btn.hasAttribute("disabled")).toBe(false);
     expect(ghostwriter_spy).toHaveBeenCalledTimes(0);
 
-    // Trigger request 1
     await act(() => {
-      app.ghostwrite_request++;
+      btn.click();
     });
 
     expect(ghostwriter_spy).toHaveBeenCalledTimes(1);
 
-    // Wait for resolution
     await act(async () => {
       await Promise.resolve();
       await Promise.resolve();
     });
 
-    // Verify it didn't re-fire on completion writes
-    expect(ghostwriter_spy).toHaveBeenCalledTimes(1);
-
-    // Trigger request 2
-    await act(() => {
-      app.ghostwrite_request++;
+    execution.phase = "generating";
+    await act(async () => {
+      await Promise.resolve();
     });
-
-    expect(ghostwriter_spy).toHaveBeenCalledTimes(2);
+    expect(getByLabelText("Ghostwrite").hasAttribute("disabled")).toBe(true);
+    execution.phase = "idle";
 
     ghostwriter_spy.mockRestore();
   });

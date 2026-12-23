@@ -754,69 +754,6 @@ Two-tier motion discipline governs animations:
   width: 100%;
 }
 
-/* Card-swap transitions inside storyboard slots */
-:root.is-swapping-card::view-transition-group(card-slot-ai),
-:root.is-swapping-card::view-transition-group(card-slot-user),
-:root.is-swapping-card::view-transition-group(card-slot-fractal) {
-  animation-duration: var(--transition-duration-standard);
-  animation-timing-function: var(--ease-out);
-}
-
-:root.is-swapping-card::view-transition-old(card-slot-ai),
-:root.is-swapping-card::view-transition-old(card-slot-user),
-:root.is-swapping-card::view-transition-old(card-slot-fractal) {
-  animation: card-swap-decay var(--transition-duration-standard) var(--ease-out) forwards;
-  mix-blend-mode: normal;
-  height: 100%;
-  width: 100%;
-}
-
-:root.is-swapping-card::view-transition-new(card-slot-ai),
-:root.is-swapping-card::view-transition-new(card-slot-user),
-:root.is-swapping-card::view-transition-new(card-slot-fractal) {
-  animation: card-swap-ascent var(--transition-duration-standard) var(--ease-out) forwards;
-  mix-blend-mode: normal;
-  height: 100%;
-  width: 100%;
-}
-
-@keyframes card-swap-decay {
-  0% {
-    transform: translateY(0) scale(1) rotate(0deg);
-    opacity: 1;
-    filter: brightness(1);
-  }
-
-  40% {
-    filter: brightness(0.8);
-  }
-
-  100% {
-    transform: translateY(calc(var(--spacing-grid-row-unit, 20px) * 8)) scale(0.7) rotate(-5deg);
-    opacity: 0;
-    filter: brightness(0.4) blur(2px);
-  }
-}
-
-@keyframes card-swap-ascent {
-  0% {
-    transform: translateY(calc(var(--spacing-grid-row-unit, 20px) * 6)) scale(0.75) rotate(5deg);
-    opacity: 0;
-    filter: brightness(1.5) blur(4px);
-  }
-
-  50% {
-    opacity: 1;
-    filter: blur(0);
-  }
-
-  100% {
-    transform: translateY(0) scale(1) rotate(0deg);
-    opacity: 1;
-    filter: brightness(1);
-  }
-}
-
 /* Suppress conflicting layout/opacity transitions during view transitions */
 :root.is-switching-view *,
 :root.is-switching-view *::before,
@@ -824,9 +761,6 @@ Two-tier motion discipline governs animations:
 :root[class*="is-profile-"] *,
 :root[class*="is-profile-"] *::before,
 :root[class*="is-profile-"] *::after,
-:root.is-swapping-card *,
-:root.is-swapping-card *::before,
-:root.is-swapping-card *::after,
 html:active-view-transition *,
 html:active-view-transition *::before,
 html:active-view-transition *::after {
@@ -1333,7 +1267,7 @@ html:active-view-transition *::after {
 - **Don't**: Use `ease-in` on UI transitions or bouncy springs on interactive controls.
 - **Don't**: Paint pure `#000` shadows for elevation drops; use `--color-bg-gradient-1` tinted shadows so depth blends into the midnight palette.
 - **Don't**: Mix `view-transition-name` with Svelte transition directives (`transition:`, `in:`, `out:`) on the same DOM node.
-- **Don't**: Edit generated outputs (`src/media/design.css`, `src/media/tokens.js`) by hand; always edit `DESIGN.md` and run `npm run sync:css`.
+- **Don't**: Edit generated outputs (`src/media/design.css`, `src/utils/tokens.js`) by hand; always edit `DESIGN.md` and run `npm run design:sync`.
 - **Do**: Use bare `<h1>`–`<h6>` for headings and one of the four `type-*` utilities (`type-body`, `type-interact`, `type-uppercase-label`, `type-data`) for non-heading UI text.
 - **Do**: Nest `<input>` / `<textarea>` inside `<h1>`–`<h6>` or `<p>` for inline edit modes so typography inherits automatically with zero class duplication.
 - **Don't**: Hand-assemble raw typography stacks (`font-*` + `tracking-*` + `leading-*` + `uppercase`) in Svelte templates, override `h1`–`h6` with font/size utilities, or apply `type-*` to layout wrappers.

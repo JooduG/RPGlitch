@@ -21,6 +21,10 @@
   }
 
   const SPIRAL_D = spiral_path();
+  const KALEIDO_SPOKES_BG =
+    "repeating-conic-gradient(from 22.5deg at 50% 50%, color-mix(in oklch, var(--ch-soft-light) 26%, transparent) 0deg 0.8deg, transparent 0.8deg 45deg)";
+  const KALEIDO_RING_BG =
+    "conic-gradient(from 0deg, transparent 0deg, color-mix(in oklch, var(--color-signature) 68%, transparent) 55deg, transparent 130deg, color-mix(in oklch, var(--color-signature) 38%, transparent) 210deg, transparent 300deg)";
 
   function tick_lines(count, r_inner, r_outer, offset_deg = 0) {
     return Array.from({ length: count }, (_, i) => {
@@ -58,7 +62,7 @@
    * @property {"ai" | "user" | "fractal"} type
    * @property {any} entity
    * @property {string} [signature_color]
-   * @property {Array<{ label: string, icon?: string, handler?: () => void }>} [actions]
+   * @property {Array<{ label: string, icon?: string, disabled?: boolean, handler?: () => void }>} [actions]
    */
 
   /** @type {Props} */
@@ -116,7 +120,7 @@
   <div
     data-card-hover
     role="presentation"
-    class="[container-type:size] pointer-events-auto absolute inset-0 overflow-hidden"
+    class="@container-size pointer-events-auto absolute inset-0 overflow-hidden"
     style:--color-signature={signature_color}
     style:--ch-rest-opacity="0.50"
     style:--ch-hover-opacity="0.75"
@@ -132,7 +136,7 @@
     onpointerleave={tracking ? handle_pointer_leave : undefined}>
     <div
       aria-hidden="true"
-      class="pointer-events-none absolute inset-0 z-10 opacity-[var(--ch-rest-opacity)] transition-opacity duration-standard ease-out group-focus-within/card:opacity-[var(--ch-hover-opacity)] group-hover/card:opacity-[var(--ch-hover-opacity)] motion-reduce:transition-none [@media(hover:none)]:opacity-30"
+      class="pointer-events-none absolute inset-0 z-10 opacity-(--ch-rest-opacity) transition-opacity duration-standard ease-out group-focus-within/card:opacity-(--ch-hover-opacity) group-hover/card:opacity-(--ch-hover-opacity) motion-reduce:transition-none [@media(hover:none)]:opacity-30"
       style:background={abyss_background}>
     </div>
 
@@ -195,7 +199,7 @@
           <g
             fill="none"
             stroke="var(--color-signature)"
-            class="[transform-origin:210px_210px] scale-[1.08] animate-[ch-hex-cw-12_22s_var(--ease-mech)_infinite] opacity-0 [transition:scale_420ms_var(--ease-drawer),opacity_280ms_var(--ease-out)] group-focus-within/card:scale-100 group-focus-within/card:opacity-100 group-hover/card:scale-100 group-hover/card:opacity-100 {PAUSED} {PLAY}">
+            class="origin-[210px_210px] scale-[1.08] animate-[ch-hex-cw-12_22s_var(--ease-mech)_infinite] opacity-0 [transition:scale_420ms_var(--ease-drawer),opacity_280ms_var(--ease-out)] group-focus-within/card:scale-100 group-focus-within/card:opacity-100 group-hover/card:scale-100 group-hover/card:opacity-100 {PAUSED} {PLAY}">
             <circle cx="210" cy="210" r="144" stroke-width="0.75" stroke-dasharray="28 10 3 10" opacity="0.75" />
             {#each TICKS_OUTER as t (t.x1 + "/" + t.y1)}
               <line x1={t.x1} y1={t.y1} x2={t.x2} y2={t.y2} stroke-width="1.5" />
@@ -204,7 +208,7 @@
           <g
             fill="none"
             stroke="var(--ch-soft-light)"
-            class="[transform-origin:210px_210px] scale-[0.86] animate-[ch-hex-ccw-6_11s_var(--ease-mech)_infinite] opacity-0 [transition:scale_420ms_var(--ease-drawer),opacity_280ms_var(--ease-out)] group-focus-within/card:scale-100 group-focus-within/card:opacity-100 group-hover/card:scale-100 group-hover/card:opacity-100 {PAUSED} {PLAY}">
+            class="origin-[210px_210px] scale-[0.86] animate-[ch-hex-ccw-6_11s_var(--ease-mech)_infinite] opacity-0 [transition:scale_420ms_var(--ease-drawer),opacity_280ms_var(--ease-out)] group-focus-within/card:scale-100 group-focus-within/card:opacity-100 group-hover/card:scale-100 group-hover/card:opacity-100 {PAUSED} {PLAY}">
             <circle cx="210" cy="210" r="95" stroke-width="0.8" stroke-dasharray="20 8" opacity="0.65" />
             {#each TICKS_INNER as t (t.x1 + "/" + t.y1)}
               <line x1={t.x1} y1={t.y1} x2={t.x2} y2={t.y2} stroke-width="1.25" />
@@ -228,16 +232,16 @@
             stroke="var(--ch-light)"
             stroke-width="1.3"
             stroke-linejoin="round"
-            class="opacity-0 [filter:drop-shadow(0_0_5px_color-mix(in_oklch,var(--color-signature)_68%,transparent))] [stroke-dasharray:18_124] group-focus-within/card:animate-[ch-aperture-lock_560ms_var(--ease-mech)_forwards] group-hover/card:animate-[ch-aperture-lock_560ms_var(--ease-mech)_forwards]" />
+            class="opacity-0 filter-[drop-shadow(0_0_5px_color-mix(in_oklch,var(--color-signature)_68%,transparent))] [stroke-dasharray:18_124] group-focus-within/card:animate-[ch-aperture-lock_560ms_var(--ease-mech)_forwards] group-hover/card:animate-[ch-aperture-lock_560ms_var(--ease-mech)_forwards]" />
           <polygon
             points={HERO_HEX_POINTS}
             fill="none"
             stroke="var(--ch-light)"
             stroke-width="1.3"
             stroke-linejoin="round"
-            class="opacity-0 [filter:drop-shadow(0_0_5px_color-mix(in_oklch,var(--color-signature)_68%,transparent))] [animation-delay:55ms] [stroke-dasharray:18_124] group-focus-within/card:animate-[ch-aperture-lock_560ms_var(--ease-mech)_forwards] group-hover/card:animate-[ch-aperture-lock_560ms_var(--ease-mech)_forwards]" />
+            class="opacity-0 filter-[drop-shadow(0_0_5px_color-mix(in_oklch,var(--color-signature)_68%,transparent))] [animation-delay:55ms] [stroke-dasharray:18_124] group-focus-within/card:animate-[ch-aperture-lock_560ms_var(--ease-mech)_forwards] group-hover/card:animate-[ch-aperture-lock_560ms_var(--ease-mech)_forwards]" />
           <g
-            class="[transform-origin:210px_210px] scale-[0.84] opacity-0 [transition:opacity_360ms_var(--ease-out)_100ms,scale_460ms_var(--ease-drawer)_80ms] group-focus-within/card:scale-100 group-focus-within/card:opacity-100 group-hover/card:scale-100 group-hover/card:opacity-100">
+            class="origin-[210px_210px] scale-[0.84] opacity-0 [transition:opacity_360ms_var(--ease-out)_100ms,scale_460ms_var(--ease-drawer)_80ms] group-focus-within/card:scale-100 group-focus-within/card:opacity-100 group-hover/card:scale-100 group-hover/card:opacity-100">
             <polygon
               points={HERO_HEX_POINTS}
               stroke-width="1.1"
@@ -251,7 +255,7 @@
                   stroke="var(--ch-light)"
                   stroke-width="1.3"
                   stroke-linejoin="round"
-                  class="[transform-origin:12px_12px] animate-[ch-iris-focus_6.6s_cubic-bezier(0.76,0,0.2,1)_infinite] fill-[color-mix(in_oklch,var(--color-signature)_24%,transparent)] {PAUSED} {PLAY}" />
+                  class="origin-[12px_12px] animate-[ch-iris-focus_6.6s_cubic-bezier(0.76,0,0.2,1)_infinite] fill-[color-mix(in_oklch,var(--color-signature)_24%,transparent)] {PAUSED} {PLAY}" />
                 <circle cx="12" cy="12" r="0.6" fill="var(--ch-light)" opacity="0.85" />
               </g>
             </g>
@@ -262,14 +266,14 @@
       {#if type === "fractal"}
         <div
           aria-hidden="true"
-          class="pointer-events-none absolute top-1/2 left-1/2 z-0 aspect-square w-[196cqmin] -translate-x-1/2 -translate-y-1/2 scale-[1.12] opacity-0 transition duration-[780ms] ease-[var(--ease-drawer)] group-focus-within/card:scale-100 group-focus-within/card:opacity-100 group-focus-within/card:[filter:brightness(0.82)_contrast(1.16)_saturate(1.14)] group-hover/card:scale-100 group-hover/card:opacity-100 group-hover/card:[filter:brightness(0.82)_contrast(1.16)_saturate(1.14)] motion-reduce:transition-none [@media(hover:none)]:hidden">
+          class="pointer-events-none absolute top-1/2 left-1/2 z-0 aspect-square w-[196cqmin] -translate-x-1/2 -translate-y-1/2 scale-[1.12] opacity-0 transition duration-780 ease-drawer group-focus-within/card:scale-100 group-focus-within/card:opacity-100 group-focus-within/card:filter-[brightness(0.82)_contrast(1.16)_saturate(1.14)] group-hover/card:scale-100 group-hover/card:opacity-100 group-hover/card:filter-[brightness(0.82)_contrast(1.16)_saturate(1.14)] motion-reduce:transition-none [@media(hover:none)]:hidden">
           <div class="absolute inset-0 animate-[ch-kaleido-orbit_62s_linear_infinite] {PAUSED} {PLAY}">
             {#each WEDGES as i (i)}
               <div
                 data-ch-wedge
                 class="absolute inset-0 [clip-path:polygon(50%_50%,28.6%_0%,71.4%_0%)]"
                 style:transform={`rotate(${i * 45}deg)${i % 2 === 1 ? " scaleX(-1)" : ""}`}>
-                <div class="absolute -inset-[42%] animate-[ch-kaleido-drift_17s_ease-in-out_infinite] {PAUSED} {PLAY}">
+                <div class="absolute inset-[-42%] animate-[ch-kaleido-drift_17s_ease-in-out_infinite] {PAUSED} {PLAY}">
                   <div
                     class="absolute inset-0 animate-[ch-kaleido-tumble_23s_linear_infinite] bg-cover bg-center {PAUSED} {PLAY}"
                     style:background-image={layer_background}>
@@ -282,20 +286,18 @@
         <div
           aria-hidden="true"
           class="pointer-events-none absolute inset-0 z-0 opacity-0 transition-opacity duration-500 ease-out group-focus-within/card:opacity-[calc(0.45*var(--f6-spiral-gain))] group-hover/card:opacity-[calc(0.45*var(--f6-spiral-gain))] motion-reduce:transition-none [@media(hover:none)]:hidden"
-          style:background="repeating-conic-gradient(from 22.5deg at 50% 50%, color-mix(in oklch, var(--ch-soft-light) 26%, transparent) 0deg 0.8deg,
-          transparent 0.8deg 45deg)">
+          style:background={KALEIDO_SPOKES_BG}>
         </div>
         <div
           aria-hidden="true"
-          class="pointer-events-none absolute -inset-[30%] z-10 animate-[ch-kaleido-orbit_46s_linear_infinite] rounded-full [mask-image:radial-gradient(closest-side,transparent_55%,black_78%,transparent_98%)] opacity-0 transition-opacity duration-500 ease-out [animation-direction:reverse] {PAUSED} {PLAY} group-focus-within/card:opacity-[calc(0.24*var(--f6-spiral-gain))] group-hover/card:opacity-[calc(0.24*var(--f6-spiral-gain))] motion-reduce:transition-none [@media(hover:none)]:hidden"
-          style:background="conic-gradient(from 0deg, transparent 0deg, color-mix(in oklch, var(--color-signature) 68%, transparent) 55deg, transparent 130deg,
-          color-mix(in oklch, var(--color-signature) 38%, transparent) 210deg, transparent 300deg)">
+          class="pointer-events-none absolute inset-[-30%] z-10 animate-[ch-kaleido-orbit_46s_linear_infinite] rounded-full mask-[radial-gradient(closest-side,transparent_55%,black_78%,transparent_98%)] opacity-0 transition-opacity duration-500 ease-out [animation-direction:reverse] {PAUSED} {PLAY} group-focus-within/card:opacity-[calc(0.24*var(--f6-spiral-gain))] group-hover/card:opacity-[calc(0.24*var(--f6-spiral-gain))] motion-reduce:transition-none [@media(hover:none)]:hidden"
+          style:background={KALEIDO_RING_BG}>
         </div>
         {#each ECHOES as i (i)}
           <svg
             aria-hidden="true"
             viewBox="0 0 420 420"
-            class="pointer-events-none absolute top-1/2 left-1/2 z-10 aspect-square w-[88cqmin] -translate-x-1/2 -translate-y-1/2 [transform:scale(0.32)_rotate(0deg)] opacity-0 transition duration-[980ms] ease-[var(--ease-drawer)] group-focus-within/card:[transform:scale(var(--ch-echo-scale))_rotate(var(--ch-echo-rot))] group-focus-within/card:opacity-[clamp(0,calc((0.36-var(--ch-si)*0.055)*max(var(--ch-rest-opacity),0.25)*var(--f6-spiral-gain)),0.72)] group-hover/card:[transform:scale(var(--ch-echo-scale))_rotate(var(--ch-echo-rot))] group-hover/card:opacity-[clamp(0,calc((0.36-var(--ch-si)*0.055)*max(var(--ch-rest-opacity),0.25)*var(--f6-spiral-gain)),0.72)] motion-reduce:transition-none [@media(hover:none)]:hidden"
+            class="pointer-events-none absolute top-1/2 left-1/2 z-10 aspect-square w-[88cqmin] -translate-x-1/2 -translate-y-1/2 transform-[scale(0.32)_rotate(0deg)] opacity-0 transition duration-980 ease-drawer group-focus-within/card:transform-[scale(var(--ch-echo-scale))_rotate(var(--ch-echo-rot))] group-focus-within/card:opacity-[clamp(0,calc((0.36-var(--ch-si)*0.055)*max(var(--ch-rest-opacity),0.25)*var(--f6-spiral-gain)),0.72)] group-hover/card:transform-[scale(var(--ch-echo-scale))_rotate(var(--ch-echo-rot))] group-hover/card:opacity-[clamp(0,calc((0.36-var(--ch-si)*0.055)*max(var(--ch-rest-opacity),0.25)*var(--f6-spiral-gain)),0.72)] motion-reduce:transition-none [@media(hover:none)]:hidden"
             style:--ch-si={i + 1}
             style:--ch-echo-scale={0.56 + (i + 1) * 0.34}
             style:--ch-echo-rot={`${(i + 1) * 38}deg`}>
@@ -306,7 +308,7 @@
           aria-hidden="true"
           viewBox="0 0 420 420"
           class="pointer-events-none absolute top-1/2 left-1/2 z-10 aspect-square w-[168cqmin] -translate-x-1/2 -translate-y-1/2 overflow-visible [@media(hover:none)]:hidden">
-          <g class="[transform-origin:210px_210px] animate-[ch-kaleido-orbit_38s_linear_infinite] {PAUSED} {PLAY}">
+          <g class="origin-[210px_210px] animate-[ch-kaleido-orbit_38s_linear_infinite] {PAUSED} {PLAY}">
             <path
               d={SPIRAL_D}
               pathLength="100"
@@ -370,8 +372,8 @@
               class="opacity-0 [animation-delay:95ms] [stroke-dasharray:20_130] [stroke-dashoffset:100] group-focus-within/card:animate-[ch-ignite_780ms_cubic-bezier(0.22,1,0.36,1)_forwards] group-hover/card:animate-[ch-ignite_780ms_cubic-bezier(0.22,1,0.36,1)_forwards]" />
           </g>
           <g
-            class="[transform-origin:210px_210px] scale-[0.76] opacity-0 [transition:opacity_480ms_var(--ease-out)_150ms,scale_680ms_var(--ease-drawer)_120ms] group-focus-within/card:scale-100 group-focus-within/card:opacity-100 group-hover/card:scale-100 group-hover/card:opacity-100">
-            <g class="[transform-origin:210px_210px] animate-[ch-gentle-breathe_5.4s_ease-in-out_infinite] {PAUSED} {PLAY}">
+            class="origin-[210px_210px] scale-[0.76] opacity-0 [transition:opacity_480ms_var(--ease-out)_150ms,scale_680ms_var(--ease-drawer)_120ms] group-focus-within/card:scale-100 group-focus-within/card:opacity-100 group-hover/card:scale-100 group-hover/card:opacity-100">
+            <g class="origin-[210px_210px] animate-[ch-gentle-breathe_5.4s_ease-in-out_infinite] {PAUSED} {PLAY}">
               <circle
                 cx="210"
                 cy="210"
@@ -399,7 +401,7 @@
             fill="none"
             stroke="var(--ch-light)"
             stroke-width="1.5"
-            class="[transform-origin:210px_210px] opacity-0 group-focus-within/card:animate-[ch-wake-bloom_880ms_var(--ease-drawer)_forwards] group-hover/card:animate-[ch-wake-bloom_880ms_var(--ease-drawer)_forwards]" />
+            class="origin-[210px_210px] opacity-0 group-focus-within/card:animate-[ch-wake-bloom_880ms_var(--ease-drawer)_forwards] group-hover/card:animate-[ch-wake-bloom_880ms_var(--ease-drawer)_forwards]" />
           <circle
             cx="210"
             cy="210"
@@ -407,7 +409,7 @@
             fill="none"
             stroke="var(--ch-light)"
             stroke-width="1.5"
-            class="[transform-origin:210px_210px] opacity-0 [animation-delay:130ms] group-focus-within/card:animate-[ch-wake-bloom_880ms_var(--ease-drawer)_forwards] group-hover/card:animate-[ch-wake-bloom_880ms_var(--ease-drawer)_forwards]" />
+            class="origin-[210px_210px] opacity-0 [animation-delay:130ms] group-focus-within/card:animate-[ch-wake-bloom_880ms_var(--ease-drawer)_forwards] group-hover/card:animate-[ch-wake-bloom_880ms_var(--ease-drawer)_forwards]" />
           <circle
             cx="210"
             cy="210"
@@ -415,7 +417,7 @@
             fill="none"
             stroke="var(--color-signature)"
             stroke-width="1.25"
-            class="[transform-origin:210px_210px] animate-[ch-heartbeat-ripple_4.4s_cubic-bezier(0.22,1,0.36,1)_infinite] opacity-0 {PAUSED} {PLAY}" />
+            class="origin-[210px_210px] animate-[ch-heartbeat-ripple_4.4s_cubic-bezier(0.22,1,0.36,1)_infinite] opacity-0 {PAUSED} {PLAY}" />
           <circle
             cx="210"
             cy="210"
@@ -423,7 +425,7 @@
             fill="none"
             stroke="var(--ch-soft-light)"
             stroke-width="1.25"
-            class="[transform-origin:210px_210px] animate-[ch-heartbeat-ripple_4.4s_cubic-bezier(0.22,1,0.36,1)_infinite] opacity-0 [animation-delay:0.55s] {PAUSED} {PLAY}" />
+            class="origin-[210px_210px] animate-[ch-heartbeat-ripple_4.4s_cubic-bezier(0.22,1,0.36,1)_infinite] opacity-0 [animation-delay:0.55s] {PAUSED} {PLAY}" />
           <circle
             cx="210"
             cy="210"
@@ -431,15 +433,15 @@
             fill="none"
             stroke="var(--color-signature)"
             stroke-width="1.25"
-            class="[transform-origin:210px_210px] animate-[ch-heartbeat-ripple_4.4s_cubic-bezier(0.22,1,0.36,1)_infinite] opacity-0 [animation-delay:2.2s] {PAUSED} {PLAY}" />
+            class="origin-[210px_210px] animate-[ch-heartbeat-ripple_4.4s_cubic-bezier(0.22,1,0.36,1)_infinite] opacity-0 [animation-delay:2.2s] {PAUSED} {PLAY}" />
           <g
-            class="[transform-origin:210px_210px] scale-[0.7] animate-[ch-aura-breathe_4.4s_ease-in-out_infinite] opacity-0 [transition:opacity_560ms_var(--ease-out)_140ms,scale_720ms_var(--ease-drawer)_120ms] group-focus-within/card:scale-100 group-focus-within/card:opacity-[clamp(0,calc(0.26*max(var(--ch-rest-opacity),0.25)*var(--u1-pulse-gain)),0.65)] group-hover/card:scale-100 group-hover/card:opacity-[clamp(0,calc(0.26*max(var(--ch-rest-opacity),0.25)*var(--u1-pulse-gain)),0.65)] {PAUSED} {PLAY}">
+            class="origin-[210px_210px] scale-[0.7] animate-[ch-aura-breathe_4.4s_ease-in-out_infinite] opacity-0 [transition:opacity_560ms_var(--ease-out)_140ms,scale_720ms_var(--ease-drawer)_120ms] group-focus-within/card:scale-100 group-focus-within/card:opacity-[clamp(0,calc(0.26*max(var(--ch-rest-opacity),0.25)*var(--u1-pulse-gain)),0.65)] group-hover/card:scale-100 group-hover/card:opacity-[clamp(0,calc(0.26*max(var(--ch-rest-opacity),0.25)*var(--u1-pulse-gain)),0.65)] {PAUSED} {PLAY}">
             <g transform="translate(210 210) scale(7.4) translate(-12 -12)">
               <path d={EYE_PATH} fill="none" stroke="var(--ch-soft-light)" stroke-width="0.7" />
             </g>
           </g>
           <g
-            class="[transform-origin:210px_210px] scale-x-[0.86] scale-y-[0.18] opacity-0 [transition:opacity_420ms_var(--ease-out)_90ms,scale_640ms_var(--ease-drawer)_70ms] group-focus-within/card:scale-x-100 group-focus-within/card:scale-y-100 group-focus-within/card:opacity-100 group-hover/card:scale-x-100 group-hover/card:scale-y-100 group-hover/card:opacity-100">
+            class="origin-[210px_210px] scale-x-[0.86] scale-y-[0.18] opacity-0 [transition:opacity_420ms_var(--ease-out)_90ms,scale_640ms_var(--ease-drawer)_70ms] group-focus-within/card:scale-x-100 group-focus-within/card:scale-y-100 group-focus-within/card:opacity-100 group-hover/card:scale-x-100 group-hover/card:scale-y-100 group-hover/card:opacity-100">
             <circle
               cx="210"
               cy="210"
@@ -447,10 +449,10 @@
               stroke-width="1"
               class="fill-[oklch(from_var(--color-chalk)_l_c_h/calc(var(--ch-hover-opacity)*0.62))] stroke-[color-mix(in_oklch,var(--color-signature)_36%,transparent)]" />
             <g transform="translate(210 210) scale(4.2) translate(-12 -12)">
-              <g class="[transform-origin:12px_12px] animate-[ch-natural-blink_5.6s_ease-in-out_infinite] {PAUSED} {PLAY}">
+              <g class="origin-[12px_12px] animate-[ch-natural-blink_5.6s_ease-in-out_infinite] {PAUSED} {PLAY}">
                 <path d={EYE_PATH} class="fill-[color-mix(in_oklch,var(--color-signature)_18%,oklch(from_var(--color-black)_l_c_h/0.44))]" />
                 <path d={EYE_PATH} fill="none" stroke="var(--ch-light)" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
-                <g class="[transform:translate(var(--ch-ux,0px),var(--ch-uy,0px))] transition-transform duration-[120ms] ease-[cubic-bezier(0.22,1,0.36,1)]">
+                <g class="transform-[translate(var(--ch-ux,0px),var(--ch-uy,0px))] transition-transform duration-120 ease-[cubic-bezier(0.22,1,0.36,1)]">
                   <path d={PUPIL_PATH} stroke="var(--ch-light)" stroke-width="1.3" class="fill-[color-mix(in_oklch,var(--color-signature)_32%,transparent)]" />
                   <circle cx="12" cy="12" r="0.55" fill="var(--ch-light)" />
                 </g>
@@ -461,15 +463,16 @@
       {/if}
     {/if}
 
-    <div class="pointer-events-none absolute inset-0 z-20 flex items-start justify-end p-tight">
+    <div class="pointer-events-none absolute inset-0 z-20 flex flex-wrap content-start items-start justify-end gap-tight p-tight">
       {#each actions as action (action.label)}
         <span
-          class="pointer-events-auto flex min-h-11 min-w-11 -translate-y-1 items-center justify-center rounded-tight border border-signature/40 bg-[oklch(from_var(--color-chalk)_l_c_h/0.55)] px-tight opacity-0 shadow-standard backdrop-blur-[var(--ch-glass-blur)] transition duration-standard ease-out group-focus-within/card:translate-y-0 group-focus-within/card:opacity-100 group-hover/card:translate-y-0 group-hover/card:opacity-100 motion-reduce:transition-none motion-reduce:group-hover/card:translate-y-0 [@media(hover:none)]:translate-y-0 [@media(hover:none)]:opacity-100">
+          class="pointer-events-auto flex min-h-11 min-w-11 -translate-y-1 items-center justify-center rounded-tight border border-signature/40 bg-[oklch(from_var(--color-chalk)_l_c_h/0.55)] px-tight opacity-0 shadow-standard backdrop-blur-(--ch-glass-blur) transition duration-standard ease-out group-focus-within/card:translate-y-0 group-focus-within/card:opacity-100 group-hover/card:translate-y-0 group-hover/card:opacity-100 motion-reduce:transition-none motion-reduce:group-hover/card:translate-y-0 [@media(hover:none)]:translate-y-0 [@media(hover:none)]:opacity-100">
           <Button
             variant="invisible"
             size="small"
             class="touch-target-coarse text-frisk"
             aria-label={action.label}
+            disabled={action.disabled}
             onclick={(e) => {
               e.stopPropagation();
               action.handler?.();

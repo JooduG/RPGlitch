@@ -43,6 +43,11 @@
   let { is_open = false, card_hand_type = null } = $props();
 
   let hovered_index = $state(null);
+  /** @type {HTMLElement | null} */
+  let dialog_el = $state(null);
+  /** @type {Element | null} */
+  let previously_focused = null;
+  let opened_profile_from_hand = false;
 
   let show_import_modal = $state(false);
   let flight_active = $state(false);
@@ -86,10 +91,20 @@
       cursor_x = 0;
       scroll_angle = 0;
       hovered_index = null;
+      opened_profile_from_hand = false;
+      previously_focused = typeof document !== "undefined" ? document.activeElement : null;
       fan_spring.set(0, { instant: true });
+      tick().then(() => {
+        if (!is_open || !dialog_el) return;
+        if (!dialog_el.contains(document.activeElement)) dialog_el.focus();
+      });
     } else {
       hovered_index = null;
       fan_spring.set(0, { instant: true });
+      if (!opened_profile_from_hand && previously_focused instanceof HTMLElement && previously_focused.isConnected) {
+        previously_focused.focus();
+      }
+      previously_focused = null;
     }
   });
 
@@ -181,6 +196,7 @@
   }
 
   function handle_create_new() {
+    opened_profile_from_hand = true;
     const type = card_hand_type === "fractal" ? "fractal" : "character";
     const draft = create_new(type, { name: `New ${type === "character" ? "Character" : "Fractal"}`, signature_color: pick_random(SIGNATURE_COLORS) });
     app.open_profile(draft, card_hand_type);
@@ -302,12 +318,33 @@
     const step = Math.max(-4, Math.min(4, raw * scale * 0.04));
     scroll_angle = Math.max(-45, Math.min(45, scroll_angle + step));
   }
+  function handle_window_keydown(e) {
+    if (!is_open || show_import_modal) return;
+    if (e.key === "Escape") {
+      app.card_hand.open = false;
+      return;
+    }
+    if (e.key === "Tab" && dialog_el) {
+      const focusables = Array.from(dialog_el.querySelectorAll('[tabindex="0"], button:not([disabled]), [href], input:not([disabled])')).filter(
+        (el) => el instanceof HTMLElement && el.getAttribute("tabindex") !== "-1",
+      );
+      if (focusables.length === 0) return;
+      const first = /** @type {HTMLElement} */ (focusables[0]);
+      const last = /** @type {HTMLElement} */ (focusables[focusables.length - 1]);
+      if (e.shiftKey) {
+        if (document.activeElement === first || !dialog_el.contains(document.activeElement)) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (document.activeElement === last || !dialog_el.contains(document.activeElement)) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+  }
 </script>
 
-<svelte:window
-  onkeydown={(e) => e.key === "Escape" && is_open && !show_import_modal && (app.card_hand.open = false)}
-  onpointermove={handle_pointer_move}
-  onwheel={handle_wheel} />
+<svelte:window onkeydown={handle_window_keydown} onpointermove={handle_pointer_move} onwheel={handle_wheel} />
 
 {#snippet FanSlot({ index, angle, z_index, entity = undefined, role_label = "", reason = null, lift = -0.3, scale = 1.08, dim_unhovered = true, onclick })}
   {@const is_hovered = hovered_index === index}
@@ -359,10 +396,13 @@
 {#if is_open}
   <Backdrop onclick={() => (app.card_hand.open = false)} layer="cardhand">
     <div
+      bind:this={dialog_el}
       in:card_hand_in
       out:card_hand_out|global
-      class="pointer-events-none fixed right-0 bottom-0 left-0 isolate z-overlay flex h-dvh w-screen flex-col items-center justify-end pb-[calc(var(--spacing-grid-row-unit)*0.6)]"
+      class="pointer-events-none fixed right-0 bottom-0 left-0 isolate z-overlay flex h-dvh w-screen flex-col items-center justify-end pb-[calc(var(--spacing-grid-row-unit)*0.6)] outline-none"
       role="dialog"
+      aria-modal="true"
+      tabindex="-1"
       aria-labelledby="hand-title">
       <h2 id="hand-title" class="pointer-events-none z-0 -mb-standard text-center text-frozen text-shadow-(--shadow-standard)">
         {hand_title}

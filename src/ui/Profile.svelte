@@ -8,9 +8,10 @@
   import { ENTITY_TAXONOMY, QUADRANT_ICONS, TEMPORAL_FIELD_SYNTAX, TEMPORAL_KEYS } from "@definitions";
   import { embedder, motion } from "@media";
   import { BracketList, Dialog, MacroText, Modal, TextField } from "@molecules";
-  import { RelationalGraph, VisualWing } from "@organisms"; // AudioWing disabled - saved for later
+  import { RelationalGraph, VisualWing, open_image_preview } from "@organisms"; // AudioWing disabled - saved for later
   import { app, execution, session } from "@state";
   import { auto_resize, download_json_file, entity_avatar_props, format_datetime, get_signature_color, resolve_entity_type, sanitize_entity_id } from "@utils";
+  import { onMount } from "svelte";
   import { fade } from "svelte/transition";
   import { ProfileState, normalize_field_value, parse_bracket_field } from "./Profile.svelte.js";
 
@@ -39,7 +40,10 @@
   const is_fractal = $derived(entity_type === "fractal");
   const is_mobile = $derived(app.viewport.mobile);
   const signature_color = $derived(get_signature_color(profile_state.char, "var(--color-gunmetal)"));
-  const can_swap_slot = $derived(app.view === "storyboard" && (app.editing_slot === "ai" || app.editing_slot === "user" || app.editing_slot === "fractal"));
+  const portrait_meta = $derived.by(() => {
+    const m = profile_state.char?.modifiers;
+    return m ? { prompt: m.prompt, negative_prompt: m.negative_prompt, seed: m.last_generated_seed } : null;
+  });
 
   const active_sections = $derived.by(() => {
     const type = resolve_entity_type(entity_type);
@@ -68,6 +72,15 @@
     if (app.selected_user?.id === id) return "card-slot-user";
     if (app.selected_fractal?.id === id) return "card-slot-fractal";
     return undefined;
+  });
+
+  onMount(() => {
+    const previously_focused = typeof document !== "undefined" ? document.activeElement : null;
+    return () => {
+      if (previously_focused instanceof HTMLElement && previously_focused.isConnected) {
+        previously_focused.focus();
+      }
+    };
   });
 
   // --- EFFECTS ---
@@ -173,14 +186,6 @@
       if (info_container_el) info_container_el.scrollTop = scroll_top;
     });
   }
-
-  function handle_swap_slot() {
-    const slot = app.editing_slot;
-    if (slot !== "ai" && slot !== "user" && slot !== "fractal") return;
-    app.card_hand.type = slot;
-    app.card_hand.open = true;
-    app.toggle_profile(false);
-  }
 </script>
 
 <svelte:window
@@ -261,17 +266,35 @@
             "h-48 w-full items-center justify-center md:items-stretch",
             is_fractal ? "md:h-12 md:min-h-64 md:w-full" : "md:h-full md:w-character-card-width",
           ]}>
-          <div
-            class={[
-              "relative flex h-full w-full items-center justify-center overflow-hidden border-solid border-signature/30 transition-[border-radius] duration-standard",
-              "rounded-tight border-(--spacing-pixel) md:border-0",
-              is_fractal ? "md:rounded-none md:rounded-t-standard md:border-b" : "md:rounded-none md:rounded-l-standard",
-            ]}>
-            {#if profile_state.busy_fields.has("generating-image")}
-              <Shimmer color={signature_color || "var(--color-dev)"} class="rounded-[inherit]" />
-            {/if}
-            <Avatar {...entity_avatar_props(profile_state.char)} contain={true} landscape={is_fractal} />
-          </div>
+          {#if profile_state.char.profile_picture}
+            <button
+              type="button"
+              aria-label="View full portrait"
+              use:tooltip={"View full portrait"}
+              onclick={() => open_image_preview({ src: profile_state.char.profile_picture, metadata: portrait_meta })}
+              class={[
+                "relative flex h-full w-full cursor-pointer items-center justify-center overflow-hidden border-solid border-signature/30 transition-[border-radius] duration-standard focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
+                "rounded-tight border-(--spacing-pixel) md:border-0",
+                is_fractal ? "md:rounded-none md:rounded-t-standard md:border-b" : "md:rounded-none md:rounded-l-standard",
+              ]}>
+              {#if profile_state.busy_fields.has("generating-image")}
+                <Shimmer color={signature_color || "var(--color-dev)"} class="rounded-[inherit]" />
+              {/if}
+              <Avatar {...entity_avatar_props(profile_state.char)} contain={true} landscape={is_fractal} />
+            </button>
+          {:else}
+            <div
+              class={[
+                "relative flex h-full w-full items-center justify-center overflow-hidden border-solid border-signature/30 transition-[border-radius] duration-standard",
+                "rounded-tight border-(--spacing-pixel) md:border-0",
+                is_fractal ? "md:rounded-none md:rounded-t-standard md:border-b" : "md:rounded-none md:rounded-l-standard",
+              ]}>
+              {#if profile_state.busy_fields.has("generating-image")}
+                <Shimmer color={signature_color || "var(--color-dev)"} class="rounded-[inherit]" />
+              {/if}
+              <Avatar {...entity_avatar_props(profile_state.char)} contain={true} landscape={is_fractal} />
+            </div>
+          {/if}
         </div>
 
         <!-- Scrollable Body + Sticky Frosted Footer -->
@@ -646,11 +669,6 @@
           <Icon name="trash" class="size-5" />
         </Button>
       {:else}
-        {#if can_swap_slot}
-          <Button variant="secondary" square={true} actions={[tooltip]} aria-label="Swap entity" onclick={handle_swap_slot} class="touch-target-coarse">
-            <Icon name="shuffle" class="size-5" />
-          </Button>
-        {/if}
         <Button
           variant="secondary"
           square={true}

@@ -10,7 +10,6 @@
   import { parse_message } from "@simulation";
   import { app, execution, session } from "@state";
   import { colorize_entity_mentions, entity_avatar_props, format_time_label, resolve_style_entry, safe_html } from "@utils";
-  import { open_context_menu } from "./ContextMenu.svelte";
   import EntityCard from "./EntityCard.svelte";
 
   let {
@@ -31,6 +30,7 @@
     is_pinned = false,
     is_locked = false,
     on_toggle_pin = undefined,
+    get_entity_actions = () => [],
   } = $props();
 
   let is_focused = $state(false);
@@ -106,22 +106,6 @@
       console.error("Failed to copy text:", e);
     }
   }
-
-  function handle_badge_contextmenu(e) {
-    if (!entity) return;
-    e.preventDefault();
-    e.stopPropagation();
-    open_context_menu({
-      entity,
-      type:
-        is_user ? "user"
-        : is_fractal ? "fractal"
-        : "ai",
-      surface: "storymode",
-      x: e.clientX,
-      y: e.clientY,
-    });
-  }
 </script>
 
 {#snippet HeaderBtn(icon, label, onclick, disabled = false)}
@@ -159,13 +143,13 @@
   <div class="my-tight flex h-character-card-height w-full items-stretch gap-tight max-md:overflow-x-auto md:gap-standard" data-msg-trio>
     {#if a}
       <div class="min-w-0 grow max-md:min-w-28" data-msg-card="ai">
-        <EntityCard entity={a} type="ai" variant="message" onclick={() => app.open_profile(a, "ai")} />
+        <EntityCard entity={a} type="ai" variant="message" actions={get_entity_actions("ai")} onclick={() => app.open_profile(a, "ai")} />
       </div>
     {/if}
     {#if f}
       <div class="flex min-w-0 grow-2 flex-col gap-tight max-md:min-w-56 md:gap-standard" data-msg-card="fractal">
         <div class="min-h-0 flex-1">
-          <EntityCard entity={f} type="fractal" variant="message" onclick={() => app.open_profile(f, "fractal")} />
+          <EntityCard entity={f} type="fractal" variant="message" actions={get_entity_actions("fractal")} onclick={() => app.open_profile(f, "fractal")} />
         </div>
         <div class="grid shrink-0 grid-cols-2 gap-tight md:gap-standard" data-msg-styles>
           {#each story_styles as style (style.kind)}
@@ -188,31 +172,64 @@
     {/if}
     {#if u}
       <div class="min-w-0 grow max-md:min-w-28" data-msg-card="user">
-        <EntityCard entity={u} type="user" variant="message" onclick={() => app.open_profile(u, "user")} />
+        <EntityCard entity={u} type="user" variant="message" actions={get_entity_actions("user")} onclick={() => app.open_profile(u, "user")} />
       </div>
     {/if}
   </div>
 {/snippet}
 
-{#snippet speaker_gutter(side, aria_label)}
-  <button
-    type="button"
-    onclick={(e) => {
-      e.stopPropagation();
-      if (entity) app.toggle_profile(true, entity);
-    }}
-    oncontextmenu={handle_badge_contextmenu}
+{#snippet speaker_gutter(side, role)}
+  {@const gutter_actions = get_entity_actions(role)}
+  <div
     style:--color-signature={signature_color}
+    data-extended={is_extended}
     class={[
-      "pointer-events-auto absolute top-1/2 isolate z-10 m-0 aspect-3/4 w-grid-column-unit -translate-y-1/2 transform-[translateZ(0)] cursor-pointer overflow-hidden rounded-tight border border-solid border-signature bg-black/60 p-0 shadow-ambient transition duration-standard ease-out select-none hover:scale-lift hover:border-signature hover:shadow-[0_0_calc(var(--spacing-unit)*4)_color-mix(in_oklch,var(--color-signature)_20%,transparent)] focus-visible:outline-none",
-      side === "right" ? "right-[calc(var(--spacing-grid-column-unit)*0.5)]" : "left-[calc(var(--spacing-grid-column-unit)*0.5)]",
-    ]}
-    aria-label={aria_label}>
-    <Avatar
-      {...entity_avatar_props(entity)}
-      alt=""
-      class="h-full w-full rounded-[inherit] [&_img]:h-full [&_img]:w-full [&_img]:rounded-[inherit] [&_img]:object-cover [&_img]:object-top" />
-  </button>
+      "group/gutter pointer-events-auto absolute top-1/2 isolate z-10 flex -translate-y-1/2 items-center",
+      side === "right" ? "right-[calc(var(--spacing-grid-column-unit)*0.5)] flex-row-reverse" : "left-[calc(var(--spacing-grid-column-unit)*0.5)] flex-row",
+    ]}>
+    <button
+      type="button"
+      onclick={(e) => {
+        e.stopPropagation();
+        if (entity) app.toggle_profile(true, entity);
+      }}
+      oncontextmenu={(e) => e.preventDefault()}
+      class="relative z-10 m-0 aspect-3/4 w-grid-column-unit shrink-0 transform-[translateZ(0)] cursor-pointer overflow-hidden rounded-tight border border-solid border-signature bg-black/60 p-0 shadow-ambient transition duration-standard ease-out select-none hover:scale-lift hover:border-signature hover:shadow-[0_0_calc(var(--spacing-unit)*4)_color-mix(in_oklch,var(--color-signature)_20%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+      aria-label={`Open ${entity_display_name} profile`}>
+      <Avatar
+        {...entity_avatar_props(entity)}
+        alt=""
+        class="h-full w-full rounded-[inherit] [&_img]:h-full [&_img]:w-full [&_img]:rounded-[inherit] [&_img]:object-cover [&_img]:object-top" />
+    </button>
+
+    {#if gutter_actions.length > 0}
+      <div
+        data-gutter-wing
+        class={[
+          "pointer-events-none flex items-center gap-tight rounded-tight border border-signature/35 bg-[oklch(from_var(--color-chalk)_l_c_h/0.82)] p-tight opacity-0 shadow-ambient backdrop-blur-mist transition-[transform,opacity] duration-standard ease-out motion-reduce:transition-none",
+          side === "right" ? "mr-tight translate-x-2" : "ml-tight -translate-x-2",
+          "group-focus-within/gutter:pointer-events-auto group-focus-within/gutter:translate-x-0 group-focus-within/gutter:opacity-100 group-hover/gutter:pointer-events-auto group-hover/gutter:translate-x-0 group-hover/gutter:opacity-100",
+          is_extended && "[@media(hover:none)]:pointer-events-auto [@media(hover:none)]:translate-x-0 [@media(hover:none)]:opacity-100",
+        ]}>
+        {#each gutter_actions as action (action.label)}
+          <Button
+            variant="invisible"
+            size="small"
+            square={true}
+            actions={[tooltip]}
+            aria-label={action.label}
+            disabled={action.disabled}
+            onclick={(e) => {
+              e.stopPropagation();
+              action.handler?.();
+            }}
+            class="touch-target-coarse text-frisk/90 hover:text-white disabled:opacity-30">
+            <Icon name={action.icon} class="size-4" />
+          </Button>
+        {/each}
+      </div>
+    {/if}
+  </div>
 {/snippet}
 
 {#if (sender !== "system" || app.settings.dev_mode) && (has_display_text || think_block || busy || is_editing || is_bookend)}
@@ -234,7 +251,7 @@
     aria-label="Message Context">
     {#snippet leading()}
       {#if (is_ai || is_fractal) && entity && !is_bookend}
-        {@render speaker_gutter("left", `${is_fractal ? "Fractal" : "Character"} Menu`)}
+        {@render speaker_gutter("left", is_fractal ? "fractal" : "ai")}
       {/if}
     {/snippet}
 
@@ -349,7 +366,7 @@
 
     {#snippet trailing()}
       {#if is_user && entity && !is_bookend}
-        {@render speaker_gutter("right", "User Persona Menu")}
+        {@render speaker_gutter("right", "user")}
       {/if}
     {/snippet}
   </FeedShell>

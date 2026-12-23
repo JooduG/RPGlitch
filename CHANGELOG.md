@@ -15,6 +15,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Interaction Refactor Phase 2 (`ContextMenu` Removal & Focus/A11y Hygiene)**:
+  - Re-exported `open_image_preview` from `@organisms` (`src/ui/organisms/index.js`).
+  - Added interactive portrait lightbox button (with `modifiers` metadata) to `src/ui/Profile.svelte`, removed the footer `Swap` button, and added focus capture/restore on mount/unmount.
+  - Moved `Ghostwrite` into `src/ui/organisms/Console.svelte` as a direct icon button beside the composer and removed `app.ghostwrite_request`.
+  - Added shared `build_storymode_actions()` helper (`src/ui/organisms/storymode-actions.js`) and wired it to both Storymode prologue/epilogue trio cards (`EntityCard` `variant="message"` + `CardHover`) and outward-sliding speaker gutter wings (`.gutter-wing`) in `src/ui/organisms/ChatBubble.svelte`, with `"Open <name> profile"` labels and right-click suppression.
+  - Deleted `src/ui/organisms/ContextMenu.svelte`, pinned tooltip menus/flip rotors in `App.svelte` and `Tooltip.svelte`, `on_dismiss_outside` in `src/utils/actions.js`, and dead `is-swapping-card` rules in `DESIGN.md`.
+  - Added `aria-modal="true"`, focus trap/restore, and keyboard-accessible `aria-disabled` unavailable reasons to `src/ui/organisms/CardHand.svelte` and `EntityCard.svelte`.
+  - Added `src/ui/organisms/ChatBubble.test.js` and updated `Console.test.js`, `CardHand.test.js`, `interface.test.js`, and `dom.test.js`.
+
 - **Cleanup & Lint Fixes**:
   - Removed undefined `signature-transition` class from `src/ui/Profile.svelte`.
   - Unified tooltip delay (`650ms`) and `sideOffset` (`20px`) across text and preview tooltips in `src/ui/atoms/Tooltip.svelte`, softened entrance (`in:scale` `280ms`, `out:scale` `160ms`), and smoothed `CardHand.svelte` close slide-down (`220ms`).

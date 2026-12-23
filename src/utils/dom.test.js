@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { colorize_entity_mentions, on_dismiss_outside, safe_html } from "./actions.js";
+import { colorize_entity_mentions, safe_html } from "./actions.js";
 import {
   download_json_file,
   download_markdown_file,
@@ -171,52 +171,5 @@ describe("colorize_entity_mentions", () => {
     expect(colorize_entity_mentions(container, user, entities)).toBe(0);
     expect(container.querySelectorAll("span[data-entity-mention]")).toHaveLength(1);
     expect(container.textContent).toBe("@JULIEN spoke.");
-  });
-});
-
-describe("on_dismiss_outside", () => {
-  it("triggers dismissal when gesture is outside", () => {
-    const on_dismiss = vi.fn();
-    const should_ignore = vi.fn(() => false);
-    const teardown = on_dismiss_outside(should_ignore, on_dismiss);
-
-    const outside_event = new PointerEvent("pointerdown", { bubbles: true });
-    window.dispatchEvent(outside_event);
-    expect(should_ignore).toHaveBeenCalledWith(outside_event);
-    expect(on_dismiss).toHaveBeenCalledTimes(1);
-
-    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
-    expect(on_dismiss).toHaveBeenCalledTimes(2);
-
-    teardown();
-    window.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
-    expect(on_dismiss).toHaveBeenCalledTimes(2);
-  });
-
-  it("does not trigger when should_ignore returns true", () => {
-    const on_dismiss = vi.fn();
-    const should_ignore = vi.fn(() => true);
-    const teardown = on_dismiss_outside(should_ignore, on_dismiss);
-
-    window.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
-    expect(on_dismiss).not.toHaveBeenCalled();
-
-    teardown();
-  });
-
-  it("ignores child element blur events and only dismisses on window blur", () => {
-    const on_dismiss = vi.fn();
-    const teardown = on_dismiss_outside(() => false, on_dismiss);
-
-    const btn = document.createElement("button");
-    document.body.appendChild(btn);
-    btn.dispatchEvent(new FocusEvent("blur", { bubbles: false }));
-    expect(on_dismiss).not.toHaveBeenCalled();
-
-    window.dispatchEvent(new FocusEvent("blur"));
-    expect(on_dismiss).toHaveBeenCalledTimes(1);
-
-    btn.remove();
-    teardown();
   });
 });

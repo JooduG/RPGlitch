@@ -29,7 +29,7 @@
    * @file src/ui/organisms/RelationalGraph.svelte
    * Radial relationship constellation graph visualizing outgoing and incoming entity bonds.
    */
-  import { Avatar, Icon, pin_tooltip_menu, tooltip } from "@atoms";
+  import { Avatar, Icon, tooltip } from "@atoms";
   import { entities } from "@data";
   import { extract_entity_relationships, parse_relationship_brackets } from "@simulation";
   import { app, session } from "@state";
@@ -315,11 +315,6 @@
           onfocus={() => (hovered_node = node)}
           onblur={() => (hovered_node = null)}
           onclick={() => on_select_entity(node.entity || { name: node.name })}
-          oncontextmenu={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            pin_tooltip_menu(e.currentTarget, { preview: node.preview_payload, text: node.name, x: e.clientX, y: e.clientY });
-          }}
           class={[
             "group absolute z-10 flex -translate-x-1/2 -translate-y-1/2 cursor-pointer flex-col items-center justify-center transition-opacity duration-fast focus-visible:outline focus-visible:outline-offset-1 focus-visible:outline-white",
             node.is_incoming_only && "opacity-muted grayscale hover:opacity-100",
