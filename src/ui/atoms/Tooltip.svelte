@@ -63,8 +63,8 @@
     const side = options?.placement || options?.side || "top";
     const delay =
       typeof options?.delay === "number" ? options.delay
-      : resolved_preview ? 120
-      : 400;
+      : resolved_preview ? 300
+      : 650;
 
     const commit = () => {
       if (is_suppressed || tooltip_state.pinned) return;
@@ -305,7 +305,7 @@
           customAnchor={active_anchor}
           updatePositionStrategy="always"
           side={display_snapshot.side}
-          sideOffset={display_snapshot.preview ? 14 : 10}
+          sideOffset={display_snapshot.preview ? 22 : 20}
           align="center"
           avoidCollisions={true}
           collisionPadding={16}

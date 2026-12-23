@@ -79,7 +79,14 @@
 
   function card_hand_out() {
     if (motion.is_reduced || show_import_modal) return { duration: 0 };
-    return { duration: 150, easing: quartOut, css: (t, u) => `transform: translateY(${u * 100}%); opacity: ${t};` };
+    return {
+      duration: 220,
+      css: (t) => {
+        const p = 1 - t;
+        const ease = 1 - (1 - p) * (1 - p);
+        return `transform: translateY(${ease * 160}px); opacity: ${t};`;
+      },
+    };
   }
 
   function card_deal_in(_node, { index = 0 } = {}) {
