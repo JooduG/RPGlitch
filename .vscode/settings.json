@@ -21,8 +21,8 @@
     "*.svelte": "$(capture).svelte.js, $(capture).test.js, $(capture).svelte.test.js",
     "*.svelte.js": "$(capture).test.js, $(capture).svelte.test.js",
     "App.svelte": "main.js, main.test.js, index.html, *.pjs, config.js",
-    "ignores.master.json": "*ignore",
-    "package.json": "graphit.architecture.json, package-lock.json, .npmrc, .prettierrc*, .markdownlint*.mjs, eslint.config.*, *cache, stylelint.config.*, svelte.config.*, vite.config.*, vitest.config.*, tsconfig.json, types.d.ts, *.code-workspace, skills-lock.json",
+    "ignores.master.json": "*ignore, *cache",
+    "package.json": "graphit.architecture.json, package-lock.json, .npmrc, .prettierrc*, main.pjs, .markdownlint*.mjs, eslint.config.*, stylelint.config.*, svelte.config.*, vite.config.*, vitest.config.*, tsconfig.json, types.d.ts, *.code-workspace, skills-lock.json",
     "README.md": "CHANGELOG.md, DESIGN.md, AGENTS.md, ROADMAP.md, SECURITY.md"
   },
   "files.encoding": "utf8",
@@ -35,9 +35,7 @@
     "**/src/**/index.js": true,
     "**/Thumbs.db": true,
     "**/yarn.lock": true,
-    "imports/**": true,
-    "main.pjs": true,
-    ".*ignore": true
+    "imports/**": true
   },
   "files.insertFinalNewline": true,
   "files.trimFinalNewlines": true,

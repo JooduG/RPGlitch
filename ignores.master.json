@@ -39,7 +39,17 @@
     "**/scratch/**",
     "imports/**"
   ],
-  "gitignore": ["!.env.example", "!package-lock.json", "!**/*main.pjs", "!**/templates/**", "/index.html", "act_output.log", "gha-creds-*.json", ".*ignore"],
+  "gitignore": [
+    "!.env.example",
+    "!package-lock.json",
+    "!**/*main.pjs",
+    "!**/templates/**",
+    "/index.html",
+    "act_output.log",
+    "gha-creds-*.json",
+    "*ignore",
+    "*cache"
+  ],
   "tsconfig": {
     "exclude": [
       "**/.agents/**",
@@ -81,9 +91,7 @@
       "**/src/**/index.js": true,
       "**/Thumbs.db": true,
       "**/yarn.lock": true,
-      "imports/**": true,
-      "main.pjs": true,
-      ".*ignore": true
+      "imports/**": true
     }
   }
 }

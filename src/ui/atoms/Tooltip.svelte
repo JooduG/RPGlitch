@@ -252,6 +252,7 @@
   import { motion } from "@media";
   import { on_dismiss_outside } from "@utils";
   import { Tooltip } from "bits-ui";
+  import { quartOut } from "svelte/easing";
   import { scale } from "svelte/transition";
 
   let { preview_content = null } = $props();
@@ -324,14 +325,8 @@
                     "group relative flex origin-(--transform-origin) flex-col items-center opacity-100 drop-shadow-standard transition-opacity duration-fast ease-out",
                     display_snapshot.pinned ? "pointer-events-auto" : "pointer-events-none",
                   ]}
-                  transition:scale={{
-                    duration:
-                      motion.is_reduced ? 0
-                      : display_snapshot.pinned ? 250
-                      : 150,
-                    start: 0.95,
-                    opacity: 0,
-                  }}>
+                  in:scale={{ duration: motion.is_reduced ? 0 : 280, easing: quartOut, start: 0.94, opacity: 0 }}
+                  out:scale={{ duration: motion.is_reduced ? 0 : 160, easing: quartOut, start: 0.96, opacity: 0 }}>
                   {#if display_snapshot.preview && preview_content}
                     <div data-tooltip-preview>
                       {@render preview_content({ preview: display_snapshot.preview, pinned: display_snapshot.pinned })}

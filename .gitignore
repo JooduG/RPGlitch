@@ -42,4 +42,5 @@ imports/**
 /index.html
 act_output.log
 gha-creds-*.json
-.*ignore
+*ignore
+*cache
