@@ -9,7 +9,7 @@
   import { FeedShell, StoryboardTitle, TextField } from "@molecules";
   import { parse_message } from "@simulation";
   import { app, execution, session } from "@state";
-  import { colorize_entity_mentions, entity_avatar_props, format_time_label, resolve_style_entry, safe_html } from "@utils";
+  import { colorize_entity_mentions, copy_text_to_clipboard, entity_avatar_props, format_time_label, resolve_style_entry, safe_html } from "@utils";
   import EntityCard from "./EntityCard.svelte";
 
   let {
@@ -100,11 +100,7 @@
   }
 
   async function handle_copy() {
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch (e) {
-      console.error("Failed to copy text:", e);
-    }
+    if (!(await copy_text_to_clipboard(text))) console.error("Failed to copy message text to clipboard.");
   }
 </script>
 

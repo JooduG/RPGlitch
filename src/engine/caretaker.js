@@ -46,7 +46,7 @@ export async function write_back_turn_state({ ai, fractal, user, round, outcome,
   if (prose.trim() && !options.signal?.aborted) {
     const dispatched_story_id = session.active_id;
     const dispatched_round = Number(session.round ?? 0);
-    dispatch_consolidation({ ai, user, fractal, story_id: dispatched_story_id, round: dispatched_round }, get_transport(), options.signal).catch((error) => {
+    dispatch_consolidation({ ai, user, fractal, story_id: dispatched_story_id, round: dispatched_round }, get_transport()).catch((error) => {
       console.warn("[Chrono] Caretaker background execution error:", error);
     });
   }
@@ -185,7 +185,7 @@ const caretaker_last_applied_round = new Map();
 /** Consecutive parsed-but-empty passes per target; second strike drains the rows (see run_consolidation_pass). */
 const caretaker_empty_streaks = new Map();
 
-export function dispatch_consolidation({ ai, user, fractal, history, story_id = null, round } = {}, transport, _signal = null) {
+function dispatch_consolidation({ ai, user, fractal, history, story_id = null, round } = {}, transport) {
   const request = { ai, user, fractal, history, story_id, round, transport };
   if (caretaker_active_run) {
     caretaker_pending_request = request;

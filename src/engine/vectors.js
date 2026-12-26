@@ -46,7 +46,7 @@ export function create_first_chunk_stager(ai_quadrant) {
   };
 }
 
-export function combine_weighted_vectors(user_vec, ai_vec, user_weight = 0.65, ai_weight = 0.35) {
+function combine_weighted_vectors(user_vec, ai_vec, user_weight = 0.65, ai_weight = 0.35) {
   if (!user_vec || !ai_vec || user_vec.length !== ai_vec.length) return user_vec || ai_vec || null;
   const out = new Float32Array(user_vec.length);
   let sum_sq = 0;
@@ -61,7 +61,7 @@ export function combine_weighted_vectors(user_vec, ai_vec, user_weight = 0.65, a
   return out;
 }
 
-export function schedule_vector_backfill(story_id, entities) {
+function schedule_vector_backfill(story_id, entities) {
   if (!story_id || typeof window === "undefined") return;
   const model_key = embedder.get_model_key();
   const cast_map = build_cast_map([entities.AI, entities.USER, entities.FRACTAL]);
@@ -111,7 +111,7 @@ export function schedule_vector_backfill(story_id, entities) {
 const _turn_vector_cache = new Map();
 const MAX_TURN_VECTOR_CACHE = 64;
 
-export function get_cached_masked_vector(text, entities) {
+function get_cached_masked_vector(text, entities) {
   if (!text || typeof text !== "string") return null;
   const masked = mask_entity_names(text, entities).trim();
   if (!masked) return null;
@@ -207,10 +207,10 @@ export async function hydrate_retrieval_context(story_id, entities, history) {
     const user_clean = sanitize_for_embedding(rows[user_idx].text, cast_map);
     const ai_clean = sanitize_for_embedding(rows[ai_idx].text, cast_map);
     const [user_vec, ai_vec] = await Promise.all([
-      user_clean ? embedder.embed_query(user_clean, 400) : Promise.resolve(null),
-      ai_clean ? embedder.embed_query(ai_clean, 400) : Promise.resolve(null),
+      user_clean ? embedder.embed_query(user_clean) : Promise.resolve(null),
+      ai_clean ? embedder.embed_query(ai_clean) : Promise.resolve(null),
     ]);
-    query_vector = user_vec && ai_vec ? combine_weighted_vectors(user_vec, ai_vec, 0.65, 0.35) : user_vec || ai_vec || null;
+    query_vector = user_vec && ai_vec ? combine_weighted_vectors(user_vec, ai_vec) : user_vec || ai_vec || null;
   } else {
     const raw_query = rows
       .slice(-3)
@@ -219,7 +219,7 @@ export async function hydrate_retrieval_context(story_id, entities, history) {
       .join(" ");
     const clean_query = sanitize_for_embedding(raw_query, cast_map);
     if (clean_query) {
-      query_vector = await embedder.embed_query(clean_query, 400);
+      query_vector = await embedder.embed_query(clean_query);
     }
   }
   schedule_vector_backfill(story_id, entities);

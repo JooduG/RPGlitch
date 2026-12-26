@@ -8,6 +8,7 @@
   import { Dropdown, Modal, TextField } from "@molecules";
   import { resolve_image_resolution } from "@simulation";
   import { session } from "@state";
+  import { copy_text_to_clipboard } from "@utils";
   import { untrack } from "svelte";
   import { fade } from "svelte/transition";
   import {
@@ -59,11 +60,7 @@
 
   async function copy_text(value) {
     if (value == null || value === "") return;
-    try {
-      await navigator.clipboard.writeText(String(value));
-    } catch (error) {
-      console.error("[ImagePreview] Failed to copy text:", error);
-    }
+    if (!(await copy_text_to_clipboard(value))) console.error("[ImagePreview] Failed to copy text to clipboard.");
   }
 
   function handle_regenerate() {

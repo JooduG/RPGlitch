@@ -436,3 +436,18 @@ export const download_json_file = (filename, value) => download_blob(filename, J
  * @returns {boolean}
  */
 export const download_markdown_file = (filename, markdown) => download_blob(filename, markdown, "text/markdown;charset=utf-8");
+
+/**
+ * Copies text to the clipboard.
+ * @param {string} text
+ * @returns {Promise<boolean>} True when the copy succeeded.
+ */
+export async function copy_text_to_clipboard(text) {
+  if (typeof navigator === "undefined" || !navigator.clipboard) return false;
+  try {
+    await navigator.clipboard.writeText(String(text ?? ""));
+    return true;
+  } catch {
+    return false;
+  }
+}
