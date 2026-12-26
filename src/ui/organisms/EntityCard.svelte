@@ -198,7 +198,8 @@
     if (empty_pointer_frame_id) cancelAnimationFrame(empty_pointer_frame_id);
   });
 
-  const EMPTY_PLAY = "group-hover/card:[animation-play-state:running] group-focus-within/card:[animation-play-state:running]";
+  const EMPTY_PLAY =
+    "group-hover/card:[animation-play-state:running] group-focus-visible/card:[animation-play-state:running] group-has-focus-visible/card:[animation-play-state:running]";
   const EMPTY_PAUSED = "[animation-play-state:paused]";
 
   let card_class = $derived([
@@ -242,7 +243,7 @@
 {#snippet card_content()}
   <div
     class={[
-      "pointer-events-auto relative h-full w-full overflow-hidden rounded-[inherit] transition-opacity duration-standard ease-in-out motion-reduce:transition-none [&_img]:h-full [&_img]:w-full [&_img]:object-cover",
+      "@container-size pointer-events-auto relative h-full w-full overflow-hidden rounded-[inherit] transition-opacity duration-standard ease-in-out motion-reduce:transition-none [&_img]:h-full [&_img]:w-full [&_img]:object-cover",
       disabled ? "opacity-20 grayscale filter"
       : incoming_only ? "opacity-muted grayscale"
       : is_empty ?
@@ -258,28 +259,35 @@
     {:else if is_empty_slot}
       <div
         aria-hidden="true"
-        class="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(circle_at_50%_44%,oklch(from_var(--color-frisk)_l_c_h/0.12)_0%,transparent_62%)] opacity-0 transition-opacity duration-420 ease-out group-focus-within/card:opacity-100 group-hover/card:opacity-100 motion-reduce:transition-none">
+        class="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(circle_at_50%_44%,oklch(from_var(--color-frisk)_l_c_h/0.12)_0%,transparent_62%)] opacity-0 transition-opacity duration-420 ease-out group-hover/card:opacity-100 group-focus-visible/card:opacity-100 group-has-focus-visible/card:opacity-100 motion-reduce:transition-none">
       </div>
-      <svg data-empty-slot-icon={type} viewBox="0 0 240 240" aria-hidden="true" class="pointer-events-none relative z-10 size-44 overflow-visible">
+      <svg
+        data-empty-slot-icon={type}
+        viewBox="0 0 420 420"
+        aria-hidden="true"
+        class={[
+          "pointer-events-none absolute top-[44%] left-1/2 z-10 aspect-square -translate-x-1/2 -translate-y-1/2 overflow-visible",
+          is_fractal ? "w-[101cqmax]" : "w-[110cqmax]",
+        ]}>
         <g
-          class="origin-[120px_120px] [transition:transform_420ms_var(--ease-drawer)] group-focus-within/card:scale-[1.06] group-hover/card:scale-[1.06] motion-reduce:transition-none">
+          class="origin-[210px_210px] [transition:transform_420ms_var(--ease-drawer)] group-hover/card:scale-[1.06] group-focus-visible/card:scale-[1.06] group-has-focus-visible/card:scale-[1.06] motion-reduce:transition-none">
           {#if type === "ai"}
-            <g transform="translate(120 120) scale(2.85) translate(-12 -12)">
+            <g transform="translate(210 210) scale(4.2) translate(-12 -12)">
               <path
                 d={EYE_PATH}
                 fill="none"
-                stroke-width="1.15"
+                stroke-width="1.3"
                 stroke-linecap="round"
                 stroke-linejoin="round"
-                class="stroke-[oklch(from_var(--color-frisk)_l_c_h/0.44)] [transition:stroke_320ms_var(--ease-out),filter_360ms_var(--ease-out)] group-focus-within/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-focus-within/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] group-hover/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-hover/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))]" />
+                class="stroke-[oklch(from_var(--color-frisk)_l_c_h/0.44)] [transition:stroke_320ms_var(--ease-out),filter_360ms_var(--ease-out)] group-hover/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-hover/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] group-focus-visible/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-focus-visible/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] group-has-focus-visible/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-has-focus-visible/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))]" />
               <g class="origin-[12px_12px] animate-[card-hover-process-scan_7.2s_var(--ease-mech)_infinite] {EMPTY_PAUSED} {EMPTY_PLAY}">
                 <path
                   d={IRIS_HEXAGON_PATH}
                   fill="none"
-                  stroke-width="1.15"
+                  stroke-width="1.3"
                   stroke-linecap="round"
                   stroke-linejoin="round"
-                  class="origin-[12px_12px] animate-[card-hover-iris-focus_7.2s_var(--ease-mech)_infinite] stroke-[oklch(from_var(--color-frisk)_l_c_h/0.44)] [transition:stroke_320ms_var(--ease-out),filter_360ms_var(--ease-out)] group-focus-within/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-focus-within/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] group-hover/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-hover/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] {EMPTY_PAUSED} {EMPTY_PLAY}" />
+                  class="origin-[12px_12px] animate-[card-hover-iris-focus_7.2s_var(--ease-mech)_infinite] stroke-[oklch(from_var(--color-frisk)_l_c_h/0.44)] [transition:stroke_320ms_var(--ease-out),filter_360ms_var(--ease-out)] group-hover/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-hover/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] group-focus-visible/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-focus-visible/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] group-has-focus-visible/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-has-focus-visible/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] {EMPTY_PAUSED} {EMPTY_PLAY}" />
               </g>
             </g>
           {:else if type === "fractal"}
@@ -288,45 +296,45 @@
                 <path d={TEARDROP_PATH} />
               </clipPath>
             </defs>
-            <g transform="translate(120 120) scale(3.05) translate(-12 -12)">
+            <g transform="translate(210 210) scale(4.3) translate(-12 -12)">
               <g class="origin-[12px_12px] animate-[card-hover-gentle-breathe_5.2s_ease-in-out_infinite] {EMPTY_PAUSED} {EMPTY_PLAY}">
                 <g clip-path={`url(#${component_id}-empty-fractal-clip)`}>
                   <path
                     d={FRACTAL_SPIRAL_EXTENDED}
                     fill="none"
-                    stroke-width="1.15"
+                    stroke-width="1.3"
                     stroke-linecap="round"
                     stroke-linejoin="round"
-                    class="origin-[12px_12px] animate-[card-hover-transform-rotate-full_6.4s_linear_infinite] stroke-[oklch(from_var(--color-frisk)_l_c_h/0.44)] [transition:stroke_320ms_var(--ease-out),filter_360ms_var(--ease-out)] group-focus-within/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-focus-within/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] group-hover/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-hover/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] {EMPTY_PAUSED} {EMPTY_PLAY}" />
+                    class="origin-[12px_12px] animate-[card-hover-transform-rotate-full_6.4s_linear_infinite] stroke-[oklch(from_var(--color-frisk)_l_c_h/0.44)] [transition:stroke_320ms_var(--ease-out),filter_360ms_var(--ease-out)] group-hover/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-hover/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] group-focus-visible/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-focus-visible/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] group-has-focus-visible/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-has-focus-visible/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] {EMPTY_PAUSED} {EMPTY_PLAY}" />
                 </g>
                 <path
                   d={TEARDROP_PATH}
                   fill="none"
-                  stroke-width="1.15"
+                  stroke-width="1.3"
                   stroke-linecap="round"
                   stroke-linejoin="round"
-                  class="stroke-[oklch(from_var(--color-frisk)_l_c_h/0.44)] [transition:stroke_320ms_var(--ease-out),filter_360ms_var(--ease-out)] group-focus-within/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-focus-within/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] group-hover/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-hover/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))]" />
+                  class="stroke-[oklch(from_var(--color-frisk)_l_c_h/0.44)] [transition:stroke_320ms_var(--ease-out),filter_360ms_var(--ease-out)] group-hover/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-hover/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] group-focus-visible/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-focus-visible/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] group-has-focus-visible/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-has-focus-visible/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))]" />
               </g>
             </g>
           {:else}
-            <g transform="translate(120 120) scale(2.85) translate(-12 -12)">
+            <g transform="translate(210 210) scale(4.2) translate(-12 -12)">
               <g class="origin-[12px_12px] animate-[card-hover-natural-blink_5.4s_ease-in-out_infinite] {EMPTY_PAUSED} {EMPTY_PLAY}">
                 <path
                   d={EYE_PATH}
                   fill="none"
-                  stroke-width="1.15"
+                  stroke-width="1.3"
                   stroke-linecap="round"
                   stroke-linejoin="round"
-                  class="stroke-[oklch(from_var(--color-frisk)_l_c_h/0.44)] [transition:stroke_320ms_var(--ease-out),filter_360ms_var(--ease-out)] group-focus-within/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-focus-within/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] group-hover/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-hover/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))]" />
+                  class="stroke-[oklch(from_var(--color-frisk)_l_c_h/0.44)] [transition:stroke_320ms_var(--ease-out),filter_360ms_var(--ease-out)] group-hover/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-hover/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] group-focus-visible/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-focus-visible/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] group-has-focus-visible/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-has-focus-visible/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))]" />
                 <g
                   class="transform-[translate(var(--card-hover-pupil-x,0px),var(--card-hover-pupil-y,0px))] transition-transform duration-110 ease-[cubic-bezier(0.22,1,0.36,1)]">
                   <path
                     d={PUPIL_PATH}
                     fill="none"
-                    stroke-width="1.15"
+                    stroke-width="1.3"
                     stroke-linecap="round"
                     stroke-linejoin="round"
-                    class="stroke-[oklch(from_var(--color-frisk)_l_c_h/0.44)] [transition:stroke_320ms_var(--ease-out),filter_360ms_var(--ease-out)] group-focus-within/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-focus-within/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] group-hover/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-hover/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))]" />
+                    class="stroke-[oklch(from_var(--color-frisk)_l_c_h/0.44)] [transition:stroke_320ms_var(--ease-out),filter_360ms_var(--ease-out)] group-hover/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-hover/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] group-focus-visible/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-focus-visible/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] group-has-focus-visible/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-has-focus-visible/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))]" />
                 </g>
               </g>
             </g>
@@ -351,10 +359,9 @@
   <div
     class={[
       "pointer-events-none absolute right-0 bottom-0 left-0 z-10 flex h-auto flex-col items-center justify-end overflow-hidden rounded-b-[inherit] text-center transition-opacity duration-standard ease-in-out motion-reduce:transition-none",
-      has_trinity_hover && type === "ai" && "card-hover-ai-scrim",
       !(has_brackets || incoming_only) && "bg-linear-to-t from-black/75 via-black/55 via-45% to-transparent",
       app.view === "storymode" && !is_library ?
-        "opacity-0 group-focus-within/card:opacity-100 group-hover/card:opacity-100 [@media(hover:none)]:opacity-100"
+        "opacity-0 group-hover/card:opacity-100 group-focus-visible/card:opacity-100 group-has-focus-visible/card:opacity-100 [@media(hover:none)]:opacity-100"
       : "opacity-100",
       is_badge ? "min-h-[45%] px-1 pt-2 pb-1.5"
       : is_library ?
@@ -367,76 +374,82 @@
     style:background={has_brackets || incoming_only ?
       "linear-gradient(to top, oklch(from var(--color-bg-gradient-1) l c h / 0.96) 0%, oklch(from var(--color-bg-gradient-1) l c h / 0.86) calc(100% - 2rem), transparent 100%)"
     : undefined}>
-    {#if !hide_title_for_brackets}
-      <svelte:element
-        this={is_library || is_badge ? "h5" : "h2"}
-        data-card-text
-        tabindex={is_heading_action ? 0 : undefined}
-        role={is_heading_action ? "button" : undefined}
-        aria-label={is_heading_action ? aria_label : undefined}
-        onkeydown={is_heading_action ? handle_card_keydown : undefined}
-        class={[
-          is_heading_action &&
-            "pointer-events-auto cursor-pointer outline-none focus-visible:rounded-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
-          "w-full text-center wrap-break-word",
-          is_badge ? "text-frisk" : "text-(--color-signature,var(--color-frisk))",
-          is_badge ? "line-clamp-2" : "line-clamp-3",
-          is_library || is_badge ?
-            "[text-shadow:0_1px_3px_var(--color-bg-gradient-1),0_2px_6px_var(--color-bg-gradient-1)]"
-          : "[text-shadow:0_2px_4px_var(--color-black)]",
-          is_empty &&
-            "text-frisk opacity-60 transition-opacity duration-standard ease-in-out group-hover/card:opacity-100 group-data-[state=open]/trigger:opacity-100 motion-reduce:transition-none",
-        ]}>
-        {#if is_empty}{role_label ||
-            "Create New"}{:else if has_trinity_hover && is_fractal}{#each name.split("") as character, character_index (character_index)}{@const offset_x =
-              Math.round(188 - character_index * 9.5)}<span
-              class="card-hover-fractal-character"
-              style:--card-hover-character-offset-x={`${offset_x}px`}
-              style:--card-hover-character-rotation={`${Math.round((offset_x >= 0 ? 1 : -1) * (110 + (name.length - character_index) * 14))}deg`}
-              style:--card-hover-character-delay={`${Math.round((name.length - 1 - character_index) * 16)}ms`}>
-              {character}
-            </span>{/each}{:else if has_trinity_hover && type === "user"}{#each name.split("") as character, character_index (character_index)}{@const center_index =
-              (name.length - 1) / 2}<span
-              class="card-hover-user-character"
-              style:--card-hover-character-offset-x={`${Math.round((character_index - center_index) * 3.5)}px`}
-              style:--card-hover-character-delay={`${Math.round(Math.abs(character_index - center_index) * 22)}ms`}>
-              {character}
-            </span>{/each}{:else}{name}{/if}
-      </svelte:element>
-    {/if}
+    <div class={["flex w-full flex-col items-center", has_trinity_hover && type === "ai" && "card-hover-ai-scrim"]}>
+      {#if !hide_title_for_brackets}
+        <svelte:element
+          this={is_library || is_badge ? "h5" : "h2"}
+          data-card-text
+          tabindex={is_heading_action ? 0 : undefined}
+          role={is_heading_action ? "button" : undefined}
+          aria-label={is_heading_action ? aria_label : undefined}
+          onkeydown={is_heading_action ? handle_card_keydown : undefined}
+          class={[
+            is_heading_action &&
+              "pointer-events-auto cursor-pointer outline-none focus-visible:rounded-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
+            "w-full text-center wrap-break-word",
+            is_badge ? "text-frisk" : "text-(--color-signature,var(--color-frisk))",
+            is_badge ? "line-clamp-2" : "line-clamp-3",
+            is_library || is_badge ?
+              "[text-shadow:0_1px_3px_var(--color-bg-gradient-1),0_2px_6px_var(--color-bg-gradient-1)]"
+            : "[text-shadow:0_2px_4px_var(--color-black)]",
+            is_empty &&
+              "text-frisk opacity-60 transition-opacity duration-standard ease-in-out group-hover/card:opacity-100 group-data-[state=open]/trigger:opacity-100 motion-reduce:transition-none",
+          ]}>
+          {#if is_empty}{role_label ||
+              "Create New"}{:else if has_trinity_hover && is_fractal}{#each name.split("") as character, character_index (character_index)}{@const offset_x =
+                Math.round(188 - character_index * 9.5)}<span
+                class="card-hover-fractal-character"
+                style:--card-hover-character-offset-x={`${offset_x}px`}
+                style:--card-hover-character-rotation={`${Math.round((offset_x >= 0 ? 1 : -1) * (110 + (name.length - character_index) * 14))}deg`}
+                style:--card-hover-character-delay={`${Math.round((name.length - 1 - character_index) * 16)}ms`}>
+                {character}
+              </span>{/each}{:else if has_trinity_hover && type === "user"}{#each name.split("") as character, character_index (character_index)}{@const center_index =
+                (name.length - 1) / 2}<span
+                class="card-hover-user-character"
+                style:--card-hover-character-offset-x={`${Math.round((character_index - center_index) * 3.5)}px`}
+                style:--card-hover-character-delay={`${Math.round(Math.abs(character_index - center_index) * 22)}ms`}>
+                {character}
+              </span>{/each}{:else}{name}{/if}
+        </svelte:element>
+      {/if}
 
-    {#if incoming_only}
-      <div
-        class="mt-tight flex w-full flex-col items-center gap-1.5 rounded-standard border border-white/10 bg-chalk/80 px-tight py-2 text-center backdrop-blur-mist">
-        <span class="type-uppercase-label text-(--color-signature,var(--color-dev))">Unidirectional Relation</span>
-        <p class="type-body text-balance text-frisk">
-          This connection originates exclusively from <span class="font-bold text-frisk">{name}</span>'s profile. Open their profile to inspect.
+      {#if incoming_only}
+        <div
+          class="mt-tight flex w-full flex-col items-center gap-1.5 rounded-standard border border-white/10 bg-chalk/80 px-tight py-2 text-center backdrop-blur-mist">
+          <span class="type-uppercase-label text-(--color-signature,var(--color-dev))">Unidirectional Relation</span>
+          <p class="type-body text-balance text-frisk">
+            This connection originates exclusively from <span class="font-bold text-frisk">{name}</span>'s profile. Open their profile to inspect.
+          </p>
+        </div>
+      {:else if has_brackets}
+        <div class={[!hide_title_for_brackets && "mt-tight", "w-full overflow-hidden"]}>
+          <BracketList
+            entries={bracket_items}
+            owner={description_owner || entity}
+            entities={display_entities}
+            compact={true}
+            on_select={(ent) => app.open_profile(ent)} />
+        </div>
+      {:else if show_description}
+        <p
+          data-card-text
+          class={[
+            "mt-tight line-clamp-3 max-h-18 type-body wrap-break-word whitespace-normal text-frisk opacity-80 transition-opacity duration-standard ease-in-out [text-shadow:0_1px_3px_oklch(from_var(--color-bg-gradient-1)_l_c_h/0.8)] motion-reduce:transition-none",
+            has_trinity_hover && is_fractal && "card-hover-fractal-summary",
+            has_trinity_hover && type === "user" && "card-hover-user-summary",
+          ]}>
+          {#if entity?.summary}
+            <MacroText
+              text={entity.summary}
+              owner={entity}
+              entities={display_entities}
+              on_select={is_filled_slot ? undefined : (ent) => app.open_profile(ent)} />
+          {:else}
+            No summary provided.
+          {/if}
         </p>
-      </div>
-    {:else if has_brackets}
-      <div class={[!hide_title_for_brackets && "mt-tight", "w-full overflow-hidden"]}>
-        <BracketList
-          entries={bracket_items}
-          owner={description_owner || entity}
-          entities={display_entities}
-          compact={true}
-          on_select={(ent) => app.open_profile(ent)} />
-      </div>
-    {:else if show_description}
-      <p
-        data-card-text
-        class={[
-          "mt-tight line-clamp-3 max-h-18 type-body wrap-break-word whitespace-normal text-frisk opacity-80 transition-opacity duration-standard ease-in-out [text-shadow:0_1px_3px_oklch(from_var(--color-bg-gradient-1)_l_c_h/0.8)] motion-reduce:transition-none",
-          has_trinity_hover && is_fractal && "card-hover-fractal-summary",
-          has_trinity_hover && type === "user" && "card-hover-user-summary",
-        ]}>
-        {#if entity?.summary}
-          <MacroText text={entity.summary} owner={entity} entities={display_entities} on_select={is_filled_slot ? undefined : (ent) => app.open_profile(ent)} />
-        {:else}
-          No summary provided.
-        {/if}
-      </p>
-    {/if}
+      {/if}
+    </div>
   </div>
 {/snippet}
 

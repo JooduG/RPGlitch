@@ -1214,13 +1214,15 @@ html:active-view-transition *::after {
 
 @media (hover: hover) {
   .group\/card:hover .card-hover-ai-scrim,
-  .group\/card:focus-within .card-hover-ai-scrim {
+  .group\/card:focus-visible .card-hover-ai-scrim,
+  .group\/card:has(:focus-visible) .card-hover-ai-scrim {
     transform: scaleX(0.45) translateY(-16px);
     opacity: 0;
   }
 
   .group\/card:hover .card-hover-fractal-character,
-  .group\/card:focus-within .card-hover-fractal-character {
+  .group\/card:focus-visible .card-hover-fractal-character,
+  .group\/card:has(:focus-visible) .card-hover-fractal-character {
     transform: translate3d(var(--card-hover-character-offset-x, 0px), var(--card-hover-character-pull-y, -3em), 0)
       rotate(var(--card-hover-character-rotation, 120deg)) scale(0.08);
     opacity: 0;
@@ -1230,13 +1232,15 @@ html:active-view-transition *::after {
   }
 
   .group\/card:hover .card-hover-fractal-summary,
-  .group\/card:focus-within .card-hover-fractal-summary {
+  .group\/card:focus-visible .card-hover-fractal-summary,
+  .group\/card:has(:focus-visible) .card-hover-fractal-summary {
     transform: translate3d(0, -48px, 0) scale(0.5);
     opacity: 0;
   }
 
   .group\/card:hover .card-hover-user-character,
-  .group\/card:focus-within .card-hover-user-character {
+  .group\/card:focus-visible .card-hover-user-character,
+  .group\/card:has(:focus-visible) .card-hover-user-character {
     transform: translate3d(var(--card-hover-character-offset-x, 0px), -22px, 0) scale(1.12);
     opacity: 0;
     filter: blur(4px);
@@ -1247,7 +1251,8 @@ html:active-view-transition *::after {
   }
 
   .group\/card:hover .card-hover-user-summary,
-  .group\/card:focus-within .card-hover-user-summary {
+  .group\/card:focus-visible .card-hover-user-summary,
+  .group\/card:has(:focus-visible) .card-hover-user-summary {
     transform: translate3d(0, -14px, 0) scale(1.03);
     opacity: 0;
     filter: blur(5px);
@@ -1264,15 +1269,20 @@ html:active-view-transition *::after {
   }
 
   .group\/card:hover .card-hover-ai-scrim,
-  .group\/card:focus-within .card-hover-ai-scrim,
+  .group\/card:focus-visible .card-hover-ai-scrim,
+  .group\/card:has(:focus-visible) .card-hover-ai-scrim,
   .group\/card:hover .card-hover-fractal-character,
-  .group\/card:focus-within .card-hover-fractal-character,
+  .group\/card:focus-visible .card-hover-fractal-character,
+  .group\/card:has(:focus-visible) .card-hover-fractal-character,
   .group\/card:hover .card-hover-fractal-summary,
-  .group\/card:focus-within .card-hover-fractal-summary,
+  .group\/card:focus-visible .card-hover-fractal-summary,
+  .group\/card:has(:focus-visible) .card-hover-fractal-summary,
   .group\/card:hover .card-hover-user-character,
-  .group\/card:focus-within .card-hover-user-character,
+  .group\/card:focus-visible .card-hover-user-character,
+  .group\/card:has(:focus-visible) .card-hover-user-character,
   .group\/card:hover .card-hover-user-summary,
-  .group\/card:focus-within .card-hover-user-summary {
+  .group\/card:focus-visible .card-hover-user-summary,
+  .group\/card:has(:focus-visible) .card-hover-user-summary {
     transform: none;
     opacity: 1;
     filter: none;

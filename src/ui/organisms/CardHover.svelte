@@ -134,7 +134,8 @@
   let animation_frame_id = 0;
   let pending_pointer = null;
 
-  const PLAY = "group-hover/card:[animation-play-state:running] group-focus-within/card:[animation-play-state:running]";
+  const PLAY =
+    "group-hover/card:[animation-play-state:running] group-focus-visible/card:[animation-play-state:running] group-has-focus-visible/card:[animation-play-state:running]";
   const PAUSED = "[animation-play-state:paused]";
 
   function handle_pointer_move(event) {
@@ -206,13 +207,15 @@
     style:--card-hover-user-pulse-gain="1"
     style:--card-hover-user-ring-gain="1"
     onmouseenter={() => (warmed = true)}
-    onfocusin={() => (warmed = true)}
+    onfocusin={(event) => {
+      if (event.target instanceof Element && event.target.matches(":focus-visible")) warmed = true;
+    }}
     onpointermove={tracking ? handle_pointer_move : undefined}
     onpointerleave={tracking ? handle_pointer_leave : undefined}>
     <!-- 100% pure portrait at rest; abyss dims smoothly only on hover/focus -->
     <div
       aria-hidden="true"
-      class="pointer-events-none absolute inset-0 z-10 opacity-0 transition-[opacity,backdrop-filter] duration-standard ease-out group-focus-within/card:opacity-(--card-hover-active-opacity) group-hover/card:opacity-(--card-hover-active-opacity) motion-reduce:transition-none [@media(hover:none)]:opacity-0"
+      class="pointer-events-none absolute inset-0 z-10 opacity-0 transition-[opacity,backdrop-filter] duration-standard ease-out group-hover/card:opacity-(--card-hover-active-opacity) group-focus-visible/card:opacity-(--card-hover-active-opacity) group-has-focus-visible/card:opacity-(--card-hover-active-opacity) motion-reduce:transition-none [@media(hover:none)]:opacity-0"
       style:background={abyss_background}
       style:backdrop-filter={abyss_blur}>
     </div>
@@ -221,7 +224,7 @@
       <svg
         aria-hidden="true"
         viewBox="0 0 420 420"
-        class="pointer-events-none absolute top-1/2 left-1/2 z-10 aspect-square w-[84cqmin] -translate-x-1/2 -translate-y-1/2 opacity-0 transition-opacity duration-fast ease-out group-focus-within/card:opacity-90 group-hover/card:opacity-90 motion-reduce:transition-none">
+        class="pointer-events-none absolute top-1/2 left-1/2 z-10 aspect-square w-[84cqmin] -translate-x-1/2 -translate-y-1/2 opacity-0 transition-opacity duration-fast ease-out group-hover/card:opacity-90 group-focus-visible/card:opacity-90 group-has-focus-visible/card:opacity-90 motion-reduce:transition-none">
         {#if type === "ai"}
           <polygon
             points={HERO_HEXAGON_POINTS}
@@ -269,17 +272,17 @@
           class="pointer-events-none absolute top-1/2 left-1/2 z-0 aspect-square w-[105cqmax] -translate-x-1/2 -translate-y-1/2 [@media(hover:none)]:hidden">
           <div
             data-card-hover-hexagon-layer="1"
-            class="absolute inset-0 animate-[card-hover-hexagon-clockwise-twelve_22s_var(--ease-mech)_infinite] bg-cover bg-center opacity-0 [clip-path:polygon(50%_3%,90.7%_26.5%,90.7%_73.5%,50%_97%,9.3%_73.5%,9.3%_26.5%)] [transition:scale_480ms_var(--ease-mech),opacity_360ms_var(--ease-out),filter_340ms_var(--ease-out)] group-focus-within/card:scale-[1.04] group-focus-within/card:opacity-[0.96] group-focus-within/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.34))_contrast(1.12)] group-hover/card:scale-[1.04] group-hover/card:opacity-[0.96] group-hover/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.34))_contrast(1.12)] {PAUSED} {PLAY}"
+            class="absolute inset-0 animate-[card-hover-hexagon-clockwise-twelve_22s_var(--ease-mech)_infinite] bg-cover bg-center opacity-0 [clip-path:polygon(50%_3%,90.7%_26.5%,90.7%_73.5%,50%_97%,9.3%_73.5%,9.3%_26.5%)] [transition:scale_480ms_var(--ease-mech),opacity_360ms_var(--ease-out),filter_340ms_var(--ease-out)] group-hover/card:scale-[1.04] group-hover/card:opacity-[0.96] group-hover/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.34))_contrast(1.12)] group-focus-visible/card:scale-[1.04] group-focus-visible/card:opacity-[0.96] group-focus-visible/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.34))_contrast(1.12)] group-has-focus-visible/card:scale-[1.04] group-has-focus-visible/card:opacity-[0.96] group-has-focus-visible/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.34))_contrast(1.12)] {PAUSED} {PLAY}"
             style:background-image={layer_background}>
           </div>
           <div
             data-card-hover-hexagon-layer="2"
-            class="absolute inset-0 animate-[card-hover-hexagon-counterclockwise-twelve_22s_var(--ease-mech)_infinite] bg-cover bg-center opacity-0 [clip-path:polygon(50%_17%,78.6%_33.5%,78.6%_66.5%,50%_83%,21.4%_66.5%,21.4%_33.5%)] [transition:scale_480ms_var(--ease-mech)_55ms,opacity_360ms_var(--ease-out)_55ms,filter_340ms_var(--ease-out)_55ms] group-focus-within/card:scale-[1.01] group-focus-within/card:opacity-[0.98] group-focus-within/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.42))_contrast(1.16)] group-hover/card:scale-[1.01] group-hover/card:opacity-[0.98] group-hover/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.42))_contrast(1.16)] {PAUSED} {PLAY}"
+            class="absolute inset-0 animate-[card-hover-hexagon-counterclockwise-twelve_22s_var(--ease-mech)_infinite] bg-cover bg-center opacity-0 [clip-path:polygon(50%_17%,78.6%_33.5%,78.6%_66.5%,50%_83%,21.4%_66.5%,21.4%_33.5%)] [transition:scale_480ms_var(--ease-mech)_55ms,opacity_360ms_var(--ease-out)_55ms,filter_340ms_var(--ease-out)_55ms] group-hover/card:scale-[1.01] group-hover/card:opacity-[0.98] group-hover/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.42))_contrast(1.16)] group-focus-visible/card:scale-[1.01] group-focus-visible/card:opacity-[0.98] group-focus-visible/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.42))_contrast(1.16)] group-has-focus-visible/card:scale-[1.01] group-has-focus-visible/card:opacity-[0.98] group-has-focus-visible/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.42))_contrast(1.16)] {PAUSED} {PLAY}"
             style:background-image={layer_background}>
           </div>
           <div
             data-card-hover-hexagon-layer="3"
-            class="absolute inset-0 animate-[card-hover-hexagon-clockwise-six_22s_var(--ease-mech)_infinite] bg-cover bg-center opacity-0 [clip-path:polygon(50%_31%,66.5%_40.5%,66.5%_59.5%,50%_69%,33.5%_59.5%,33.5%_40.5%)] [transition:scale_480ms_var(--ease-mech)_110ms,opacity_360ms_var(--ease-out)_110ms,filter_340ms_var(--ease-out)_110ms] group-focus-within/card:scale-[0.96] group-focus-within/card:opacity-100 group-focus-within/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.5))_contrast(1.2)] group-hover/card:scale-[0.96] group-hover/card:opacity-100 group-hover/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.5))_contrast(1.2)] {PAUSED} {PLAY}"
+            class="absolute inset-0 animate-[card-hover-hexagon-clockwise-six_22s_var(--ease-mech)_infinite] bg-cover bg-center opacity-0 [clip-path:polygon(50%_31%,66.5%_40.5%,66.5%_59.5%,50%_69%,33.5%_59.5%,33.5%_40.5%)] [transition:scale_480ms_var(--ease-mech)_110ms,opacity_360ms_var(--ease-out)_110ms,filter_340ms_var(--ease-out)_110ms] group-hover/card:scale-[0.96] group-hover/card:opacity-100 group-hover/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.5))_contrast(1.2)] group-focus-visible/card:scale-[0.96] group-focus-visible/card:opacity-100 group-focus-visible/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.5))_contrast(1.2)] group-has-focus-visible/card:scale-[0.96] group-has-focus-visible/card:opacity-100 group-has-focus-visible/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.5))_contrast(1.2)] {PAUSED} {PLAY}"
             style:background-image={layer_background}>
           </div>
         </div>
@@ -291,7 +294,7 @@
             data-card-hover-tick-outer
             fill="none"
             stroke="var(--color-signature)"
-            class="origin-[210px_210px] animate-[card-hover-hexagon-clockwise-twelve_22s_var(--ease-mech)_infinite] opacity-0 transition-opacity duration-420 ease-out group-focus-within/card:opacity-[clamp(0,calc(0.46*max(var(--card-hover-rest-opacity),0.25)*var(--card-hover-ai-line-gain)),0.85)] group-hover/card:opacity-[clamp(0,calc(0.46*max(var(--card-hover-rest-opacity),0.25)*var(--card-hover-ai-line-gain)),0.85)] {PAUSED} {PLAY}">
+            class="origin-[210px_210px] animate-[card-hover-hexagon-clockwise-twelve_22s_var(--ease-mech)_infinite] opacity-0 transition-opacity duration-420 ease-out group-hover/card:opacity-[clamp(0,calc(0.46*max(var(--card-hover-rest-opacity),0.25)*var(--card-hover-ai-line-gain)),0.85)] group-focus-visible/card:opacity-[clamp(0,calc(0.46*max(var(--card-hover-rest-opacity),0.25)*var(--card-hover-ai-line-gain)),0.85)] group-has-focus-visible/card:opacity-[clamp(0,calc(0.46*max(var(--card-hover-rest-opacity),0.25)*var(--card-hover-ai-line-gain)),0.85)] {PAUSED} {PLAY}">
             <circle cx="210" cy="210" r="144" stroke-width="0.75" stroke-dasharray="28 10 3 10" opacity="0.75" />
             {#each AI_OUTER_NOTCHES as notch (notch.angle)}
               <line x1="210" y1={notch.start_y} x2="210" y2={notch.end_y} transform={`rotate(${notch.angle} 210 210)`} stroke-width={notch.stroke_width} />
@@ -301,7 +304,7 @@
             data-card-hover-tick-inner
             fill="none"
             stroke="var(--card-hover-soft-highlight)"
-            class="origin-[210px_210px] animate-[card-hover-hexagon-counterclockwise-twelve_22s_var(--ease-mech)_infinite] opacity-0 transition-opacity duration-420 ease-out group-focus-within/card:opacity-[clamp(0,calc(0.42*max(var(--card-hover-rest-opacity),0.25)*var(--card-hover-ai-line-gain)),0.85)] group-hover/card:opacity-[clamp(0,calc(0.42*max(var(--card-hover-rest-opacity),0.25)*var(--card-hover-ai-line-gain)),0.85)] {PAUSED} {PLAY}">
+            class="origin-[210px_210px] animate-[card-hover-hexagon-counterclockwise-twelve_22s_var(--ease-mech)_infinite] opacity-0 transition-opacity duration-420 ease-out group-hover/card:opacity-[clamp(0,calc(0.42*max(var(--card-hover-rest-opacity),0.25)*var(--card-hover-ai-line-gain)),0.85)] group-focus-visible/card:opacity-[clamp(0,calc(0.42*max(var(--card-hover-rest-opacity),0.25)*var(--card-hover-ai-line-gain)),0.85)] group-has-focus-visible/card:opacity-[clamp(0,calc(0.42*max(var(--card-hover-rest-opacity),0.25)*var(--card-hover-ai-line-gain)),0.85)] {PAUSED} {PLAY}">
             <circle cx="210" cy="210" r="95" stroke-width="0.8" stroke-dasharray="20 8" opacity="0.65" />
             {#each AI_INNER_NOTCHES as notch (notch.angle)}
               <line x1="210" y1={notch.start_y} x2="210" y2={notch.end_y} transform={`rotate(${notch.angle} 210 210)`} stroke-width={notch.stroke_width} />
@@ -316,7 +319,7 @@
                 stroke="var(--color-signature)"
                 stroke-width="1"
                 stroke-linecap="round"
-                class="opacity-0 [stroke-dasharray:100] [stroke-dashoffset:100] [transition:stroke-dashoffset_440ms_var(--ease-mech)_0ms,opacity_280ms_var(--ease-out)_0ms] group-focus-within/card:opacity-[clamp(0,calc(0.32*max(var(--card-hover-rest-opacity),0.25)*var(--card-hover-ai-line-gain)),0.78)] group-focus-within/card:[stroke-dashoffset:0] group-focus-within/card:[transition:stroke-dashoffset_680ms_var(--ease-mech)_40ms,opacity_420ms_var(--ease-out)_60ms] group-hover/card:opacity-[clamp(0,calc(0.32*max(var(--card-hover-rest-opacity),0.25)*var(--card-hover-ai-line-gain)),0.78)] group-hover/card:[stroke-dashoffset:0] group-hover/card:[transition:stroke-dashoffset_680ms_var(--ease-mech)_40ms,opacity_420ms_var(--ease-out)_60ms]" />
+                class="opacity-0 [stroke-dasharray:100] [stroke-dashoffset:100] [transition:stroke-dashoffset_440ms_var(--ease-mech)_0ms,opacity_280ms_var(--ease-out)_0ms] group-hover/card:opacity-[clamp(0,calc(0.32*max(var(--card-hover-rest-opacity),0.25)*var(--card-hover-ai-line-gain)),0.78)] group-hover/card:[stroke-dashoffset:0] group-hover/card:[transition:stroke-dashoffset_680ms_var(--ease-mech)_40ms,opacity_420ms_var(--ease-out)_60ms] group-focus-visible/card:opacity-[clamp(0,calc(0.32*max(var(--card-hover-rest-opacity),0.25)*var(--card-hover-ai-line-gain)),0.78)] group-focus-visible/card:[stroke-dashoffset:0] group-focus-visible/card:[transition:stroke-dashoffset_680ms_var(--ease-mech)_40ms,opacity_420ms_var(--ease-out)_60ms] group-has-focus-visible/card:opacity-[clamp(0,calc(0.32*max(var(--card-hover-rest-opacity),0.25)*var(--card-hover-ai-line-gain)),0.78)] group-has-focus-visible/card:[stroke-dashoffset:0] group-has-focus-visible/card:[transition:stroke-dashoffset_680ms_var(--ease-mech)_40ms,opacity_420ms_var(--ease-out)_60ms]" />
               <path
                 d="M 210 14 L 210 148"
                 pathLength="100"
@@ -325,13 +328,13 @@
                 stroke-width="1.5"
                 stroke-linecap="round"
                 class={[
-                  "opacity-0 filter-[drop-shadow(0_0_6px_color-mix(in_oklch,var(--color-signature)_72%,transparent))] [stroke-dasharray:22_120] [stroke-dashoffset:100] group-focus-within/card:animate-[card-hover-aperture-lock_640ms_var(--ease-mech)_forwards] group-hover/card:animate-[card-hover-aperture-lock_640ms_var(--ease-mech)_forwards]",
+                  "opacity-0 filter-[drop-shadow(0_0_6px_color-mix(in_oklch,var(--color-signature)_72%,transparent))] [stroke-dasharray:22_120] [stroke-dashoffset:100] group-hover/card:animate-[card-hover-aperture-lock_640ms_var(--ease-mech)_forwards] group-focus-visible/card:animate-[card-hover-aperture-lock_640ms_var(--ease-mech)_forwards] group-has-focus-visible/card:animate-[card-hover-aperture-lock_640ms_var(--ease-mech)_forwards]",
                   beam_index % 2 === 1 && "[animation-delay:70ms]",
                 ]} />
             </g>
           {/each}
           <g
-            class="origin-[210px_210px] scale-[0.76] opacity-0 [transition:opacity_280ms_var(--ease-out)_0ms,scale_420ms_var(--ease-mech)_0ms] group-focus-within/card:scale-100 group-focus-within/card:opacity-100 group-focus-within/card:[transition:opacity_380ms_var(--ease-out)_110ms,scale_520ms_var(--ease-mech)_90ms] group-hover/card:scale-100 group-hover/card:opacity-100 group-hover/card:[transition:opacity_380ms_var(--ease-out)_110ms,scale_520ms_var(--ease-mech)_90ms]">
+            class="origin-[210px_210px] scale-[0.76] opacity-0 [transition:opacity_280ms_var(--ease-out)_0ms,scale_420ms_var(--ease-mech)_0ms] group-hover/card:scale-100 group-hover/card:opacity-100 group-hover/card:[transition:opacity_380ms_var(--ease-out)_110ms,scale_520ms_var(--ease-mech)_90ms] group-focus-visible/card:scale-100 group-focus-visible/card:opacity-100 group-focus-visible/card:[transition:opacity_380ms_var(--ease-out)_110ms,scale_520ms_var(--ease-mech)_90ms] group-has-focus-visible/card:scale-100 group-has-focus-visible/card:opacity-100 group-has-focus-visible/card:[transition:opacity_380ms_var(--ease-out)_110ms,scale_520ms_var(--ease-mech)_90ms]">
             <polygon
               points={HERO_HEXAGON_POINTS}
               stroke-width="1.15"
@@ -368,26 +371,26 @@
           class="pointer-events-none absolute top-1/2 left-1/2 z-0 aspect-square w-[125cqmax] -translate-x-1/2 -translate-y-1/2 [@media(hover:none)]:hidden">
           <div
             data-card-hover-spiral-layer="1"
-            class="absolute inset-0 animate-[card-hover-rotate-full_28s_linear_infinite] bg-cover bg-center opacity-0 [transition:opacity_460ms_var(--ease-out),transform_860ms_var(--ease-drawer),filter_420ms_var(--ease-out)] group-focus-within/card:transform-[rotate(calc(18deg*var(--card-hover-fractal-twist)))_scale(1.06)] group-focus-within/card:opacity-[0.96] group-focus-within/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.32))_contrast(1.14)] group-hover/card:transform-[rotate(calc(18deg*var(--card-hover-fractal-twist)))_scale(1.06)] group-hover/card:opacity-[0.96] group-hover/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.32))_contrast(1.14)] {PAUSED} {PLAY}"
+            class="absolute inset-0 animate-[card-hover-rotate-full_28s_linear_infinite] bg-cover bg-center opacity-0 [transition:opacity_460ms_var(--ease-out),transform_860ms_var(--ease-drawer),filter_420ms_var(--ease-out)] group-hover/card:transform-[rotate(calc(18deg*var(--card-hover-fractal-twist)))_scale(1.06)] group-hover/card:opacity-[0.96] group-hover/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.32))_contrast(1.14)] group-focus-visible/card:transform-[rotate(calc(18deg*var(--card-hover-fractal-twist)))_scale(1.06)] group-focus-visible/card:opacity-[0.96] group-focus-visible/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.32))_contrast(1.14)] group-has-focus-visible/card:transform-[rotate(calc(18deg*var(--card-hover-fractal-twist)))_scale(1.06)] group-has-focus-visible/card:opacity-[0.96] group-has-focus-visible/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.32))_contrast(1.14)] {PAUSED} {PLAY}"
             style:clip-path={SPIRAL_CLIP_OUTER}
             style:background-image={layer_background}>
           </div>
           <div
             data-card-hover-spiral-layer="2"
-            class="absolute inset-0 animate-[card-hover-rotate-full_38s_linear_infinite] bg-cover bg-center opacity-0 [transition:opacity_460ms_var(--ease-out),transform_860ms_var(--ease-drawer),filter_420ms_var(--ease-out)] group-focus-within/card:transform-[rotate(calc(32deg*var(--card-hover-fractal-twist)))_scale(1.03)] group-focus-within/card:opacity-[0.98] group-focus-within/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.42))_contrast(1.18)] group-hover/card:transform-[rotate(calc(32deg*var(--card-hover-fractal-twist)))_scale(1.03)] group-hover/card:opacity-[0.98] group-hover/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.42))_contrast(1.18)] {PAUSED} {PLAY}"
+            class="absolute inset-0 animate-[card-hover-rotate-full_38s_linear_infinite] bg-cover bg-center opacity-0 [transition:opacity_460ms_var(--ease-out),transform_860ms_var(--ease-drawer),filter_420ms_var(--ease-out)] group-hover/card:transform-[rotate(calc(32deg*var(--card-hover-fractal-twist)))_scale(1.03)] group-hover/card:opacity-[0.98] group-hover/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.42))_contrast(1.18)] group-focus-visible/card:transform-[rotate(calc(32deg*var(--card-hover-fractal-twist)))_scale(1.03)] group-focus-visible/card:opacity-[0.98] group-focus-visible/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.42))_contrast(1.18)] group-has-focus-visible/card:transform-[rotate(calc(32deg*var(--card-hover-fractal-twist)))_scale(1.03)] group-has-focus-visible/card:opacity-[0.98] group-has-focus-visible/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.42))_contrast(1.18)] {PAUSED} {PLAY}"
             style:clip-path={SPIRAL_CLIP_MIDDLE}
             style:background-image={layer_background}>
           </div>
           <div
             data-card-hover-spiral-layer="3"
-            class="absolute inset-0 animate-[card-hover-rotate-full_19s_linear_infinite] bg-cover bg-center opacity-0 [transition:opacity_460ms_var(--ease-out),transform_860ms_var(--ease-drawer),filter_420ms_var(--ease-out)] group-focus-within/card:transform-[rotate(calc(42deg*var(--card-hover-fractal-twist)))_scale(0.96)] group-focus-within/card:opacity-100 group-focus-within/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.52))_contrast(1.24)] group-hover/card:transform-[rotate(calc(42deg*var(--card-hover-fractal-twist)))_scale(0.96)] group-hover/card:opacity-100 group-hover/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.52))_contrast(1.24)] {PAUSED} {PLAY}"
+            class="absolute inset-0 animate-[card-hover-rotate-full_19s_linear_infinite] bg-cover bg-center opacity-0 [transition:opacity_460ms_var(--ease-out),transform_860ms_var(--ease-drawer),filter_420ms_var(--ease-out)] group-hover/card:transform-[rotate(calc(42deg*var(--card-hover-fractal-twist)))_scale(0.96)] group-hover/card:opacity-100 group-hover/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.52))_contrast(1.24)] group-focus-visible/card:transform-[rotate(calc(42deg*var(--card-hover-fractal-twist)))_scale(0.96)] group-focus-visible/card:opacity-100 group-focus-visible/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.52))_contrast(1.24)] group-has-focus-visible/card:transform-[rotate(calc(42deg*var(--card-hover-fractal-twist)))_scale(0.96)] group-has-focus-visible/card:opacity-100 group-has-focus-visible/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.52))_contrast(1.24)] {PAUSED} {PLAY}"
             style:clip-path={SPIRAL_CLIP_INNER}
             style:background-image={layer_background}>
           </div>
         </div>
         <div
           aria-hidden="true"
-          class="pointer-events-none absolute top-1/2 left-1/2 z-10 aspect-square w-[53cqmax] -translate-x-1/2 -translate-y-1/2 scale-[0.76] rounded-full bg-[radial-gradient(circle,color-mix(in_oklch,var(--color-signature)_24%,transparent)_0%,transparent_68%)] opacity-0 [transition:opacity_520ms_var(--ease-out),scale_680ms_var(--ease-drawer)] group-focus-within/card:scale-[1.1] group-focus-within/card:opacity-[clamp(0,calc(0.65*var(--card-hover-fractal-spiral-gain)),1)] group-hover/card:scale-[1.1] group-hover/card:opacity-[clamp(0,calc(0.65*var(--card-hover-fractal-spiral-gain)),1)] [@media(hover:none)]:hidden">
+          class="pointer-events-none absolute top-1/2 left-1/2 z-10 aspect-square w-[53cqmax] -translate-x-1/2 -translate-y-1/2 scale-[0.76] rounded-full bg-[radial-gradient(circle,color-mix(in_oklch,var(--color-signature)_24%,transparent)_0%,transparent_68%)] opacity-0 [transition:opacity_520ms_var(--ease-out),scale_680ms_var(--ease-drawer)] group-hover/card:scale-[1.1] group-hover/card:opacity-[clamp(0,calc(0.65*var(--card-hover-fractal-spiral-gain)),1)] group-focus-visible/card:scale-[1.1] group-focus-visible/card:opacity-[clamp(0,calc(0.65*var(--card-hover-fractal-spiral-gain)),1)] group-has-focus-visible/card:scale-[1.1] group-has-focus-visible/card:opacity-[clamp(0,calc(0.65*var(--card-hover-fractal-spiral-gain)),1)] [@media(hover:none)]:hidden">
         </div>
         <svg
           aria-hidden="true"
@@ -420,7 +423,7 @@
                   stroke="var(--card-hover-soft-highlight)"
                   stroke-width="1.45"
                   stroke-linecap="round"
-                  class="opacity-0 [stroke-dasharray:100] [stroke-dashoffset:100] [transition:stroke-dashoffset_580ms_var(--ease-drawer)_0ms,opacity_320ms_var(--ease-out)_0ms] group-focus-within/card:opacity-[clamp(0,calc(0.34*max(var(--card-hover-rest-opacity),0.25)*var(--card-hover-fractal-spiral-gain)),0.72)] group-focus-within/card:[stroke-dashoffset:0] group-focus-within/card:[transition:stroke-dashoffset_920ms_var(--ease-drawer)_30ms,opacity_480ms_var(--ease-out)_60ms] group-hover/card:opacity-[clamp(0,calc(0.34*max(var(--card-hover-rest-opacity),0.25)*var(--card-hover-fractal-spiral-gain)),0.72)] group-hover/card:[stroke-dashoffset:0] group-hover/card:[transition:stroke-dashoffset_920ms_var(--ease-drawer)_30ms,opacity_480ms_var(--ease-out)_60ms]" />
+                  class="opacity-0 [stroke-dasharray:100] [stroke-dashoffset:100] [transition:stroke-dashoffset_580ms_var(--ease-drawer)_0ms,opacity_320ms_var(--ease-out)_0ms] group-hover/card:opacity-[clamp(0,calc(0.34*max(var(--card-hover-rest-opacity),0.25)*var(--card-hover-fractal-spiral-gain)),0.72)] group-hover/card:[stroke-dashoffset:0] group-hover/card:[transition:stroke-dashoffset_920ms_var(--ease-drawer)_30ms,opacity_480ms_var(--ease-out)_60ms] group-focus-visible/card:opacity-[clamp(0,calc(0.34*max(var(--card-hover-rest-opacity),0.25)*var(--card-hover-fractal-spiral-gain)),0.72)] group-focus-visible/card:[stroke-dashoffset:0] group-focus-visible/card:[transition:stroke-dashoffset_920ms_var(--ease-drawer)_30ms,opacity_480ms_var(--ease-out)_60ms] group-has-focus-visible/card:opacity-[clamp(0,calc(0.34*max(var(--card-hover-rest-opacity),0.25)*var(--card-hover-fractal-spiral-gain)),0.72)] group-has-focus-visible/card:[stroke-dashoffset:0] group-has-focus-visible/card:[transition:stroke-dashoffset_920ms_var(--ease-drawer)_30ms,opacity_480ms_var(--ease-out)_60ms]" />
                 <path
                   d={FRACTAL_ARC_OUTWARD}
                   pathLength="100"
@@ -430,7 +433,7 @@
                   stroke-width="1.05"
                   stroke-linecap="round"
                   transform="rotate(180 12 12)"
-                  class="opacity-0 [stroke-dasharray:100] [stroke-dashoffset:100] [transition:stroke-dashoffset_640ms_var(--ease-drawer)_0ms,opacity_320ms_var(--ease-out)_0ms] group-focus-within/card:opacity-[clamp(0,calc(0.20*max(var(--card-hover-rest-opacity),0.25)*var(--card-hover-fractal-spiral-gain)),0.48)] group-focus-within/card:[stroke-dashoffset:0] group-focus-within/card:[transition:stroke-dashoffset_1020ms_var(--ease-drawer)_90ms,opacity_540ms_var(--ease-out)_110ms] group-hover/card:opacity-[clamp(0,calc(0.20*max(var(--card-hover-rest-opacity),0.25)*var(--card-hover-fractal-spiral-gain)),0.48)] group-hover/card:[stroke-dashoffset:0] group-hover/card:[transition:stroke-dashoffset_1020ms_var(--ease-drawer)_90ms,opacity_540ms_var(--ease-out)_110ms]" />
+                  class="opacity-0 [stroke-dasharray:100] [stroke-dashoffset:100] [transition:stroke-dashoffset_640ms_var(--ease-drawer)_0ms,opacity_320ms_var(--ease-out)_0ms] group-hover/card:opacity-[clamp(0,calc(0.20*max(var(--card-hover-rest-opacity),0.25)*var(--card-hover-fractal-spiral-gain)),0.48)] group-hover/card:[stroke-dashoffset:0] group-hover/card:[transition:stroke-dashoffset_1020ms_var(--ease-drawer)_90ms,opacity_540ms_var(--ease-out)_110ms] group-focus-visible/card:opacity-[clamp(0,calc(0.20*max(var(--card-hover-rest-opacity),0.25)*var(--card-hover-fractal-spiral-gain)),0.48)] group-focus-visible/card:[stroke-dashoffset:0] group-focus-visible/card:[transition:stroke-dashoffset_1020ms_var(--ease-drawer)_90ms,opacity_540ms_var(--ease-out)_110ms] group-has-focus-visible/card:opacity-[clamp(0,calc(0.20*max(var(--card-hover-rest-opacity),0.25)*var(--card-hover-fractal-spiral-gain)),0.48)] group-has-focus-visible/card:[stroke-dashoffset:0] group-has-focus-visible/card:[transition:stroke-dashoffset_1020ms_var(--ease-drawer)_90ms,opacity_540ms_var(--ease-out)_110ms]" />
                 <path
                   d={FRACTAL_ARC_OUTWARD}
                   pathLength="100"
@@ -439,13 +442,13 @@
                   stroke="var(--card-hover-highlight)"
                   stroke-width="1.9"
                   stroke-linecap="round"
-                  class="opacity-0 filter-[drop-shadow(0_0_6px_color-mix(in_oklch,var(--color-signature)_72%,transparent))] [stroke-dasharray:22_120] [stroke-dashoffset:100] group-focus-within/card:animate-[card-hover-spiral-ignite_760ms_var(--ease-drawer)_forwards] group-hover/card:animate-[card-hover-spiral-ignite_760ms_var(--ease-drawer)_forwards]" />
+                  class="opacity-0 filter-[drop-shadow(0_0_6px_color-mix(in_oklch,var(--color-signature)_72%,transparent))] [stroke-dasharray:22_120] [stroke-dashoffset:100] group-hover/card:animate-[card-hover-spiral-ignite_760ms_var(--ease-drawer)_forwards] group-focus-visible/card:animate-[card-hover-spiral-ignite_760ms_var(--ease-drawer)_forwards] group-has-focus-visible/card:animate-[card-hover-spiral-ignite_760ms_var(--ease-drawer)_forwards]" />
               </g>
             </g>
           </g>
 
           <g
-            class="origin-[210px_210px] scale-[0.72] opacity-0 [transition:opacity_300ms_var(--ease-out)_0ms,scale_460ms_var(--ease-drawer)_0ms] group-focus-within/card:scale-100 group-focus-within/card:opacity-100 group-focus-within/card:[transition:opacity_420ms_var(--ease-out)_120ms,scale_580ms_var(--ease-drawer)_100ms] group-hover/card:scale-100 group-hover/card:opacity-100 group-hover/card:[transition:opacity_420ms_var(--ease-out)_120ms,scale_580ms_var(--ease-drawer)_100ms]">
+            class="origin-[210px_210px] scale-[0.72] opacity-0 [transition:opacity_300ms_var(--ease-out)_0ms,scale_460ms_var(--ease-drawer)_0ms] group-hover/card:scale-100 group-hover/card:opacity-100 group-hover/card:[transition:opacity_420ms_var(--ease-out)_120ms,scale_580ms_var(--ease-drawer)_100ms] group-focus-visible/card:scale-100 group-focus-visible/card:opacity-100 group-focus-visible/card:[transition:opacity_420ms_var(--ease-out)_120ms,scale_580ms_var(--ease-drawer)_100ms] group-has-focus-visible/card:scale-100 group-has-focus-visible/card:opacity-100 group-has-focus-visible/card:[transition:opacity_420ms_var(--ease-out)_120ms,scale_580ms_var(--ease-drawer)_100ms]">
             <g class="origin-[210px_210px] animate-[card-hover-gentle-breathe_5.2s_ease-in-out_infinite] {PAUSED} {PLAY}">
               <circle
                 cx="210"
@@ -487,19 +490,19 @@
           <div class="absolute inset-0 animate-[card-hover-lens-pulse_6.4s_ease-in-out_infinite] {PAUSED} {PLAY}">
             <div
               data-card-hover-lens-layer="1"
-              class="absolute inset-0 animate-[card-hover-rotate-full_30s_linear_infinite] bg-cover bg-center opacity-0 [transition:opacity_460ms_var(--ease-out),transform_840ms_var(--ease-drawer),filter_420ms_var(--ease-out)] group-focus-within/card:transform-[rotate(calc(24deg*var(--card-hover-user-twist)))_scale(1.06)] group-focus-within/card:opacity-[0.96] group-focus-within/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.32))_contrast(1.14)] group-hover/card:transform-[rotate(calc(24deg*var(--card-hover-user-twist)))_scale(1.06)] group-hover/card:opacity-[0.96] group-hover/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.32))_contrast(1.14)] {PAUSED} {PLAY}"
+              class="absolute inset-0 animate-[card-hover-rotate-full_30s_linear_infinite] bg-cover bg-center opacity-0 [transition:opacity_460ms_var(--ease-out),transform_840ms_var(--ease-drawer),filter_420ms_var(--ease-out)] group-hover/card:transform-[rotate(calc(24deg*var(--card-hover-user-twist)))_scale(1.06)] group-hover/card:opacity-[0.96] group-hover/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.32))_contrast(1.14)] group-focus-visible/card:transform-[rotate(calc(24deg*var(--card-hover-user-twist)))_scale(1.06)] group-focus-visible/card:opacity-[0.96] group-focus-visible/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.32))_contrast(1.14)] group-has-focus-visible/card:transform-[rotate(calc(24deg*var(--card-hover-user-twist)))_scale(1.06)] group-has-focus-visible/card:opacity-[0.96] group-has-focus-visible/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.32))_contrast(1.14)] {PAUSED} {PLAY}"
               style:clip-path={VESICA_CLIP_OUTER}
               style:background-image={layer_background}>
             </div>
             <div
               data-card-hover-lens-layer="2"
-              class="absolute inset-0 animate-[card-hover-rotate-full_23s_linear_infinite_reverse] bg-cover bg-center opacity-0 [transition:opacity_460ms_var(--ease-out),transform_840ms_var(--ease-drawer),filter_420ms_var(--ease-out)] group-focus-within/card:transform-[rotate(calc(-36deg*var(--card-hover-user-twist)))_scale(1.02)] group-focus-within/card:opacity-[0.98] group-focus-within/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.42))_contrast(1.18)] group-hover/card:transform-[rotate(calc(-36deg*var(--card-hover-user-twist)))_scale(1.02)] group-hover/card:opacity-[0.98] group-hover/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.42))_contrast(1.18)] {PAUSED} {PLAY}"
+              class="absolute inset-0 animate-[card-hover-rotate-full_23s_linear_infinite_reverse] bg-cover bg-center opacity-0 [transition:opacity_460ms_var(--ease-out),transform_840ms_var(--ease-drawer),filter_420ms_var(--ease-out)] group-hover/card:transform-[rotate(calc(-36deg*var(--card-hover-user-twist)))_scale(1.02)] group-hover/card:opacity-[0.98] group-hover/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.42))_contrast(1.18)] group-focus-visible/card:transform-[rotate(calc(-36deg*var(--card-hover-user-twist)))_scale(1.02)] group-focus-visible/card:opacity-[0.98] group-focus-visible/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.42))_contrast(1.18)] group-has-focus-visible/card:transform-[rotate(calc(-36deg*var(--card-hover-user-twist)))_scale(1.02)] group-has-focus-visible/card:opacity-[0.98] group-has-focus-visible/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.42))_contrast(1.18)] {PAUSED} {PLAY}"
               style:clip-path={VESICA_CLIP_MIDDLE}
               style:background-image={layer_background}>
             </div>
             <div
               data-card-hover-lens-layer="3"
-              class="absolute inset-0 animate-[card-hover-rotate-full_17s_linear_infinite] bg-cover bg-center opacity-0 [transition:opacity_460ms_var(--ease-out),transform_840ms_var(--ease-drawer),filter_420ms_var(--ease-out)] group-focus-within/card:transform-[rotate(calc(52deg*var(--card-hover-user-twist)))_scale(0.95)] group-focus-within/card:opacity-100 group-focus-within/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.52))_contrast(1.24)] group-hover/card:transform-[rotate(calc(52deg*var(--card-hover-user-twist)))_scale(0.95)] group-hover/card:opacity-100 group-hover/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.52))_contrast(1.24)] {PAUSED} {PLAY}"
+              class="absolute inset-0 animate-[card-hover-rotate-full_17s_linear_infinite] bg-cover bg-center opacity-0 [transition:opacity_460ms_var(--ease-out),transform_840ms_var(--ease-drawer),filter_420ms_var(--ease-out)] group-hover/card:transform-[rotate(calc(52deg*var(--card-hover-user-twist)))_scale(0.95)] group-hover/card:opacity-100 group-hover/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.52))_contrast(1.24)] group-focus-visible/card:transform-[rotate(calc(52deg*var(--card-hover-user-twist)))_scale(0.95)] group-focus-visible/card:opacity-100 group-focus-visible/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.52))_contrast(1.24)] group-has-focus-visible/card:transform-[rotate(calc(52deg*var(--card-hover-user-twist)))_scale(0.95)] group-has-focus-visible/card:opacity-100 group-has-focus-visible/card:filter-[brightness(calc(1-var(--card-hover-active-opacity)*0.52))_contrast(1.24)] {PAUSED} {PLAY}"
               style:clip-path={VESICA_CLIP_INNER}
               style:background-image={layer_background}>
             </div>
@@ -517,7 +520,7 @@
             stroke="var(--color-signature)"
             stroke-width="0.75"
             stroke-dasharray="18 10"
-            class="origin-[210px_210px] scale-[0.84] animate-[card-hover-aura-breathe_7.6s_ease-in-out_infinite] opacity-0 [transition:opacity_460ms_var(--ease-out),scale_620ms_var(--ease-drawer)] group-focus-within/card:scale-100 group-focus-within/card:opacity-[clamp(0,calc(0.36*max(var(--card-hover-rest-opacity),0.25)*var(--card-hover-user-ring-gain)),0.75)] group-hover/card:scale-100 group-hover/card:opacity-[clamp(0,calc(0.36*max(var(--card-hover-rest-opacity),0.25)*var(--card-hover-user-ring-gain)),0.75)] {PAUSED} {PLAY}" />
+            class="origin-[210px_210px] scale-[0.84] animate-[card-hover-aura-breathe_7.6s_ease-in-out_infinite] opacity-0 [transition:opacity_460ms_var(--ease-out),scale_620ms_var(--ease-drawer)] group-hover/card:scale-100 group-hover/card:opacity-[clamp(0,calc(0.36*max(var(--card-hover-rest-opacity),0.25)*var(--card-hover-user-ring-gain)),0.75)] group-focus-visible/card:scale-100 group-focus-visible/card:opacity-[clamp(0,calc(0.36*max(var(--card-hover-rest-opacity),0.25)*var(--card-hover-user-ring-gain)),0.75)] group-has-focus-visible/card:scale-100 group-has-focus-visible/card:opacity-[clamp(0,calc(0.36*max(var(--card-hover-rest-opacity),0.25)*var(--card-hover-user-ring-gain)),0.75)] {PAUSED} {PLAY}" />
           <circle
             cx="210"
             cy="210"
@@ -525,7 +528,7 @@
             fill="none"
             stroke="var(--card-hover-soft-highlight)"
             stroke-width="0.7"
-            class="origin-[210px_210px] scale-[0.84] animate-[card-hover-aura-breathe_7.6s_ease-in-out_infinite] opacity-0 [animation-delay:-3.8s] [transition:opacity_460ms_var(--ease-out),scale_620ms_var(--ease-drawer)] group-focus-within/card:scale-100 group-focus-within/card:opacity-[clamp(0,calc(0.36*max(var(--card-hover-rest-opacity),0.25)*var(--card-hover-user-ring-gain)),0.75)] group-hover/card:scale-100 group-hover/card:opacity-[clamp(0,calc(0.36*max(var(--card-hover-rest-opacity),0.25)*var(--card-hover-user-ring-gain)),0.75)] {PAUSED} {PLAY}" />
+            class="origin-[210px_210px] scale-[0.84] animate-[card-hover-aura-breathe_7.6s_ease-in-out_infinite] opacity-0 [animation-delay:-3.8s] [transition:opacity_460ms_var(--ease-out),scale_620ms_var(--ease-drawer)] group-hover/card:scale-100 group-hover/card:opacity-[clamp(0,calc(0.36*max(var(--card-hover-rest-opacity),0.25)*var(--card-hover-user-ring-gain)),0.75)] group-focus-visible/card:scale-100 group-focus-visible/card:opacity-[clamp(0,calc(0.36*max(var(--card-hover-rest-opacity),0.25)*var(--card-hover-user-ring-gain)),0.75)] group-has-focus-visible/card:scale-100 group-has-focus-visible/card:opacity-[clamp(0,calc(0.36*max(var(--card-hover-rest-opacity),0.25)*var(--card-hover-user-ring-gain)),0.75)] {PAUSED} {PLAY}" />
           <circle
             cx="210"
             cy="210"
@@ -533,7 +536,7 @@
             fill="none"
             stroke="var(--card-hover-highlight)"
             stroke-width="1.4"
-            class="origin-[210px_210px] scale-[0.35] opacity-0 group-focus-within/card:animate-[card-hover-wake-bloom_820ms_var(--ease-drawer)_forwards] group-hover/card:animate-[card-hover-wake-bloom_820ms_var(--ease-drawer)_forwards]" />
+            class="origin-[210px_210px] scale-[0.35] opacity-0 group-hover/card:animate-[card-hover-wake-bloom_820ms_var(--ease-drawer)_forwards] group-focus-visible/card:animate-[card-hover-wake-bloom_820ms_var(--ease-drawer)_forwards] group-has-focus-visible/card:animate-[card-hover-wake-bloom_820ms_var(--ease-drawer)_forwards]" />
           <circle
             cx="210"
             cy="210"
@@ -551,13 +554,13 @@
             stroke-width="1.05"
             class="origin-[210px_210px] scale-[0.5] animate-[card-hover-heartbeat-ripple_5.4s_cubic-bezier(0.22,1,0.36,1)_infinite] opacity-0 [animation-delay:2.7s] {PAUSED} {PLAY}" />
           <g
-            class="origin-[210px_210px] scale-[0.76] animate-[card-hover-aura-breathe_6.2s_ease-in-out_infinite] opacity-0 [transition:opacity_420ms_var(--ease-out)_0ms,scale_560ms_var(--ease-drawer)_0ms] group-focus-within/card:scale-100 group-focus-within/card:opacity-[clamp(0,calc(0.26*max(var(--card-hover-rest-opacity),0.25)*var(--card-hover-user-pulse-gain)),0.6)] group-focus-within/card:[transition:opacity_560ms_var(--ease-out)_140ms,scale_720ms_var(--ease-drawer)_120ms] group-hover/card:scale-100 group-hover/card:opacity-[clamp(0,calc(0.26*max(var(--card-hover-rest-opacity),0.25)*var(--card-hover-user-pulse-gain)),0.6)] group-hover/card:[transition:opacity_560ms_var(--ease-out)_140ms,scale_720ms_var(--ease-drawer)_120ms] {PAUSED} {PLAY}">
+            class="origin-[210px_210px] scale-[0.76] animate-[card-hover-aura-breathe_6.2s_ease-in-out_infinite] opacity-0 [transition:opacity_420ms_var(--ease-out)_0ms,scale_560ms_var(--ease-drawer)_0ms] group-hover/card:scale-100 group-hover/card:opacity-[clamp(0,calc(0.26*max(var(--card-hover-rest-opacity),0.25)*var(--card-hover-user-pulse-gain)),0.6)] group-hover/card:[transition:opacity_560ms_var(--ease-out)_140ms,scale_720ms_var(--ease-drawer)_120ms] group-focus-visible/card:scale-100 group-focus-visible/card:opacity-[clamp(0,calc(0.26*max(var(--card-hover-rest-opacity),0.25)*var(--card-hover-user-pulse-gain)),0.6)] group-focus-visible/card:[transition:opacity_560ms_var(--ease-out)_140ms,scale_720ms_var(--ease-drawer)_120ms] group-has-focus-visible/card:scale-100 group-has-focus-visible/card:opacity-[clamp(0,calc(0.26*max(var(--card-hover-rest-opacity),0.25)*var(--card-hover-user-pulse-gain)),0.6)] group-has-focus-visible/card:[transition:opacity_560ms_var(--ease-out)_140ms,scale_720ms_var(--ease-drawer)_120ms] {PAUSED} {PLAY}">
             <g transform="translate(210 210) scale(7.4) translate(-12 -12)">
               <path d={EYE_PATH} fill="none" stroke="var(--card-hover-soft-highlight)" stroke-width="0.7" />
             </g>
           </g>
           <g
-            class="origin-[210px_210px] scale-x-[0.86] scale-y-[0.18] opacity-0 [transition:opacity_280ms_var(--ease-out)_0ms,scale_420ms_var(--ease-drawer)_0ms] group-focus-within/card:scale-x-100 group-focus-within/card:scale-y-100 group-focus-within/card:opacity-100 group-focus-within/card:[transition:opacity_420ms_var(--ease-out)_90ms,scale_640ms_var(--ease-drawer)_70ms] group-hover/card:scale-x-100 group-hover/card:scale-y-100 group-hover/card:opacity-100 group-hover/card:[transition:opacity_420ms_var(--ease-out)_90ms,scale_640ms_var(--ease-drawer)_70ms]">
+            class="origin-[210px_210px] scale-x-[0.86] scale-y-[0.18] opacity-0 [transition:opacity_280ms_var(--ease-out)_0ms,scale_420ms_var(--ease-drawer)_0ms] group-hover/card:scale-x-100 group-hover/card:scale-y-100 group-hover/card:opacity-100 group-hover/card:[transition:opacity_420ms_var(--ease-out)_90ms,scale_640ms_var(--ease-drawer)_70ms] group-focus-visible/card:scale-x-100 group-focus-visible/card:scale-y-100 group-focus-visible/card:opacity-100 group-focus-visible/card:[transition:opacity_420ms_var(--ease-out)_90ms,scale_640ms_var(--ease-drawer)_70ms] group-has-focus-visible/card:scale-x-100 group-has-focus-visible/card:scale-y-100 group-has-focus-visible/card:opacity-100 group-has-focus-visible/card:[transition:opacity_420ms_var(--ease-out)_90ms,scale_640ms_var(--ease-drawer)_70ms]">
             <circle
               cx="210"
               cy="210"
@@ -596,12 +599,12 @@
     {#if actions.length > 0}
       <div
         class={[
-          "pointer-events-none absolute inset-0 z-20 grid gap-tight p-3 opacity-0 [transition:opacity_220ms_var(--ease-out)_0ms] group-focus-within/card:opacity-100 group-focus-within/card:[transition:opacity_280ms_var(--ease-out)_170ms] group-hover/card:opacity-100 group-hover/card:[transition:opacity_280ms_var(--ease-out)_170ms] motion-reduce:transition-none [@media(hover:none)]:opacity-100",
+          "pointer-events-none absolute inset-0 z-20 grid gap-tight p-3 opacity-0 [transition:opacity_220ms_var(--ease-out)_0ms] group-hover/card:opacity-100 group-hover/card:[transition:opacity_280ms_var(--ease-out)_170ms] group-focus-visible/card:opacity-100 group-focus-visible/card:[transition:opacity_280ms_var(--ease-out)_170ms] group-has-focus-visible/card:opacity-100 group-has-focus-visible/card:[transition:opacity_280ms_var(--ease-out)_170ms] motion-reduce:transition-none [@media(hover:none)]:opacity-100",
           type === "fractal" ? "grid-cols-[1fr_112px_1fr] grid-rows-1 items-center" : "grid-cols-1 grid-rows-[auto_112px_auto] content-center",
         ]}>
         <div
           class={[
-            "flex flex-col gap-tight [transition:transform_420ms_var(--ease-drawer)_0ms] group-focus-within/card:transform-[translate3d(0,0,0)] group-focus-within/card:[transition:transform_460ms_var(--ease-drawer)_150ms] group-hover/card:transform-[translate3d(0,0,0)] group-hover/card:[transition:transform_460ms_var(--ease-drawer)_150ms] motion-reduce:transition-none [@media(hover:none)]:transform-[translate3d(0,0,0)]",
+            "flex flex-col gap-tight [transition:transform_420ms_var(--ease-drawer)_0ms] group-hover/card:transform-[translate3d(0,0,0)] group-hover/card:[transition:transform_460ms_var(--ease-drawer)_150ms] group-focus-visible/card:transform-[translate3d(0,0,0)] group-focus-visible/card:[transition:transform_460ms_var(--ease-drawer)_150ms] group-has-focus-visible/card:transform-[translate3d(0,0,0)] group-has-focus-visible/card:[transition:transform_460ms_var(--ease-drawer)_150ms] motion-reduce:transition-none [@media(hover:none)]:transform-[translate3d(0,0,0)]",
             type === "fractal" ? "transform-[translate3d(-14px,0,0)]" : "transform-[translate3d(0,-14px,0)]",
           ]}>
           {#each wing_first as action (action.label)}
@@ -611,7 +614,7 @@
         <div aria-hidden="true" class="pointer-events-none"></div>
         <div
           class={[
-            "flex flex-col gap-tight [transition:transform_420ms_var(--ease-drawer)_0ms] group-focus-within/card:transform-[translate3d(0,0,0)] group-focus-within/card:[transition:transform_460ms_var(--ease-drawer)_150ms] group-hover/card:transform-[translate3d(0,0,0)] group-hover/card:[transition:transform_460ms_var(--ease-drawer)_150ms] motion-reduce:transition-none [@media(hover:none)]:transform-[translate3d(0,0,0)]",
+            "flex flex-col gap-tight [transition:transform_420ms_var(--ease-drawer)_0ms] group-hover/card:transform-[translate3d(0,0,0)] group-hover/card:[transition:transform_460ms_var(--ease-drawer)_150ms] group-focus-visible/card:transform-[translate3d(0,0,0)] group-focus-visible/card:[transition:transform_460ms_var(--ease-drawer)_150ms] group-has-focus-visible/card:transform-[translate3d(0,0,0)] group-has-focus-visible/card:[transition:transform_460ms_var(--ease-drawer)_150ms] motion-reduce:transition-none [@media(hover:none)]:transform-[translate3d(0,0,0)]",
             type === "fractal" ? "transform-[translate3d(14px,0,0)]" : "transform-[translate3d(0,14px,0)]",
           ]}>
           {#each wing_second as action (action.label)}

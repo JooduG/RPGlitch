@@ -15,6 +15,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Final Trinity Card Hover Refinements (Gradient Layer, Empty Icon Scale & Focus Parity)**:
+  - Kept `EntityCard.svelte`'s bottom shadow gradient stationary above `CardHover` animations by moving `card-hover-ai-scrim` to an inner text wrapper inside the gradient container.
+  - Matched empty Storyboard slot SVG icons (`ai`, `fractal`, `user`) 1:1 in coordinate system (`viewBox="0 0 420 420"`), container scaling (`110cqmax` / `101cqmax`), and stroke weight (`1.3`) to the selected hover hero icons.
+  - Decoupled mouse-click / restored focus from hover by switching `DESIGN.md`, `CardHover.svelte`, and `EntityCard.svelte` from `:focus-within` to `:focus-visible` + `:has(:focus-visible)` and guarding `onfocusin` with `:focus-visible`.
+
 - **Final Trinity Storyboard Hover & Empty-Slot Animations (Zero Abbreviations)**:
   - Replaced abbreviated `ch-*` / `f6-*` / `a1-*` / `u1-*` tokens, keyframes, and utilities in `DESIGN.md` (and synced `src/media/design.css` + `src/utils/tokens.js` via `npm run design:sync`) with full-word `--card-hover-*` tokens, `card-hover-*` keyframes, and `card-hover-*` scrim utilities (`card-hover-ai-scrim`, `card-hover-fractal-character`, `card-hover-fractal-summary`, `card-hover-user-character`, `card-hover-user-summary`).
   - Upgraded `src/ui/organisms/CardHover.svelte` to match `rpglitch_final_trinity_handoff_spec.html`: 100% pure portrait at rest, shared two-wing HUD leaving a `112px` clear center window (vertical on characters, horizontal on Fractal), percentage-scaled diagonal-covering frames (`build_spiral_arm_clip`, `build_vesica_horizontal_clip`), unique `$props.id()` SVG `<clipPath>`/`<radialGradient>`/`<mask>` IDs, 24/12 AI watchmaker ticks + 6 beams, 3 Fractal nautilus spiral bands + outward icon arc + 1:1 spinning spiral, and 3 User vesica eye-lenses + iris rings + pointer-tracked pupil (`±2.1px` / `±1.1px`).
