@@ -107,3 +107,9 @@
 - **Trigger**: Applying recommendations from generic AI-RP/web motion reports (spring-physics guides, design-system token tables, View Transition tutorials) directly to RPGlitch surfaces.
 - **Wrong Behavior**: Adding underdamped overshoot springs (ζ ≈ 0.6–0.85), calling raw `document.startViewTransition()`, adopting a 0 ms tier for high-frequency controls, animating streamed prose word-by-word, or permitting theme hover transforms — each silently violates a lane invariant, the zero-overshoot rule, or the `guarded_transition()` single-flight contract. See [report-precedence.md](./references/report-precedence.md) for the adopted/rejected ledger.
 - **Correct Behavior**: Treat external reports as references, not amendments. Local empirical rules (this skill + PITFALLS) govern: springs stay critically damped for UI, View Transitions go through `guarded_transition()` on true slot morphs only, the 150 ms fast token stays the high-frequency floor, live token streaming carries no per-word motion, and hover transforms stay banned in theme CSS.
+
+## Pitfall 18: Tailwind v4 `scale-*` Mismatch With `transition-[transform]` & Unsynced Hover Durations (Occurrences: 1)
+
+- **Trigger**: Animating hover scale on SVG `<g>` or card elements with Tailwind v4 `scale-*` utilities (`scale-pulse`, `scale-[1.06]`) alongside custom hover transitions.
+- **Wrong Behavior**: Pairing `group-hover/card:scale-*` with `[transition:transform_...]` (Tailwind v4 `scale-*` writes the individual CSS `scale` property, not `transform`, so the scale snaps instantly) or mixing hardcoded `320ms`/`360ms`/`420ms` durations across sibling border/glow/icon/label hover transitions.
+- **Correct Behavior**: Pair Tailwind v4 `scale-*` utilities with `transition-[scale]` and synchronize all sibling hover transitions on a surface to shared `DESIGN.md` tokens (`duration-standard` / `--transition-duration-standard`, `duration-fast`, `ease-out` / `--ease-out`, `scale-pulse`).

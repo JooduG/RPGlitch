@@ -195,3 +195,15 @@
 - **Trigger**: Rendering `<Avatar>` as a small inline thumbnail (e.g., inside `Dropdown.svelte` items).
 - **Wrong Behavior**: Passing `class="size-6 shrink-0 ..."` directly to `<Avatar>`, which gets overridden by `Avatar.svelte`'s built-in `h-full w-full` classes, expanding the avatar across the flex row and squashing sibling text.
 - **Correct Behavior**: Wrap `<Avatar>` in a sized container (`<div class="size-6 shrink-0 overflow-hidden ..."><Avatar ... /></div>`) so `h-full w-full` fills the wrapper cleanly.
+
+## Pitfall 33: Copying External Handoff/Spec Shortcodes Into `DESIGN.md` & Svelte (Occurrences: 1)
+
+- **Trigger**: Porting CSS tokens, `@keyframes`, `@utility` classes, `data-*` hooks, or JS math helpers from an external HTML prototype/handoff spec into `DESIGN.md` or `src/ui/`.
+- **Wrong Behavior**: Preserving prototype prefixes (`ch-*`, `f6-*`, `a1-*`, `u1-*`, `em-*`) or terse math/DOM abbreviations (`uid`, `pts`, `pct`, `nx`/`ny`/`ux`/`uy`, `raf_id`).
+- **Correct Behavior**: Translate every imported token, keyframe, utility, attribute, and identifier into full-word domain names (`--card-hover-*`, `card-hover-*`, `component_id`, `outer_points`, `normalized_x`, `pupil_x`, `animation_frame_id`) before committing to `DESIGN.md` or `src/`.
+
+## Pitfall 34: `:focus-within` Trapping Cards in Hover State & `Button variant="bare"` Stripping Borders (Occurrences: 1)
+
+- **Trigger**: Adding keyboard parity to hover-revealed card overlays (`CardHover.svelte`, `EntityCard.svelte`) where `CardHand` restores focus on close, or styling custom buttons with `<Button variant="bare">`.
+- **Wrong Behavior**: Using `group-focus-within/card:` and unguarded `onfocusin` (mouse clicks and programmatic focus restore lock newly selected cards into dimmed hover/HUD state); passing bare `border border-signature/55` to `<Button variant="bare">` (silently killed by `Button.svelte`'s `border-none bg-transparent p-0`).
+- **Correct Behavior**: Use `group-focus-visible/card:` + `group-has-focus-visible/card:` (and `:focus-visible, :has(:focus-visible)` in `DESIGN.md`) and guard `onfocusin` with `matches(":focus-visible")`. When styling `<Button variant="bare">`, override with `border! border-solid!` / `bg-[...]!` / `px-*!` or use standard `Button` sizes (`h-10` / `size="md"`).
