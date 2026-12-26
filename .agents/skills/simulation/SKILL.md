@@ -15,7 +15,7 @@ description: Operational runbook for RPGlitch's simulation engine (`src/engine/`
 
 ### Rank 4 (`src/engine/`)
 
-- **Transport (`src/engine/transport.js`)**: `get_transport()`, `create_live_stream_fn()`, `is_abort_error()`, `get_mock_message()`; delegates single-flight priority queuing (`LLM_PRIORITY`, `enqueue_llm_job`) to `src/utils/async.js`.
+- **Transport (`src/engine/transport.js`)**: `get_transport()`, `create_live_stream_fn()`, `is_abort_error()`, `get_mock_message()`; delegates single-flight FIFO queuing (`enqueue_llm_job`, started jobs never interrupted) to `src/utils/async.js`.
 - **Stateless Turn Steps (`src/engine/turns.js`)**: Zero `@state` imports.
   - **Character Turn**: `run_generation_step`, `continue_generation_step`, `resolve_continuation_separator`.
   - **Background / Schemas**: `run_memory_consolidation_step`, `run_schema_extraction_step`, `run_image_prompt_step`.

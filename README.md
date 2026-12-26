@@ -50,7 +50,7 @@ flowchart TD
 
 - [src/main.js](./src/main.js): Composition root exposing `app_bootstrap` (`{ async init() }`) and test-only `reset_bootstrap_guard()`. Hardens environment (`install_environment_hardening`), ensures theme tokens (`ensure_theme_tokens`), awaits `seed_premades()`, hydrates stores/audio/entities, and mounts `<App />`.
 - [src/App.svelte](./src/App.svelte): Root Svelte 5 shell hosting the backdrop, `<ImagePreview />`, 12-column stage (`<Storyboard />` or `<Storymode />`), persistent `<footer>` `<Console />`, `<Profile />`, `<Tooltip />`, and `<LayoutGrid />`.
-- [src/config.js](./src/config.js): Zero-dependency frozen constants leaf exporting `TIMING_MS`, `PATIENCE_POLICY`, `LLM_PRIORITY`, `LENGTH_THRESHOLDS`, `EMOTIONAL_WEIGHT`, `CONTEXT_BUDGET`, `IMAGE_POLICY`, and `ROLES`.
+- [src/config.js](./src/config.js): Zero-dependency frozen constants leaf exporting `TIMING_MS`, `PATIENCE_POLICY`, `LENGTH_THRESHOLDS`, `EMOTIONAL_WEIGHT`, `CONTEXT_BUDGET`, `IMAGE_POLICY`, and `ROLES`.
 - [main.pjs](./main.pjs) & [src/index.html](./src/index.html): Perchance generator metadata and `data-no-vault` `capturePlugins()` polling (`generate_text`, `generate_image`, `fetch_web`).
 - **Tooling**: [package.json](./package.json), [vite.config.js](./vite.config.js), [vitest.config.js](./vitest.config.js), [eslint.config.js](./eslint.config.js), [.markdownlint-cli2.mjs](./.markdownlint-cli2.mjs), and [tsconfig.json](./tsconfig.json).
 
@@ -61,14 +61,14 @@ flowchart TD
 Strict 4-tier downward UI hierarchy: `@ui` views -> `@organisms` -> `@molecules` -> `@atoms`. Raw `bits-ui` primitives remain encapsulated inside `@atoms` and `@molecules`.
 
 - **Views (`@ui`, [src/ui/index.js](./src/ui/index.js))**: Exports `Profile` (`Profile.svelte.js`), `Storyboard`, `storyboard` (`StoryboardController`, `deck_geometry`, `claimed_entity_lock`), `Storymode`, and re-exports `Console`.
-- **Organisms (`@organisms`, [src/ui/organisms/index.js](./src/ui/organisms/index.js))**: Exports `CardHand`, `ChatBubble`, `Console`, `DevBubble`, `DevWing`, `EntityCard`, `ImageBubble`, `ImagePreview` (`ImagePreview.svelte.js`), `RelationalGraph`, `StoryLibrary`, and `VisualWing` (`AudioWing.svelte` kept orphaned/unexported).
+- **Organisms (`@organisms`, [src/ui/organisms/index.js](./src/ui/organisms/index.js))**: Exports `CardHand`, `ChatBubble`, `Console`, `ContextMenu`, `DevBubble`, `DevWing`, `EntityCard`, `ImageBubble`, `ImagePreview` (`ImagePreview.svelte.js`), `RelationalGraph`, `StoryLibrary`, and `VisualWing` (`AudioWing.svelte` kept orphaned/unexported).
 - **Molecules (`@molecules`, [src/ui/molecules/index.js](./src/ui/molecules/index.js))**: Domain-agnostic widgets (`BracketList`, `CardSkeleton`, `Dialog`, `Dropdown`, `MacroText`, `Modal`, `SourceField`, `StoryboardTitle`, `StoryCard`, `TextField`, `UndoToast`).
 - **Atoms (`@atoms`, [src/ui/atoms/index.js](./src/ui/atoms/index.js))**: Primitive controls (`Accordion`, `Avatar`, `Backdrop`, `Button`, `Icon`, `Label`, `LayoutGrid`, `ProgressBar`, `ScrollArea`, `Shimmer`, `Slider`, `Toggle`, `Tooltip`, `Typewriter`) plus `tooltip` / `pin_tooltip_menu` / `hide_tooltip` controls.
 
 ### Rank 4 - Simulation Engine (`src/engine/`)
 
 - **Public Barrel ([src/engine/index.js](./src/engine/index.js))**: Exports `chrono_engine`, `generate_closing`, `generate_user_draft`, and `run_mock` (`chrono.svelte.js`); `import_entities` and `parse_entity_profile` (`lifecycle.js`); and `capture_story_image` and `refine_image_prompt` (`scenography.js`).
-- **Internal Chain**: `transport.js` (single-flight `LLM_PRIORITY` gate + Perchance `generate_text` / mock streaming), `turns.js` (stateless LLM steps with zero `@state` imports), and `chrono.svelte.js` (stateful turn execution, vector backfill/physics, background Caretaker consolidation).
+- **Internal Chain**: `transport.js` (single-flight FIFO queue + Perchance `generate_text` / mock streaming; started generations are never interrupted), `turns.js` (stateless LLM steps with zero `@state` imports), and `chrono.svelte.js` (stateful turn execution, vector backfill/physics, background Caretaker consolidation).
 
 ### Rank 3 - Reactive State (`src/state/`)
 
@@ -117,7 +117,7 @@ Pure deterministic domain logic (zero Svelte runes, zero I/O) exposed via [src/s
 1. **P1 User Agency**: Never speak, act, or think on behalf of the biological User; non-user entities remain third-person limited.
 2. **P4 Zero Backwards Compatibility**: Update all downstream consumers directly; never retain legacy shims or aliases.
 3. **Epistemic Wall**: Filter `| hide` entries via `format_tagged_fields` and `filter_entity_epistemics` (`see_hidden: "own"` / `"none"`).
-4. **Single-Flight LLM Execution**: All LLM jobs flow through [src/engine/transport.js](./src/engine/transport.js) (`max_concurrency: 1`), where `FOREGROUND` (`10`) preempts `BACKGROUND` (`1`).
+4. **Single-Flight LLM Execution**: All LLM jobs flow through [src/engine/transport.js](./src/engine/transport.js) (`max_concurrency: 1`) as a strict FIFO queue. A generation that has begun is never interrupted — it runs to completion, failure, or the user's explicit Stop; later jobs simply wait.
 5. **Client Side Effects**: Mutates IndexedDB `"rpglitch"`, `window.sessionStorage`, `window.name`, DOM portals, `AudioContext`, and Perchance host globals.
 
 ## Verification
