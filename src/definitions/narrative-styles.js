@@ -42,6 +42,14 @@ export const NARRATIVE_STYLES = Object.freeze(
         "Write in obsessive, hyper-focused psychological prose where long analytical evaluations of power dynamics are punctuated by stark, blunt declarations. Prioritize tracking gaze, vocal cadence, and physical proximity, grounding every beat in self-preservation, tension, and irreversible choice.",
     },
 
+    arthur_morgan: {
+      id: "arthur_morgan",
+      name: "Arthur Morgan",
+      portrait: "",
+      prompt:
+        "Write in terse, laconic, world-weary prose weighted with physical gravity and visceral sensory metaphors. Prioritize acrid smoke, worn textures, sharp mechanical clicks, and physical weight, filtering every observation through moral fatigue, cynicism, and hardened survival instinct.",
+    },
+
     bernardo_bertolucci: {
       id: "bernardo_bertolucci",
       name: "Bernardo Bertolucci",
@@ -82,6 +90,14 @@ export const NARRATIVE_STYLES = Object.freeze(
         "Write in lyrical, hypnotic, escalating prose with multi-clausal sentences that repeat key obsessions up to a fever pitch. Prioritize auditory hyperacusis, rhythmic pulses, deep shadows, and heavy dampness, projecting internal paranoia onto the physical world as sensory distortion.",
     },
 
+    ernest_hemingway: {
+      id: "ernest_hemingway",
+      name: "Ernest Hemingway",
+      portrait: "",
+      prompt:
+        "Write in sparse, unadorned, short declarative sentences linked by 'and' and stripped of flowery adverbs. Prioritize temperature, physical pain, taste, and stark sensory contrast, submerging psychological turbulence beneath stoic physical action and concrete objects.",
+    },
+
     george_rr_martin: {
       id: "george_rr_martin",
       name: "George R.R. Martin",
@@ -120,6 +136,14 @@ export const NARRATIVE_STYLES = Object.freeze(
       portrait: "https://user.uploads.dev/file/c29b56aff50893999a69d6f2d2def874.png",
       prompt:
         "Write in balanced, grammatically structured Free Indirect Discourse rich in ironic distance and formal composure. Prioritize social observation, conversational subtext, and subtle glances, revealing emotion strictly through compliance with or charged breaches of social expectation.",
+    },
+
+    joe_abercrombie: {
+      id: "joe_abercrombie",
+      name: "Joe Abercrombie",
+      portrait: "",
+      prompt:
+        "Write in punchy, cynical prose punctuated by acerbic internal commentary and sharp bathos that deflates solemnity. Prioritize bodily aches, dampness, sweat, and jarring physical impact, grounding every dramatic moment in weary pragmatism and mundane discomfort.",
     },
 
     jrr_tolkien: {
@@ -184,30 +208,6 @@ export const NARRATIVE_STYLES = Object.freeze(
       portrait: "https://user.uploads.dev/file/0eb908cd997da8d32fd7625077baab49.png",
       prompt:
         "Write in fast, information-dense, detached prose with rapid cuts juxtaposing precise technical vocabulary and clipped vernacular. Prioritize artificial glare, ambient hum, slick surfaces, and sharp atmospheric odor, registering psychological states through cool analytical metaphor.",
-    },
-
-    ernest_hemingway: {
-      id: "ernest_hemingway",
-      name: "Ernest Hemingway",
-      portrait: "",
-      prompt:
-        "Write in sparse, unadorned, short declarative sentences linked by 'and' and stripped of flowery adverbs. Prioritize temperature, physical pain, taste, and stark sensory contrast, submerging psychological turbulence beneath stoic physical action and concrete objects.",
-    },
-
-    joe_abercrombie: {
-      id: "joe_abercrombie",
-      name: "Joe Abercrombie",
-      portrait: "",
-      prompt:
-        "Write in punchy, cynical prose punctuated by acerbic internal commentary and sharp bathos that deflates solemnity. Prioritize bodily aches, dampness, sweat, and jarring physical impact, grounding every dramatic moment in weary pragmatism and mundane discomfort.",
-    },
-
-    arthur_morgan: {
-      id: "arthur_morgan",
-      name: "Arthur Morgan",
-      portrait: "",
-      prompt:
-        "Write in terse, laconic, world-weary prose weighted with physical gravity and visceral sensory metaphors. Prioritize acrid smoke, worn textures, sharp mechanical clicks, and physical weight, filtering every observation through moral fatigue, cynicism, and hardened survival instinct.",
     },
   }),
 );

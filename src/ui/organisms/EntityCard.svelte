@@ -323,7 +323,7 @@
     {:else}
       <Icon
         name={empty_icon}
-        class={is_badge ? "size-7"
+        class={is_badge ? "size-6 -translate-y-2.5"
         : is_library ? "size-16"
         : "size-36"}
         style={`stroke-width: ${is_badge ? "calc(var(--text-small) * 0.15)" : empty_pen_width}`} />

@@ -168,8 +168,8 @@
       bind:value={wing_visual_style}
       items={VISUAL_STYLE_OPTIONS}
       label="Select Visual Style"
-      matchWidth={false}
-      dropdownWidth="w-80"
+      match_width={false}
+      dropdown_width="w-80"
       align="start"
       disabled={!profile_state.is_editing} />
 

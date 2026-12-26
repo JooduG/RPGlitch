@@ -183,7 +183,7 @@
         <Dropdown
           items={profile_options}
           label="Use as Profile Picture"
-          matchWidth
+          match_width
           disabled={profile_options.every((o) => o.disabled)}
           onchange={handle_use_as_profile}
           class="col-span-2 w-full">

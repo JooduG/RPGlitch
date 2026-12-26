@@ -15,6 +15,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Dropdown Rework, Clear Action & Badge Alignment**:
+  - Reworked `src/ui/molecules/Dropdown.svelte` with `bg-chalk/85 backdrop-blur-mist` glass surface, borderless flush search header with integrated `Clear` button for non-default searchable selections (removing `DEFAULT` from the scrollable list when searchable), edge-to-edge flush `size-10` borderless portrait strip, full-row tooltip binding, leaf `type-interact` typography, lazy portrait preloading on hover/focus/open, and `onOpenAutoFocus` + input-level `keydown` handling (removing the global `window` capture listener).
+  - Normalized `matchWidth` / `dropdownWidth` props to `match_width` / `dropdown_width` across `src/ui/Storyboard.svelte`, `src/ui/organisms/VisualWing.svelte`, and `src/ui/organisms/ImagePreview.svelte`.
+  - Nudged empty badge icons upward (`size-6 -translate-y-2.5`) in `src/ui/organisms/EntityCard.svelte` to eliminate icon/text overlap on `"Narrative Style"` / `"Visual Style"` tiles.
+  - Sorted `arthur_morgan`, `ernest_hemingway`, and `joe_abercrombie` alphabetically in `src/definitions/narrative-styles.js`.
+
 - **Filled Storyboard Slot Explicit HUD Actions (`Open Profile` & `Pick Up`)**:
   - Removed the whole-card click/button role on filled Storyboard slots in `src/ui/organisms/EntityCard.svelte` (empty slots remain clickable to open `CardHand`), adding an explicit `Pick Up` button alongside `Open Profile` across the two HUD wings.
   - Upgraded `src/ui/organisms/CardHover.svelte` `action_pill` to a snug, uniform, label-only `h-10 w-40` `<Button variant="bare">` with restored `border-solid!` frame, dark translucent well, and `type-interact` label; centered each wing in its respective half (`1fr` / `minmax(112px, 38cqmin)` / `1fr`).

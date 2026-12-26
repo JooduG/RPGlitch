@@ -162,8 +162,8 @@
         value={picker.get() ?? "default"}
         items={picker.items}
         label={picker.label}
-        matchWidth={false}
-        dropdownWidth="w-80"
+        match_width={false}
+        dropdown_width="w-80"
         align="center"
         variant="bare"
         class="group/trigger pointer-events-auto block cursor-pointer p-0 outline-none focus-visible:rounded-standard focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white data-disabled:cursor-default"

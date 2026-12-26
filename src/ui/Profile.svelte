@@ -264,50 +264,38 @@
           class={[
             "relative top-0 z-20 flex shrink-0 items-stretch transition-[transform,opacity] duration-standard",
             "h-48 w-full items-center justify-center md:items-stretch",
-            is_fractal ? "md:h-12 md:min-h-64 md:w-full" : "md:h-full md:w-character-card-width",
+            is_fractal ? "md:min-h-64 md:w-full" : "md:h-full md:w-character-card-width",
           ]}>
-          {#if profile_state.char.profile_picture}
-            <button
-              type="button"
-              aria-label="View full portrait"
-              use:tooltip={"View full portrait"}
-              onclick={() => open_image_preview({ src: profile_state.char.profile_picture, metadata: portrait_meta })}
-              class={[
-                "relative flex h-full w-full cursor-pointer items-center justify-center overflow-hidden border-solid border-signature/30 transition-[border-radius] duration-standard focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
-                "rounded-tight border-(--spacing-pixel) md:border-0",
-                is_fractal ? "md:rounded-none md:rounded-t-standard md:border-b" : "md:rounded-none md:rounded-l-standard",
-              ]}>
-              {#if profile_state.busy_fields.has("generating-image")}
-                <Shimmer color={signature_color || "var(--color-dev)"} class="rounded-[inherit]" />
-              {/if}
-              <Avatar {...entity_avatar_props(profile_state.char)} contain={true} landscape={is_fractal} />
-            </button>
-          {:else}
-            <div
-              class={[
-                "relative flex h-full w-full items-center justify-center overflow-hidden border-solid border-signature/30 transition-[border-radius] duration-standard",
-                "rounded-tight border-(--spacing-pixel) md:border-0",
-                is_fractal ? "md:rounded-none md:rounded-t-standard md:border-b" : "md:rounded-none md:rounded-l-standard",
-              ]}>
-              {#if profile_state.busy_fields.has("generating-image")}
-                <Shimmer color={signature_color || "var(--color-dev)"} class="rounded-[inherit]" />
-              {/if}
-              <Avatar {...entity_avatar_props(profile_state.char)} contain={true} landscape={is_fractal} />
-            </div>
-          {/if}
+          <svelte:element
+            this={profile_state.char.profile_picture ? "button" : "div"}
+            type={profile_state.char.profile_picture ? "button" : undefined}
+            aria-label={profile_state.char.profile_picture ? "View full portrait" : undefined}
+            use:tooltip={profile_state.char.profile_picture ? "View full portrait" : undefined}
+            onclick={profile_state.char.profile_picture ?
+              () => open_image_preview({ src: profile_state.char.profile_picture, metadata: portrait_meta })
+            : undefined}
+            class={[
+              "relative flex h-full w-full items-center justify-center overflow-hidden border-solid border-signature/30 transition-[border-radius] duration-standard",
+              profile_state.char.profile_picture && "cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
+              "rounded-tight border-(--spacing-pixel) md:border-0",
+              is_fractal ? "md:rounded-none md:rounded-t-standard md:border-b" : "md:rounded-none md:rounded-l-standard",
+            ]}>
+            {#if profile_state.busy_fields.has("generating-image")}
+              <Shimmer color={signature_color || "var(--color-dev)"} class="rounded-[inherit]" />
+            {/if}
+            <Avatar {...entity_avatar_props(profile_state.char)} contain={true} landscape={is_fractal} />
+          </svelte:element>
         </div>
 
         <!-- Scrollable Body + Sticky Frosted Footer -->
         <div
           bind:this={info_container_el}
           class="flex min-h-0 min-w-0 flex-1 scrollbar-none scrollbar-track-transparent flex-col gap-standard overflow-x-clip overflow-y-auto pt-standard transition-opacity duration-fast ease-out">
-          <header
-            data-testid="profile-header"
-            class={["flex min-h-10 w-full min-w-0 shrink-0 flex-col gap-tight px-standard", is_fractal && "md:pr-44 md:pl-10"]}>
+          <header data-testid="profile-header" class="flex min-h-10 w-full min-w-0 shrink-0 flex-col gap-tight px-standard md:pl-14">
             <h1
               class={[
                 "m-0 w-full min-w-0 text-balance filter-[drop-shadow(0_4px_16px_oklch(from_var(--color-chalk)_l_c_h/0.4))] transition-colors duration-standard",
-                is_fractal ? "text-left" : "text-right",
+                profile_state.is_editing ? "text-left" : "text-right",
               ]}
               style="/* stylelint-disable-next-line property-disallowed-list */
               color: {signature_color}; font-size: clamp(3rem, 7vw, 6rem);">
@@ -346,7 +334,7 @@
                   onblur={() => profile_state.set_active_field("")}></textarea>
               </div>
             {:else if profile_state.char.summary}
-              <p class={["m-0 type-body text-balance whitespace-pre-wrap text-frisk opacity-90", is_fractal ? "text-left" : "text-right"]}>
+              <p class="m-0 text-right type-body text-balance whitespace-pre-wrap text-frisk opacity-90">
                 {profile_state.char.summary}
               </p>
             {/if}
@@ -549,9 +537,7 @@
       {/if}
       <div
         class="absolute inset-0 backdrop-blur-mist"
-        style:background={!is_fractal && !is_mobile ?
-          "linear-gradient(to right, transparent 0%, color-mix(in oklch, oklch(from var(--color-chalk) l c h / var(--opacity-muted)) 65%, transparent) 35%, color-mix(in oklch, oklch(from var(--color-chalk) l c h / var(--opacity-muted)) 65%, transparent) 100%)"
-        : "color-mix(in oklch, oklch(from var(--color-chalk) l c h / var(--opacity-muted)) 65%, transparent)"}>
+        style:background="color-mix(in oklch, oklch(from var(--color-chalk) l c h / var(--opacity-muted)) 65%, transparent)">
       </div>
     </div>
 
