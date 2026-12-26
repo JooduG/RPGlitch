@@ -76,6 +76,7 @@
   const is_storymode_fractal = $derived(is_fractal && app.view === "storymode" && !is_library && !is_message && !is_badge);
   const is_filled_slot = $derived(variant === "slot" && !is_empty && !disabled && !preview);
   const is_empty_slot = $derived(variant === "slot" && is_empty && !disabled && !preview);
+  const is_clickable_card = $derived(!disabled && !preview && !is_badge && !is_filled_slot);
   const has_trinity_hover = $derived(is_filled_slot || (is_message && !is_empty && !disabled && !preview && actions.length > 0));
   const track_empty_user = $derived(is_empty_slot && type === "user" && !motion.is_reduced);
   const signature_color = $derived(
@@ -91,7 +92,7 @@
   const show_description = $derived(!is_empty && !incoming_only && !has_brackets && !is_library && !is_message && !is_badge && app.view !== "storymode");
   const needs_macro_context = $derived(has_brackets || show_description);
   const has_nested_interactives = $derived(has_brackets || show_description);
-  const is_heading_action = $derived(has_nested_interactives && !disabled && !preview);
+  const is_heading_action = $derived(has_nested_interactives && !disabled && !preview && !is_filled_slot);
 
   const display_entities = $derived.by(() => {
     if (!needs_macro_context) return null;
@@ -208,7 +209,8 @@
     "group group/card @container relative isolate overflow-visible border border-signature bg-gunmetal/25 shadow-standard transition duration-standard ease-in-out outline-none select-none motion-reduce:transition-none after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-[inherit] after:border after:border-transparent after:shadow-[inset_0_0_0_1px_transparent] after:transition after:duration-standard after:ease-in-out after:motion-reduce:transition-none",
     preview ? "pointer-events-none rounded-standard" : (
       [
-        "cursor-pointer rounded-none backdrop-blur-haze active:scale-sink active:brightness-dim motion-reduce:active:scale-100 md:rounded-standard",
+        "rounded-none backdrop-blur-haze md:rounded-standard",
+        !is_filled_slot && "cursor-pointer active:scale-sink active:brightness-dim motion-reduce:active:scale-100",
         is_empty ?
           is_empty_slot ? "border-frisk/20 ease-out after:ease-out hover:border-frisk/45 hover:bg-gunmetal/35"
           : "hover:border-frisk/60 hover:bg-gunmetal/40"
@@ -327,7 +329,14 @@
         style={`stroke-width: ${is_badge ? "calc(var(--text-small) * 0.15)" : empty_pen_width}`} />
     {/if}
     {#if is_filled_slot}
-      <CardHover {type} {entity} {signature_color} actions={[{ label: "Profile", icon: "user", handler: () => app.toggle_profile(true, entity, type) }]} />
+      <CardHover
+        {type}
+        {entity}
+        {signature_color}
+        actions={[
+          { label: "Open Profile", handler: () => app.toggle_profile(true, entity, type) },
+          { label: "Pick Up", handler: handle_select },
+        ]} />
     {:else if is_message && !is_empty && !disabled && !preview && actions.length > 0}
       <CardHover {type} {entity} {signature_color} {actions} />
     {/if}
@@ -450,18 +459,18 @@
     style:border-width={is_empty ? empty_pen_width : undefined}
     style:view-transition-name={transition_name}
     style:aspect-ratio={is_storymode_fractal ? fractal_storymode_ratio : undefined}
-    role={has_nested_interactives ? undefined : "button"}
-    tabindex={(disabled && !is_library) || preview || has_nested_interactives ? -1 : 0}
+    role={has_nested_interactives || is_filled_slot ? undefined : "button"}
+    tabindex={(disabled && !is_library) || preview || has_nested_interactives || is_filled_slot ? -1 : 0}
     aria-disabled={disabled ? "true" : undefined}
     aria-hidden={preview ? "true" : undefined}
-    aria-label={aria_label}
-    onclick={() => !disabled && !preview && handle_select()}
+    aria-label={is_filled_slot ? name : aria_label}
+    onclick={() => is_clickable_card && handle_select()}
     oncontextmenu={handle_contextmenu}
     onpointerdown={() => !disabled && !preview && is_library && (is_pressing = true)}
     onpointerup={() => (is_pressing = false)}
     onpointermove={track_empty_user ? handle_empty_pointer_move : undefined}
     onpointerleave={track_empty_user ? handle_empty_pointer_leave : () => (is_pressing = false)}
-    onkeydown={handle_card_keydown}>
+    onkeydown={is_clickable_card ? handle_card_keydown : undefined}>
     {@render card_content()}
   </div>
 {/if}

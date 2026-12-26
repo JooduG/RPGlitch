@@ -85,7 +85,7 @@
    * pass through, while HUD buttons re-enable hit-testing and stop propagation.
    */
   import { onDestroy } from "svelte";
-  import { Button, Icon } from "@atoms";
+  import { Button } from "@atoms";
   import { app } from "@state";
   import { motion } from "@media";
 
@@ -168,25 +168,17 @@
 </script>
 
 {#snippet action_pill(action)}
-  <span
-    class="pointer-events-auto flex w-full items-center rounded-tight border border-signature/55 bg-[oklch(from_var(--color-chalk)_l_c_h/0.72)] shadow-standard backdrop-blur-haze transition duration-fast ease-out hover:border-signature hover:bg-[color-mix(in_oklch,var(--color-signature)_38%,oklch(from_var(--color-chalk)_l_c_h/0.94))] hover:shadow-[0_0_14px_color-mix(in_oklch,var(--color-signature)_36%,transparent)] active:scale-sink motion-reduce:transition-none">
-    <Button
-      variant="invisible"
-      size="small"
-      class="touch-target-coarse flex w-full items-center justify-between gap-tight px-2 py-1.5 text-left text-frisk"
-      aria-label={action.label}
-      disabled={action.disabled}
-      onclick={(event) => {
-        event.stopPropagation();
-        action.handler?.();
-      }}>
-      <span class="flex min-w-0 items-center gap-tight">
-        <Icon name={action.icon ?? "user"} class="size-3.5 shrink-0" />
-        <span class="truncate">{action.label}</span>
-      </span>
-      <Icon name="chevron_right" class="size-3.5 shrink-0 opacity-60" />
-    </Button>
-  </span>
+  <Button
+    variant="bare"
+    class="pointer-events-auto flex h-10 w-40 max-w-full cursor-pointer items-center justify-center gap-tight rounded-tight border! border-solid! border-signature/55 bg-[oklch(from_var(--color-chalk)_l_c_h/0.78)]! px-standard! text-white shadow-standard backdrop-blur-haze transition-[background-color,border-color,box-shadow,transform] duration-fast ease-out hover:border-signature hover:bg-[color-mix(in_oklch,var(--color-signature)_34%,oklch(from_var(--color-chalk)_l_c_h/0.94))]! hover:shadow-[0_0_16px_color-mix(in_oklch,var(--color-signature)_36%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-sink disabled:pointer-events-none disabled:opacity-30 motion-reduce:transition-none"
+    aria-label={action.label}
+    disabled={action.disabled}
+    onclick={(event) => {
+      event.stopPropagation();
+      action.handler?.();
+    }}>
+    <span class="truncate type-interact text-white">{action.label}</span>
+  </Button>
 {/snippet}
 
 {#if !app.transitioning_profile}
@@ -595,16 +587,16 @@
       {/if}
     {/if}
 
-    <!-- Shared calm HUD wing geometry leaving a 112px clear center window -->
+    <!-- Shared calm HUD wing geometry leaving a scaled clear center window -->
     {#if actions.length > 0}
       <div
         class={[
           "pointer-events-none absolute inset-0 z-20 grid gap-tight p-3 opacity-0 [transition:opacity_220ms_var(--ease-out)_0ms] group-hover/card:opacity-100 group-hover/card:[transition:opacity_280ms_var(--ease-out)_170ms] group-focus-visible/card:opacity-100 group-focus-visible/card:[transition:opacity_280ms_var(--ease-out)_170ms] group-has-focus-visible/card:opacity-100 group-has-focus-visible/card:[transition:opacity_280ms_var(--ease-out)_170ms] motion-reduce:transition-none [@media(hover:none)]:opacity-100",
-          type === "fractal" ? "grid-cols-[1fr_112px_1fr] grid-rows-1 items-center" : "grid-cols-1 grid-rows-[auto_112px_auto] content-center",
+          type === "fractal" ? "grid-cols-[1fr_minmax(112px,38cqmin)_1fr] grid-rows-1" : "grid-cols-1 grid-rows-[1fr_minmax(112px,38cqmin)_1fr]",
         ]}>
         <div
           class={[
-            "flex flex-col gap-tight [transition:transform_420ms_var(--ease-drawer)_0ms] group-hover/card:transform-[translate3d(0,0,0)] group-hover/card:[transition:transform_460ms_var(--ease-drawer)_150ms] group-focus-visible/card:transform-[translate3d(0,0,0)] group-focus-visible/card:[transition:transform_460ms_var(--ease-drawer)_150ms] group-has-focus-visible/card:transform-[translate3d(0,0,0)] group-has-focus-visible/card:[transition:transform_460ms_var(--ease-drawer)_150ms] motion-reduce:transition-none [@media(hover:none)]:transform-[translate3d(0,0,0)]",
+            "flex h-full w-full flex-col items-center justify-center gap-tight [transition:transform_420ms_var(--ease-drawer)_0ms] group-hover/card:transform-[translate3d(0,0,0)] group-hover/card:[transition:transform_460ms_var(--ease-drawer)_150ms] group-focus-visible/card:transform-[translate3d(0,0,0)] group-focus-visible/card:[transition:transform_460ms_var(--ease-drawer)_150ms] group-has-focus-visible/card:transform-[translate3d(0,0,0)] group-has-focus-visible/card:[transition:transform_460ms_var(--ease-drawer)_150ms] motion-reduce:transition-none [@media(hover:none)]:transform-[translate3d(0,0,0)]",
             type === "fractal" ? "transform-[translate3d(-14px,0,0)]" : "transform-[translate3d(0,-14px,0)]",
           ]}>
           {#each wing_first as action (action.label)}
@@ -614,7 +606,7 @@
         <div aria-hidden="true" class="pointer-events-none"></div>
         <div
           class={[
-            "flex flex-col gap-tight [transition:transform_420ms_var(--ease-drawer)_0ms] group-hover/card:transform-[translate3d(0,0,0)] group-hover/card:[transition:transform_460ms_var(--ease-drawer)_150ms] group-focus-visible/card:transform-[translate3d(0,0,0)] group-focus-visible/card:[transition:transform_460ms_var(--ease-drawer)_150ms] group-has-focus-visible/card:transform-[translate3d(0,0,0)] group-has-focus-visible/card:[transition:transform_460ms_var(--ease-drawer)_150ms] motion-reduce:transition-none [@media(hover:none)]:transform-[translate3d(0,0,0)]",
+            "flex h-full w-full flex-col items-center justify-center gap-tight [transition:transform_420ms_var(--ease-drawer)_0ms] group-hover/card:transform-[translate3d(0,0,0)] group-hover/card:[transition:transform_460ms_var(--ease-drawer)_150ms] group-focus-visible/card:transform-[translate3d(0,0,0)] group-focus-visible/card:[transition:transform_460ms_var(--ease-drawer)_150ms] group-has-focus-visible/card:transform-[translate3d(0,0,0)] group-has-focus-visible/card:[transition:transform_460ms_var(--ease-drawer)_150ms] motion-reduce:transition-none [@media(hover:none)]:transform-[translate3d(0,0,0)]",
             type === "fractal" ? "transform-[translate3d(14px,0,0)]" : "transform-[translate3d(0,14px,0)]",
           ]}>
           {#each wing_second as action (action.label)}

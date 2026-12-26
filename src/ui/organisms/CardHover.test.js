@@ -151,34 +151,47 @@ describe("CardHover on filled and empty Storyboard slots", () => {
     user_empty.unmount();
   });
 
-  it("Profile button stops propagation, opens profile, and does not trigger pickup", async () => {
-    const on_pickup = vi.fn();
+  it("Open Profile button stops propagation, opens profile, and does not trigger swap", async () => {
+    const on_swap = vi.fn();
     const toggle_spy = vi.spyOn(app, "toggle_profile").mockResolvedValue(undefined);
-    const { getByLabelText } = render(EntityCard, { variant: "slot", type: "ai", entity: AI_ENTITY, onclick: on_pickup });
+    const { getByLabelText } = render(EntityCard, { variant: "slot", type: "ai", entity: AI_ENTITY, onclick: on_swap });
 
-    await fireEvent.click(getByLabelText("Profile"));
+    await fireEvent.click(getByLabelText("Open Profile"));
 
     expect(toggle_spy).toHaveBeenCalledWith(true, AI_ENTITY, "ai");
-    expect(on_pickup).not.toHaveBeenCalled();
+    expect(on_swap).not.toHaveBeenCalled();
   });
 
-  it("card body click triggers pickup onclick and not Profile", async () => {
+  it("Pick Up button triggers slot pickup onclick and not Profile, while filled card body click does nothing", async () => {
     const on_pickup = vi.fn();
     const toggle_spy = vi.spyOn(app, "toggle_profile").mockResolvedValue(undefined);
-    const { container } = render(EntityCard, { variant: "slot", type: "ai", entity: AI_ENTITY, onclick: on_pickup });
+    const { container, getByLabelText } = render(EntityCard, { variant: "slot", type: "ai", entity: AI_ENTITY, onclick: on_pickup });
 
     await fireEvent.click(container.querySelector("[data-card-root]"));
+    expect(on_pickup).not.toHaveBeenCalled();
+    expect(toggle_spy).not.toHaveBeenCalled();
 
+    await fireEvent.click(getByLabelText("Pick Up"));
     expect(on_pickup).toHaveBeenCalledTimes(1);
     expect(toggle_spy).not.toHaveBeenCalled();
   });
 
-  it("labels filled slots as Change, not Open profile", () => {
-    const { container } = render(EntityCard, { variant: "slot", type: "ai", entity: AI_ENTITY });
-    expect(container.querySelector("[data-card-root]")?.getAttribute("aria-label")).toBe("Change Orion");
+  it("empty slot click still triggers onclick to open CardHand", async () => {
+    const on_select = vi.fn();
+    const { container } = render(EntityCard, { variant: "slot", type: "ai", entity: undefined, role_label: "AI Character", onclick: on_select });
+
+    await fireEvent.click(container.querySelector("[data-card-root]"));
+    expect(on_select).toHaveBeenCalledTimes(1);
   });
 
-  it("reduced motion keeps the hover shell and Profile button but mounts no animated layers", async () => {
+  it("labels filled slots with entity name and removes button role from the card root", () => {
+    const { container } = render(EntityCard, { variant: "slot", type: "ai", entity: AI_ENTITY });
+    const root = container.querySelector("[data-card-root]");
+    expect(root?.getAttribute("aria-label")).toBe("Orion");
+    expect(root?.getAttribute("role")).toBeNull();
+  });
+
+  it("reduced motion keeps the hover shell and Open Profile / Pick Up buttons but mounts no animated layers", async () => {
     motion.is_reduced = true;
     const { container, getByLabelText } = render(EntityCard, { variant: "slot", type: "fractal", entity: FRACTAL_ENTITY });
 
@@ -186,6 +199,7 @@ describe("CardHover on filled and empty Storyboard slots", () => {
 
     expect(container.querySelector("[data-card-hover]")).not.toBeNull();
     expect(container.querySelectorAll("[data-card-hover-spiral-layer]").length).toBe(0);
-    expect(getByLabelText("Profile")).toBeTruthy();
+    expect(getByLabelText("Open Profile")).toBeTruthy();
+    expect(getByLabelText("Pick Up")).toBeTruthy();
   });
 });

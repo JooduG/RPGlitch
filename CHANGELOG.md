@@ -15,6 +15,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Filled Storyboard Slot Explicit HUD Actions (`Open Profile` & `Pick Up`)**:
+  - Removed the whole-card click/button role on filled Storyboard slots in `src/ui/organisms/EntityCard.svelte` (empty slots remain clickable to open `CardHand`), adding an explicit `Pick Up` button alongside `Open Profile` across the two HUD wings.
+  - Upgraded `src/ui/organisms/CardHover.svelte` `action_pill` to a snug, uniform, label-only `h-10 w-40` `<Button variant="bare">` with restored `border-solid!` frame, dark translucent well, and `type-interact` label; centered each wing in its respective half (`1fr` / `minmax(112px, 38cqmin)` / `1fr`).
+  - Updated `src/ui/organisms/CardHover.test.js` to verify `Open Profile`, `Swap`, disabled filled-body click, active empty-slot click, and reduced-motion parity.
+
 - **Final Trinity Card Hover Refinements (Gradient Layer, Empty Icon Scale & Focus Parity)**:
   - Kept `EntityCard.svelte`'s bottom shadow gradient stationary above `CardHover` animations by moving `card-hover-ai-scrim` to an inner text wrapper inside the gradient container.
   - Matched empty Storyboard slot SVG icons (`ai`, `fractal`, `user`) 1:1 in coordinate system (`viewBox="0 0 420 420"`), container scaling (`110cqmax` / `101cqmax`), and stroke weight (`1.3`) to the selected hover hero icons.
