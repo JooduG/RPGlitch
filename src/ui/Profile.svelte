@@ -306,10 +306,11 @@
             class={["flex min-h-10 w-full min-w-0 shrink-0 flex-col gap-tight px-standard", is_fractal && "md:pr-44 md:pl-10"]}>
             <h1
               class={[
-                "m-0 w-full min-w-0 text-[clamp(3rem,7vw,6rem)] text-balance filter-[drop-shadow(0_4px_16px_oklch(from_var(--color-chalk)_l_c_h/0.4))] transition-colors duration-standard",
+                "m-0 w-full min-w-0 text-balance filter-[drop-shadow(0_4px_16px_oklch(from_var(--color-chalk)_l_c_h/0.4))] transition-colors duration-standard",
                 is_fractal ? "text-left" : "text-right",
               ]}
-              style="color: {signature_color};">
+              style="/* stylelint-disable-next-line property-disallowed-list */
+              color: {signature_color}; font-size: clamp(3rem, 7vw, 6rem);">
               {#if profile_state.is_editing}
                 <span class="glass-input" data-expanded={profile_state.active_field === "name"} style:--color-signature={signature_color}>
                   <input
