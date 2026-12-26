@@ -125,7 +125,7 @@
     onkeydown={handle_trigger_keydown}
     class={[
       variant === "default" &&
-        "group/trigger inline-flex min-h-12 w-full cursor-pointer items-center justify-between overflow-hidden rounded-tight border border-solid border-transparent bg-signature text-left text-white transition-[background-color,color,box-shadow,transform,filter,border-color] duration-fast ease-out hover:brightness-125 focus-visible:outline focus-visible:outline-offset-1 focus-visible:outline-white active:scale-sink disabled:pointer-events-none disabled:opacity-30 disabled:grayscale data-[state=open]:brightness-110",
+        "group/trigger inline-flex min-h-12 w-full cursor-pointer items-center justify-between overflow-hidden rounded-tight bg-signature text-left text-white transition-[background-color,color,box-shadow,transform,filter,border-color] duration-fast ease-out hover:brightness-125 focus-visible:outline focus-visible:outline-offset-1 focus-visible:outline-white active:scale-sink disabled:pointer-events-none disabled:opacity-30 disabled:grayscale data-[state=open]:brightness-110",
       variant === "default" && (show_trigger_portrait ? "p-0 pr-standard" : "gap-tight px-standard py-tight"),
       className,
     ]}
@@ -166,7 +166,7 @@
             {...props}
             data-dropdown-menu
             class={[
-              "flex flex-col overflow-hidden rounded-tight border border-solid border-white/10 bg-frozen/30 shadow-ambient backdrop-blur-mist",
+              "flex flex-col overflow-hidden rounded-tight bg-frozen/30 shadow-ambient backdrop-blur-mist",
               dropdown_width ? dropdown_width
               : match_width ? "w-(--bits-select-anchor-width)"
               : "w-[calc(var(--bits-select-anchor-width)+3.5rem)]",

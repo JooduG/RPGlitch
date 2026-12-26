@@ -233,7 +233,7 @@
 
 <div class={["relative flex w-full items-center justify-center", custom_class]}>
   {#if resolved_edges.length === 0}
-    <div class="flex w-full flex-col items-center justify-center rounded-standard border border-white/10 bg-chalk/60 p-6 text-center backdrop-blur-mist">
+    <div class="flex w-full flex-col items-center justify-center rounded-standard bg-chalk/60 p-6 text-center backdrop-blur-mist">
       <div class="flex size-10 items-center justify-center rounded-full bg-white/5 text-frisk/60">
         <Icon name="relations" class="size-5" />
       </div>

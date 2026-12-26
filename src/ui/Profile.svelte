@@ -547,7 +547,7 @@
         <div
           class={[
             "inline-flex max-w-full items-center gap-tight rounded-tight border bg-black/25 px-2.5 py-1 type-uppercase-label whitespace-nowrap transition-colors",
-            profile_state.identity_error ? "border-red/60" : "border-white/10",
+            profile_state.identity_error ? "border-red/60" : "border-transparent",
             profile_state.is_editing && "focus-within:border-white/35",
           ]}>
           <span class="inline-flex min-w-0 items-center" style:color={signature_color}>

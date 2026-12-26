@@ -108,7 +108,7 @@
       <div class={["flex flex-1 flex-wrap gap-tight", isMuted ? "text-frisk/80" : "text-frisk"]}>
         {#each chip_items as item, i (i)}
           {#if item.key}
-            <span class="inline-flex max-w-full items-baseline gap-tight rounded-sharp border border-white/10 bg-white/5 px-2.5 py-1">
+            <span class="inline-flex max-w-full items-baseline gap-tight rounded-sharp bg-white/5 px-2.5 py-1">
               <span class="shrink-0 type-uppercase-label text-signature">{item.key}</span>
               <span class="min-w-0 text-frisk">
                 <MacroText text={item.value} entities={session.display_entities} on_select={(ent) => app.open_profile(ent)} />
@@ -133,7 +133,7 @@
     panel_class="w-[calc(var(--spacing-grid-column-unit)*6)] overflow-hidden rounded-sharp transition-[width] duration-slow ease-drawer">
     {#snippet header()}
       {#if telemetry_card_label}
-        <div class="flex min-h-10 items-center gap-tight border-b border-white/10 px-standard py-tight type-uppercase-label text-signature">
+        <div class="flex min-h-10 items-center gap-tight px-standard py-tight type-uppercase-label text-signature">
           <span class="size-1.5 shrink-0 animate-pulse rounded-full bg-signature shadow-glow"></span>
           <span class="min-w-0 translate-y-px truncate">{telemetry_card_label}</span>
           <span class="ml-auto shrink-0 translate-y-px type-data text-white/40">{time_label}</span>

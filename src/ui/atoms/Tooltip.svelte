@@ -233,14 +233,11 @@
                     </div>
                   {:else}
                     <div
-                      class="absolute left-1/2 z-0 size-0 -translate-x-1/2 group-data-[side=bottom]:-top-2 group-data-[side=bottom]:border-x-8 group-data-[side=bottom]:border-b-8 group-data-[side=bottom]:border-x-transparent group-data-[side=bottom]:border-b-gunmetal group-data-[side=top]:-bottom-2 group-data-[side=top]:border-x-8 group-data-[side=top]:border-t-8 group-data-[side=top]:border-x-transparent group-data-[side=top]:border-t-gunmetal">
-                      <div
-                        class="absolute left-1/2 size-0 -translate-x-1/2 group-data-[side=bottom]:top-px group-data-[side=bottom]:border-x-8 group-data-[side=bottom]:border-b-8 group-data-[side=bottom]:border-x-transparent group-data-[side=bottom]:border-b-chalk group-data-[side=top]:bottom-px group-data-[side=top]:border-x-8 group-data-[side=top]:border-t-8 group-data-[side=top]:border-x-transparent group-data-[side=top]:border-t-chalk">
-                      </div>
+                      class="absolute left-1/2 z-0 size-0 -translate-x-1/2 group-data-[side=bottom]:-top-2 group-data-[side=bottom]:border-x-8 group-data-[side=bottom]:border-b-8 group-data-[side=bottom]:border-x-transparent group-data-[side=bottom]:border-b-chalk group-data-[side=top]:-bottom-2 group-data-[side=top]:border-x-8 group-data-[side=top]:border-t-8 group-data-[side=top]:border-x-transparent group-data-[side=top]:border-t-chalk">
                     </div>
 
                     <div
-                      class="isolate w-max max-w-72 transform-gpu rounded-sharp border border-gunmetal bg-chalk/90 px-2.5 py-1 text-center type-interact text-balance whitespace-pre-line text-frisk shadow-standard backdrop-blur-haze backface-hidden">
+                      class="isolate w-max max-w-72 transform-gpu rounded-sharp bg-chalk/90 px-2.5 py-1 text-center type-interact text-balance whitespace-pre-line text-frisk shadow-standard backdrop-blur-haze backface-hidden">
                       {display_snapshot.text}
                     </div>
                   {/if}

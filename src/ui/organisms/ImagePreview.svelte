@@ -217,7 +217,7 @@
       </Button>
     </div>
   {:else if image_picker.candidates.length < 1}
-    <div class="relative h-64 w-48 overflow-hidden rounded-tight border border-white/10 bg-chalk/50" in:fade={{ duration: motion.is_reduced ? 0 : 200 }}>
+    <div class="relative h-64 w-48 overflow-hidden rounded-tight bg-chalk/50" in:fade={{ duration: motion.is_reduced ? 0 : 200 }}>
       <Shimmer />
     </div>
   {:else}

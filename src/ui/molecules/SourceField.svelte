@@ -204,10 +204,7 @@
     <div class="flex items-center justify-between gap-tight">
       <div class="flex min-w-0 items-center gap-tight">
         {#if image_data}
-          <img
-            src={image_data}
-            alt={is_image_mode ? "Portrait" : "Import Avatar"}
-            class="size-7 shrink-0 rounded-tight border border-white/10 object-cover shadow-standard" />
+          <img src={image_data} alt={is_image_mode ? "Portrait" : "Import Avatar"} class="size-7 shrink-0 rounded-tight object-cover shadow-standard" />
           <span class="shrink-0 type-uppercase-label text-frisk/80">{is_image_mode ? "Portrait" : "Avatar"}</span>
         {/if}
         {#if !is_image_mode && fetched_from}

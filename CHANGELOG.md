@@ -15,6 +15,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **UI Border Purge & Profile Fractal/Character Flattening**:
+  - Removed generic `border-white/10`, `border-white/5`, `border-gunmetal`, and no-op `border-transparent` boilerplate across `Button`, `Toggle`, `Tooltip`, `Dropdown`, `CardSkeleton`, `SourceField`, `StoryCard`, `ChatBubble`, `DevBubble`, `EntityCard`, `ImagePreview`, `RelationalGraph`, and `Profile` while preserving signature frames, semantic error borders, and `focus-visible:outline` accessibility rings.
+  - Flattened 4 legacy fractal/character differences in `src/ui/Profile.svelte`: unified header alignment (`text-right` readonly, `text-left` edit mode, `md:pl-14` for both), uniform sticky footer backdrop, removed dead `md:h-12`, and merged the duplicated portrait `<button>`/`<div>` wrapper.
+  - Forced `Dropdown.svelte` to always open upward (`side="top"`, `avoidCollisions={false}`), matched its surface to Console (`bg-frozen/30 backdrop-blur-mist`), made the `Clear` button edge-to-edge flush, hid `"DEFAULT"` from the trigger label, matched the selected trigger portrait to the flush option style, and added trigger-level search focus handoff + printable-key forwarding.
+
 - **Dropdown Rework, Clear Action & Badge Alignment**:
   - Reworked `src/ui/molecules/Dropdown.svelte` with `bg-chalk/85 backdrop-blur-mist` glass surface, borderless flush search header with integrated `Clear` button for non-default searchable selections (removing `DEFAULT` from the scrollable list when searchable), edge-to-edge flush `size-10` borderless portrait strip, full-row tooltip binding, leaf `type-interact` typography, lazy portrait preloading on hover/focus/open, and `onOpenAutoFocus` + input-level `keydown` handling (removing the global `window` capture listener).
   - Normalized `matchWidth` / `dropdownWidth` props to `match_width` / `dropdown_width` across `src/ui/Storyboard.svelte`, `src/ui/organisms/VisualWing.svelte`, and `src/ui/organisms/ImagePreview.svelte`.

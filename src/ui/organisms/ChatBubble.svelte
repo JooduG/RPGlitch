@@ -254,7 +254,7 @@
     {#snippet header()}
       {#if is_extended}
         <div
-          class="relative flex h-9 w-full items-center justify-between overflow-hidden rounded-t-[15px] border-b border-white/10 bg-signature px-standard transition-opacity duration-standard ease-out">
+          class="relative flex h-9 w-full items-center justify-between overflow-hidden rounded-t-[15px] bg-signature px-standard transition-opacity duration-standard ease-out">
           <div class="flex items-center gap-tight overflow-hidden">
             <span class="type-uppercase-label whitespace-nowrap text-white">{entity_display_name}</span>
             <span class="type-data text-white/60">{time_label}</span>
