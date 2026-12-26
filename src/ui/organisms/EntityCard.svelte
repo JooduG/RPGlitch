@@ -1,4 +1,10 @@
 <script module>
+  const EYE_PATH = "M3 12C6.5 8.5 9.2 6.5 12 6.5C14.8 6.5 17.5 8.5 21 12C17.5 15.5 14.8 17.5 12 17.5C9.2 17.5 6.5 15.5 3 12Z";
+  const PUPIL_PATH = "M9.5 12a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0";
+  const IRIS_HEXAGON_PATH = "M12 9L14.6 10.5V13.5L12 15L9.4 13.5V10.5Z";
+  const TEARDROP_PATH = "M12 3C15.5 6.5 17.5 9.2 17.5 12C17.5 14.8 15.5 17.5 12 21C8.5 17.5 6.5 14.8 6.5 12C6.5 9.2 8.5 6.5 12 3Z";
+  const FRACTAL_SPIRAL_EXTENDED = "M12 21.4C7.5 20.5 6.5 15.6 6.5 12A4.5 4.5 0 0 1 15.5 12A3 3 0 0 1 9.5 12A1.75 1.75 0 0 1 13 12";
+
   let morph_epoch = $state(0);
 
   function claim_morph_epoch() {
@@ -12,7 +18,9 @@
    * @file src/ui/organisms/EntityCard.svelte
    * Unified card component supporting library fan, storyboard slot, badge, and message variants.
    */
+  import { onDestroy } from "svelte";
   import { Avatar, Icon } from "@atoms";
+  import { motion } from "@media";
   import { BracketList, MacroText } from "@molecules";
   import { app, session } from "@state";
   import { entity_avatar_props, get_signature_color } from "@utils";
@@ -52,9 +60,12 @@
     actions = [],
   } = $props();
 
+  const component_id = $props.id();
   let is_pressing = $state(false);
   let fractal_storymode_ratio = $state("4 / 3");
   let my_morph_epoch = $state(0);
+  let empty_pointer_frame_id = 0;
+  let pending_empty_pointer = null;
 
   // --- LAYOUT & MODE DERIVATIONS ---
   const is_empty = $derived(!entity);
@@ -64,7 +75,12 @@
   const is_badge = $derived(variant === "badge");
   const is_storymode_fractal = $derived(is_fractal && app.view === "storymode" && !is_library && !is_message && !is_badge);
   const is_filled_slot = $derived(variant === "slot" && !is_empty && !disabled && !preview);
-  const signature_color = $derived(is_badge ? "var(--color-gunmetal)" : get_signature_color(entity, is_library ? undefined : "var(--color-gunmetal)"));
+  const is_empty_slot = $derived(variant === "slot" && is_empty && !disabled && !preview);
+  const has_trinity_hover = $derived(is_filled_slot || (is_message && !is_empty && !disabled && !preview && actions.length > 0));
+  const track_empty_user = $derived(is_empty_slot && type === "user" && !motion.is_reduced);
+  const signature_color = $derived(
+    is_badge || is_empty_slot ? "var(--color-gunmetal)" : get_signature_color(entity, is_library ? undefined : "var(--color-gunmetal)"),
+  );
   const name = $derived(entity?.name || "Untitled");
 
   const has_brackets = $derived(Array.isArray(bracket_items) && bracket_items.length > 0);
@@ -148,10 +164,42 @@
     }
   }
 
-  function handle_contextmenu(e) {
+  function handle_contextmenu(event) {
     if (disabled || preview || is_badge) return;
-    e.preventDefault();
+    event.preventDefault();
   }
+
+  function handle_empty_pointer_move(event) {
+    pending_empty_pointer = { client_x: event.clientX, client_y: event.clientY, element: event.currentTarget };
+    if (empty_pointer_frame_id) return;
+    empty_pointer_frame_id = requestAnimationFrame(() => {
+      empty_pointer_frame_id = 0;
+      const point = pending_empty_pointer;
+      if (!point) return;
+      const bounds = point.element.getBoundingClientRect();
+      if (!bounds.width || !bounds.height) return;
+      const normalized_x = (point.client_x - bounds.left) / bounds.width;
+      const normalized_y = (point.client_y - bounds.top) / bounds.height;
+      const pupil_x = Math.max(-2.1, Math.min(2.1, (normalized_x - 0.5) * 4.2));
+      const pupil_y = Math.max(-1.1, Math.min(1.1, (normalized_y - 0.5) * 2.2));
+      point.element.style.setProperty("--card-hover-pupil-x", `${pupil_x.toFixed(2)}px`);
+      point.element.style.setProperty("--card-hover-pupil-y", `${pupil_y.toFixed(2)}px`);
+    });
+  }
+
+  function handle_empty_pointer_leave(event) {
+    pending_empty_pointer = null;
+    is_pressing = false;
+    event.currentTarget.style.setProperty("--card-hover-pupil-x", "0px");
+    event.currentTarget.style.setProperty("--card-hover-pupil-y", "0px");
+  }
+
+  onDestroy(() => {
+    if (empty_pointer_frame_id) cancelAnimationFrame(empty_pointer_frame_id);
+  });
+
+  const EMPTY_PLAY = "group-hover/card:[animation-play-state:running] group-focus-within/card:[animation-play-state:running]";
+  const EMPTY_PAUSED = "[animation-play-state:paused]";
 
   let card_class = $derived([
     "group group/card @container relative isolate overflow-visible border border-signature bg-gunmetal/25 shadow-standard transition duration-standard ease-in-out outline-none select-none motion-reduce:transition-none after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-[inherit] after:border after:border-transparent after:shadow-[inset_0_0_0_1px_transparent] after:transition after:duration-standard after:ease-in-out after:motion-reduce:transition-none",
@@ -159,7 +207,8 @@
       [
         "cursor-pointer rounded-none backdrop-blur-haze active:scale-sink active:brightness-dim motion-reduce:active:scale-100 md:rounded-standard",
         is_empty ?
-          "hover:border-frisk/60 hover:bg-gunmetal/40"
+          is_empty_slot ? "border-frisk/20 hover:border-frisk/45 hover:bg-gunmetal/35"
+          : "hover:border-frisk/60 hover:bg-gunmetal/40"
         : ["hover:border-signature hover:brightness-glow", !is_badge && !is_library && "hover:scale-lift motion-reduce:hover:scale-100"],
       ]
     ),
@@ -170,7 +219,9 @@
         is_library ? "cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" : "pointer-events-none",
       ]
     : !preview &&
-      "hover:shadow-[0_0_calc(var(--spacing-unit)*4)_color-mix(in_oklch,var(--color-signature)_15%,transparent)] hover:after:border-(--color-signature,var(--color-frisk)) hover:after:shadow-[inset_0_0_0_1px_var(--color-signature,var(--color-frisk))]",
+      (is_empty_slot ?
+        "hover:shadow-[0_0_26px_oklch(from_var(--color-frisk)_l_c_h/0.10)] hover:after:border-frisk/45 hover:after:shadow-[inset_0_0_0_1px_oklch(from_var(--color-frisk)_l_c_h/0.18)]"
+      : "hover:shadow-[0_0_calc(var(--spacing-unit)*4)_color-mix(in_oklch,var(--color-signature)_15%,transparent)] hover:after:border-(--color-signature,var(--color-frisk)) hover:after:shadow-[inset_0_0_0_1px_var(--color-signature,var(--color-frisk))]"),
     is_pressing && !disabled && !preview && "scale-sink border-signature motion-reduce:scale-100",
     is_library &&
       (is_fractal ?
@@ -195,16 +246,93 @@
       disabled ? "opacity-20 grayscale filter"
       : incoming_only ? "opacity-muted grayscale"
       : is_empty ?
-        [
-          "flex flex-col items-center justify-center gap-standard text-frisk opacity-35 group-hover/card:opacity-80",
-          is_badge ? "pb-3 group-data-[state=open]/trigger:opacity-80"
-          : is_library ? "pb-5"
-          : "pb-10",
-        ]
+        is_empty_slot ? "flex flex-col items-center justify-center pb-10 text-frisk"
+        : [
+            "flex flex-col items-center justify-center gap-standard text-frisk opacity-35 group-hover/card:opacity-80",
+            is_badge ? "pb-3 group-data-[state=open]/trigger:opacity-80" : "pb-5",
+          ]
       : "opacity-100",
     ]}>
     {#if !is_empty}
       <Avatar {...entity_avatar_props(entity)} {signature_color} />
+    {:else if is_empty_slot}
+      <div
+        aria-hidden="true"
+        class="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(circle_at_50%_44%,oklch(from_var(--color-frisk)_l_c_h/0.12)_0%,transparent_62%)] opacity-0 transition-opacity duration-420 ease-out group-focus-within/card:opacity-100 group-hover/card:opacity-100 motion-reduce:transition-none">
+      </div>
+      <svg data-empty-slot-icon={type} viewBox="0 0 240 240" aria-hidden="true" class="pointer-events-none relative z-10 size-44 overflow-visible">
+        <g
+          class="origin-[120px_120px] [transition:transform_420ms_var(--ease-drawer)] group-focus-within/card:scale-[1.06] group-hover/card:scale-[1.06] motion-reduce:transition-none">
+          {#if type === "ai"}
+            <g transform="translate(120 120) scale(2.85) translate(-12 -12)">
+              <path
+                d={EYE_PATH}
+                fill="none"
+                stroke-width="1.15"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="stroke-[oklch(from_var(--color-frisk)_l_c_h/0.44)] [transition:stroke_320ms_var(--ease-out),filter_360ms_var(--ease-out)] group-focus-within/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-focus-within/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] group-hover/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-hover/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))]" />
+              <g class="origin-[12px_12px] animate-[card-hover-process-scan_7.2s_var(--ease-mech)_infinite] {EMPTY_PAUSED} {EMPTY_PLAY}">
+                <path
+                  d={IRIS_HEXAGON_PATH}
+                  fill="none"
+                  stroke-width="1.15"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="origin-[12px_12px] animate-[card-hover-iris-focus_7.2s_var(--ease-mech)_infinite] stroke-[oklch(from_var(--color-frisk)_l_c_h/0.44)] [transition:stroke_320ms_var(--ease-out),filter_360ms_var(--ease-out)] group-focus-within/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-focus-within/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] group-hover/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-hover/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] {EMPTY_PAUSED} {EMPTY_PLAY}" />
+              </g>
+            </g>
+          {:else if type === "fractal"}
+            <defs>
+              <clipPath id={`${component_id}-empty-fractal-clip`}>
+                <path d={TEARDROP_PATH} />
+              </clipPath>
+            </defs>
+            <g transform="translate(120 120) scale(3.05) translate(-12 -12)">
+              <g class="origin-[12px_12px] animate-[card-hover-gentle-breathe_5.2s_ease-in-out_infinite] {EMPTY_PAUSED} {EMPTY_PLAY}">
+                <g clip-path={`url(#${component_id}-empty-fractal-clip)`}>
+                  <path
+                    d={FRACTAL_SPIRAL_EXTENDED}
+                    fill="none"
+                    stroke-width="1.15"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="origin-[12px_12px] animate-[card-hover-transform-rotate-full_6.4s_linear_infinite] stroke-[oklch(from_var(--color-frisk)_l_c_h/0.44)] [transition:stroke_320ms_var(--ease-out),filter_360ms_var(--ease-out)] group-focus-within/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-focus-within/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] group-hover/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-hover/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] {EMPTY_PAUSED} {EMPTY_PLAY}" />
+                </g>
+                <path
+                  d={TEARDROP_PATH}
+                  fill="none"
+                  stroke-width="1.15"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="stroke-[oklch(from_var(--color-frisk)_l_c_h/0.44)] [transition:stroke_320ms_var(--ease-out),filter_360ms_var(--ease-out)] group-focus-within/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-focus-within/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] group-hover/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-hover/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))]" />
+              </g>
+            </g>
+          {:else}
+            <g transform="translate(120 120) scale(2.85) translate(-12 -12)">
+              <g class="origin-[12px_12px] animate-[card-hover-natural-blink_5.4s_ease-in-out_infinite] {EMPTY_PAUSED} {EMPTY_PLAY}">
+                <path
+                  d={EYE_PATH}
+                  fill="none"
+                  stroke-width="1.15"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="stroke-[oklch(from_var(--color-frisk)_l_c_h/0.44)] [transition:stroke_320ms_var(--ease-out),filter_360ms_var(--ease-out)] group-focus-within/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-focus-within/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] group-hover/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-hover/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))]" />
+                <g
+                  class="transform-[translate(var(--card-hover-pupil-x,0px),var(--card-hover-pupil-y,0px))] transition-transform duration-110 ease-[cubic-bezier(0.22,1,0.36,1)]">
+                  <path
+                    d={PUPIL_PATH}
+                    fill="none"
+                    stroke-width="1.15"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="stroke-[oklch(from_var(--color-frisk)_l_c_h/0.44)] [transition:stroke_320ms_var(--ease-out),filter_360ms_var(--ease-out)] group-focus-within/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-focus-within/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] group-hover/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-hover/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))]" />
+                </g>
+              </g>
+            </g>
+          {/if}
+        </g>
+      </svg>
     {:else}
       <Icon
         name={empty_icon}
@@ -223,6 +351,7 @@
   <div
     class={[
       "pointer-events-none absolute right-0 bottom-0 left-0 z-10 flex h-auto flex-col items-center justify-end overflow-hidden rounded-b-[inherit] text-center transition-opacity duration-standard ease-in-out motion-reduce:transition-none",
+      has_trinity_hover && type === "ai" && "card-hover-ai-scrim",
       !(has_brackets || incoming_only) && "bg-linear-to-t from-black/75 via-black/55 via-45% to-transparent",
       app.view === "storymode" && !is_library ?
         "opacity-0 group-focus-within/card:opacity-100 group-hover/card:opacity-100 [@media(hover:none)]:opacity-100"
@@ -258,12 +387,20 @@
           is_empty &&
             "text-frisk opacity-60 transition-opacity duration-standard ease-in-out group-hover/card:opacity-100 group-data-[state=open]/trigger:opacity-100 motion-reduce:transition-none",
         ]}>
-        {#if is_empty}{role_label || "Create New"}{:else if is_filled_slot && is_fractal}{#each name.split("") as ch, i (i)}<span
-              class="ch-fractal-char"
-              style:--ch-dx={`${(((name.length - 1) / 2 - i) * 16).toFixed(1)}%`}
-              style:--ch-rot={`${((i - (name.length - 1) / 2) * 20).toFixed(0)}deg`}
-              style:--ch-dly={`${i * 22}ms`}>
-              {ch}
+        {#if is_empty}{role_label ||
+            "Create New"}{:else if has_trinity_hover && is_fractal}{#each name.split("") as character, character_index (character_index)}{@const offset_x =
+              Math.round(188 - character_index * 9.5)}<span
+              class="card-hover-fractal-character"
+              style:--card-hover-character-offset-x={`${offset_x}px`}
+              style:--card-hover-character-rotation={`${Math.round((offset_x >= 0 ? 1 : -1) * (110 + (name.length - character_index) * 14))}deg`}
+              style:--card-hover-character-delay={`${Math.round((name.length - 1 - character_index) * 16)}ms`}>
+              {character}
+            </span>{/each}{:else if has_trinity_hover && type === "user"}{#each name.split("") as character, character_index (character_index)}{@const center_index =
+              (name.length - 1) / 2}<span
+              class="card-hover-user-character"
+              style:--card-hover-character-offset-x={`${Math.round((character_index - center_index) * 3.5)}px`}
+              style:--card-hover-character-delay={`${Math.round(Math.abs(character_index - center_index) * 22)}ms`}>
+              {character}
             </span>{/each}{:else}{name}{/if}
       </svelte:element>
     {/if}
@@ -288,7 +425,11 @@
     {:else if show_description}
       <p
         data-card-text
-        class="mt-tight line-clamp-3 max-h-18 type-body wrap-break-word whitespace-normal text-frisk opacity-80 transition-opacity duration-standard ease-in-out [text-shadow:0_1px_3px_oklch(from_var(--color-bg-gradient-1)_l_c_h/0.8)] motion-reduce:transition-none">
+        class={[
+          "mt-tight line-clamp-3 max-h-18 type-body wrap-break-word whitespace-normal text-frisk opacity-80 transition-opacity duration-standard ease-in-out [text-shadow:0_1px_3px_oklch(from_var(--color-bg-gradient-1)_l_c_h/0.8)] motion-reduce:transition-none",
+          has_trinity_hover && is_fractal && "card-hover-fractal-summary",
+          has_trinity_hover && type === "user" && "card-hover-user-summary",
+        ]}>
         {#if entity?.summary}
           <MacroText text={entity.summary} owner={entity} entities={display_entities} on_select={is_filled_slot ? undefined : (ent) => app.open_profile(ent)} />
         {:else}
@@ -328,7 +469,8 @@
     oncontextmenu={handle_contextmenu}
     onpointerdown={() => !disabled && !preview && is_library && (is_pressing = true)}
     onpointerup={() => (is_pressing = false)}
-    onpointerleave={() => (is_pressing = false)}
+    onpointermove={track_empty_user ? handle_empty_pointer_move : undefined}
+    onpointerleave={track_empty_user ? handle_empty_pointer_leave : () => (is_pressing = false)}
     onkeydown={handle_card_keydown}>
     {@render card_content()}
   </div>

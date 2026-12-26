@@ -133,26 +133,24 @@ theme:
   state-fill-start: 0%
   state-fill-end: 100%
 
-  # Card Flight Calibration (Final Trinity hover stage, CardHover.svelte)
-  ch-rest-opacity: "0.50"
-  ch-hover-opacity: "0.75"
-  ch-glass-blur: 18px
-  ch-light: "color-mix(in oklch, var(--color-signature) 62%, var(--color-frisk))"
-  ch-soft-light: "color-mix(in oklch, var(--color-signature) 78%, var(--color-frisk))"
-  ch-mx: 50%
-  ch-my: 50%
-  ch-ux: 0px
-  ch-uy: 0px
-  ch-si: "1"
-  ch-echo-scale: "1"
-  ch-echo-rot: 0deg
-  ch-dx: 0%
-  ch-rot: 0deg
-  ch-dly: 0ms
-  ch-suck-y: -3em
-  f6-twist: "2"
-  f6-spiral-gain: "1.25"
-  u1-pulse-gain: "1"
+  # Card Hover Calibration (Final Trinity hover stage, CardHover.svelte)
+  card-hover-rest-opacity: "0.50"
+  card-hover-active-opacity: "0.75"
+  card-hover-glass-blur: 18px
+  card-hover-highlight: "color-mix(in oklch, var(--color-signature) 62%, var(--color-frisk))"
+  card-hover-soft-highlight: "color-mix(in oklch, var(--color-signature) 78%, var(--color-frisk))"
+  card-hover-pupil-x: 0px
+  card-hover-pupil-y: 0px
+  card-hover-character-offset-x: 0px
+  card-hover-character-rotation: 0deg
+  card-hover-character-delay: 0ms
+  card-hover-character-pull-y: -3em
+  card-hover-fractal-twist: "2"
+  card-hover-fractal-spiral-gain: "1.25"
+  card-hover-ai-line-gain: "1"
+  card-hover-user-twist: "1.5"
+  card-hover-user-pulse-gain: "1"
+  card-hover-user-ring-gain: "1"
 
   # Z-Index (lowest -> highest)
   z-index-sticky: "100"
@@ -522,7 +520,7 @@ Active T4 utilities compiled from this specification:
 - `@utility glass-input`: Full-width glassmorphic field wrapper with signature-tinted hover/focus border glow and translucent well.
 - `@utility terminal-box`: Monospaced console container styled with `--color-chalk` (at `--opacity-muted`), `--blur-mist`, `--radius-sharp`, and `--color-dev` borders.
 - `@utility message--prologue` / `@utility prologue-awaiting-flight`: Opacity staging utilities for storyboard-to-storymode prologue card flight landing.
-- `@utility ch-fractal-char`: Fractal title characters that spiral inward on card hover/focus (per-char `--ch-dx`/`--ch-rot`/`--ch-dly` set inline by EntityCard).
+- `@utility card-hover-ai-scrim` / `@utility card-hover-fractal-character` / `@utility card-hover-fractal-summary` / `@utility card-hover-user-character` / `@utility card-hover-user-summary`: Entity-specific card hover text-scrim transitions (per-character `--card-hover-character-offset-x`, `--card-hover-character-rotation`, and `--card-hover-character-delay` set inline by EntityCard).
 
 Two-tier motion discipline governs animations:
 
@@ -856,249 +854,159 @@ html:active-view-transition *::after {
   }
 }
 
-/* CardHover (Final Trinity): stepped hex optics, kaleidoscope spiral, waking eye. */
-@keyframes ch-hex-cw-12 {
+/* CardHover (Final Trinity): stepped hexagon optics, nautilus spiral, vesica eye lenses. */
+@keyframes card-hover-hexagon-clockwise-twelve {
   0%,
-  5.8% {
+  6% {
     rotate: 0deg;
   }
-  8.3%,
-  14.1% {
+  9%,
+  14% {
     rotate: 30deg;
   }
-  16.7%,
-  22.5% {
+  17%,
+  22% {
     rotate: 60deg;
   }
   25%,
-  30.8% {
+  30% {
     rotate: 90deg;
   }
-  33.3%,
-  39.1% {
+  33%,
+  38% {
     rotate: 120deg;
   }
-  41.7%,
-  47.5% {
+  41%,
+  46% {
     rotate: 150deg;
   }
-  50%,
-  55.8% {
+  49%,
+  54% {
     rotate: 180deg;
   }
-  58.3%,
-  64.1% {
+  57%,
+  62% {
     rotate: 210deg;
   }
-  66.7%,
-  72.5% {
+  65%,
+  70% {
     rotate: 240deg;
   }
-  75%,
-  80.8% {
+  73%,
+  78% {
     rotate: 270deg;
   }
-  83.3%,
-  89.1% {
+  81%,
+  86% {
     rotate: 300deg;
   }
-  91.7%,
-  97.5% {
+  89%,
+  94% {
     rotate: 330deg;
   }
+  97%,
   100% {
     rotate: 360deg;
   }
 }
 
-@keyframes ch-hex-cw-6 {
+@keyframes card-hover-hexagon-counterclockwise-twelve {
   0%,
-  11.6% {
+  6% {
     rotate: 0deg;
   }
-  16.7%,
-  28.3% {
-    rotate: 60deg;
+  9%,
+  14% {
+    rotate: -30deg;
   }
-  33.3%,
-  45% {
-    rotate: 120deg;
-  }
-  50%,
-  61.6% {
-    rotate: 180deg;
-  }
-  66.7%,
-  78.3% {
-    rotate: 240deg;
-  }
-  83.3%,
-  94.9% {
-    rotate: 300deg;
-  }
-  100% {
-    rotate: 360deg;
-  }
-}
-
-@keyframes ch-hex-ccw-6 {
-  0%,
-  11.6% {
-    rotate: 0deg;
-  }
-  16.7%,
-  28.3% {
+  17%,
+  22% {
     rotate: -60deg;
   }
-  33.3%,
-  45% {
+  25%,
+  30% {
+    rotate: -90deg;
+  }
+  33%,
+  38% {
     rotate: -120deg;
   }
-  50%,
-  61.6% {
+  41%,
+  46% {
+    rotate: -150deg;
+  }
+  49%,
+  54% {
     rotate: -180deg;
   }
-  66.7%,
-  78.3% {
+  57%,
+  62% {
+    rotate: -210deg;
+  }
+  65%,
+  70% {
     rotate: -240deg;
   }
-  83.3%,
-  94.9% {
+  73%,
+  78% {
+    rotate: -270deg;
+  }
+  81%,
+  86% {
     rotate: -300deg;
   }
+  89%,
+  94% {
+    rotate: -330deg;
+  }
+  97%,
   100% {
     rotate: -360deg;
   }
 }
 
-@keyframes ch-aperture-lock {
-  0% {
-    stroke-dashoffset: 100;
-    opacity: 0;
-  }
-  24% {
-    opacity: 0.66;
-  }
-  72% {
-    stroke-dashoffset: -28;
-    opacity: 0.24;
-  }
-  100% {
-    stroke-dashoffset: -70;
-    opacity: 0;
-  }
-}
-
-@keyframes ch-scan-pos {
+@keyframes card-hover-hexagon-clockwise-six {
   0%,
-  10% {
-    transform: translate(0px, 0px);
+  14% {
+    rotate: 0deg;
   }
-  14%,
-  28% {
-    transform: translate(-2.35px, 0px);
+  18%,
+  30% {
+    rotate: 60deg;
   }
-  32%,
+  34%,
   46% {
-    transform: translate(2.35px, 0px);
+    rotate: 120deg;
   }
   50%,
   62% {
-    transform: translate(-1.6px, -0.6px);
+    rotate: 180deg;
   }
   66%,
   78% {
-    transform: translate(1.6px, 0.5px);
+    rotate: 240deg;
   }
   82%,
+  94% {
+    rotate: 300deg;
+  }
+  97%,
   100% {
-    transform: translate(0px, 0px);
+    rotate: 360deg;
   }
 }
 
-@keyframes ch-iris-focus {
-  0%,
-  14% {
-    transform: rotate(0deg) scale(1);
-  }
-  18% {
-    transform: rotate(60deg) scale(0.86);
-  }
-  22%,
-  32% {
-    transform: rotate(60deg) scale(1);
-  }
-  36% {
-    transform: rotate(120deg) scale(0.86);
-  }
-  40%,
-  50% {
-    transform: rotate(120deg) scale(1);
-  }
-  54% {
-    transform: rotate(60deg) scale(0.88);
-  }
-  58%,
-  66% {
-    transform: rotate(60deg) scale(1);
-  }
-  70% {
-    transform: rotate(120deg) scale(0.88);
-  }
-  74%,
-  82% {
-    transform: rotate(120deg) scale(1);
-  }
-  86% {
-    transform: rotate(180deg) scale(0.88);
-  }
-  90%,
-  100% {
-    transform: rotate(180deg) scale(1);
-  }
-}
-
-@keyframes ch-kaleido-orbit {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes ch-kaleido-drift {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(calc(1.02 + var(--f6-twist) * 0.06));
-  }
-  25% {
-    transform: translate3d(calc(3.6cqw * var(--f6-twist)), calc(-2.8cqw * var(--f6-twist)), 0) scale(calc(1.08 + var(--f6-twist) * 0.08));
-  }
-  50% {
-    transform: translate3d(calc(-3.2cqw * var(--f6-twist)), calc(-1.6cqw * var(--f6-twist)), 0) scale(calc(1.04 + var(--f6-twist) * 0.06));
-  }
-  75% {
-    transform: translate3d(calc(-2cqw * var(--f6-twist)), calc(3.6cqw * var(--f6-twist)), 0) scale(calc(1.1 + var(--f6-twist) * 0.08));
-  }
-}
-
-@keyframes ch-kaleido-tumble {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes ch-ignite {
+@keyframes card-hover-aperture-lock {
   0% {
     stroke-dashoffset: 100;
     opacity: 0;
   }
-  25% {
-    opacity: 0.8;
+  22% {
+    opacity: 0.7;
+  }
+  75% {
+    stroke-dashoffset: -30;
+    opacity: 0;
   }
   100% {
     stroke-dashoffset: -60;
@@ -1106,7 +1014,145 @@ html:active-view-transition *::after {
   }
 }
 
-@keyframes ch-gentle-breathe {
+@keyframes card-hover-process-scan {
+  0%,
+  10% {
+    transform: translate(0px, 0px);
+  }
+  14%,
+  26% {
+    transform: translate(-2.3px, 0px);
+  }
+  30%,
+  42% {
+    transform: translate(2.3px, 0px);
+  }
+  46%,
+  58% {
+    transform: translate(-1.5px, -0.8px);
+  }
+  62%,
+  74% {
+    transform: translate(1.6px, 0.7px);
+  }
+  78%,
+  100% {
+    transform: translate(0px, 0px);
+  }
+}
+
+@keyframes card-hover-iris-focus {
+  0%,
+  10% {
+    transform: rotate(0deg) scale(1);
+  }
+  14%,
+  26% {
+    transform: rotate(60deg) scale(0.9);
+  }
+  30%,
+  42% {
+    transform: rotate(120deg) scale(1.06);
+  }
+  46%,
+  58% {
+    transform: rotate(180deg) scale(0.92);
+  }
+  62%,
+  74% {
+    transform: rotate(240deg) scale(1.04);
+  }
+  78%,
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
+}
+
+@keyframes card-hover-rotate-full {
+  from {
+    rotate: 0deg;
+  }
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes card-hover-transform-rotate-full {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes card-hover-spiral-ignite {
+  0% {
+    stroke-dashoffset: 100;
+    opacity: 0;
+  }
+  22% {
+    opacity: clamp(0, calc(0.75 * var(--card-hover-fractal-spiral-gain)), 0.95);
+  }
+  78% {
+    stroke-dashoffset: -28;
+    opacity: 0;
+  }
+  100% {
+    stroke-dashoffset: -55;
+    opacity: 0;
+  }
+}
+
+@keyframes card-hover-gentle-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.045);
+  }
+}
+
+@keyframes card-hover-lens-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.035);
+  }
+}
+
+@keyframes card-hover-wake-bloom {
+  0% {
+    transform: scale(0.35);
+    opacity: 0;
+  }
+  24% {
+    opacity: calc(0.46 * var(--card-hover-user-pulse-gain));
+  }
+  100% {
+    transform: scale(2.8);
+    opacity: 0;
+  }
+}
+
+@keyframes card-hover-heartbeat-ripple {
+  0% {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+  18% {
+    opacity: clamp(0, calc(0.32 * max(var(--card-hover-rest-opacity), 0.25) * var(--card-hover-user-pulse-gain)), 0.65);
+  }
+  100% {
+    transform: scale(2.85);
+    opacity: 0;
+  }
+}
+
+@keyframes card-hover-aura-breathe {
   0%,
   100% {
     scale: 1;
@@ -1116,54 +1162,7 @@ html:active-view-transition *::after {
   }
 }
 
-@keyframes ch-wake-bloom {
-  0% {
-    transform: scale(0.25);
-    opacity: 0;
-  }
-  20% {
-    opacity: calc(0.55 * var(--u1-pulse-gain, 1));
-  }
-  100% {
-    transform: scale(3.4);
-    opacity: 0;
-  }
-}
-
-@keyframes ch-heartbeat-ripple {
-  0% {
-    transform: scale(0.42);
-    opacity: 0;
-  }
-  16% {
-    opacity: clamp(0, calc(0.42 * max(var(--ch-rest-opacity), 0.25) * var(--u1-pulse-gain, 1)), 0.82);
-  }
-  100% {
-    transform: scale(3.3);
-    opacity: 0;
-  }
-}
-
-@keyframes ch-aura-breathe {
-  0%,
-  100% {
-    scale: 1;
-  }
-  18% {
-    scale: 1.07;
-  }
-  30% {
-    scale: 1.02;
-  }
-  44% {
-    scale: 1.09;
-  }
-  72% {
-    scale: 1;
-  }
-}
-
-@keyframes ch-natural-blink {
+@keyframes card-hover-natural-blink {
   0%,
   91%,
   100% {
@@ -1174,37 +1173,106 @@ html:active-view-transition *::after {
   }
 }
 
-/* Fractal black-hole title pull: chars spiral inward on card hover/focus. */
-@utility ch-fractal-char {
+/* Final Trinity text-scrim transitions on filled Storyboard and message cards. */
+@utility card-hover-ai-scrim {
+  transition:
+    transform 360ms var(--ease-mech),
+    opacity 260ms var(--ease-out);
+}
+
+@utility card-hover-fractal-character {
+  display: inline-block;
+  white-space: pre;
+  will-change: transform, opacity;
+  transition:
+    transform 420ms var(--ease-drawer) 0ms,
+    opacity 260ms var(--ease-out) 0ms;
+}
+
+@utility card-hover-fractal-summary {
+  transition:
+    transform 420ms var(--ease-drawer) 0ms,
+    opacity 260ms var(--ease-out) 0ms;
+}
+
+@utility card-hover-user-character {
   display: inline-block;
   white-space: pre;
   will-change: transform, opacity, filter;
   transition:
-    transform 520ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 320ms var(--ease-out),
-    filter 320ms var(--ease-out);
+    transform 420ms var(--ease-drawer) 0ms,
+    opacity 280ms var(--ease-out) 0ms,
+    filter 280ms var(--ease-out) 0ms;
+}
+
+@utility card-hover-user-summary {
+  transition:
+    transform 420ms var(--ease-drawer) 30ms,
+    opacity 280ms var(--ease-out) 30ms,
+    filter 280ms var(--ease-out) 30ms;
 }
 
 @media (hover: hover) {
-  .group\/card:hover .ch-fractal-char,
-  .group\/card:focus-within .ch-fractal-char {
-    transform: translate3d(var(--ch-dx, 0%), var(--ch-suck-y, -3em), 0) rotate(var(--ch-rot, 0deg)) scale(0.06);
+  .group\/card:hover .card-hover-ai-scrim,
+  .group\/card:focus-within .card-hover-ai-scrim {
+    transform: scaleX(0.45) translateY(-16px);
     opacity: 0;
-    filter: blur(2.5px);
+  }
+
+  .group\/card:hover .card-hover-fractal-character,
+  .group\/card:focus-within .card-hover-fractal-character {
+    transform: translate3d(var(--card-hover-character-offset-x, 0px), var(--card-hover-character-pull-y, -3em), 0)
+      rotate(var(--card-hover-character-rotation, 120deg)) scale(0.08);
+    opacity: 0;
     transition:
-      transform 580ms cubic-bezier(0.55, 0.04, 0.72, 0.12) var(--ch-dly, 0ms),
-      opacity 420ms ease-in var(--ch-dly, 0ms),
-      filter 320ms var(--ease-out) var(--ch-dly, 0ms);
+      transform 540ms var(--ease-drawer) var(--card-hover-character-delay, 0ms),
+      opacity 320ms var(--ease-out) var(--card-hover-character-delay, 0ms);
+  }
+
+  .group\/card:hover .card-hover-fractal-summary,
+  .group\/card:focus-within .card-hover-fractal-summary {
+    transform: translate3d(0, -48px, 0) scale(0.5);
+    opacity: 0;
+  }
+
+  .group\/card:hover .card-hover-user-character,
+  .group\/card:focus-within .card-hover-user-character {
+    transform: translate3d(var(--card-hover-character-offset-x, 0px), -22px, 0) scale(1.12);
+    opacity: 0;
+    filter: blur(4px);
+    transition:
+      transform 480ms var(--ease-drawer) var(--card-hover-character-delay, 0ms),
+      opacity 320ms var(--ease-out) var(--card-hover-character-delay, 0ms),
+      filter 320ms var(--ease-out) var(--card-hover-character-delay, 0ms);
+  }
+
+  .group\/card:hover .card-hover-user-summary,
+  .group\/card:focus-within .card-hover-user-summary {
+    transform: translate3d(0, -14px, 0) scale(1.03);
+    opacity: 0;
+    filter: blur(5px);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ch-fractal-char {
+  .card-hover-ai-scrim,
+  .card-hover-fractal-character,
+  .card-hover-fractal-summary,
+  .card-hover-user-character,
+  .card-hover-user-summary {
     transition: none;
   }
 
-  .group\/card:hover .ch-fractal-char,
-  .group\/card:focus-within .ch-fractal-char {
+  .group\/card:hover .card-hover-ai-scrim,
+  .group\/card:focus-within .card-hover-ai-scrim,
+  .group\/card:hover .card-hover-fractal-character,
+  .group\/card:focus-within .card-hover-fractal-character,
+  .group\/card:hover .card-hover-fractal-summary,
+  .group\/card:focus-within .card-hover-fractal-summary,
+  .group\/card:hover .card-hover-user-character,
+  .group\/card:focus-within .card-hover-user-character,
+  .group\/card:hover .card-hover-user-summary,
+  .group\/card:focus-within .card-hover-user-summary {
     transform: none;
     opacity: 1;
     filter: none;

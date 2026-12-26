@@ -1,8 +1,8 @@
 /**
  * @file src/ui/organisms/CardHover.test.js
- * Unit test suite verifying Final Trinity hover mounting, Profile action
- * propagation, card pickup clicks, and reduced-motion fallback on filled
- * Storyboard slots (EntityCard variant="slot").
+ * Unit test suite verifying Final Trinity hover mounting, unique SVG IDs,
+ * pointer pupil tracking, empty Storyboard slot icon animations, Profile action
+ * propagation, card pickup clicks, and reduced-motion fallback.
  */
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { render, fireEvent } from "@testing-library/svelte";
@@ -19,8 +19,17 @@ const AI_ENTITY = {
   signature_color: "oklch(0.7 0.15 200)",
 };
 
+const USER_ENTITY = {
+  id: "user-1",
+  name: "Karl",
+  type: "character",
+  summary: "Fast gladiator with neon heart.",
+  profile_picture: "https://example.com/karl.png",
+  signature_color: "oklch(0.87 0.16 90)",
+};
+
 const FRACTAL_ENTITY = {
-  id: "fr-1",
+  id: "fractal-1",
   name: "Nova City",
   type: "fractal",
   summary: "The city that never sleeps.",
@@ -28,15 +37,19 @@ const FRACTAL_ENTITY = {
   signature_color: "oklch(0.65 0.18 320)",
 };
 
-describe("CardHover on filled Storyboard slots", () => {
+describe("CardHover on filled and empty Storyboard slots", () => {
   beforeEach(() => {
     app.view = "storyboard";
     app.selected_ai = AI_ENTITY;
-    app.selected_user = null;
+    app.selected_user = USER_ENTITY;
     app.selected_fractal = FRACTAL_ENTITY;
     app.profile_open = false;
     app.transitioning_profile = false;
     motion.is_reduced = false;
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+      callback(0);
+      return 1;
+    });
   });
 
   afterEach(() => {
@@ -57,22 +70,85 @@ describe("CardHover on filled Storyboard slots", () => {
     expect(empty.container.querySelector("[data-card-hover]")).toBeNull();
   });
 
-  it("warms the ai hex layers on first hover", async () => {
+  it("warms the AI hexagon layers, watchmaker ticks, and shutter scrim on hover", async () => {
     const { container } = render(EntityCard, { variant: "slot", type: "ai", entity: AI_ENTITY });
-    expect(container.querySelectorAll("[data-ch-hex-layer]").length).toBe(0);
+    expect(container.querySelectorAll("[data-card-hover-hexagon-layer]").length).toBe(0);
+    expect(container.querySelector(".card-hover-ai-scrim")).not.toBeNull();
 
     await fireEvent.mouseEnter(container.querySelector("[data-card-hover]"));
 
-    expect(container.querySelectorAll("[data-ch-hex-layer]").length).toBe(3);
+    expect(container.querySelectorAll("[data-card-hover-hexagon-layer]").length).toBe(3);
+    expect(container.querySelectorAll("[data-card-hover-tick-outer] line").length).toBe(24);
+    expect(container.querySelectorAll("[data-card-hover-tick-inner] line").length).toBe(12);
   });
 
-  it("renders 8 kaleidoscope wedges and split title chars on fractal slots", async () => {
-    const { container } = render(EntityCard, { variant: "slot", type: "fractal", entity: FRACTAL_ENTITY });
+  it("renders 3 nautilus spiral layers, split title characters, and unique SVG IDs on Fractal slots", async () => {
+    const first = render(EntityCard, { variant: "slot", type: "fractal", entity: FRACTAL_ENTITY });
+    const second = render(EntityCard, { variant: "slot", type: "fractal", entity: FRACTAL_ENTITY });
 
-    await fireEvent.mouseEnter(container.querySelector("[data-card-hover]"));
+    await fireEvent.mouseEnter(first.container.querySelector("[data-card-hover]"));
+    await fireEvent.mouseEnter(second.container.querySelector("[data-card-hover]"));
 
-    expect(container.querySelectorAll("[data-ch-wedge]").length).toBe(8);
-    expect(container.querySelectorAll(".ch-fractal-char").length).toBe(FRACTAL_ENTITY.name.length);
+    expect(first.container.querySelectorAll("[data-card-hover-spiral-layer]").length).toBe(3);
+    expect(first.container.querySelectorAll(".card-hover-fractal-character").length).toBe(FRACTAL_ENTITY.name.length);
+
+    const first_clip_id = first.container.querySelector("clipPath")?.getAttribute("id");
+    const second_clip_id = second.container.querySelector("clipPath")?.getAttribute("id");
+    expect(first_clip_id).toBeTruthy();
+    expect(second_clip_id).toBeTruthy();
+    expect(first_clip_id).not.toBe(second_clip_id);
+
+    first.unmount();
+    second.unmount();
+  });
+
+  it("renders 3 vesica eye-lens layers, split title characters, and tracks pupil pointer on User slots", async () => {
+    const { container } = render(EntityCard, { variant: "slot", type: "user", entity: USER_ENTITY });
+    const hover_root = container.querySelector("[data-card-hover]");
+    vi.spyOn(hover_root, "getBoundingClientRect").mockReturnValue({ left: 0, top: 0, width: 200, height: 300 });
+
+    await fireEvent.mouseEnter(hover_root);
+    expect(container.querySelectorAll("[data-card-hover-lens-layer]").length).toBe(3);
+    expect(container.querySelectorAll(".card-hover-user-character").length).toBe(USER_ENTITY.name.length);
+
+    await fireEvent.pointerMove(hover_root, { clientX: 200, clientY: 0 });
+    expect(hover_root.style.getPropertyValue("--card-hover-pupil-x")).toBe("2.10px");
+    expect(hover_root.style.getPropertyValue("--card-hover-pupil-y")).toBe("-1.10px");
+
+    await fireEvent.pointerLeave(hover_root);
+    expect(hover_root.style.getPropertyValue("--card-hover-pupil-x")).toBe("0px");
+    expect(hover_root.style.getPropertyValue("--card-hover-pupil-y")).toBe("0px");
+  });
+
+  it("renders minimalist animated icons on empty Storyboard slots with unique Fractal clip IDs and User pupil tracking", async () => {
+    const ai_empty = render(EntityCard, { variant: "slot", type: "ai", entity: undefined, role_label: "AI Character" });
+    expect(ai_empty.container.querySelector('[data-empty-slot-icon="ai"]')).not.toBeNull();
+    ai_empty.unmount();
+
+    const fractal_first = render(EntityCard, { variant: "slot", type: "fractal", entity: undefined, role_label: "Fractal" });
+    const fractal_second = render(EntityCard, { variant: "slot", type: "fractal", entity: undefined, role_label: "Fractal" });
+    expect(fractal_first.container.querySelector('[data-empty-slot-icon="fractal"]')).not.toBeNull();
+    const first_clip_id = fractal_first.container.querySelector("clipPath")?.getAttribute("id");
+    const second_clip_id = fractal_second.container.querySelector("clipPath")?.getAttribute("id");
+    expect(first_clip_id).toBeTruthy();
+    expect(second_clip_id).toBeTruthy();
+    expect(first_clip_id).not.toBe(second_clip_id);
+    fractal_first.unmount();
+    fractal_second.unmount();
+
+    const user_empty = render(EntityCard, { variant: "slot", type: "user", entity: undefined, role_label: "User Persona" });
+    const card_root = user_empty.container.querySelector("[data-card-root]");
+    expect(user_empty.container.querySelector('[data-empty-slot-icon="user"]')).not.toBeNull();
+    vi.spyOn(card_root, "getBoundingClientRect").mockReturnValue({ left: 0, top: 0, width: 200, height: 300 });
+
+    await fireEvent.pointerMove(card_root, { clientX: 0, clientY: 300 });
+    expect(card_root.style.getPropertyValue("--card-hover-pupil-x")).toBe("-2.10px");
+    expect(card_root.style.getPropertyValue("--card-hover-pupil-y")).toBe("1.10px");
+
+    await fireEvent.pointerLeave(card_root);
+    expect(card_root.style.getPropertyValue("--card-hover-pupil-x")).toBe("0px");
+    expect(card_root.style.getPropertyValue("--card-hover-pupil-y")).toBe("0px");
+    user_empty.unmount();
   });
 
   it("Profile button stops propagation, opens profile, and does not trigger pickup", async () => {
@@ -109,7 +185,7 @@ describe("CardHover on filled Storyboard slots", () => {
     await fireEvent.mouseEnter(container.querySelector("[data-card-hover]"));
 
     expect(container.querySelector("[data-card-hover]")).not.toBeNull();
-    expect(container.querySelectorAll("[data-ch-wedge]").length).toBe(0);
+    expect(container.querySelectorAll("[data-card-hover-spiral-layer]").length).toBe(0);
     expect(getByLabelText("Profile")).toBeTruthy();
   });
 });

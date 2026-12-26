@@ -15,6 +15,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Final Trinity Storyboard Hover & Empty-Slot Animations (Zero Abbreviations)**:
+  - Replaced abbreviated `ch-*` / `f6-*` / `a1-*` / `u1-*` tokens, keyframes, and utilities in `DESIGN.md` (and synced `src/media/design.css` + `src/utils/tokens.js` via `npm run design:sync`) with full-word `--card-hover-*` tokens, `card-hover-*` keyframes, and `card-hover-*` scrim utilities (`card-hover-ai-scrim`, `card-hover-fractal-character`, `card-hover-fractal-summary`, `card-hover-user-character`, `card-hover-user-summary`).
+  - Upgraded `src/ui/organisms/CardHover.svelte` to match `rpglitch_final_trinity_handoff_spec.html`: 100% pure portrait at rest, shared two-wing HUD leaving a `112px` clear center window (vertical on characters, horizontal on Fractal), percentage-scaled diagonal-covering frames (`build_spiral_arm_clip`, `build_vesica_horizontal_clip`), unique `$props.id()` SVG `<clipPath>`/`<radialGradient>`/`<mask>` IDs, 24/12 AI watchmaker ticks + 6 beams, 3 Fractal nautilus spiral bands + outward icon arc + 1:1 spinning spiral, and 3 User vesica eye-lenses + iris rings + pointer-tracked pupil (`±2.1px` / `±1.1px`).
+  - Upgraded `src/ui/organisms/EntityCard.svelte` with minimalist `--color-frisk` animated empty-slot icons (`ai` scanning hex iris, `fractal` 1:1 spinning teardrop spiral with unique `$props.id()` clip path, `user` blinking eye with pointer-tracked pupil) and entity-specific selected-state text scrims without changing props, routing, pickup, touch, or accessibility contracts.
+  - Updated `src/ui/organisms/CardHover.test.js` (`9/9` passing) covering AI/Fractal/User layers, unique SVG IDs, pointer tracking/reset, empty Storyboard slots, Profile `stopPropagation`, pickup clicks, and reduced motion.
+
 - **Interaction Refactor Phase 2 (`ContextMenu` Removal & Focus/A11y Hygiene)**:
   - Re-exported `open_image_preview` from `@organisms` (`src/ui/organisms/index.js`).
   - Added interactive portrait lightbox button (with `modifiers` metadata) to `src/ui/Profile.svelte`, removed the footer `Swap` button, and added focus capture/restore on mount/unmount.
