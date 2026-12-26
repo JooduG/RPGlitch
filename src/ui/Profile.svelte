@@ -266,16 +266,14 @@
             "h-48 w-full items-center justify-center md:items-stretch",
             is_fractal ? "md:min-h-64 md:w-full" : "md:h-full md:w-character-card-width",
           ]}>
-          <svelte:element
-            this={profile_state.char.profile_picture ? "button" : "div"}
-            type={profile_state.char.profile_picture ? "button" : undefined}
+          <button
+            type="button"
+            disabled={!profile_state.char.profile_picture}
             aria-label={profile_state.char.profile_picture ? "View full portrait" : undefined}
             use:tooltip={profile_state.char.profile_picture ? "View full portrait" : undefined}
-            onclick={profile_state.char.profile_picture ?
-              () => open_image_preview({ src: profile_state.char.profile_picture, metadata: portrait_meta })
-            : undefined}
+            onclick={() => profile_state.char.profile_picture && open_image_preview({ src: profile_state.char.profile_picture, metadata: portrait_meta })}
             class={[
-              "relative flex h-full w-full items-center justify-center overflow-hidden border-solid border-signature/30 transition-[border-radius] duration-standard",
+              "relative flex h-full w-full items-center justify-center overflow-hidden border-solid border-signature/30 transition-[border-radius] duration-standard disabled:cursor-default",
               profile_state.char.profile_picture && "cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
               "rounded-tight border-(--spacing-pixel) md:border-0",
               is_fractal ? "md:rounded-none md:rounded-t-standard md:border-b" : "md:rounded-none md:rounded-l-standard",
@@ -284,7 +282,7 @@
               <Shimmer color={signature_color || "var(--color-dev)"} class="rounded-[inherit]" />
             {/if}
             <Avatar {...entity_avatar_props(profile_state.char)} contain={true} landscape={is_fractal} />
-          </svelte:element>
+          </button>
         </div>
 
         <!-- Scrollable Body + Sticky Frosted Footer -->
