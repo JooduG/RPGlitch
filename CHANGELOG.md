@@ -15,6 +15,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Global Input/Placeholder Baseline, `TextField` / `glass-input` Merge & `Button` Shadow Cleanup**:
+  - Moved default `input::placeholder, textarea::placeholder` (`oklch(from var(--color-frisk) l c h / 0.6)`, `italic`), `input, textarea` resets (`background: transparent; border: none; outline: none;`), `textarea { resize: none; }`, and `input[type="number"]` spinner removal into `@layer base` in `DESIGN.md` (synced to `src/media/design.css`), removing per-field placeholder/reset overrides across `VisualWing`, `TextField`, `Dropdown`, `StoryCard`, `Console`, and `Profile`.
+  - Tightened the `VisualWing.svelte` seed `glass-input` wrapper to `rounded-tight!` to match neighboring `Dropdown` and `TextField` corners.
+  - Unified `TextField.svelte` with `@utility glass-input` (`variant !== "bare" && "glass-input rounded-tight!"`), eliminating duplicate surface math and `variant="bare"` `!` overrides, and extracted shared `SCROLLBAR_CLASS` for both edit `<textarea>` and view `<div>`.
+  - Scoped `Button.svelte`'s `shadow-whisper` to `primary`/`secondary`/`danger` only and removed redundant `shadow-none!`, `border-none`, `bg-transparent`, `hover:bg-transparent`, and `p-0` overrides across `bare`, `invisible`, `cover`, and `flank`.
+
 - **UI Border Purge & Profile Fractal/Character Flattening**:
   - Removed generic `border-white/10`, `border-white/5`, `border-gunmetal`, and no-op `border-transparent` boilerplate across `Button`, `Toggle`, `Tooltip`, `Dropdown`, `CardSkeleton`, `SourceField`, `StoryCard`, `ChatBubble`, `DevBubble`, `EntityCard`, `ImagePreview`, `RelationalGraph`, and `Profile` while preserving signature frames, semantic error borders, and `focus-visible:outline` accessibility rings.
   - Flattened 4 legacy fractal/character differences in `src/ui/Profile.svelte`: unified header alignment (`text-right` readonly, `text-left` edit mode, `md:pl-14` for both), uniform sticky footer backdrop, removed dead `md:h-12`, and merged the duplicated portrait `<button>`/`<div>` wrapper.

@@ -90,7 +90,7 @@
           bind:this={title_input}
           bind:value={title_draft}
           aria-label="Story title"
-          class="pointer-events-auto w-full rounded-sharp border border-signature bg-black/40 px-1 py-0 text-inherit outline-none"
+          class="pointer-events-auto w-full rounded-sharp border border-signature bg-black/40 px-1 py-0 text-inherit"
           onkeydown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();

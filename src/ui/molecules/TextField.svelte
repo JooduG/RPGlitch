@@ -35,6 +35,9 @@
     ...rest
   } = $props();
 
+  const SCROLLBAR_CLASS =
+    "scrollbar-thin scrollbar-thumb-gunmetal scrollbar-track-transparent [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-tight [&::-webkit-scrollbar-thumb]:bg-gunmetal [&::-webkit-scrollbar-thumb:hover]:bg-frisk [&::-webkit-scrollbar-track]:bg-transparent";
+
   /** @type {HTMLElement | undefined} */
   let root_el = $state();
   let is_focused = $state(false);
@@ -164,11 +167,9 @@
 <div
   bind:this={root_el}
   class={[
-    "group/textfield relative flex h-full w-full flex-col overflow-hidden rounded-tight border border-solid border-transparent transition-[border-color,background] duration-standard ease-in-out before:pointer-events-none before:absolute before:inset-0 before:rounded-[inherit] before:mask-border-solid before:p-px before:transition-opacity before:duration-standard before:content-['']!",
-    variant === "bare" && "border-none! bg-transparent! shadow-none! before:hidden!",
-    is_expanded ?
-      "overflow-visible! bg-[color-mix(in_oklch,var(--color-signature)_10%,oklch(from_var(--color-chalk)_l_c_h/var(--opacity-muted)))] before:bg-[linear-gradient(to_bottom,var(--color-signature),color-mix(in_oklch,var(--color-signature),transparent_60%)_30%,transparent_80%)] before:opacity-100"
-    : "bg-[color-mix(in_oklch,var(--color-signature)_4%,oklch(from_var(--color-chalk)_l_c_h/var(--opacity-muted)))] before:bg-[linear-gradient(to_bottom,color-mix(in_oklch,transparent,var(--color-signature)_60%),transparent_50%)] before:opacity-20",
+    "group/textfield relative flex h-full w-full flex-col overflow-hidden rounded-tight",
+    variant !== "bare" && "glass-input rounded-tight!",
+    variant !== "bare" && is_expanded && "overflow-visible!",
     is_disabled && "cursor-not-allowed opacity-30",
     busy && "cursor-wait *:pointer-events-none",
     className,
@@ -214,7 +215,8 @@
       <textarea
         {...rest}
         class={[
-          "relative z-10 m-0 box-border block min-h-10 w-full resize-none scrollbar-thin scrollbar-thumb-gunmetal scrollbar-track-transparent overflow-x-hidden overflow-y-auto border-none bg-transparent p-standard text-left type-body text-wrap text-frisk outline-none placeholder:text-frisk/60 placeholder:italic [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-tight [&::-webkit-scrollbar-thumb]:bg-gunmetal [&::-webkit-scrollbar-thumb:hover]:bg-frisk [&::-webkit-scrollbar-track]:bg-transparent",
+          "relative z-10 m-0 box-border block min-h-10 w-full overflow-x-hidden overflow-y-auto p-standard text-left type-body text-wrap text-frisk",
+          SCROLLBAR_CLASS,
           font_size_class,
           busy && "cursor-wait",
         ]}
@@ -230,7 +232,8 @@
       <div
         {...rest}
         class={[
-          "relative z-10 box-border min-h-10 w-full scrollbar-thin scrollbar-thumb-gunmetal scrollbar-track-transparent overflow-x-hidden overflow-y-auto p-standard text-left type-body text-wrap text-frisk outline-none select-text",
+          "relative z-10 box-border min-h-10 w-full overflow-x-hidden overflow-y-auto p-standard text-left type-body text-wrap text-frisk outline-none select-text",
+          SCROLLBAR_CLASS,
           font_size_class,
           busy ? "cursor-wait" : "cursor-text",
         ]}

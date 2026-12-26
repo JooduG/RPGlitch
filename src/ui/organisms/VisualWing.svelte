@@ -173,7 +173,7 @@
       align="start"
       disabled={!profile_state.is_editing} />
 
-    <div class="glass-input min-h-12">
+    <div class="glass-input min-h-12 rounded-tight!">
       <input
         id="seed-input"
         type="number"
@@ -181,7 +181,7 @@
         disabled={!profile_state.is_editing || is_prompt_busy}
         oninput={() => profile_state.mark_mutated()}
         placeholder="Seed"
-        class="h-full w-full [appearance:textfield] bg-transparent text-center font-mono outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" />
+        class="h-full w-full text-center font-mono" />
     </div>
   </div>
 

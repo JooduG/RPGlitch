@@ -159,7 +159,7 @@
   <textarea
     bind:this={console_state.textarea}
     name="message-composer"
-    class="m-0 box-border field-sizing-content max-h-60 min-w-0 flex-1 resize-none border-none bg-transparent p-standard type-body text-frisk outline-none placeholder:text-frozen disabled:cursor-wait disabled:opacity-30"
+    class="m-0 box-border field-sizing-content max-h-60 min-w-0 flex-1 p-standard type-body text-frisk disabled:cursor-wait disabled:opacity-30"
     bind:value={console_state.value}
     onkeydown={(e) => {
       if (e.key === "Enter" && !e.shiftKey) {

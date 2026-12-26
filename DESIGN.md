@@ -389,6 +389,32 @@ Follow this decision order whenever styling text in a Svelte component:
   select:focus {
     outline: none;
   }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: oklch(from var(--color-frisk) l c h / 0.6);
+    font-style: italic;
+  }
+
+  input,
+  textarea {
+    background: transparent;
+    border: none;
+    outline: none;
+  }
+
+  textarea {
+    resize: none;
+  }
+
+  input[type="number"] {
+    appearance: textfield;
+  }
+
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    appearance: none;
+  }
 }
 
 /* --- Everyday Typography Primitives --- */

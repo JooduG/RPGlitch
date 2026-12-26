@@ -306,7 +306,7 @@
                     name="entity-name"
                     value={profile_state.draft_name ?? profile_state.char.name ?? ""}
                     aria-label={ENTITY_TAXONOMY.name.label}
-                    class="z-20 box-border w-full border-none bg-transparent p-standard text-inherit outline-none"
+                    class="z-20 box-border w-full p-standard text-inherit"
                     oninput={(e) => {
                       profile_state.draft_name = e.currentTarget.value;
                       profile_state.identity_error = "";
@@ -326,7 +326,7 @@
             {#if profile_state.is_editing}
               <div class="glass-input" data-expanded={profile_state.active_field === "summary"} style:--color-signature={signature_color}>
                 <textarea
-                  class="z-20 m-0 max-h-[calc(var(--spacing-grid-row-unit)*4)] min-h-grid-row-unit w-full resize-none border-none bg-transparent p-standard text-left type-body [text-wrap:auto] text-frisk outline-none placeholder:text-frisk/60 placeholder:italic placeholder:opacity-60"
+                  class="z-20 m-0 max-h-[calc(var(--spacing-grid-row-unit)*4)] min-h-grid-row-unit w-full p-standard text-left type-body [text-wrap:auto] text-frisk"
                   placeholder={ENTITY_TAXONOMY.summary?.description || ENTITY_TAXONOMY.summary?.label}
                   bind:value={profile_state.char.summary}
                   use:auto_resize
@@ -562,7 +562,7 @@
                 size={Math.max(4, (profile_state.draft_handle ?? profile_state.char.handle ?? "").length)}
                 aria-label={ENTITY_TAXONOMY.id.label}
                 use:tooltip={ENTITY_TAXONOMY.id.description}
-                class="field-sizing-content max-w-36 min-w-6 border-none bg-transparent p-0 text-inherit uppercase outline-none placeholder:text-frozen"
+                class="field-sizing-content max-w-36 min-w-6 p-0 text-inherit uppercase"
                 oninput={(e) => {
                   const el = e.currentTarget;
                   const start = el.selectionStart;
