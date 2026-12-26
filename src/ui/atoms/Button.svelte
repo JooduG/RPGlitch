@@ -6,7 +6,7 @@
   import { Button } from "bits-ui";
   import { onDestroy } from "svelte";
 
-  /** @type {{ label?: string, children?: any, variant?: "primary" | "secondary" | "danger" | "invisible" | "bare", size?: "small" | "md" | "lg", busy?: boolean, disabled?: boolean, cover?: boolean, square?: boolean, flank?: boolean, class?: any, actions?: any[], [key: string]: any }} */
+  /** @type {{ label?: string, children?: import("svelte").Snippet, variant?: "primary" | "secondary" | "danger" | "invisible" | "bare", size?: "small" | "md" | "lg", busy?: boolean, disabled?: boolean, cover?: boolean, square?: boolean, flank?: boolean, class?: any, actions?: any[], [key: string]: any }} */
   let {
     label = "",
     children = null,

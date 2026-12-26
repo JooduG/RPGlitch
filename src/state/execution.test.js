@@ -53,8 +53,7 @@ describe("ExecutionStore (execution)", () => {
 
   it("interrupts active AbortController", () => {
     const mock_abort = vi.fn();
-    // @ts-ignore
-    execution.stream.abort_controller = { abort: mock_abort };
+    execution.stream.abort_controller = /** @type {AbortController} */ (/** @type {unknown} */ ({ abort: mock_abort }));
     execution.interrupt();
     expect(mock_abort).toHaveBeenCalledTimes(1);
   });

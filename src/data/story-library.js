@@ -15,6 +15,15 @@ import { is_empty_narrative_message, is_telemetry_meta, match_speaker_snapshots 
 import { resolve_alternation_variants } from "@utils";
 import { clear_story_vectors, coerce_numeric_key, db, require_active } from "./db.js";
 
+/**
+ * Minimal log-store surface the turn writers call (the reactive session store satisfies it).
+ * @typedef {Object} LogStore
+ * @property {Array<Object>} [feed]
+ * @property {(entry: Object, snapshots?: Object) => void} [add]
+ * @property {(key: string | number) => void} [remove]
+ * @property {(id: string | number, patch: Object) => void} [update]
+ */
+
 // 1. STORY CRUD & CAST MANAGEMENT
 
 /**
@@ -237,7 +246,7 @@ async function find_log_entry(id, feed = null) {
  * @param {number|null} [options.round=null]
  * @param {string|null} [options.entity_id=null]
  * @param {{ AI?: any, USER?: any, FRACTAL?: any } | null} [options.snapshots=null]
- * @param {{ log_store?: any } | null} [env=null]
+ * @param {{ log_store?: LogStore } | null} [env=null]
  * @returns {Promise<Record<string, any>>}
  */
 export async function log_message(
@@ -310,7 +319,7 @@ export async function load_log(story_id) {
 /**
  * Deletes a single simulation log entry by ID or metadata reference.
  * @param {string | number} id
- * @param {{ log_store?: any } | null} [env=null]
+ * @param {{ log_store?: LogStore } | null} [env=null]
  * @returns {Promise<void>}
  */
 export async function delete_log_entry(id, env = null) {
@@ -330,7 +339,7 @@ export async function delete_log_entry(id, env = null) {
  * @param {string | number} id
  * @param {string} new_text
  * @param {Record<string, any> | null} [meta_patch=null]
- * @param {{ log_store?: any } | null} [env=null]
+ * @param {{ log_store?: LogStore } | null} [env=null]
  * @returns {Promise<void>}
  */
 export async function edit_log_entry(id, new_text, meta_patch = null, env = null) {
@@ -353,7 +362,7 @@ export async function edit_log_entry(id, new_text, meta_patch = null, env = null
  * when both exist) without blocking on caretaken locks.
  * @param {string | number} id
  * @param {Record<string, any>} meta_patch
- * @param {{ log_store?: any } | null} [env=null]
+ * @param {{ log_store?: LogStore } | null} [env=null]
  * @returns {Promise<void>}
  */
 export async function patch_log_meta(id, meta_patch, env = null) {
@@ -374,7 +383,7 @@ export async function patch_log_meta(id, meta_patch, env = null) {
  * within a single `rw` transaction, then mirrors the updated `meta` into `env.log_store`.
  * @param {Array<string | number>} ids
  * @param {string} entity_key
- * @param {{ log_store?: any } | null} [env=null]
+ * @param {{ log_store?: LogStore } | null} [env=null]
  * @returns {Promise<void>}
  */
 export async function mark_caretaken(ids, entity_key, env = null) {
@@ -419,7 +428,7 @@ function is_valid_attachment_index(entry, attachment_index) {
  * @param {string | number} id
  * @param {number} attachment_index
  * @param {Record<string, any>} new_attachment
- * @param {{ log_store?: any } | null} [env=null]
+ * @param {{ log_store?: LogStore } | null} [env=null]
  * @returns {Promise<void>}
  */
 export async function update_log_attachment(id, attachment_index, new_attachment, env = null) {
@@ -440,7 +449,7 @@ export async function update_log_attachment(id, attachment_index, new_attachment
  * an empty non-telemetry bubble).
  * @param {string | number} id
  * @param {number} attachment_index
- * @param {{ log_store?: any } | null} [env=null]
+ * @param {{ log_store?: LogStore } | null} [env=null]
  * @returns {Promise<void>}
  */
 export async function delete_log_attachment(id, attachment_index, env = null) {
@@ -468,7 +477,7 @@ export async function delete_log_attachment(id, attachment_index, env = null) {
  * writing the STORY_START system entry. The cast is exactly the chosen trio
  * (ai/user/fractal) — there is no ambient NPC roster.
  * @param {Record<string, any>} selection
- * @param {{ log_store?: any, set_active?: (id: number) => Promise<void> }} [deps={}]
+ * @param {{ log_store?: LogStore, set_active?: (id: number) => Promise<void> }} [deps={}]
  * @returns {Promise<number>} story id (canonical numeric key)
  */
 function clone_snapshot_with_variants(entity) {
@@ -534,7 +543,7 @@ export async function create_from_selection(selection, deps = {}) {
 /**
  * Logs a user turn message in the simulation log.
  * @param {string} text
- * @param {{ active_id?: string | null, log_store?: any }} [deps={}]
+ * @param {{ active_id?: string | null, log_store?: LogStore }} [deps={}]
  * @returns {Promise<any>}
  */
 export async function send(text, deps = {}) {
@@ -556,7 +565,7 @@ export async function send(text, deps = {}) {
  * Removes trailing turns back to the last user message to allow regeneration.
  * Never walks past protected init entries (STORY_START / prologue / epilogue)
  * or the target round.
- * @param {{ active_id?: string | null, log_store?: any }} [deps={}]
+ * @param {{ active_id?: string | null, log_store?: LogStore }} [deps={}]
  * @returns {Promise<void>}
  */
 export async function regenerate(deps = {}) {

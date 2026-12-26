@@ -55,8 +55,7 @@ describe("html_to_plain_text", () => {
 
     const original_dom_parser = globalThis.DOMParser;
     try {
-      // @ts-ignore
-      delete globalThis.DOMParser;
+      Reflect.deleteProperty(globalThis, "DOMParser");
       const out = html_to_plain_text("<div><h2>Title</h2><p>Paragraph &amp; details.<script>noise()</script></p></div>");
       expect(out).toContain("Title");
       expect(out).toContain("Paragraph & details.");
@@ -69,8 +68,7 @@ describe("html_to_plain_text", () => {
   it("strips nested noise subtrees and void noise tags in the regex fallback", () => {
     const original_dom_parser = globalThis.DOMParser;
     try {
-      // @ts-ignore
-      delete globalThis.DOMParser;
+      Reflect.deleteProperty(globalThis, "DOMParser");
       // Nested same-tag noise: lazy paired-tag matching used to leak the tail after the inner close.
       const nested = html_to_plain_text("<p>before</p><script>a<script>b</script>LEAKED</script><p>after</p>");
       expect(nested).not.toContain("LEAKED");

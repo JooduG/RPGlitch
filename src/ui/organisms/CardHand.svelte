@@ -187,7 +187,7 @@
       show_import_modal = false;
       app.card_hand.open = false;
     } catch (error) {
-      console.error(error);
+      console.error("[CardHand] Failed to import entities:", error);
       import_error_message = first_line_error(error, "Failed to import entities.");
     } finally {
       import_loading = false;

@@ -8,7 +8,8 @@ import { refine_image_prompt } from "@engine";
 import { visual_engine } from "@media";
 import { session } from "@state";
 
-/** @typedef {{ url: string, metadata: any, signature_color: string | null }} Candidate */
+/** @typedef {{ prompt?: string, negative_prompt?: string, seed?: number | string | null }} ImageMetadata */
+/** @typedef {{ url: string, metadata: ImageMetadata | null, signature_color: string | null }} Candidate */
 
 let _request_id = 0;
 let _persisted_prompt = "";
@@ -20,7 +21,7 @@ let preview_state = $state({
   active: false,
   src: /** @type {string | null} */ (null),
   caption: "",
-  metadata: /** @type {any} */ (null),
+  metadata: /** @type {ImageMetadata | null} */ (null),
   on_regenerate: /** @type {Function | null} */ (null),
   on_delete: /** @type {Function | null} */ (null),
 });

@@ -289,8 +289,7 @@ describe("tokenize_inline_markdown", () => {
   });
 
   it("converts non-string inputs to string before parsing", () => {
-    // @ts-ignore
-    const result = tokenize_inline_markdown(12345);
+    const result = tokenize_inline_markdown(/** @type {string} */ (/** @type {unknown} */ (12345)));
     expect(result).toEqual([[{ type: "text", content: "12345" }]]);
   });
 });

@@ -305,9 +305,11 @@
             data-testid="profile-header"
             class={["flex min-h-10 w-full min-w-0 shrink-0 flex-col gap-tight px-standard", is_fractal && "md:pr-44 md:pl-10"]}>
             <h1
-              class={["w-full min-w-0 text-balance transition-colors duration-standard", is_fractal ? "text-left" : "text-right"]}
-              style="/* stylelint-disable-next-line property-disallowed-list */
-              color: {signature_color}; filter: drop-shadow(0 4px 16px oklch(from var(--color-chalk) l c h / 0.4)); font-size: clamp(3rem, 7vw, 6rem); margin: 0;">
+              class={[
+                "m-0 w-full min-w-0 text-[clamp(3rem,7vw,6rem)] text-balance filter-[drop-shadow(0_4px_16px_oklch(from_var(--color-chalk)_l_c_h/0.4))] transition-colors duration-standard",
+                is_fractal ? "text-left" : "text-right",
+              ]}
+              style="color: {signature_color};">
               {#if profile_state.is_editing}
                 <span class="glass-input" data-expanded={profile_state.active_field === "name"} style:--color-signature={signature_color}>
                   <input

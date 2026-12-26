@@ -37,7 +37,7 @@ export async function parse_entity_profile(raw, type = "character", signal = nul
  * @param {"character" | "fractal"} type
  * @param {Record<string, any>} [draft={}]
  * @param {Record<string, any>} [options={}]
- * @returns {Promise<any>}
+ * @returns {Promise<object>}
  */
 async function create_entity_with_profile(type, draft = {}, options = {}) {
   const entity_type = type === "fractal" ? "fractal" : "character";
@@ -108,7 +108,7 @@ async function create_entity_with_profile(type, draft = {}, options = {}) {
  * @param {boolean} [options.import_character=true]
  * @param {boolean} [options.import_fractal=false]
  * @param {string | null} [options.image_data=null]
- * @returns {Promise<{ character: any | null, fractal: any | null }>} the created entities (null per skipped target)
+ * @returns {Promise<{ character: object | null, fractal: object | null }>} the created entities (null per skipped target)
  */
 export async function import_entities(raw_text, options = {}) {
   const { import_character = true, import_fractal = false, image_data = null } = options;

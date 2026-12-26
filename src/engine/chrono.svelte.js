@@ -31,6 +31,11 @@ function end_turn_scope() {
   _turn_in_flight = false;
 }
 
+/** Mints a stream/feed node id: semantic prefix + timestamp (single-flight turns rule out same-ms reuse across turns). */
+function mint_node_id(prefix) {
+  return `${prefix}-${Date.now()}`;
+}
+
 /** Ends the turn scope and closes the stream, optionally releasing the execution lock. */
 function close_turn_scope(release_lock = false) {
   end_turn_scope();
@@ -111,7 +116,7 @@ async function run_turn(user_input, _options = {}) {
   if (!resubmitting) session.round = previous_round + 1;
   const turn_round = Number(session.round || 0);
 
-  const message_node_id = `msg-${Date.now()}`;
+  const message_node_id = mint_node_id("msg");
   execution.start_stream(message_node_id, "ai");
   const stage_once = create_first_chunk_stager(ai_quadrant);
 
@@ -287,7 +292,7 @@ async function generate_opening(story_id, { signal = null } = {}) {
     const user_quadrant = normalize_entity(session.active_user || app.selected_user || {});
     const fractal_quadrant = normalize_entity(session.active_fractal || app.selected_fractal || {});
 
-    const node_id = `prologue-${Date.now()}`;
+    const node_id = mint_node_id("prologue");
     const fractal_name = fractal_quadrant?.name || "Fractal Entity";
 
     session.round = 0;
@@ -355,7 +360,7 @@ async function generate_opening(story_id, { signal = null } = {}) {
 export async function generate_closing(story_id, conclusion_status = "CONCLUDED") {
   if (execution.busy) return null;
   begin_turn_scope();
-  const node_id = typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `msg-${Date.now()}`;
+  const node_id = mint_node_id("msg");
   const fractal_quadrant = normalize_entity(session.active_fractal || {});
   const ai_quadrant = normalize_entity(session.active_ai || {});
   const user_quadrant = normalize_entity(session.active_user || {});
@@ -433,7 +438,7 @@ export async function run_mock(role) {
   execution.role = role;
   execution.start_generation(role);
   try {
-    const node_id = `mock-${Date.now()}`;
+    const node_id = mint_node_id("mock");
     await get_transport().stream("", { role, node_id, is_mock: true });
   } finally {
     execution.complete();
@@ -470,7 +475,7 @@ async function generate_user_persona_turn(controller) {
     compute_turn_physics(flipped_history, entities_for_turn, "user").catch(() => null),
   ]);
   execution.start_generation("user");
-  execution.start_stream(`msg-${Date.now()}`, "user");
+  execution.start_stream(mint_node_id("msg"), "user");
   execution.stream.abort_controller = controller;
   try {
     const character_turn = await run_generation_step({

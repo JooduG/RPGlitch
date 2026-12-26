@@ -104,10 +104,8 @@ describe("math, vector similarity, and crypto utilities", () => {
 
     it("should return null for empty or non-array input", () => {
       expect(pick_random([])).toBeNull();
-      // @ts-ignore
-      expect(pick_random(null)).toBeNull();
-      // @ts-ignore
-      expect(pick_random(undefined)).toBeNull();
+      expect(pick_random(/** @type {Array<any>} */ (/** @type {unknown} */ (null)))).toBeNull();
+      expect(pick_random(/** @type {Array<any>} */ (/** @type {unknown} */ (undefined)))).toBeNull();
     });
   });
 

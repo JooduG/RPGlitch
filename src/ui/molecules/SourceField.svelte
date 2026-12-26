@@ -69,7 +69,7 @@
       fetched_from = trimmed;
       on_source({ kind: "url", url: trimmed, chars: text.length });
     } catch (error) {
-      console.error(error);
+      console.error("[SourceField] Failed to fetch page:", error);
       on_source({ kind: "error", message: first_line_error(error, "Failed to fetch the page.") });
     } finally {
       is_fetching = false;
@@ -109,7 +109,7 @@
 
       on_source({ kind: "file", name: file.name });
     } catch (error) {
-      console.error(error);
+      console.error("[SourceField] Failed to process file:", error);
       on_source({ kind: "error", message: first_line_error(error, "Failed to process file.") });
     }
   }
