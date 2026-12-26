@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Final Trinity Card Hover Refinements (Gradient Layer, Empty Icon Scale & Focus Parity)**:
   - Kept `EntityCard.svelte`'s bottom shadow gradient stationary above `CardHover` animations by moving `card-hover-ai-scrim` to an inner text wrapper inside the gradient container.
   - Matched empty Storyboard slot SVG icons (`ai`, `fractal`, `user`) 1:1 in coordinate system (`viewBox="0 0 420 420"`), container scaling (`110cqmax` / `101cqmax`), and stroke weight (`1.3`) to the selected hover hero icons.
+  - Synchronized all empty Storyboard slot enter/exit hover transitions in `EntityCard.svelte` to `DESIGN.md` tokens (`duration-standard`/`--transition-duration-standard`, `duration-fast`, `ease-out`/`--ease-out`, `scale-pulse`), extracted shared `EMPTY_STROKE`, and fixed the icon `<g>` `transform` vs CSS `scale` transition mismatch.
   - Decoupled mouse-click / restored focus from hover by switching `DESIGN.md`, `CardHover.svelte`, and `EntityCard.svelte` from `:focus-within` to `:focus-visible` + `:has(:focus-visible)` and guarding `onfocusin` with `:focus-visible`.
 
 - **Final Trinity Storyboard Hover & Empty-Slot Animations (Zero Abbreviations)**:

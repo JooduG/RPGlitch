@@ -201,6 +201,8 @@
   const EMPTY_PLAY =
     "group-hover/card:[animation-play-state:running] group-focus-visible/card:[animation-play-state:running] group-has-focus-visible/card:[animation-play-state:running]";
   const EMPTY_PAUSED = "[animation-play-state:paused]";
+  const EMPTY_STROKE =
+    "stroke-[oklch(from_var(--color-frisk)_l_c_h/0.44)] [transition:stroke_var(--transition-duration-standard)_var(--ease-out),filter_var(--transition-duration-standard)_var(--ease-out)] group-hover/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-hover/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] group-focus-visible/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-focus-visible/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] group-has-focus-visible/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-has-focus-visible/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] motion-reduce:transition-none";
 
   let card_class = $derived([
     "group group/card @container relative isolate overflow-visible border border-signature bg-gunmetal/25 shadow-standard transition duration-standard ease-in-out outline-none select-none motion-reduce:transition-none after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-[inherit] after:border after:border-transparent after:shadow-[inset_0_0_0_1px_transparent] after:transition after:duration-standard after:ease-in-out after:motion-reduce:transition-none",
@@ -208,7 +210,7 @@
       [
         "cursor-pointer rounded-none backdrop-blur-haze active:scale-sink active:brightness-dim motion-reduce:active:scale-100 md:rounded-standard",
         is_empty ?
-          is_empty_slot ? "border-frisk/20 hover:border-frisk/45 hover:bg-gunmetal/35"
+          is_empty_slot ? "border-frisk/20 ease-out after:ease-out hover:border-frisk/45 hover:bg-gunmetal/35"
           : "hover:border-frisk/60 hover:bg-gunmetal/40"
         : ["hover:border-signature hover:brightness-glow", !is_badge && !is_library && "hover:scale-lift motion-reduce:hover:scale-100"],
       ]
@@ -259,7 +261,7 @@
     {:else if is_empty_slot}
       <div
         aria-hidden="true"
-        class="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(circle_at_50%_44%,oklch(from_var(--color-frisk)_l_c_h/0.12)_0%,transparent_62%)] opacity-0 transition-opacity duration-420 ease-out group-hover/card:opacity-100 group-focus-visible/card:opacity-100 group-has-focus-visible/card:opacity-100 motion-reduce:transition-none">
+        class="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(circle_at_50%_44%,oklch(from_var(--color-frisk)_l_c_h/0.12)_0%,transparent_62%)] opacity-0 transition-opacity duration-standard ease-out group-hover/card:opacity-100 group-focus-visible/card:opacity-100 group-has-focus-visible/card:opacity-100 motion-reduce:transition-none">
       </div>
       <svg
         data-empty-slot-icon={type}
@@ -270,16 +272,10 @@
           is_fractal ? "w-[101cqmax]" : "w-[110cqmax]",
         ]}>
         <g
-          class="origin-[210px_210px] [transition:transform_420ms_var(--ease-drawer)] group-hover/card:scale-[1.06] group-focus-visible/card:scale-[1.06] group-has-focus-visible/card:scale-[1.06] motion-reduce:transition-none">
+          class="origin-[210px_210px] transition-[scale] duration-standard ease-out group-hover/card:scale-pulse group-focus-visible/card:scale-pulse group-has-focus-visible/card:scale-pulse motion-reduce:transition-none">
           {#if type === "ai"}
             <g transform="translate(210 210) scale(4.2) translate(-12 -12)">
-              <path
-                d={EYE_PATH}
-                fill="none"
-                stroke-width="1.3"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                class="stroke-[oklch(from_var(--color-frisk)_l_c_h/0.44)] [transition:stroke_320ms_var(--ease-out),filter_360ms_var(--ease-out)] group-hover/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-hover/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] group-focus-visible/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-focus-visible/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] group-has-focus-visible/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-has-focus-visible/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))]" />
+              <path d={EYE_PATH} fill="none" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" class={EMPTY_STROKE} />
               <g class="origin-[12px_12px] animate-[card-hover-process-scan_7.2s_var(--ease-mech)_infinite] {EMPTY_PAUSED} {EMPTY_PLAY}">
                 <path
                   d={IRIS_HEXAGON_PATH}
@@ -287,7 +283,7 @@
                   stroke-width="1.3"
                   stroke-linecap="round"
                   stroke-linejoin="round"
-                  class="origin-[12px_12px] animate-[card-hover-iris-focus_7.2s_var(--ease-mech)_infinite] stroke-[oklch(from_var(--color-frisk)_l_c_h/0.44)] [transition:stroke_320ms_var(--ease-out),filter_360ms_var(--ease-out)] group-hover/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-hover/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] group-focus-visible/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-focus-visible/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] group-has-focus-visible/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-has-focus-visible/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] {EMPTY_PAUSED} {EMPTY_PLAY}" />
+                  class="origin-[12px_12px] animate-[card-hover-iris-focus_7.2s_var(--ease-mech)_infinite] {EMPTY_STROKE} {EMPTY_PAUSED} {EMPTY_PLAY}" />
               </g>
             </g>
           {:else if type === "fractal"}
@@ -305,36 +301,17 @@
                     stroke-width="1.3"
                     stroke-linecap="round"
                     stroke-linejoin="round"
-                    class="origin-[12px_12px] animate-[card-hover-transform-rotate-full_6.4s_linear_infinite] stroke-[oklch(from_var(--color-frisk)_l_c_h/0.44)] [transition:stroke_320ms_var(--ease-out),filter_360ms_var(--ease-out)] group-hover/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-hover/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] group-focus-visible/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-focus-visible/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] group-has-focus-visible/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-has-focus-visible/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] {EMPTY_PAUSED} {EMPTY_PLAY}" />
+                    class="origin-[12px_12px] animate-[card-hover-transform-rotate-full_6.4s_linear_infinite] {EMPTY_STROKE} {EMPTY_PAUSED} {EMPTY_PLAY}" />
                 </g>
-                <path
-                  d={TEARDROP_PATH}
-                  fill="none"
-                  stroke-width="1.3"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  class="stroke-[oklch(from_var(--color-frisk)_l_c_h/0.44)] [transition:stroke_320ms_var(--ease-out),filter_360ms_var(--ease-out)] group-hover/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-hover/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] group-focus-visible/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-focus-visible/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] group-has-focus-visible/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-has-focus-visible/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))]" />
+                <path d={TEARDROP_PATH} fill="none" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" class={EMPTY_STROKE} />
               </g>
             </g>
           {:else}
             <g transform="translate(210 210) scale(4.2) translate(-12 -12)">
               <g class="origin-[12px_12px] animate-[card-hover-natural-blink_5.4s_ease-in-out_infinite] {EMPTY_PAUSED} {EMPTY_PLAY}">
-                <path
-                  d={EYE_PATH}
-                  fill="none"
-                  stroke-width="1.3"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  class="stroke-[oklch(from_var(--color-frisk)_l_c_h/0.44)] [transition:stroke_320ms_var(--ease-out),filter_360ms_var(--ease-out)] group-hover/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-hover/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] group-focus-visible/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-focus-visible/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] group-has-focus-visible/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-has-focus-visible/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))]" />
-                <g
-                  class="transform-[translate(var(--card-hover-pupil-x,0px),var(--card-hover-pupil-y,0px))] transition-transform duration-110 ease-[cubic-bezier(0.22,1,0.36,1)]">
-                  <path
-                    d={PUPIL_PATH}
-                    fill="none"
-                    stroke-width="1.3"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    class="stroke-[oklch(from_var(--color-frisk)_l_c_h/0.44)] [transition:stroke_320ms_var(--ease-out),filter_360ms_var(--ease-out)] group-hover/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-hover/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] group-focus-visible/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-focus-visible/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))] group-has-focus-visible/card:stroke-[oklch(from_var(--color-frisk)_l_c_h/0.92)] group-has-focus-visible/card:filter-[drop-shadow(0_0_6px_oklch(from_var(--color-frisk)_l_c_h/0.32))]" />
+                <path d={EYE_PATH} fill="none" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" class={EMPTY_STROKE} />
+                <g class="transform-[translate(var(--card-hover-pupil-x,0px),var(--card-hover-pupil-y,0px))] transition-transform duration-fast ease-out">
+                  <path d={PUPIL_PATH} fill="none" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" class={EMPTY_STROKE} />
                 </g>
               </g>
             </g>
@@ -393,7 +370,7 @@
               "[text-shadow:0_1px_3px_var(--color-bg-gradient-1),0_2px_6px_var(--color-bg-gradient-1)]"
             : "[text-shadow:0_2px_4px_var(--color-black)]",
             is_empty &&
-              "text-frisk opacity-60 transition-opacity duration-standard ease-in-out group-hover/card:opacity-100 group-data-[state=open]/trigger:opacity-100 motion-reduce:transition-none",
+              "text-frisk opacity-60 transition-opacity duration-standard ease-out group-hover/card:opacity-100 group-focus-visible/card:opacity-100 group-has-focus-visible/card:opacity-100 group-data-[state=open]/trigger:opacity-100 motion-reduce:transition-none",
           ]}>
           {#if is_empty}{role_label ||
               "Create New"}{:else if has_trinity_hover && is_fractal}{#each name.split("") as character, character_index (character_index)}{@const offset_x =
