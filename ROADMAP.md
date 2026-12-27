@@ -6,7 +6,7 @@
 
 ## Next Up
 
-_No active sprint items — ready for next milestone._
+- **VisualWing `sync_modifiers()` fold-or-keep (pending decision)**: `records.js` normalization already guarantees complete `modifiers` on every load/import/birth path; `VisualWing.svelte`'s `sync_modifiers()` is duplicate defence except the seed `0 → null` rule. Either fold that one rule into `records.js` and delete the function (with test), or keep it as-is (14 lines, zero risk).
 
 ---
 

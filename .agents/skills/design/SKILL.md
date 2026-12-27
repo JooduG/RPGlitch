@@ -79,7 +79,7 @@ Resolve design/UX conflicts strictly in this order (`if/then`):
 3. **If** drama/flair conflicts with OOC editing speed -> **Web Determinism wins** (Control Room stays fast, predictable, safe).
 4. **Expressive feel** applies only to rare Stage moments after tiers 1–3 pass.
 
-**Zone Map**: **Stage** = `Storymode.svelte` (reading calm, narrative pacing); **Boundary** = `Console.svelte` (abort control & visible mode/status); **Control Room** = `Profile.svelte`, `DevWing.svelte`, `StoryLibrary.svelte` (deterministic web UX).
+**Zone Map**: **Stage** = `Storymode.svelte` (reading calm, narrative pacing); **Boundary** = `Console.svelte` (abort control & visible mode/status); **Control Room** = `Profile.svelte` (incl. the inline `dev_wing` developer-telemetry snippet), `StoryLibrary.svelte` (deterministic web UX).
 
 ### Layout Geometry & Perchance Normalization
 
@@ -116,7 +116,7 @@ Read [references/interaction-matrix.md](./references/interaction-matrix.md) for 
 - **Directory Structure**:
   - [src/ui/atoms/](../../../src/ui/atoms/index.js) (`14` atoms + `tooltip` action): `Accordion`, `Avatar`, `Backdrop`, `Button`, `Icon`, `Label`, `LayoutGrid`, `ProgressBar`, `ScrollArea`, `Shimmer`, `Slider`, `Toggle`, `Tooltip`, `Typewriter`.
   - [src/ui/molecules/](../../../src/ui/molecules/index.js) (`11` molecules): `BracketList`, `CardSkeleton`, `Dialog`, `Dropdown`, `FeedShell`, `MacroText`, `Modal`, `SourceField`, `StoryboardTitle`, `StoryCard`, `TextField`.
-  - [src/ui/organisms/](../../../src/ui/organisms/index.js): `CardHand`, `CardHover`, `ChatBubble`, `Console`, `DevBubble`, `DevWing`, `EntityCard`, `ImageBubble`, `ImagePreview`, `ImagePreview.svelte.js`, `RelationalGraph`, `StoryLibrary`, `VisualWing` (`AudioWing.svelte` kept orphaned/unexported).
+  - [src/ui/organisms/](../../../src/ui/organisms/index.js): `CardHand`, `CardHover`, `ChatBubble`, `Console`, `DevBubble`, `EntityCard`, `ImageBubble`, `ImagePreview`, `ImagePreview.svelte.js`, `RelationalGraph`, `StoryLibrary`, `VisualWing` (no `DevWing.svelte` — the developer-telemetry wing is inline in `Profile.svelte`; `AudioWing.svelte` kept orphaned/unexported).
   - `src/ui/` root stage views: `Storyboard.svelte`, `Storyboard.svelte.js`, `Storymode.svelte`, `Profile.svelte`, `Profile.svelte.js`.
 - **Bits UI (`^2.20.6`) Boundary**: Organisms and stage views consume `@atoms` and `@molecules` first. Direct `bits-ui` imports (`AlertDialog`, `Avatar`, `Button`, `Collapsible`, `Dialog`, `Label`, `Meter`, `Progress`, `ScrollArea`, `Select`, `Slider`, `Switch`, `Tooltip`) stay encapsulated inside `src/ui/atoms/` and `src/ui/molecules/`. `Dropdown.svelte` wraps `Select` (no `DropdownMenu` or `Popover` exists). Use `{#snippet child({ props })}` for render delegation and keep `bind:ref` and `origin-(--transform-origin)` internal to wrappers. Rely on `bits-ui` for ARIA roles and modal focus management.
 - **Reactive State Ownership Matrix**:

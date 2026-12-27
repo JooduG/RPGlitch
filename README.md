@@ -61,8 +61,8 @@ flowchart TD
 Strict 4-tier downward UI hierarchy: `@ui` views -> `@organisms` -> `@molecules` -> `@atoms`. Raw `bits-ui` primitives remain encapsulated inside `@atoms` and `@molecules`.
 
 - **Views (`@ui`, [src/ui/index.js](./src/ui/index.js))**: Exports `Profile` (`Profile.svelte.js`), `Storyboard`, `storyboard` (`StoryboardController`, `deck_geometry`, `claimed_entity_lock`), `Storymode`, and re-exports `Console`.
-- **Organisms (`@organisms`, [src/ui/organisms/index.js](./src/ui/organisms/index.js))**: Exports `CardHand`, `ChatBubble`, `Console`, `ContextMenu`, `DevBubble`, `DevWing`, `EntityCard`, `ImageBubble`, `ImagePreview` (`ImagePreview.svelte.js`), `RelationalGraph`, `StoryLibrary`, and `VisualWing` (`AudioWing.svelte` kept orphaned/unexported).
-- **Molecules (`@molecules`, [src/ui/molecules/index.js](./src/ui/molecules/index.js))**: Domain-agnostic widgets (`BracketList`, `CardSkeleton`, `Dialog`, `Dropdown`, `MacroText`, `Modal`, `SourceField`, `StoryboardTitle`, `StoryCard`, `TextField`, `UndoToast`).
+- **Organisms (`@organisms`, [src/ui/organisms/index.js](./src/ui/organisms/index.js))**: Exports `CardHand`, `ChatBubble`, `Console`, `DevBubble`, `EntityCard`, `ImageBubble`, `ImagePreview` (`ImagePreview.svelte.js`), `RelationalGraph`, `StoryLibrary`, and `VisualWing` (the developer-telemetry wing lives inline as the `dev_wing` snippet in `Profile.svelte`; `AudioWing.svelte` kept orphaned/unexported).
+- **Molecules (`@molecules`, [src/ui/molecules/index.js](./src/ui/molecules/index.js))**: Domain-agnostic widgets (`BracketList`, `CardSkeleton`, `Dialog`, `Dropdown`, `FeedShell`, `MacroText`, `Modal`, `RawJson`, `SourceField`, `StoryboardTitle`, `StoryCard`, `TextField`).
 - **Atoms (`@atoms`, [src/ui/atoms/index.js](./src/ui/atoms/index.js))**: Primitive controls (`Accordion`, `Avatar`, `Backdrop`, `Button`, `Icon`, `Label`, `LayoutGrid`, `ProgressBar`, `ScrollArea`, `Shimmer`, `Slider`, `Toggle`, `Tooltip`, `Typewriter`) plus `tooltip` / `pin_tooltip_menu` / `hide_tooltip` controls.
 
 ### Rank 4 - Simulation Engine (`src/engine/`)
