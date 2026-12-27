@@ -92,16 +92,11 @@ export function normalize_history_beat(entry, options = {}) {
     text = collapse_whitespace(text);
   }
 
-  const fallback =
-    canonical_role === "user" ? "User"
-    : canonical_role === "fractal" ? "Fractal"
-    : "Character";
+  const default_label = role_display_label(canonical_role);
+  const explicit_origin = [entry.entity_id, entry.origin, entry.character_name, entry.name].find(Boolean) ?? "";
+  const origin = String(explicit_origin || default_label);
 
-  const origin = entry?.entity_id || entry?.origin || entry?.character_name || entry?.name || (entry?.role ? role_display_label(entry.role) : "") || fallback;
-
-  const character_name = String(
-    entry?.character_name || (canonical_role === "user" ? "You" : entry?.origin || entry?.name || (origin !== fallback ? origin : "")),
-  ).trim();
+  const character_name = String(entry.character_name || (canonical_role === "user" ? "You" : entry.origin || entry.name || explicit_origin)).trim();
 
   const attachments = Array.isArray(entry.attachments) ? Object.freeze([...entry.attachments]) : Object.freeze([]);
   const round = entry.round != null && Number.isFinite(Number(entry.round)) ? Number(entry.round) : null;

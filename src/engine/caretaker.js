@@ -207,6 +207,47 @@ function dispatch_consolidation({ ai, user, fractal, history, story_id = null, r
   return caretaker_active_run;
 }
 
+async function apply_caretaker_deltas({ target_entity, target_key, target_entity_key, caretaker_outcome, eligible_ids, context_round, entities }) {
+  let has_changes = false;
+  const quadrant_updates = { eternal: [], present: [], future: [], past: [] };
+
+  for (const key of TEMPORAL_KEYS) {
+    const delta = caretaker_outcome.fields?.[key] || "";
+    if (!delta) continue;
+    let current = typeof target_entity[key] === "string" ? target_entity[key] : "";
+    if (key === "past") {
+      current = await dedup_and_embed_past_memories(current, delta, target_key, entities);
+    }
+    target_entity[key] = apply_tagged_field_deltas(current, delta);
+    quadrant_updates[ENTITY_TAXONOMY[key].temporal_quadrant].push(delta);
+    has_changes = true;
+  }
+
+  if (has_changes) {
+    caretaker_empty_streaks.delete(target_entity_key);
+    await session.save_entity(target_entity);
+    // Mark rows taken only once a change actually landed: parsed-but-empty
+    // passes leave their rows eligible so the next same-target pass can
+    // still record facts this pass declined to write.
+    await session.mark_caretaken?.(eligible_ids, target_entity_key);
+    caretaker_last_applied_round.set(target_entity_key, context_round);
+    await emit_caretaker_telemetry_card(target_key, Number(context_round ?? 0), entities, quadrant_updates, caretaker_outcome._thought_process);
+    return;
+  }
+
+  // Parsed-but-empty: first strike leaves rows eligible (drive-5 #3);
+  // a second consecutive empty pass for the same target marks them taken
+  // so a model that keeps declining the same head rows cannot freeze
+  // the FIFO forever.
+  const strikes = (caretaker_empty_streaks.get(target_entity_key) ?? 0) + 1;
+  if (strikes >= 2) {
+    caretaker_empty_streaks.delete(target_entity_key);
+    await session.mark_caretaken?.(eligible_ids, target_entity_key);
+  } else {
+    caretaker_empty_streaks.set(target_entity_key, strikes);
+  }
+}
+
 async function run_consolidation_pass({ ai, user, fractal, history, story_id = null, round, transport } = {}) {
   const dispatched_story_id = story_id ?? session.active_id;
   if (session.active_id !== dispatched_story_id) return;
@@ -276,43 +317,7 @@ async function run_consolidation_pass({ ai, user, fractal, history, story_id = n
       : session.active_ai;
     if (!target_entity) return;
 
-    let has_changes = false;
-    const quadrant_updates = { eternal: [], present: [], future: [], past: [] };
-
-    for (const key of TEMPORAL_KEYS) {
-      const delta = caretaker_outcome.fields?.[key] || "";
-      if (!delta) continue;
-      let current = typeof target_entity[key] === "string" ? target_entity[key] : "";
-      if (key === "past") {
-        current = await dedup_and_embed_past_memories(current, delta, target_key, entities);
-      }
-      target_entity[key] = apply_tagged_field_deltas(current, delta);
-      quadrant_updates[ENTITY_TAXONOMY[key].temporal_quadrant].push(delta);
-      has_changes = true;
-    }
-
-    if (has_changes) {
-      caretaker_empty_streaks.delete(target_entity_key);
-      await session.save_entity(target_entity);
-      // Mark rows taken only once a change actually landed: parsed-but-empty
-      // passes leave their rows eligible so the next same-target pass can
-      // still record facts this pass declined to write.
-      await session.mark_caretaken?.(eligible_ids, target_entity_key);
-      caretaker_last_applied_round.set(target_entity_key, context_round);
-      await emit_caretaker_telemetry_card(target_key, Number(context_round ?? 0), entities, quadrant_updates, caretaker_outcome._thought_process);
-    } else {
-      // Parsed-but-empty: first strike leaves rows eligible (drive-5 #3);
-      // a second consecutive empty pass for the same target marks them taken
-      // so a model that keeps declining the same head rows cannot freeze
-      // the FIFO forever.
-      const strikes = (caretaker_empty_streaks.get(target_entity_key) ?? 0) + 1;
-      if (strikes >= 2) {
-        caretaker_empty_streaks.delete(target_entity_key);
-        await session.mark_caretaken?.(eligible_ids, target_entity_key);
-      } else {
-        caretaker_empty_streaks.set(target_entity_key, strikes);
-      }
-    }
+    await apply_caretaker_deltas({ target_entity, target_key, target_entity_key, caretaker_outcome, eligible_ids, context_round, entities });
   } catch (caretaker_err) {
     console.warn(`[Caretaker] Caretaker execution warning: ${caretaker_err?.message || caretaker_err}`);
   }

@@ -368,74 +368,38 @@ function _is_duplicate_delta(current, delta) {
   );
 }
 
-function _apply_single_delta(current, delta, multi_keys) {
+function _apply_aggregate_delta(current, delta, existing_index, normalized_raw) {
   const delta_key = delta.key;
-  const lower_value = delta.value.trim().toLowerCase();
-
-  // Atomic clearing: `[KEY: none]` deletes the key; `[CLOTHING: <clear>]`
-  // purges every clothing key at once.
-  if (CLEAR_TOKENS.has(lower_value)) {
-    const is_clothing = delta_key === "CLOTHING";
-    for (let i = current.length - 1; i >= 0; i--) {
-      if (current[i].key === delta_key || (is_clothing && CLOTHING_KEYS.includes(current[i].key))) {
-        current.splice(i, 1);
-      }
-    }
-    return;
-  }
-
-  const normalized_raw = _reconstruct_entry(delta);
-  // Exact-duplicate suppression: skip verbatim value+flag repeats unless
-  // weight increases. Flag changes (hide/show) always apply.
-  if (_is_duplicate_delta(current, delta)) return;
-
-  const existing_index = current.findIndex((entry) => entry.key === delta_key);
-
-  if (multi_keys.has(delta_key) || delta_key.startsWith("@")) {
-    const incoming = delta.value
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-    if (existing_index !== -1 && incoming.length > 0) {
-      const merged = _merge_aggregate_value(current[existing_index].value, incoming);
-      const merged_weight = Math.max(current[existing_index].weight, typeof delta.weight === "number" ? delta.weight : EMOTIONAL_WEIGHT.DEFAULT_WEIGHT);
-      current[existing_index] = {
-        key: delta_key,
-        raw: _reconstruct_entry({
-          key: delta_key,
-          value: merged,
-          visibility: current[existing_index].visibility,
-          explicit_show: current[existing_index].explicit_show,
-          weight: merged_weight,
-        }),
-        value: merged,
-        visibility: current[existing_index].visibility,
-        explicit_show: current[existing_index].explicit_show,
-        weight: merged_weight,
-      };
-      return;
-    }
-    current.push({
+  const incoming = delta.value
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (existing_index !== -1 && incoming.length > 0) {
+    const existing = current[existing_index];
+    const merged = _merge_aggregate_value(existing.value, incoming);
+    const merged_weight = Math.max(existing.weight, typeof delta.weight === "number" ? delta.weight : EMOTIONAL_WEIGHT.DEFAULT_WEIGHT);
+    current[existing_index] = {
       key: delta_key,
-      raw: normalized_raw,
-      value: delta.value,
-      visibility: delta.visibility,
-      explicit_show: Boolean(delta.explicit_show),
-      weight: typeof delta.weight === "number" ? delta.weight : EMOTIONAL_WEIGHT.DEFAULT_WEIGHT,
-    });
+      raw: _reconstruct_entry({ key: delta_key, value: merged, visibility: existing.visibility, explicit_show: existing.explicit_show, weight: merged_weight }),
+      value: merged,
+      visibility: existing.visibility,
+      explicit_show: existing.explicit_show,
+      weight: merged_weight,
+    };
     return;
   }
+  current.push({
+    key: delta_key,
+    raw: normalized_raw,
+    value: delta.value,
+    visibility: delta.visibility,
+    explicit_show: Boolean(delta.explicit_show),
+    weight: typeof delta.weight === "number" ? delta.weight : EMOTIONAL_WEIGHT.DEFAULT_WEIGHT,
+  });
+}
 
-  if (existing_index === -1) {
-    current.push({
-      key: delta_key,
-      raw: normalized_raw,
-      value: delta.value,
-      weight: typeof delta.weight === "number" ? delta.weight : EMOTIONAL_WEIGHT.DEFAULT_WEIGHT,
-    });
-    return;
-  }
-
+function _overwrite_scalar_delta(current, delta, existing_index, normalized_raw) {
+  const delta_key = delta.key;
   // Concealment preservation: an existing `| hide` survives overwrites unless
   // the delta explicitly shows or hides.
   const existing_had_hide = current[existing_index].visibility === "hide";
@@ -473,6 +437,47 @@ function _apply_single_delta(current, delta, multi_keys) {
     explicit_show: final_explicit_show,
     weight: final_weight,
   };
+}
+
+function _apply_single_delta(current, delta, multi_keys) {
+  const delta_key = delta.key;
+  const lower_value = delta.value.trim().toLowerCase();
+
+  // Atomic clearing: `[KEY: none]` deletes the key; `[CLOTHING: <clear>]`
+  // purges every clothing key at once.
+  if (CLEAR_TOKENS.has(lower_value)) {
+    const is_clothing = delta_key === "CLOTHING";
+    for (let i = current.length - 1; i >= 0; i--) {
+      if (current[i].key === delta_key || (is_clothing && CLOTHING_KEYS.includes(current[i].key))) {
+        current.splice(i, 1);
+      }
+    }
+    return;
+  }
+
+  const normalized_raw = _reconstruct_entry(delta);
+  // Exact-duplicate suppression: skip verbatim value+flag repeats unless
+  // weight increases. Flag changes (hide/show) always apply.
+  if (_is_duplicate_delta(current, delta)) return;
+
+  const existing_index = current.findIndex((entry) => entry.key === delta_key);
+
+  if (multi_keys.has(delta_key) || delta_key.startsWith("@")) {
+    _apply_aggregate_delta(current, delta, existing_index, normalized_raw);
+    return;
+  }
+
+  if (existing_index === -1) {
+    current.push({
+      key: delta_key,
+      raw: normalized_raw,
+      value: delta.value,
+      weight: typeof delta.weight === "number" ? delta.weight : EMOTIONAL_WEIGHT.DEFAULT_WEIGHT,
+    });
+    return;
+  }
+
+  _overwrite_scalar_delta(current, delta, existing_index, normalized_raw);
 }
 
 export function apply_tagged_field_deltas(existing_text, delta_text, options = {}) {

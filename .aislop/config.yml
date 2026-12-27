@@ -1,6 +1,10 @@
 version: 1
 engines:
   format: false
+quality:
+  knip: off
+security:
+  audit: false
 telemetry:
   enabled: false
 rules:

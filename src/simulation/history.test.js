@@ -5,6 +5,7 @@ import {
   filter_narrative_messages,
   is_empty_narrative_message,
   is_telemetry_meta,
+  normalize_history_beat,
   select_caretaker_history,
 } from "./history.js";
 
@@ -180,5 +181,25 @@ describe("select_caretaker_history backlog cap (bug #6)", () => {
 
   it("returns [] for empty input", () => {
     expect(select_caretaker_history([], { target: "AI", current_round: 5 })).toEqual([]);
+  });
+});
+
+describe("normalize_history_beat", () => {
+  it("uses entity_id as origin and character_name for ai turns", () => {
+    const beat = normalize_history_beat({ role: "assistant", entity_id: "GLITCH", content: "Hello" });
+    expect(beat?.origin).toBe("GLITCH");
+    expect(beat?.character_name).toBe("GLITCH");
+  });
+
+  it("defaults origin via role_display_label when explicit origin fields are missing", () => {
+    expect(normalize_history_beat({ role: "assistant", content: "Hi" })).toMatchObject({ origin: "Character", character_name: "" });
+    expect(normalize_history_beat({ role: "user", content: "Hi" })).toMatchObject({ origin: "User", character_name: "You" });
+    expect(normalize_history_beat({ role: "fractal", content: "Hi" })).toMatchObject({ origin: "Fractal", character_name: "" });
+  });
+
+  it("lets explicit character_name override default user label", () => {
+    const beat = normalize_history_beat({ role: "user", character_name: "Orion", content: "Look out" });
+    expect(beat?.origin).toBe("Orion");
+    expect(beat?.character_name).toBe("Orion");
   });
 });
