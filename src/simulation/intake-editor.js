@@ -303,16 +303,69 @@ function rescue_visual_prose(text) {
 }
 
 /**
- * Makes prompt text safe for the template-evaluating image plugin: rescues
- * prose out of JSON-shaped leftovers, strips image-prompt artifacts, removes
- * '@' prefixes from @TARGET-style tokens (preserving the entity/target name),
- * then drops `{`/`}`/`[`/`]` (which would otherwise be parsed as template
- * syntax and throw).
+ * Preserves only balanced, non-nested `{...}` spans that contain at least one
+ * `|` and no `[`/`]` characters. Stray `}` and unclosed `{` are dropped in
+ * place so later well-formed alternations survive; invalid balanced spans
+ * (pipe-less, nested, or bracket-bearing) have their `{`/`}` stripped while
+ * keeping inner prose.
+ * @param {string} text
+ * @returns {string}
+ */
+function strip_malformed_braces(text) {
+  let out = "";
+  for (let i = 0; i < text.length;) {
+    const ch = text[i];
+    if (ch === "}") {
+      i += 1;
+      continue;
+    }
+    if (ch !== "{") {
+      out += ch;
+      i += 1;
+      continue;
+    }
+    let depth = 1;
+    let nested = false;
+    let has_pipe = false;
+    let has_bracket = false;
+    let j = i + 1;
+    for (; j < text.length && depth > 0; j += 1) {
+      const c = text[j];
+      if (c === "{") {
+        depth += 1;
+        nested = true;
+      } else if (c === "}") {
+        depth -= 1;
+      } else if (c === "|") {
+        has_pipe = true;
+      } else if (c === "[" || c === "]") {
+        has_bracket = true;
+      }
+    }
+    if (depth > 0) {
+      i += 1;
+      continue;
+    }
+    const span = text.slice(i, j);
+    out += has_pipe && !nested && !has_bracket ? span : span.replace(/[{}]/g, "");
+    i = j;
+  }
+  return out;
+}
+
+/**
+ * Makes prompt text safe for Perchance's template-evaluating image plugin:
+ * rescues prose out of JSON-shaped leftovers, strips image-prompt artifacts,
+ * removes '@' prefixes from @TARGET-style tokens, preserves balanced flat
+ * `{A|B}` alternations (evaluated natively by Perchance per generation),
+ * and strips `[KEY: ...]` wrappers, all `[`/`]` (bracket expressions crash
+ * evaluation to `(syntax error)`), and any unbalanced, nested, bracket-bearing,
+ * or pipe-less braces (an unbalanced `{` kills the entire prompt).
  */
 export function sanitize_visual_text(text) {
-  return strip_mention_handles(clean_image_prompts(rescue_visual_prose(text)))
+  return strip_malformed_braces(strip_mention_handles(clean_image_prompts(rescue_visual_prose(text))))
     .replace(/\[[A-Z][A-Z0-9_]*:\s*/g, "")
-    .replace(/[{}[\]]/g, "")
+    .replace(/[[\]]/g, "")
     .replace(/,\s*\./g, ",")
     .replace(/\.\s*,/g, ",")
     .trim();

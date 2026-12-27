@@ -15,6 +15,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Preserved Balanced `{A|B}` Perchance Alternations in Visual Sanitization**:
+  - Added internal `strip_malformed_braces()` in `src/simulation/intake-editor.js` and updated `sanitize_visual_text()` to keep balanced, non-nested, bracket-free `{...}` spans containing at least one `|` (including optional `{a|}` syntax) while dropping stray `}` and unclosed `{` in place and stripping `{`/`}` from pipe-less, nested, or bracket-bearing spans.
+  - Updated `sanitize_visual_text()` JSDoc with empirical Perchance behavior (alternation evaluated natively, brackets crash to `(syntax error)`, unbalanced `{` kills the prompt).
+  - Added unit tests in `src/media/image-generation.test.js` covering valid alternations, taxonomy-wrapped alternations, unbalanced/stray braces, pipe-less braces, nested braces, and brackets inside braces.
+
 - **Restored 15-Color Signature Palette & Pigment Labels**:
   - Restored `amber` (`oklch(0.79 0.17 70)`), `emerald` (`oklch(0.72 0.15 165)`), `cyan` (`oklch(0.81 0.12 230)`), `indigo` (`oklch(0.62 0.20 276)`), and `violet` (`oklch(0.74 0.19 322)`) in `DESIGN.md` alongside the 10 existing signature colors, converting `signatures:` into a `color-<token>: <Pigment Name>` map and regenerating `src/media/design.css` and `src/utils/tokens.js` via `npm run design:sync`.
   - Updated `.agents/skills/design/scripts/sync-css.js` and `token-utils.js` to read the `signatures` map, key `PALETTE` by short lowercase token (`{ label, value, css }`), freeze `SIGNATURE_COLORS`, and delete `PALETTE_CSS_VARIABLES`.
