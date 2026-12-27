@@ -213,3 +213,9 @@
 - **Trigger**: Embedding a filter `<input>` inside `Select.Content` (`Dropdown.svelte`) while `Select.Trigger` remains the active focus target.
 - **Wrong Behavior**: Relying only on `onOpenAutoFocus` or a single `requestAnimationFrame` on open (releasing the mouse button fires `click` on `Select.Trigger` afterward and steals focus back, letting `Select.Trigger`'s `domTypeahead` jump to options instead of typing), or attaching a global `window` capture `keydown` listener per mounted instance.
 - **Correct Behavior**: Combine an `$effect` (`requestAnimationFrame` focus when `open && is_searchable && search_input_el`), a `Select.Trigger` `onclick` focus handoff (`requestAnimationFrame(focus_search_input)`), and a `Select.Trigger` `onkeydown` handler that forwards printable keys (`e.preventDefault()`, `e.stopPropagation()`, appends to `search_query`, focuses the `<input>`), alongside input-level `onkeydown` `e.stopPropagation()` for printable/editing keys.
+
+## Pitfall 36: Scaling `html` `font-size` Above `1rem` Inflates Layout Spacing (Occurrences: 1)
+
+- **Trigger**: Raising `--text-standard` (e.g., to `1.125rem` / `18px` for `type-body`) in [DESIGN.md](../../../DESIGN.md) `@layer base`.
+- **Wrong Behavior**: Applying `font-size: var(--text-standard)` to `html, body` together, which redefines `1rem` to `18px`, inflates every `rem`-based spacing/card/padding token, and compounds `1.125rem` into `20.25px`.
+- **Correct Behavior**: Keep `html` at the browser root `1rem` (`16px`) and apply `font-size: var(--text-standard); line-height: var(--text-standard--line-height);` on `body` only.

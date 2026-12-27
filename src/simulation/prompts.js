@@ -27,7 +27,15 @@
 
 import { CONTEXT_BUDGET, IMAGE_POLICY } from "@config";
 import { ENTITY_TAXONOMY, NARRATIVE_STYLES, TEMPORAL_FIELD_SYNTAX, VISUAL_STYLES } from "@definitions";
-import { count_tokens, get_context_window_tokens, get_signature_label, resolve_entity_type, resolve_style_entry } from "@utils";
+import {
+  count_tokens,
+  create_relational_context,
+  get_context_window_tokens,
+  get_signature_label,
+  parse_macros,
+  resolve_entity_type,
+  resolve_style_entry,
+} from "@utils";
 import { format_tagged_fields } from "./brackets.js";
 import { strip_cognition_blocks } from "./intake-editor.js";
 import { extract_memory_candidates, scope_memory_id, select_context_memories } from "./retrieval.js";
@@ -46,6 +54,8 @@ export const PURPOSE_CORES = Object.freeze({
       const pov = context.pov || "third";
       const cue_block = context.physics_cue ? `\n\n${context.physics_cue}` : "";
       return `You are ${context.speaker_name}, the **main character** of ${context.fractal_name}. ${context.listener_name} is also here.
+
+Never write dialogue, thoughts, or actions for ${context.listener_name}. ${context.listener_name} speaks and acts for themselves.
 
 ### Pacing & Style
 - **Tense**: Write in **present tense**.
@@ -252,23 +262,44 @@ function render_block_1_visualizer_system() {
 }
 
 /**
+ * Expands reserved perspective tokens (`@ME`, `@YOU`, `@SPEAKER`, `@LISTENER`,
+ * etc.) after Epistemic Wall filtering. Concrete entity handles (`@ORION`)
+ * pass through untouched.
+ */
+function expand_entity_text(text, owner, entities) {
+  if (!text || !text.includes("@")) return text || "";
+  const counterpart =
+    owner && owner === entities.AI ? entities.USER
+    : owner && owner === entities.USER ? entities.AI
+    : null;
+  const rel_ctx = create_relational_context({ owner, me: owner, speaker: owner, you: counterpart, listener: counterpart });
+  return parse_macros(text, rel_ctx, entities);
+}
+
+/**
  * Formats an entity's two eternal quadrants under one visibility perspective.
  * The non-physical quadrant is trimmed unless trim_non_physical is false
  * (the fractal REALITY block historically renders it untrimmed).
  */
-function format_eternal_quadrants(entity, { see_hidden, is_counterpart, visual_only = false, include_eternals = true, trim_non_physical = true }) {
-  const eternal_physical = include_eternals ? format_tagged_fields(entity.eternal_physical || "", { see_hidden, is_counterpart, visual_only }) : "";
+function format_eternal_quadrants(
+  entity,
+  { see_hidden, is_counterpart, visual_only = false, include_eternals = true, trim_non_physical = true, entities = {} },
+) {
+  const eternal_physical =
+    include_eternals ?
+      expand_entity_text(format_tagged_fields(entity.eternal_physical || "", { see_hidden, is_counterpart, visual_only }), entity, entities)
+    : "";
   let eternal_non_physical = "";
   if (include_eternals && !visual_only) {
-    const formatted = format_tagged_fields(entity.eternal_non_physical || "", { see_hidden, is_counterpart });
+    const formatted = expand_entity_text(format_tagged_fields(entity.eternal_non_physical || "", { see_hidden, is_counterpart }), entity, entities);
     eternal_non_physical = trim_non_physical ? formatted.trim() : formatted;
   }
   return { eternal_physical, eternal_non_physical };
 }
 
-function render_entity_character(entity, tag_name, is_counterpart, see_hidden, slim = false) {
+function render_entity_character(entity, tag_name, is_counterpart, see_hidden, slim = false, entities = {}) {
   const visual_only = see_hidden === "none";
-  const pres_phys = format_tagged_fields(entity.present_physical || "", { see_hidden, is_counterpart, visual_only });
+  const pres_phys = expand_entity_text(format_tagged_fields(entity.present_physical || "", { see_hidden, is_counterpart, visual_only }), entity, entities);
   // Slim (Caretaker) render: present state only. Eternals
   // (appearance/personality) are dead weight in a consolidation prompt and
   // grow the guaranteed block past the context window on long stories.
@@ -277,8 +308,10 @@ function render_entity_character(entity, tag_name, is_counterpart, see_hidden, s
     is_counterpart,
     visual_only,
     include_eternals: !slim,
+    entities,
   });
-  const pres_non = visual_only ? "" : format_tagged_fields(entity.present_non_physical || "", { see_hidden, is_counterpart }).trim();
+  const pres_non =
+    visual_only ? "" : expand_entity_text(format_tagged_fields(entity.present_non_physical || "", { see_hidden, is_counterpart }), entity, entities).trim();
 
   const children = [];
   if (eter_non) children.push(`      ### Personality\n      ${eter_non}`);
@@ -357,15 +390,15 @@ function build_recent_block(recent_entries, { ai, user, fractal }) {
   return rendered_recent ? `    <RECENT count="${round_count}">\n${rendered_recent}\n    </RECENT>` : "";
 }
 
-function resolve_prompt_memories({ ai, user, fractal, see_hidden, is_fractal_counterpart, recent_entries, task_options, memory_tokens }) {
+function resolve_prompt_memories({ ai, user, fractal, entities, see_hidden, is_fractal_counterpart, recent_entries, task_options, memory_tokens }) {
   const ai_past = format_tagged_fields(ai?.past || "", { see_hidden, is_counterpart: false });
   const user_past = format_tagged_fields(user?.past || "", { see_hidden, is_counterpart: true });
   const fractal_past = format_tagged_fields(fractal?.past || "", { see_hidden, is_counterpart: is_fractal_counterpart });
   const primary = [
-    ...extract_memory_candidates(ai_past).map((m) => ({ ...m, owner: "AI" })),
-    ...extract_memory_candidates(user_past).map((m) => ({ ...m, owner: "USER" })),
+    ...extract_memory_candidates(ai_past).map((m) => ({ ...m, text: expand_entity_text(m.text, ai, entities), owner: "AI" })),
+    ...extract_memory_candidates(user_past).map((m) => ({ ...m, text: expand_entity_text(m.text, user, entities), owner: "USER" })),
   ];
-  const lore = extract_memory_candidates(fractal_past).map((m) => ({ ...m, owner: "FRACTAL" }));
+  const lore = extract_memory_candidates(fractal_past).map((m) => ({ ...m, text: expand_entity_text(m.text, fractal, entities), owner: "FRACTAL" }));
 
   const vector_map = task_options.memory_vectors;
   if (vector_map) {
@@ -458,7 +491,7 @@ function build_prompt_core_context({ entities, ai, user, fractal, see_hidden, sl
     target_past_keys,
     entity_handles,
     input_data: task_options.input_data || "",
-    pov: ai?.pov || fractal?.pov || "third",
+    pov: task_options.pov || ai?.pov || "third",
     image_prompt: task_options.image_prompt || "",
     image_negative_prompt: task_options.image_negative_prompt || "",
     physics_cue: typeof task_options.physics_cue === "string" ? task_options.physics_cue.trim() : "",
@@ -466,7 +499,7 @@ function build_prompt_core_context({ entities, ai, user, fractal, see_hidden, sl
   };
 }
 
-function build_world_blocks({ fractal, ai, user, see_hidden, is_fractal_counterpart, visual_only, slim_entities }) {
+function build_world_blocks({ fractal, ai, user, entities, see_hidden, is_fractal_counterpart, visual_only, slim_entities }) {
   let b2 = "";
   if (fractal && !slim_entities) {
     const { eternal_physical: fractal_eternal_phys, eternal_non_physical: fractal_eternal_non } = format_eternal_quadrants(fractal, {
@@ -474,30 +507,37 @@ function build_world_blocks({ fractal, ai, user, see_hidden, is_fractal_counterp
       is_counterpart: is_fractal_counterpart,
       visual_only,
       trim_non_physical: false,
+      entities,
     });
     const reality_content = [fractal_eternal_non, fractal_eternal_phys].filter(Boolean).join(", ").trim();
     if (reality_content) b2 = `  <REALITY>${reality_content}</REALITY>`;
   }
 
   const characters_list = [];
-  if (ai) characters_list.push(render_entity_character(ai, "MAIN_CHARACTER", false, see_hidden, slim_entities));
-  if (user) characters_list.push(render_entity_character(user, "COUNTERPART", true, see_hidden, slim_entities));
+  if (ai) characters_list.push(render_entity_character(ai, "MAIN_CHARACTER", false, see_hidden, slim_entities, entities));
+  if (user) characters_list.push(render_entity_character(user, "COUNTERPART", true, see_hidden, slim_entities, entities));
   const characters_block = characters_list.length > 0 ? `  <CHARACTERS>\n${characters_list.join("\n")}\n  </CHARACTERS>` : "";
 
   let b5_scenario = "";
   if (fractal) {
     const fractal_present =
       visual_only ? `${fractal.present_physical || ""}`.trim() : `${fractal.present_physical || ""} ${fractal.present_non_physical || ""}`.trim();
-    const clean_present = format_tagged_fields(fractal_present, { see_hidden, is_counterpart: is_fractal_counterpart, visual_only }).trim();
+    const clean_present = expand_entity_text(
+      format_tagged_fields(fractal_present, { see_hidden, is_counterpart: is_fractal_counterpart, visual_only }),
+      fractal,
+      entities,
+    ).trim();
     if (clean_present) b5_scenario = `  <SCENARIO handle="${fractal.handle || "FRACTAL"}" name="${fractal.name || "World"}">${clean_present}</SCENARIO>`;
   }
 
   let trajectory_block = "";
   if (see_hidden !== "none") {
-    const traj_items = [fractal?.future, ai?.future]
-      .filter(Boolean)
-      .map((s) => format_tagged_fields(s, { see_hidden, is_counterpart: is_fractal_counterpart }).trim())
-      .filter(Boolean);
+    const traj_items = [
+      fractal?.future ?
+        expand_entity_text(format_tagged_fields(fractal.future, { see_hidden, is_counterpart: is_fractal_counterpart }), fractal, entities).trim()
+      : "",
+      ai?.future ? expand_entity_text(format_tagged_fields(ai.future, { see_hidden, is_counterpart: false }), ai, entities).trim() : "",
+    ].filter(Boolean);
     if (traj_items.length > 0) trajectory_block = `  <TRAJECTORY>\n    ${traj_items.join(", ")}\n  </TRAJECTORY>`;
   }
 
@@ -528,6 +568,7 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
     fractal,
     ai,
     user,
+    entities,
     see_hidden,
     is_fractal_counterpart,
     visual_only,
@@ -555,7 +596,7 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
 
   const resolved_memories =
     see_hidden !== "none" && !slim_entities && memory_tokens > 0 ?
-      resolve_prompt_memories({ ai, user, fractal, see_hidden, is_fractal_counterpart, recent_entries, task_options, memory_tokens })
+      resolve_prompt_memories({ ai, user, fractal, entities, see_hidden, is_fractal_counterpart, recent_entries, task_options, memory_tokens })
     : [];
 
   const history_block = build_history_block(resolved_memories, recent_block_with_tail);

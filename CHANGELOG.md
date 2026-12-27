@@ -15,6 +15,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Access, Safety & Abort Partial Preservation (Batch 1)**:
+  - Hardened `src/ui/molecules/Dialog.svelte`: added `cancel_label`, rendered `AlertDialog.Cancel` with initial keyboard focus via `onOpenAutoFocus` on `type="confirm"`, disabled backdrop-click dismiss and global `Enter` confirm for `type="confirm"`, and styled the confirm action solid `bg-red`.
+  - Updated confirm dialogs to explicit verb-noun labels across `src/ui/Profile.svelte`, `src/ui/organisms/StoryLibrary.svelte`, `src/ui/organisms/Console.svelte` (Tier 2 confirm-only `"Erase all data"` / `"Keep all data"`), and `src/ui/Storymode.svelte` (`"Delete entry"` / `"Keep entry"`).
+  - Switched `Storymode.svelte`'s feed to `role="log"` and replaced the 5s auto-dismissing Stage Undo banner/`pending_deletes` timer with immediate Tier 2 confirm-only deletion; pruned dead `TIMING_MS.INTERACTION` (`src/config.js`) and `@keyframes undo-countdown-shrink` (`DESIGN.md`).
+  - Preserved partial streamed prose on abort in `src/engine/chrono.svelte.js` (`run_turn`, `continue_turn`, `generate_opening`) by accumulating chunks locally via `onChunk`/`on_emit` before `transport.js` clears `execution.stream.content`.
+
+- **Mobile, Input, Parity & Global `1rem` (`16px`) Floor / `18px` Prose Scale (Batch 2)**:
+  - Locked `1rem` (`16px`) as the global typography floor (`text-whisper` and `text-small` at `1rem`, `code` at `var(--text-standard)`, unconditional `input, textarea, select { font-size: max(1rem, 1em); }`, `SUB_16PX_FONT` `HERESY` gate in `audit-design.js`) and raised `type-body` / `body` to `1.125rem` (`18px`) while keeping `html` at root `1rem`. Dialed `h6` and `type-uppercase-label` to weight `500` / `0.06em` tracking (`h6` defaults to `--color-frozen`).
+  - Added `button { touch-action: manipulation; }`, raised `Button` small-square and `TextField` undo/redo targets to `size-6` (`24×24px`), upgraded `.touch-target-coarse` to a transparent `44×44px` `::after` hit-area, added `overscroll-y-contain` on `ScrollArea`, and added a `rAF`-throttled `visualViewport` keyboard lift on `Console`.
+  - Removed no-op `oncontextmenu` hijacks in `EntityCard.svelte` and `ChatBubble.svelte` (updated `ChatBubble.test.js`), added IME/AltGr shortcut guards, replaced `group-focus-within` with `group-focus-visible`/`group-has-focus-visible`, and made `ChatBubble` gutter actions visible at rest on touch devices.
+
+- **Polish & `audit-design.js` Automation (Batch 3)**:
+  - Added `visibilitychange` resume for suspended `AudioContext` in `src/media/audio.svelte.js`, extended `src/simulation/proofreader.js` hidden-bracket stripping to unclosed trailing brackets mid-stream, and added a floating `"Jump to latest"` pill in `src/ui/Storymode.svelte`.
+  - Updated `Slider.svelte` thumb to `cursor-grab active:cursor-grabbing`, added a `tabular-nums` volume percentage readout and width-locked `"⟲ Keep Chatting"` / `"Rewinding…"` button in `Console.svelte`, capped `ChatBubble` prose at `max-w-[65ch]`, switched `Profile` portrait button to `cursor-zoom-in`, replaced `--color-bg-gradient-1` with `--color-chalk` in `EntityCard.svelte`, and removed no-op `border-transparent` in `StoryCard.svelte`.
+  - Documented `CardHover.svelte` as an intentional Stage showcase exception in `.agents/skills/motion/references/audit-and-standards.md` and added 8 static rules to `.agents/skills/design/scripts/audit-design.js` (`HISTORY_PUSH_STATE`, `RAW_START_VIEW_TRANSITION`, `DIRECT_BITS_UI_IMPORT`, `TAILWIND_MOTION_LAYOUT_PROPS`, `BG_GRADIENT_SCOPE_LEAK`, `CONTEXTMENU_WITHOUT_PARITY`, `RAW_FOCUS_WITHIN`, `SUB_24PX_BUTTON_TARGET`).
+
 - **Global Input/Placeholder Baseline, `TextField` / `glass-input` Merge & `Button` Shadow Cleanup**:
   - Moved default `input::placeholder, textarea::placeholder` (`oklch(from var(--color-frisk) l c h / 0.6)`, `italic`), `input, textarea` resets (`background: transparent; border: none; outline: none;`), `textarea { resize: none; }`, and `input[type="number"]` spinner removal into `@layer base` in `DESIGN.md` (synced to `src/media/design.css`), removing per-field placeholder/reset overrides across `VisualWing`, `TextField`, `Dropdown`, `StoryCard`, `Console`, and `Profile`.
   - Tightened the `VisualWing.svelte` seed `glass-input` wrapper to `rounded-tight!` to match neighboring `Dropdown` and `TextField` corners.

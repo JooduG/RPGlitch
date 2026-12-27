@@ -1,4 +1,4 @@
-import { VISUAL_STYLES } from "@definitions";
+import { ENTITY_TAXONOMY, VISUAL_STYLES } from "@definitions";
 import { describe, expect, it } from "vitest";
 import { PURPOSE_CORES, compile_prompt, fetch_image_prompt_parts, unwrap_taxonomy_keys } from "./prompts.js";
 
@@ -269,5 +269,115 @@ describe("eternal quadrant formatting (byte-pinned)", () => {
     expect(out).toContain("  <REALITY>[SIZE: ETERNAL_MARKER_WORLD]</REALITY>");
     expect(out).not.toContain("ETERNAL_MARKER_MIND");
     expect(out).not.toContain("ETERNAL_MARKER_AURA");
+  });
+});
+
+describe("prompt pipeline fixes", () => {
+  const make_entities = (over = {}) => ({
+    AI: entity({
+      id: "AI_1",
+      handle: "LYRA",
+      name: "Lyra",
+      eternal_physical: "[EYES: amber]",
+      eternal_non_physical: "[BOND: trusts @YOU and remembers @ORION]",
+      present_physical: "[POSE: alert]",
+      present_non_physical: "[MOOD: watching @YOU]",
+      past: "[OATH: swore to protect @YOU]",
+      future: "[GOAL: find @YOU], [SECRET_PLAN: steal key from @YOU | hide]",
+      ...over.AI,
+    }),
+    USER: entity({
+      id: "USR_1",
+      handle: "ALICE",
+      name: "Alice",
+      eternal_physical: "[BUILD: lithe]",
+      eternal_non_physical: "[SELF: @ME keeps secrets]",
+      present_physical: "[POSE: poised]",
+      present_non_physical: "[DOUBT: watches @YOU]",
+      past: "[SCAR: @ME crossed the bridge]",
+      future: "",
+      ...over.USER,
+    }),
+    FRACTAL: {
+      ...fractal(),
+      id: "FRC_1",
+      handle: "SPIRE",
+      name: "The Spire",
+      eternal_non_physical: "[LAW: watches @YOU]",
+      present_non_physical: "[HUM: calls to @YOU]",
+      past: "[MYTH: @YOU arrived before]",
+      future: "[OMEN: waits for @YOU], [HIDDEN_OMEN: traps @YOU | hide]",
+      ...over.FRACTAL,
+    },
+  });
+
+  it("expands @YOU in AI fields and @ME in USER fields across entity, world, trajectory, and memory blocks", () => {
+    const out = compile_prompt({ core: "CHARACTER", round: 2, entities: make_entities(), history: hist });
+    expect(out).toContain("[BOND: trusts Alice and remembers @ORION]");
+    expect(out).toContain("[MOOD: watching Alice]");
+    expect(out).toContain("[SELF: Alice keeps secrets]");
+    expect(out).toContain("[DOUBT: watches Lyra]");
+    expect(out).toContain("[LAW: watches Alice]");
+    expect(out).toContain("[HUM: calls to Alice]");
+    expect(out).toContain("[GOAL: find Alice]");
+    expect(out).toContain("[OMEN: waits for Alice]");
+    expect(out).toContain("[OATH: swore to protect Alice]");
+    expect(out).toContain("[SCAR: Alice crossed the bridge]");
+    expect(out).toContain("[MYTH: Alice arrived before]");
+    expect(out).not.toContain("@YOU");
+    expect(out).not.toContain("@ME");
+  });
+
+  it("passes concrete entity handle @ORION through unchanged", () => {
+    const out = compile_prompt({ core: "CHARACTER", round: 2, entities: make_entities(), history: hist });
+    expect(out).toContain("@ORION");
+  });
+
+  it("strips hidden @YOU entries on the counterpart before expansion while preserving AI's own hidden future", () => {
+    const entities = make_entities({ USER: { present_non_physical: "[SECRET: betrays @YOU | hide]" } });
+    const character = compile_prompt({ core: "CHARACTER", round: 2, entities, history: hist });
+    expect(character).not.toContain("SECRET: betrays");
+    expect(character).not.toContain("HIDDEN_OMEN");
+    expect(character).toContain("[SECRET_PLAN: steal key from Alice | hide]");
+
+    const visualizer = compile_prompt({ core: "VISUALIZER", round: 2, entities, history: [] });
+    expect(visualizer).not.toContain("SECRET: betrays");
+    expect(visualizer).not.toContain("HIDDEN_OMEN");
+    expect(visualizer).not.toContain("SECRET_PLAN");
+  });
+
+  it("names the listener in the CHARACTER anti-puppeting rule", () => {
+    const out = compile_prompt({ core: "CHARACTER", round: 2, entities: make_entities(), history: hist });
+    expect(out).toContain("Never write dialogue, thoughts, or actions for Alice. Alice speaks and acts for themselves.");
+  });
+
+  it("applies task_options.pov over ai.pov and never reads fractal.pov", () => {
+    const third_desc = ENTITY_TAXONOMY.pov.third.description;
+    const first_desc = ENTITY_TAXONOMY.pov.first.description;
+
+    // Epilogue case: explicit third-person override beats a first-person AI entity.
+    const epilogue = compile_prompt({
+      core: "CHARACTER",
+      round: 5,
+      entities: make_entities({ AI: { pov: "first" }, FRACTAL: { pov: "first" } }),
+      history: hist,
+      task_options: { pov: "third" },
+    });
+    expect(epilogue).toContain(third_desc);
+    expect(epilogue).not.toContain(first_desc);
+
+    // Normal character turn: without override, ai.pov applies.
+    const normal = compile_prompt({ core: "CHARACTER", round: 2, entities: make_entities({ AI: { pov: "first" } }), history: hist });
+    expect(normal).toContain(first_desc);
+
+    // fractal.pov is never read when ai omits pov.
+    const no_ai_pov = compile_prompt({
+      core: "CHARACTER",
+      round: 2,
+      entities: make_entities({ AI: { pov: undefined }, FRACTAL: { pov: "first" } }),
+      history: hist,
+    });
+    expect(no_ai_pov).toContain(third_desc);
+    expect(no_ai_pov).not.toContain(first_desc);
   });
 });

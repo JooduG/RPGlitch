@@ -355,7 +355,7 @@ async function generate_opening(story_id, { signal = null } = {}) {
         core: "CHARACTER",
         round: 0,
         entities: { USER: user_quadrant, FRACTAL: fractal_quadrant },
-        task_options: { narrative_style: session.active_story?.narrative_style ?? null },
+        task_options: { narrative_style: session.active_story?.narrative_style ?? null, pov: "third" },
       });
       let streamed_prologue = "";
       try {
@@ -432,7 +432,7 @@ export async function generate_closing(story_id, conclusion_status = "CONCLUDED"
       core: "CHARACTER",
       round: (Number(session.round) || 1) + 1,
       entities: { FRACTAL: fractal_quadrant, AI: ai_quadrant, USER: user_quadrant },
-      task_options: { narrative_style: session.active_story?.narrative_style ?? null },
+      task_options: { narrative_style: session.active_story?.narrative_style ?? null, pov: "third" },
     });
 
     const { prose: beat_prose } = await stream_fractal_beat(prompt, { node_id, silent: true });

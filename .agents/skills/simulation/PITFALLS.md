@@ -87,3 +87,9 @@
 - **Trigger**: Editing entity XML rendering in `src/simulation/prompts.js` (`render_entity_character`, `<SCENARIO>`).
 - **Wrong Behavior**: Emitting `id="${entity.id}"` on `<MAIN_CHARACTER>`, `<COUNTERPART>`, or `<SCENARIO>`, which leaks opaque backend UUIDs into the LLM prompt instead of `@HANDLE` slugs.
 - **Correct Behavior**: Emit `handle="${entity.handle || tag_name}"` (and `handle="${fractal.handle || "FRACTAL"}"`) so prompt XML aligns with `@HANDLE` tokens.
+
+## 15. Reading `execution.stream.content` After Abort & Rolling Back Persisted Partials (Occurrences: 1)
+
+- **Trigger**: Preserving partial streamed prose on `Stop` (`AbortError`) in `run_turn()`, `continue_turn()`, or `generate_opening()` (`src/engine/chrono.svelte.js`).
+- **Wrong Behavior**: Reading `execution.stream.content` inside `catch` after `transport.js` rejects (cleared earlier by `run_completion()`'s `finally { execution.end_stream(); }`), or rethrowing `AbortError` after persisting partial prose (causes `#run_advance_turn()` to roll back `session.round`).
+- **Correct Behavior**: Accumulate streamed chunks locally via `onChunk` / `on_emit`, parse visible prose with `parse_think_block()`, persist non-empty partial prose (skipping Caretaker/post-physics/chime), and return `{ aborted: true, ... }` without rethrowing; only rethrow and roll back when zero visible prose arrived.
