@@ -1,6 +1,6 @@
 # In-Browser Memory Retrieval Architecture (Progressive 3-Tier Hybrid)
 
-> **Status**: Exploratory proposal (`architect-blueprint` vault). Not live canon.
+> **Status**: Exploratory proposal & Conceptual Reference
 
 ## 1. Progressive 3-Tier Architecture
 

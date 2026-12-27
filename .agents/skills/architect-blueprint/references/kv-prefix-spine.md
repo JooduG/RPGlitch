@@ -1,6 +1,6 @@
 # KV-Prefix Spine Inversion (`<RECENT>` Above `<ENTITIES>`)
 
-> **Status**: Exploratory proposal (`architect-blueprint` vault). Not live canon.
+> **Status**: Exploratory proposal & Conceptual Reference
 
 ## 1. Token Math (`CHARS_PER_TOKEN = 3.35`)
 

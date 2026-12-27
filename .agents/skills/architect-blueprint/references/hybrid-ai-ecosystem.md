@@ -1,6 +1,6 @@
 # Hybrid AI Ecosystem: Antigravity ↔ Gemini ↔ Gemma ↔ Perchance
 
-> **Status**: Non-canon exploratory architecture synthesis (`2026-12-15`). Captures cross-workspace integration patterns across **RPGlitch**, **Varde** (`gemma-sidebar`), **Antigravity**, and **Perchance**. Promote individual slices into `ROADMAP.md` (or `gemma-sidebar/BACKLOG.md`) only after scope lock.
+> **Status**: Non-canon exploratory architecture synthesis & Conceptual Reference. Captures cross-workspace integration patterns across **RPGlitch**, **Varde** (`gemma-sidebar`), **Antigravity**, and **Perchance**. Promote individual slices into `ROADMAP.md` (or `gemma-sidebar/BACKLOG.md`) only after scope lock.
 
 ---
 
