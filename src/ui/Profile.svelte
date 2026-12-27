@@ -3,11 +3,11 @@
    * @file src/ui/Profile.svelte
    * Entity profile modal orchestrating viewing, editing, time-travel inspection, and auxiliary wings.
    */
-  import { Accordion, Avatar, Button, Icon, Label, Shimmer, tooltip } from "@atoms";
+  import { Avatar, Button, Icon, Label, Shimmer, tooltip } from "@atoms";
   import { serialize_character_card, serialize_entity_for_export } from "@data";
   import { ENTITY_TAXONOMY, QUADRANT_ICONS, TEMPORAL_FIELD_SYNTAX, TEMPORAL_KEYS } from "@definitions";
   import { embedder, motion } from "@media";
-  import { BracketList, Dialog, MacroText, Modal, TextField } from "@molecules";
+  import { BracketList, Dialog, MacroText, Modal, RawJson, TextField } from "@molecules";
   import { RelationalGraph, VisualWing, open_image_preview } from "@organisms"; // AudioWing disabled - saved for later
   import { app, execution, session } from "@state";
   import { auto_resize, download_json_file, entity_avatar_props, format_datetime, get_signature_color, resolve_entity_type, sanitize_entity_id } from "@utils";
@@ -246,7 +246,7 @@
     }}>
     <div
       class={[
-        "pointer-events-none m-auto grid w-grid-width grid-cols-12 transition-[width,height,grid-template-columns,grid-template-rows,transform,opacity] duration-slow ease-drawer",
+        "pointer-events-none m-auto grid w-grid-width grid-cols-12 transition-[grid-template-columns,grid-template-rows,transform,opacity] duration-slow ease-drawer",
         has_wings ?
           "h-auto grid-rows-[auto_auto] gap-y-standard pb-standard md:my-auto md:h-dvh md:grid-cols-[1fr_6fr_1fr_3fr_1fr] md:grid-rows-1 md:gap-y-0 md:pb-0"
         : "h-dvh grid-rows-1 md:my-auto md:grid-cols-[3fr_6fr_0fr_0fr_3fr]",
@@ -406,11 +406,7 @@
     aria-label="Developer telemetry"
     class="flex w-full animate-[wing-item-slide-down_var(--motion-elastic)_forwards] flex-col gap-standard rounded-standard bg-frozen/30 p-standard backdrop-blur-mist"
     style:--color-signature="var(--color-dev)">
-    <Accordion label="View JSON Data">
-      <div class="terminal-box max-h-60 overflow-y-auto bg-black/10 p-standard">
-        <pre class="m-0 type-data whitespace-pre-wrap">{JSON.stringify(profile_state.char, null, 2)}</pre>
-      </div>
-    </Accordion>
+    <RawJson label="View JSON Data" value={profile_state.char} />
 
     <div class="flex flex-col gap-tight">
       <div class="flex justify-between gap-standard">

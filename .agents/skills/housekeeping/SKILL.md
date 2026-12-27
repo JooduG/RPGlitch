@@ -74,7 +74,7 @@ Hook Invariants: commands run relative to `.agents/` (`node skills/housekeeping/
 
 RPGlitch syncs with `https://perchance.org/rpglitch` via `.perchance/call.mjs` (official docs and 11 plugin skills live in `.perchance/docs/index.json` and `.perchance/docs/skills/*.md`—no separate Perchance MCP plugin required):
 
-1. **Build & Sync Loop**: Edit `src/` (or `main.pjs`) -> run `npm run build` (ignore Vite's intentional `build.outDir` parent-directory warning; `emptyOutDir: false` updates root `index.html` in place) -> run `node .perchance/call.mjs page_refresh` and verify `perchanceErrors`, `consoleOutput`, and `syntaxErrors`.
+1. **Build & Sync Loop**: Edit `src/` (or `main.pjs`) -> run `npm run build` -> run `node .perchance/call.mjs page_refresh` and verify `perchanceErrors`, `consoleOutput`, and `syntaxErrors`.
 2. **Sequential RPCs Only**: Run `.perchance/call.mjs` commands one at a time (never in parallel; concurrent calls hit `TAB_BUSY`).
 3. **Visual Inspection**: Capture into `scratch/` with `node .perchance/call.mjs screenshot` (for mobile 1:1, run `set_viewport_size --width 390 --height 844 --fullscreen true` -> `screenshot` -> `set_viewport_size --reset true`).
 4. **Publishing**: `page_refresh` / `sync` updates the live editor buffer immediately; ask the user to click **Save** in the Perchance browser tab to publish publicly.

@@ -332,7 +332,7 @@
   style:transform={keyboard_inset > 0 ? `translateY(-${keyboard_inset}px)` : undefined}>
   <div
     class={[
-      "pointer-events-auto z-sticky flex flex-col bg-frozen/30 shadow-ambient backdrop-blur-mist transition-[height,min-height,max-height,width,max-width] duration-slow ease-in-out md:max-h-[calc(var(--spacing-grid-row-unit)*9)]",
+      "pointer-events-auto z-sticky flex flex-col bg-frozen/30 shadow-ambient backdrop-blur-mist transition-[border-color,box-shadow] duration-standard ease-out md:max-h-[calc(var(--spacing-grid-row-unit)*9)]",
       panel_open ?
         "absolute bottom-0 w-full justify-end rounded-none p-standard md:w-[calc(var(--spacing-grid-column-unit)*5)] md:rounded-[calc(var(--spacing-grid-row-unit)*0.5)]"
       : [

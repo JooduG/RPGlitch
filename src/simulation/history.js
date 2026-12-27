@@ -321,7 +321,7 @@ export function match_speaker_snapshots(snapshots, name) {
 
 // [SHARED WRITE-GUARD PREDICATES - single home for story-library.js + Storymode.svelte write guards]
 
-const TELEMETRY_MESSAGE_TYPES = new Set(["STORY_START", "VECTOR_RESOLUTION", "CONTINUUM_FORMATION", "MEMORY_FORMATION"]);
+const TELEMETRY_MESSAGE_TYPES = new Set(["STORY_START", "CONTINUUM_FORMATION"]);
 
 /**
  * Shared telemetry predicate (story-library.js + Storymode.svelte write guards).

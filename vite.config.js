@@ -35,10 +35,11 @@ function perchanceBase64Vault() {
   return {
     name: "perchance-base64-vault",
     closeBundle() {
+      const sourceOutput = path.resolve(import.meta.dirname, "build", "index.html");
       const targetOutput = path.resolve(import.meta.dirname, "index.html");
       try {
-        if (fs.existsSync(targetOutput)) {
-          let html = fs.readFileSync(targetOutput, "utf8");
+        if (fs.existsSync(sourceOutput)) {
+          let html = fs.readFileSync(sourceOutput, "utf8");
 
           const toBase64 = (str) => Buffer.from(str, "utf8").toString("base64");
 
@@ -133,13 +134,13 @@ export default defineConfig(({ command, mode }) => {
     },
     build: {
       target: "esnext",
-      outDir: "..",
-      emptyOutDir: false,
+      outDir: "../build",
+      emptyOutDir: true,
       cssCodeSplit: false,
       minify: "esbuild",
       sourcemap: mode === "development",
       assetsInlineLimit: 100000000,
-      rollupOptions: { output: { format: "iife", name: "RPGlitch" } },
+      rolldownOptions: { checks: { bundlerTimings: false }, output: { format: "iife", name: "RPGlitch" } },
     },
     server: { port: 4001, strictPort: false, open: false, watch: mode === "test" ? null : { ignored: ["!**/DESIGN.md"] } },
     preview: { port: 8080 },

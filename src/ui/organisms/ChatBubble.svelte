@@ -236,7 +236,7 @@
       : is_ai ? "justify-start pl-[calc(var(--spacing-grid-column-unit)*2)]"
       : "justify-center",
     ]}
-    panel_class="pointer-events-auto w-[calc(var(--spacing-grid-column-unit)*5)] rounded-standard transition-[width,color,background-color,border-color,opacity,transform] duration-slow ease-drawer outline-none"
+    panel_class="pointer-events-auto w-[calc(var(--spacing-grid-column-unit)*5)] rounded-standard transition-[color,background-color,border-color,opacity,transform] duration-slow ease-drawer outline-none"
     data-active={is_extended}
     tabindex="0"
     onclick={handle_message_click}

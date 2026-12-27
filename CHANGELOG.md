@@ -15,6 +15,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Workflow Diagnostics Cleanup (`audit-design`, Vitest `isolate: false`, Vite/Rolldown Build)**:
+  - Added `--font-weight-*` -> `font-*` namespace alias in `.agents/skills/design/scripts/audit-design.js` to eliminate the false-positive `[DEBT]` report on `--font-weight-bold`.
+  - Cleared all 6 `TAILWIND_MOTION_LAYOUT_PROPS` `[ADVICE]` diagnostics by removing layout-property transitions in `src/App.svelte`, `src/ui/organisms/ChatBubble.svelte`, `src/ui/organisms/DevBubble.svelte`, `src/ui/organisms/Console.svelte`, and `src/ui/Profile.svelte`, and migrating `src/ui/molecules/StoryCard.svelte`'s backdrop reveal from `width` to GPU-composited `scale-x-*`.
+  - Enabled `isolate: false` in `vitest.config.js` and removed the shared singleton `db.close()` `afterAll` hook from `.agents/skills/simulation/scripts/test-setup.js` so `fake-indexeddb` tests share the worker cleanly without `DatabaseClosedError`.
+  - Updated `vite.config.js` to build into `../build` (`emptyOutDir: true`, vaulted into root `index.html` by `perchanceBase64Vault()`) and replaced deprecated `rollupOptions` with `rolldownOptions` (`checks: { bundlerTimings: false }`); added `build` to `package.json`'s `clean` script and updated `.agents/skills/housekeeping/SKILL.md`.
+
 - **Access, Safety & Abort Partial Preservation (Batch 1)**:
   - Hardened `src/ui/molecules/Dialog.svelte`: added `cancel_label`, rendered `AlertDialog.Cancel` with initial keyboard focus via `onOpenAutoFocus` on `type="confirm"`, disabled backdrop-click dismiss and global `Enter` confirm for `type="confirm"`, and styled the confirm action solid `bg-red`.
   - Updated confirm dialogs to explicit verb-noun labels across `src/ui/Profile.svelte`, `src/ui/organisms/StoryLibrary.svelte`, `src/ui/organisms/Console.svelte` (Tier 2 confirm-only `"Erase all data"` / `"Keep all data"`), and `src/ui/Storymode.svelte` (`"Delete entry"` / `"Keep entry"`).

@@ -329,6 +329,7 @@ export function findUnusedTokens() {
     const rest_aliases = [];
     if (bare.startsWith("radius-")) rest_aliases.push(`rounded-${bare.slice("radius-".length)}`);
     if (bare.startsWith("spacing-")) rest_aliases.push(`size-${bare.slice("spacing-".length)}`);
+    if (bare.startsWith("font-weight-")) rest_aliases.push(`font-${bare.slice("font-weight-".length)}`);
     for (const alias of rest_aliases) {
       if (new RegExp(`(?<![a-zA-Z0-9])${alias}(?![a-zA-Z0-9])`).test(combined_content)) return true;
     }

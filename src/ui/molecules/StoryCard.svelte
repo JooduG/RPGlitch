@@ -144,8 +144,8 @@
   <div
     aria-hidden="true"
     class={[
-      "pointer-events-none absolute top-0 right-0 bottom-0 z-0 w-7/10 rounded-[inherit] mask-[linear-gradient(to_left,black_0%,black_20%,transparent_100%)] bg-cover bg-center opacity-15 transition-[width,opacity] duration-fast ease-in-out group-hover:w-4/5 group-hover:opacity-30",
-      active && "w-4/5 opacity-30",
+      "pointer-events-none absolute top-0 right-0 bottom-0 z-0 w-4/5 origin-right scale-x-[0.875] rounded-[inherit] mask-[linear-gradient(to_left,black_0%,black_20%,transparent_100%)] bg-cover bg-center opacity-15 transition-[scale,opacity] duration-fast ease-in-out group-hover:scale-x-100 group-hover:opacity-30",
+      active && "scale-x-100 opacity-30",
     ]}
     style:background-image={story.fractal_profile_picture ? `url(${story.fractal_profile_picture})` : undefined}
     style:background-color={story.fractal_profile_picture ? undefined : "var(--color-signature)"}>

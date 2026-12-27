@@ -26,7 +26,10 @@ describe("history filters", () => {
     expect(is_empty_narrative_message(undefined)).toBe(true);
   });
   it("detects telemetry meta", () => {
+    expect(is_telemetry_meta({ type: "STORY_START" })).toBe(true);
     expect(is_telemetry_meta({ type: "CONTINUUM_FORMATION" })).toBe(true);
+    expect(is_telemetry_meta({ type: "VECTOR_RESOLUTION" })).toBe(false);
+    expect(is_telemetry_meta({ type: "MEMORY_FORMATION" })).toBe(false);
     expect(is_telemetry_meta({})).toBe(false);
   });
   it("filter_narrative_messages drops system rows", () => {

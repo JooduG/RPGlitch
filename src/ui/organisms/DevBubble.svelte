@@ -1,12 +1,10 @@
 <script module>
   /**
    * @file src/ui/organisms/DevBubble.svelte
-   * DEVMODE system telemetry card (STORY_START,
-   * CONTINUUM_FORMATION, MEMORY_FORMATION, VECTOR_RESOLUTION).
+   * DEVMODE system telemetry card (STORY_START, CONTINUUM_FORMATION).
    */
   import { QUADRANT_ICONS } from "@definitions";
-  import { format_tagged_fields, parse_tagged_fields as parse_bracket_entries, parse_message } from "@simulation";
-  import { safe_html } from "@utils";
+  import { parse_tagged_fields as parse_bracket_entries } from "@simulation";
 
   function resolve_entity_name(key, runtime) {
     const map = {
@@ -23,20 +21,11 @@
 
   function get_telemetry_label(meta) {
     if (meta?.type === "STORY_START") return "Simulation initiated";
-    if (meta?.type === "MEMORY_FORMATION" || meta?.type === "CONTINUUM_FORMATION") {
+    if (meta?.type === "CONTINUUM_FORMATION") {
       const raw = String(meta.target ?? "ENTITY").toUpperCase();
       return `Caretaker turn: ${raw}${meta.turns_count ? ` from ${meta.turns_count} turns` : ""}`;
     }
-    if (meta?.type === "VECTOR_RESOLUTION") return "Vector resolution";
     return "System telemetry";
-  }
-
-  function vector_label(type, fallback = "past") {
-    if (type == null) return fallback === "memory" || fallback === "past" ? "PAST" : fallback.toUpperCase();
-    const t = String(type).toUpperCase();
-    if (t === "PAST" || t === "MEMORY") return "PAST";
-    if (t === "FUTURE" || t === "AGENDUM") return "FUTURE";
-    return t;
   }
 
   function clean_text_debris(text) {
@@ -50,8 +39,8 @@
 </script>
 
 <script>
-  import { Accordion, Icon } from "@atoms";
-  import { FeedShell, MacroText } from "@molecules";
+  import { Icon } from "@atoms";
+  import { FeedShell, MacroText, RawJson } from "@molecules";
   import { app, session } from "@state";
   import { format_time_label } from "@utils";
 
@@ -59,8 +48,6 @@
 
   const time_label = $derived(format_time_label(timestamp));
   const telemetry_card_label = $derived(meta ? get_telemetry_label(meta) : "");
-
-  const render_telemetry_text = (txt) => (txt ? parse_message(format_tagged_fields(clean_text_debris(txt), { see_hidden: "all" })).displayText : "");
 
   function extract_bracket_items(raw) {
     if (!raw || typeof raw !== "string") return [];
@@ -74,17 +61,6 @@
       .filter((it) => it.key || it.value);
   }
 </script>
-
-{#snippet InfoRow(label, text, { muted = false, html = false } = {})}
-  <div class={["flex gap-standard rounded-sharp border-l-2 px-3 py-tight type-data", muted ? "border-l-frozen bg-black/20" : "border-l-signature bg-black/40"]}>
-    <span class={["w-28 shrink-0 uppercase", muted ? "text-frisk/60" : "text-signature"]}>{label}</span>
-    {#if html}
-      <span class={["flex-1", muted ? "text-frisk/80" : "text-frisk"]} use:safe_html={text}></span>
-    {:else}
-      <span class={["flex-1", muted ? "text-frisk/80" : "text-frisk"]}>{text}</span>
-    {/if}
-  </div>
-{/snippet}
 
 {#snippet temporal_quadrant(label, items, isMuted = false)}
   {@const chip_items = (Array.isArray(items) ? items : [items])
@@ -125,79 +101,38 @@
   {/if}
 {/snippet}
 
-{#if app.settings.dev_mode}
-  <FeedShell
-    signature_color="var(--color-dev)"
-    outer_class="justify-center"
-    test_id="dev-bubble"
-    panel_class="w-[calc(var(--spacing-grid-column-unit)*6)] overflow-hidden rounded-sharp transition-[width] duration-slow ease-drawer">
-    {#snippet header()}
-      {#if telemetry_card_label}
-        <div class="flex min-h-10 items-center gap-tight px-standard py-tight type-uppercase-label text-signature">
-          <span class="size-1.5 shrink-0 animate-pulse rounded-full bg-signature shadow-glow"></span>
-          <span class="min-w-0 translate-y-px truncate">{telemetry_card_label}</span>
-          <span class="ml-auto shrink-0 translate-y-px type-data text-white/40">{time_label}</span>
+<FeedShell
+  signature_color="var(--color-dev)"
+  outer_class="justify-center"
+  test_id="dev-bubble"
+  panel_class="w-[calc(var(--spacing-grid-column-unit)*6)] overflow-hidden rounded-sharp">
+  {#snippet header()}
+    {#if telemetry_card_label}
+      <div class="flex min-h-10 items-center gap-tight px-standard py-tight type-uppercase-label text-signature">
+        <span class="size-1.5 shrink-0 animate-pulse rounded-full bg-signature shadow-glow"></span>
+        <span class="min-w-0 translate-y-px truncate">{telemetry_card_label}</span>
+        <span class="ml-auto shrink-0 translate-y-px type-data text-white/40">{time_label}</span>
+      </div>
+    {/if}
+  {/snippet}
+
+  <div class="flex flex-col gap-standard p-standard">
+    {#if meta.type === "STORY_START"}
+      <p class="type-data text-frisk/80">The simulation engine has anchored a new narrative sequence.</p>
+    {:else}
+      {#if meta.type === "CONTINUUM_FORMATION"}
+        <p class="type-data text-frisk/60">
+          Updated brackets merged into {resolve_entity_name(meta.target, session) || String(meta.target || "target entity")}’s profile fields.
+        </p>
+        <div class="flex flex-col gap-tight">
+          {@render temporal_quadrant("ETERNAL", extract_bracket_items(meta.eternal))}
+          {@render temporal_quadrant("PRESENT", extract_bracket_items(meta.present))}
+          {@render temporal_quadrant("FUTURE", extract_bracket_items(meta.future))}
+          {@render temporal_quadrant("PAST", extract_bracket_items(meta.past))}
         </div>
       {/if}
-    {/snippet}
 
-    <div class="flex flex-col gap-standard p-standard">
-      {#if meta.type === "STORY_START"}
-        <p class="type-data text-frisk/80">The simulation engine has anchored a new narrative sequence.</p>
-      {:else}
-        {#if meta.trigger_image === true}
-          {@const disp = meta.image_signals?.displacement || 0}
-          {@const disp_thresh = meta.image_signals?.displacement_threshold}
-          <div class="flex flex-wrap items-center gap-tight rounded-sharp border border-signature/20 bg-black/40 px-3 py-tight type-data">
-            <span class="size-1.5 animate-pulse rounded-full bg-signature shadow-glow"></span>
-            <span class="type-uppercase-label text-signature">Trigger Image</span>
-            {#if meta.image_tier}
-              <span class="rounded-sharp bg-signature/15 px-1.5 py-0.5 type-uppercase-label text-signature">{meta.image_tier}</span>
-            {/if}
-            {#if meta.image_source}
-              <span class="type-uppercase-label text-frisk/60">({meta.image_source})</span>
-            {/if}
-            {#if meta.image_signals?.band_entry}
-              {@const be = meta.image_signals.band_entry}
-              <span class="type-data text-frisk/60">· Band: {be.axis} {be.from} → {be.to} ({be.band})</span>
-            {/if}
-            {#if disp > 0 && disp_thresh > 0 && disp >= disp_thresh}
-              <span class="type-data text-frisk/60">· Displacement: {disp}/{disp_thresh}</span>
-            {/if}
-          </div>
-        {/if}
-
-        {#if meta.thoughts}{@render InfoRow("Thoughts", meta.thoughts)}{/if}
-
-        {#if meta.type === "CONTINUUM_FORMATION" || meta.type === "MEMORY_FORMATION"}
-          <p class="type-data text-frisk/60">
-            Updated brackets merged into {resolve_entity_name(meta.target, session) || String(meta.target || "target entity")}’s profile fields.
-          </p>
-          <div class="flex flex-col gap-tight">
-            {@render temporal_quadrant("ETERNAL", extract_bracket_items(meta.eternal))}
-            {@render temporal_quadrant("PRESENT", extract_bracket_items(meta.present))}
-            {@render temporal_quadrant("FUTURE", extract_bracket_items(meta.future))}
-            {@render temporal_quadrant("PAST", extract_bracket_items(meta.past))}
-          </div>
-        {/if}
-
-        {#if meta.type === "VECTOR_RESOLUTION"}
-          <div class="flex flex-col gap-tight">
-            {#if meta.vector}
-              {@render temporal_quadrant(vector_label(meta.vector.type, "past"), [meta.vector.content], true)}
-            {/if}
-            {#if meta.resolution}
-              {@render InfoRow("RESOLUTION", render_telemetry_text(meta.resolution), { muted: true, html: true })}
-            {/if}
-          </div>
-        {/if}
-
-        <Accordion label="View Raw Data">
-          <div class="terminal-box max-h-60 overflow-y-auto bg-black/10 p-standard">
-            <pre class="m-0 type-data whitespace-pre-wrap">{JSON.stringify(meta, null, 2)}</pre>
-          </div>
-        </Accordion>
-      {/if}
-    </div>
-  </FeedShell>
-{/if}
+      <RawJson label="View Raw Data" value={meta} />
+    {/if}
+  </div>
+</FeedShell>
