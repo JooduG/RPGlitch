@@ -730,16 +730,6 @@ Two-tier motion discipline governs animations:
   }
 }
 
-@keyframes undo-countdown-shrink {
-  from {
-    transform: scaleX(1);
-  }
-
-  to {
-    transform: scaleX(0);
-  }
-}
-
 /* --- View Transitions (Card Slots, Fractal Backdrop & Console) --- */
 
 ::view-transition-group(card-slot-ai),

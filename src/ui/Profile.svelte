@@ -206,7 +206,8 @@
     bind:open={profile_state.pending_swap_confirm}
     title="Discard unsaved changes?"
     message={`You have unsaved edits to ${profile_state.char?.name || "this profile"}. Open the other entity and discard them?`}
-    confirm_label="Discard & Continue"
+    confirm_label="Discard changes"
+    cancel_label="Keep editing"
     on_confirm={() => profile_state.confirm_swap()}
     on_cancel={() => profile_state.reject_swap()} />
 
@@ -215,7 +216,8 @@
     bind:open={profile_state.show_delete_confirm}
     title="Delete {profile_state.char.name || 'Entity'}"
     message="This action is irreversible. All associated data, including history and memories, will be lost."
-    confirm_label="Confirm"
+    confirm_label={`Delete ${is_fractal ? "fractal" : "character"}`}
+    cancel_label={`Keep ${is_fractal ? "fractal" : "character"}`}
     on_confirm={() => profile_state.delete(entity_type)} />
 
   <Dialog

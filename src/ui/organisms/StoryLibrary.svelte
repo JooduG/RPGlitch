@@ -109,5 +109,6 @@
   bind:open={show_delete_dialog}
   title="Delete Story?"
   message={`This will permanently delete "${pending_delete?.title ?? ""}" and its entire simulation log. This action cannot be undone.`}
-  confirm_label="Delete"
+  confirm_label="Delete story"
+  cancel_label="Keep story"
   on_confirm={confirm_delete} />

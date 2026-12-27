@@ -16,10 +16,13 @@
     open = $bindable(false),
     busy = false,
     confirm_label = "Confirm",
+    cancel_label = "Cancel",
     on_confirm = () => {},
     on_cancel = () => {},
     footer = null,
   } = $props();
+
+  let cancel_el = $state(null);
 
   const action = $derived(
     type === "confirm" ? { variant: /** @type {"danger"} */ ("danger"), label: confirm_label } : { variant: /** @type {"primary"} */ ("primary"), label: "OK" },
@@ -43,7 +46,7 @@
 
 <svelte:window
   onkeydown={(e) => {
-    if (!open || footer || e.key !== "Enter" || e.shiftKey) return;
+    if (!open || footer || type === "confirm" || e.key !== "Enter" || e.shiftKey) return;
     const target = /** @type {HTMLElement} */ (e.target);
     if (target.tagName === "TEXTAREA" || target.tagName === "BUTTON" || target.tagName === "INPUT" || target.isContentEditable) return;
     e.preventDefault();
@@ -61,8 +64,15 @@
     <AlertDialog.Overlay forceMount>
       {#snippet child({ props: overlayProps, open: is_open })}
         {#if is_open}
-          <Backdrop {...overlayProps} onclick={handle_cancel} {layer} {busy}>
-            <AlertDialog.Content forceMount>
+          <Backdrop {...overlayProps} onclick={type === "confirm" ? undefined : handle_cancel} {layer} {busy}>
+            <AlertDialog.Content
+              forceMount
+              onOpenAutoFocus={(e) => {
+                if (type === "confirm" && cancel_el) {
+                  e.preventDefault();
+                  cancel_el.focus();
+                }
+              }}>
               {#snippet child({ props: contentProps })}
                 <div
                   {...contentProps}
@@ -85,6 +95,25 @@
                   <div class="flex w-full justify-end gap-standard outline-none">
                     {#if footer}
                       {@render footer()}
+                    {:else if type === "confirm"}
+                      <AlertDialog.Cancel>
+                        {#snippet child({ props: cancelProps })}
+                          <span bind:this={cancel_el} tabindex="-1" class="inline-flex outline-none">
+                            <Button {...cancelProps} variant="invisible" onclick={handle_cancel} label={cancel_label} disabled={busy} />
+                          </span>
+                        {/snippet}
+                      </AlertDialog.Cancel>
+                      <AlertDialog.Action>
+                        {#snippet child({ props: actionProps })}
+                          <Button
+                            {...actionProps}
+                            variant="danger"
+                            class="bg-red! hover:bg-red! hover:brightness-110"
+                            onclick={handle_confirm}
+                            label={action.label}
+                            disabled={busy} />
+                        {/snippet}
+                      </AlertDialog.Action>
                     {:else}
                       <AlertDialog.Action>
                         {#snippet child({ props: actionProps })}

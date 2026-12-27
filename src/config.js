@@ -14,7 +14,6 @@
  * Standard latency tiers (ms) for network probes, timeouts, and watchdog evaluation.
  */
 export const TIMING_MS = Object.freeze({
-  INTERACTION: 5000, // 5,000ms (5s): UI undo-delete toast window
   STEP: 30000, // 30,000ms (30s): Standard circuit breaker recovery probe timeout and prompt build vector budget
   CEILING: 120000, // 120,000ms (2m): Hard timeout for text-to-image neural diffusion synthesis
 });

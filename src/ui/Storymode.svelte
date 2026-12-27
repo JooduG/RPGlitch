@@ -1,6 +1,5 @@
 <script>
   import { Button, ScrollArea } from "@atoms";
-  import { TIMING_MS } from "@config";
   import { capture_story_image, chrono_engine, is_ai_vs_ai_active, run_mock, toggle_ai_vs_ai } from "@engine";
   import { item_in, motion } from "@media";
   import { CardSkeleton, Dialog } from "@molecules";
@@ -20,7 +19,6 @@
   let editing_id = $state(null);
   let show_delete_confirm = $state(false);
   let delete_target_id = $state(null);
-  let pending_deletes = $state({});
 
   const is_active_turn = $derived(execution.phase === "generating" || execution.stream.active);
   const active_turn_role = $derived(
@@ -268,7 +266,6 @@
 
   onDestroy(() => {
     if (follow_raf) cancelAnimationFrame(follow_raf);
-    for (const pending of Object.values(pending_deletes)) clearTimeout(pending.timer);
   });
 
   // --- DELETE & EDIT OPERATIONS ---
@@ -278,28 +275,11 @@
     show_delete_confirm = true;
   }
 
-  function execute_delete() {
+  async function execute_delete() {
     const id = delete_target_id;
     if (id == null) return;
     delete_target_id = null;
-
-    if (pending_deletes[id]) clearTimeout(pending_deletes[id].timer);
-
-    const timer = setTimeout(async () => {
-      const { [id]: _, ...rest } = pending_deletes;
-      pending_deletes = rest;
-      await session.delete_entry(String(id));
-    }, TIMING_MS.INTERACTION);
-
-    pending_deletes = { ...pending_deletes, [id]: { timer, expires_at: Date.now() + TIMING_MS.INTERACTION } };
-  }
-
-  function undo_delete(id) {
-    const pending = pending_deletes[id];
-    if (!pending) return;
-    clearTimeout(pending.timer);
-    const { [id]: _, ...rest } = pending_deletes;
-    pending_deletes = rest;
+    await session.delete_entry(String(id));
   }
 
   async function handle_save_edit(id, updated_text) {
@@ -367,12 +347,13 @@
   type="confirm"
   bind:open={show_delete_confirm}
   title="Delete Entry?"
-  message="Delete this log entry? It will be removed in 5 seconds unless you undo."
-  confirm_label="Delete"
+  message="This will permanently delete this message from the story log. This action cannot be undone."
+  confirm_label="Delete entry"
+  cancel_label="Keep entry"
   on_confirm={execute_delete} />
 
 <div
-  role="region"
+  role="log"
   aria-label="Story feed"
   aria-busy={!app.entities_loaded || is_active_turn}
   class={[
@@ -387,31 +368,7 @@
       {#each visible_feed as entry (entry.meta?.id ?? entry.id)}
         {@const role = canonicalize_role(entry.role)}
         {@const timestamp = entry.created_at ? new Date(entry.created_at) : new Date()}
-        {#if pending_deletes[entry.id]}
-          <div
-            class={[
-              "relative flex w-full p-standard transition duration-fast",
-              entry.role === "user" ? "justify-end pr-grid-column-unit" : "justify-start pl-grid-column-unit",
-            ]}
-            in:item_in={{ duration: 200 }}>
-            <div class="w-[calc(var(--spacing-grid-column-unit)*5)]">
-              <div
-                role="status"
-                style:--color-signature="var(--color-dev)"
-                class="glass-panel relative flex w-full items-center justify-between gap-standard overflow-hidden rounded-standard px-5 py-3.5 text-whisper text-frisk">
-                <div class="flex items-center gap-tight">
-                  <span class="h-2 w-2 animate-pulse rounded-full bg-signature shadow-glow"></span>
-                  <span class="type-data text-frisk/80">Entry removed</span>
-                </div>
-                <Button variant="secondary" size="small" onclick={() => undo_delete(entry.id)}>Undo</Button>
-                <span
-                  aria-hidden="true"
-                  class="absolute inset-x-0 bottom-0 h-px origin-left bg-signature"
-                  style="animation: undo-countdown-shrink {TIMING_MS.INTERACTION}ms linear forwards;"></span>
-              </div>
-            </div>
-          </div>
-        {:else if is_telemetry_meta(entry.meta)}
+        {#if is_telemetry_meta(entry.meta)}
           <div data-entry-id={entry.id} class="w-full shrink-0" in:item_in={{ duration: 200 }}>
             <DevBubble meta={entry.meta} {timestamp} />
           </div>

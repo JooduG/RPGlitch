@@ -119,13 +119,17 @@ async function run_turn(user_input, _options = {}) {
   const message_node_id = mint_node_id("msg");
   execution.start_stream(message_node_id, "ai");
   const stage_once = create_first_chunk_stager(ai_quadrant);
+  let streamed_raw = "";
+  let entities_for_turn = null;
+  let physics_result = null;
 
   try {
-    const entities_for_turn = { AI: ai_quadrant, USER: user_quadrant, FRACTAL: fractal_quadrant };
-    const [{ memory_vectors, query_vector }, physics_result] = await Promise.all([
+    entities_for_turn = { AI: ai_quadrant, USER: user_quadrant, FRACTAL: fractal_quadrant };
+    const [{ memory_vectors, query_vector }, computed_physics] = await Promise.all([
       hydrate_retrieval_context(session.active_id, entities_for_turn, history),
       !_options.is_opening_turn ? compute_turn_physics(history, entities_for_turn, "user").catch(() => null) : Promise.resolve(null),
     ]);
+    physics_result = computed_physics;
 
     const character_turn = await run_generation_step({
       transport: get_transport(),
@@ -137,6 +141,7 @@ async function run_turn(user_input, _options = {}) {
       memory_vectors,
       physics_cue: physics_result?.cue || "",
       onChunk: (chunk) => {
+        streamed_raw += chunk;
         stage_once();
         execution.update_stream(chunk);
       },
@@ -168,6 +173,24 @@ async function run_turn(user_input, _options = {}) {
 
     return outcome;
   } catch (error) {
+    if (is_abort_error(error, _options.signal)) {
+      const partial = parse_think_block(streamed_raw);
+      const partial_prose = partial?.prose?.trim() || "";
+      if (partial_prose) {
+        const partial_think = partial?.think || "";
+        stage_once();
+        await persist_turn_rows({
+          prose: partial_prose,
+          think: partial_think,
+          ai_name: ai_quadrant.name || "AI",
+          story_id: session.active_id,
+          round: turn_round,
+          snapshots: entities_for_turn || { AI: ai_quadrant, USER: user_quadrant, FRACTAL: fractal_quadrant },
+          telemetry: { physics: physics_result?.telemetry ?? null, physics_cue: physics_result?.cue || "" },
+        });
+        return { aborted: true, character_turn: { prose: partial_prose, think: partial_think } };
+      }
+    }
     session.round = previous_round;
     throw error;
   } finally {
@@ -215,29 +238,41 @@ async function continue_turn(target_entry, _options = {}) {
 
     const stage_once = create_first_chunk_stager(ai_quadrant);
 
+    let emitted_partial = "";
     const emit_continuation = create_prefill_suppressing_writer({
       prose: clean_target_prose,
       think: target_think,
       strip_think: false,
       on_emit: (delta) => {
+        emitted_partial += delta;
         stage_once();
         execution.update_stream(delta);
       },
     });
 
-    const outcome = await continue_generation_step({
-      transport: get_transport(),
-      round: target_entry.round || session.round,
-      entities: { AI: ai_quadrant, USER: user_quadrant, FRACTAL: fractal_quadrant },
-      history,
-      target_prose,
-      target_think,
-      narrative_style: session.active_story?.narrative_style ?? null,
-      signal: _options.signal,
-      onChunk: (chunk) => {
-        emit_continuation(chunk);
-      },
-    });
+    let outcome;
+    try {
+      outcome = await continue_generation_step({
+        transport: get_transport(),
+        round: target_entry.round || session.round,
+        entities: { AI: ai_quadrant, USER: user_quadrant, FRACTAL: fractal_quadrant },
+        history,
+        target_prose,
+        target_think,
+        narrative_style: session.active_story?.narrative_style ?? null,
+        signal: _options.signal,
+        onChunk: (chunk) => {
+          emit_continuation(chunk);
+        },
+      });
+    } catch (error) {
+      if (is_abort_error(error, _options.signal) && emitted_partial.trim()) {
+        const partial_prose = `${clean_target_prose}${clean_target_prose ? separator : ""}${emitted_partial}`.trim();
+        await session.edit_entry(target_entry.id, partial_prose, { think: target_think });
+        return { aborted: true, prose: partial_prose, think: target_think };
+      }
+      throw error;
+    }
 
     stage_once();
 
@@ -266,11 +301,12 @@ async function continue_turn(target_entry, _options = {}) {
  * @param {{ node_id: string, signal?: AbortSignal | null, start_with?: string | null, silent?: boolean }} [options]
  * @returns {Promise<{ raw: string, think: string, prose: string } >}
  */
-async function stream_fractal_beat(prompt, { node_id, signal = null, start_with = null, silent = false } = {}) {
+async function stream_fractal_beat(prompt, { node_id, signal = null, start_with = null, silent = false, onChunk = null } = {}) {
   const stream_options = { role: "fractal", node_id };
   if (signal) stream_options.signal = signal;
   if (start_with) stream_options.startWith = start_with;
   if (silent) stream_options.silent = true;
+  if (onChunk) stream_options.onChunk = onChunk;
   const raw = await get_transport().stream(prompt, stream_options);
   const { think, prose } = parse_think_block(raw || "");
   return { raw: raw || "", think, prose };
@@ -321,9 +357,34 @@ async function generate_opening(story_id, { signal = null } = {}) {
         entities: { USER: user_quadrant, FRACTAL: fractal_quadrant },
         task_options: { narrative_style: session.active_story?.narrative_style ?? null },
       });
-      const { raw: raw_prologue, think, prose: prologue_body } = await stream_fractal_beat(prologue_prompt, { node_id, signal, start_with: "<think>\n" });
-      prologue_text = prologue_body || raw_prologue || "".trim();
-      prologue_think = think;
+      let streamed_prologue = "";
+      try {
+        const {
+          raw: raw_prologue,
+          think,
+          prose: prologue_body,
+        } = await stream_fractal_beat(prologue_prompt, {
+          node_id,
+          signal,
+          start_with: "<think>\n",
+          onChunk: (chunk) => {
+            streamed_prologue += chunk;
+          },
+        });
+        prologue_text = prologue_body || raw_prologue || "".trim();
+        prologue_think = think;
+      } catch (e) {
+        if (is_abort_error(e, signal)) {
+          const partial = parse_think_block(streamed_prologue);
+          const partial_prose = partial?.prose?.trim() || "";
+          if (partial_prose) {
+            await session.edit_entry(node_id, partial_prose, { think: partial?.think || "" });
+            return null;
+          }
+          await session.delete_entry(node_id).catch(() => {});
+        }
+        throw e;
+      }
     }
 
     await session.edit_entry(node_id, prologue_text, { think: prologue_think });

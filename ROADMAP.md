@@ -6,8 +6,9 @@
 
 ## Next Up
 
-1. **`ContextMenu` keyboard parity (`Shift+F10` + visible `⋯`)**: Wire `Shift+F10` anchored menu activation and visible fallback triggers on `EntityCard`, speaker gutter, and `MacroText` handle menus.
-2. **`Storymode` non-auto-dismissing Undo**: Replace the 5-second timed `UndoToast` on routine reversible deletes with a user-dismissible (non-auto-dismissing) Undo toast or inline Undo (WCAG 2.2.1), keeping confirm dialogs for high-blast-radius deletes (stories/characters).
+1. **Batch 2 — Mobile, Input & Parity**: Enforce `>= 16px` inputs (`TextField`, `Dropdown`, `Profile`), coarse touch targets & `visualViewport` lift + `overscroll-y-contain`, remove no-op `oncontextmenu` hijacks (`EntityCard`, `ChatBubble`), add IME/AltGr shortcut guards, and replace `group-focus-within` with `group-focus-visible` / `group-has-focus-visible`.
+2. **Batch 3 — Polish & `audit-design.js` automation**: Audio `visibilitychange` resume, `proofreader.js` unclosed hidden-bracket guard, slider/portrait cursors, `max-w-[65ch]` prose measure, `CardHover` token durations, and new static checks in `audit-design.js`.
+3. _(Done 2026-12-27 — Batch 1)_: Confirm `Dialog` safety (`AlertDialog.Cancel` initial focus on Keep, disabled backdrop/Enter confirm on `type="confirm"`, solid danger-red confirm button, verb-noun labels), `Storymode` `role="log"` + Tier 2 confirm-only delete (removed 5s timed Undo banner, `TIMING_MS.INTERACTION`, and `@keyframes undo-countdown-shrink`), and partial streamed prose preservation on abort in `chrono.svelte.js` (`run_turn`, `continue_turn`, `generate_opening`).
 
 ---
 

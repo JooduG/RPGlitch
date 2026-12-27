@@ -370,7 +370,8 @@
   bind:open={console_state.is_confirming_reset}
   title="Wipe Data?"
   message="This will permanently delete all stories, characters, and logs. This action cannot be undone."
-  confirm_label="Erase All"
+  confirm_label="Erase all data"
+  cancel_label="Keep all data"
   on_confirm={console_state.hard_reset} />
 
 <Dialog
