@@ -55,11 +55,27 @@ description: Operational runbook for RPGlitch's simulation engine (`src/engine/`
 
 ---
 
-## 4. Verification Checklist
+## 4. Streaming Cancellation, Buffering & Focus Hygiene
+
+- **Transport Abort Contract**: `Stop` must pass an `AbortSignal` (`options.signal`) into `run_completion()` (`src/engine/transport.js`), which races it via `Promise.race` and invokes `stop_generation(generation)` (`generation.stop()` on the Perchance `generate_text` handle), recognized via `is_abort_error(error, signal)`. Aborted turns must leave partial streamed text intact/editable and cleanly call `execution.end_stream()` in `finally`.
+- **Stream-Safe Buffering**: Buffer unclosed `<think>` blocks and bracket syntax in the active tail without mutating previously completed blocks.
+- **No Focus Theft**: Turn/stream completion (`execution.end_stream()`) must never steal keyboard focus from the composer (UI contract paired with [design/SKILL.md](../design/SKILL.md)).
+
+---
+
+## 5. Pre-Done Validation Checklist
+
+### Tier 0 — Ship-Blockers
 
 - [ ] `npm run agent:test:simulation` passes (`sim-check.test.js`).
-- [ ] `npm run audit:aislop` reports 0 layer boundary violations.
-- [ ] `npm run test:unit` passes with 0 regressions.
+- [ ] `npm run audit:aislop` reports `0` layer boundary violations.
+- [ ] `npm run test:unit` passes with `0` regressions.
+- [ ] Static `<SYSTEM>` / `<AXIOMATIC_CONSTITUTION>` prefix preserved; `options.signal` -> `stop_generation()` / `is_abort_error()` intact; zero focus theft on stream completion.
+
+### Tier 1 — Polish
+
+- [ ] Unclosed `<think>` and bracket syntax buffer cleanly in the active tail without mutating completed blocks.
+- [ ] XML handles emit `handle="..."` (never raw UUID `entity.id`); relative `./file.js` imports used inside `src/engine/`.
 
 ## Visualizer & Image-Refine Contract
 

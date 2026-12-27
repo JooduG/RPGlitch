@@ -65,16 +65,30 @@ Audio.notifications_enabled = true;
 Audio.play("notification");
 ```
 
-## 5. Bright-Line Constraints & Verification Checklist
+## 5. Universal Guardrails & Gotchas
+
+- **Sensory Independence**: Never couple audio mute/volume to `prefers-reduced-motion` (independent sensory needs).
+- **No Audio-Only Status**: Every notification chime must pair with a visible UI state change.
+- **Phone-Speaker Band**: Keep procedural fallback tones within `400 Hz–4 kHz` (current `587.33 -> 880 Hz` complies; avoid `< 300 Hz` or `> 5 kHz`).
+- **Gotcha — iOS Background Tab Suspend**: Always call `context.resume()` when a suspended context returns to foreground (`visibilitychange` / next gesture) with a bounded timeout (`1500ms`) so playback never deadlocks.
+- **Gotcha — Silent Boot Default**: Never auto-unmute on load; keep `is_muted = true` and `notifications_enabled = false`.
+
+## 6. Bright-Line Constraints & Pre-Done Validation Checklist
 
 - **NEVER** construct `AudioContext` at module load time or leave unbounded `resume()` awaits on boot.
 - **NEVER** reference purged symbols (`VoiceEngine`, `VOICE_CADENCES`, `get_cadence_rate`, `AudioEffectsEngine`, `KOKORO_VOICES`, `schedule_sfx`, `SFX_TONE_PRESETS`).
 - **NEVER** import `@data`, `@engine`, `@state`, or `@ui` inside `src/media/`, or use `localStorage`.
 - **ALWAYS** detach `source.onended = null` and `.disconnect()` audio nodes on completion via `cleanup_audio_nodes()`, and call `Audio.destroy()` on teardown.
 
-### Verification Checklist
+### Tier 0 — Ship-Blockers
 
 - [ ] [PITFALLS.md](./PITFALLS.md) reviewed; no `AudioContext` created at module load and `Audio.destroy()` remains wired on unmount/`pagehide`.
-- [ ] Silent boot defaults (`is_muted = true`, `notifications_enabled = false`) preserved.
-- [ ] `cleanup_audio_nodes()` clears `onended` and disconnects nodes on completion.
-- [ ] `npx vitest run src/media/audio.test.js` passes with 0 errors.
+- [ ] Silent boot defaults (`is_muted = true`, `notifications_enabled = false`) preserved; mute/volume decoupled from `prefers-reduced-motion`.
+- [ ] `cleanup_audio_nodes()` clears `onended` and disconnects nodes on completion; visual counterpart exists for any audio cue.
+- [ ] `npx vitest run src/media/audio.test.js` passes with `0` errors.
+
+### Tier 1 — Polish
+
+- [ ] Procedural fallback frequencies stay within `400 Hz–4 kHz`.
+- [ ] Suspended-context `resume()` guard handles iOS tab-return (`visibilitychange` / gesture) within `1500ms`.
+- [ ] Zero references to purged voice/SFX symbols remain.

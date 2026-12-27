@@ -208,7 +208,7 @@
 - **Wrong Behavior**: Using `group-focus-within/card:` and unguarded `onfocusin` (mouse clicks and programmatic focus restore lock newly selected cards into dimmed hover/HUD state); passing bare `border border-signature/55` to `<Button variant="bare">` (silently killed by `Button.svelte`'s `border-none bg-transparent p-0`).
 - **Correct Behavior**: Use `group-focus-visible/card:` + `group-has-focus-visible/card:` (and `:focus-visible, :has(:focus-visible)` in `DESIGN.md`) and guard `onfocusin` with `matches(":focus-visible")`. When styling `<Button variant="bare">`, override with `border! border-solid!` / `bg-[...]!` / `px-*!` or use standard `Button` sizes (`h-10` / `size="md"`).
 
-## Pitfall 20: `bits-ui` v2 `Select` Trigger Typeahead Hijacking Embedded Search Inputs (Occurrences: 1)
+## Pitfall 35: `bits-ui` v2 `Select` Trigger Typeahead Hijacking Embedded Search Inputs (Occurrences: 1)
 
 - **Trigger**: Embedding a filter `<input>` inside `Select.Content` (`Dropdown.svelte`) while `Select.Trigger` remains the active focus target.
 - **Wrong Behavior**: Relying only on `onOpenAutoFocus` or a single `requestAnimationFrame` on open (releasing the mouse button fires `click` on `Select.Trigger` afterward and steals focus back, letting `Select.Trigger`'s `domTypeahead` jump to options instead of typing), or attaching a global `window` capture `keydown` listener per mounted instance.

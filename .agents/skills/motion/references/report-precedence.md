@@ -1,6 +1,6 @@
 # Report Precedence: Generic AI-RP Motion Advice vs Local Law
 
-Source reviewed: root report `AI Roleplay UX och Motion.md` (repo HEAD `45896992`, 2026-12-22) — a competent generic synthesis (IBM Carbon productive/expressive tokens, Material 3 Expressive damping ratios, Apple fluid-interface springs, frequency-based budgets, WCAG 2.2). Its figures/formulas are lost as `[imageN]` placeholders in the committed markdown. This ledger records what RPGlitch adopted, what it already had, and what was rejected — local empirical rules in `../SKILL.md` + `../PITFALLS.md` always outrank the report.
+Source reviewed: `web-interaction-and-ux-design.md` (merged 2026-12-26 from retired `AI Roleplay UX och Motion.md` and `scratch/web-interaction.md`; cited by title only so archiving it later breaks no links). Local empirical rules in `../SKILL.md` + `../PITFALLS.md` and `../../design/SKILL.md` always outrank the external report.
 
 ## Adopted from the report (2026-12-22)
 
@@ -32,10 +32,10 @@ Source reviewed: root report `AI Roleplay UX och Motion.md` (repo HEAD `45896992
 | Springs with velocity handoff as the default for grabbable panels | Lane partition: CSS transitions own persistent state (Lane 1), springs are tactile impulses (Lane 2). Draggable surfaces need a skill amendment first |
 | Swipe-variant branching trees, dice/haptics/audio layers | Feature scope, not motion updates; branching conflicts with the current linear trio model (regenerate-rollback) |
 
-## Second source: `web-interaction.md` (Designing Natural Web Interactions, reviewed 2026-12-22)
+## 2026-12-27 Locked Rulings (Post-Merge Audit)
 
-Sibling generic-web report (109k chars, scratch-local; same evidence family as the report above, including the identical unverified Nov-2026 CSSWG cursor claim — treat future-dated figures in both with caution). Precedence: this skill > AI-RP report > `web-interaction.md` for app specifics; `web-interaction.md` is the deepest available source for pure input semantics (click/hover/keyboard/card patterns). Its full motion ladder (0 ms tier @100+/day, 300–400 ms view-transition cap, >500 ms "sluggish", ease-in exits at 75%) is **rejected** for the same reasons as the rows above — local Tier 1/Tier 2 tokens and the functional-motion purpose test win; GPU-only-property and `content-visibility` guidance already aligns.
-
-Adopted from it (2026-12-22): no-Select-under-5-options rule (corroborated the MOTION dropdown purge; rule lives in design skill §4), hover-never-gates parity (`EntityCard` touch titles, `ChatBubble` coarse-pointer action signifier), searchable Dropdowns past 12 items (24 narrative / 26 visual style pickers), card de-nesting (`EntityCard` heading becomes the tab stop when `MacroText` buttons are present), FanSlot single hit-owner cleanup.
-
-Deferred by user decision (2026-12-22, "need to think about it") — recorded as audit rules in design skill §4, **not yet implemented**: persistent-until-dismissed inline Undo replacing Storymode's 5-second timed undo, and Shift+F10 keyboard parity for custom context menus.
+- **Reconfirmed Local Law (C1–C5, C11, C15)**: Tier 1 (`150ms` floor) / Tier 2 (`300–500ms`, `780ms` composite) budgets (`0ms` only for high-frequency keyboard repeats/typing), zero-overshoot damped springs, `MOTION_EASE_IN` CSS ban, zero per-word streaming motion, `guarded_transition()` canonical slots only, OS-only `prefers-reduced-motion`, dark-only Nordic Terminal theme, and exclusion of unbuilt AI-RP features (swipes, branching trees, IC/OOC switch).
+- **Confirm Dialogs (C6)**: Solid danger red kept on the confirm-dialog Delete button, paired with explicit verb-noun labels (`Delete story` / `Keep story`) and **mandatory initial keyboard focus on Cancel/Keep**.
+- **Split C7 (Active Rule + Tracked Debt)**: `Shift+F10` + visible `⋯` context-menu parity is now an **active rule** (existing `ContextMenu.svelte` tracked in `ROADMAP.md`). Undo is split: keep confirm dialogs for high-blast-radius deletes (stories/characters); routine reversible OOC deletes use inline Undo or a **non-auto-dismissing, user-dismissible** Undo toast (never a 3–5s timed toast, never forced inline banners on the Stage; existing `Storymode` delete tracked in `ROADMAP.md`).
+- **Mobile & Perchance Iframe (C14)**: Adopted `visualViewport` rAF keyboard-lift Gotcha; **explicitly banned `history.pushState()` overlay routing** inside the Perchance iframe.
+- **Adopted Guardrails (C8–C10, C12, C13)**: Enabled/`aria-disabled` submits + width-locked loading, `:has(:focus-visible)` over raw `:focus-within`, `@media (hover: hover)` CSS gating alongside `THEME_HOVER_TRANSFORM` ban, calibrated `50–75` real-char measure (`~58–65ch`, `line-height: 1.5–1.6`, `font-weight >= 400`), and audio guardrails (`400 Hz–4 kHz` band, iOS `visibilitychange` `resume()`, mute decoupled from `prefers-reduced-motion`, visual counterpart).

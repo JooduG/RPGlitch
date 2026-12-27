@@ -1,13 +1,13 @@
 ---
 name: design
 description: >-
-  Visual design system, CSS token pipeline, and static layout governance for RPGlitch. Use when authoring or reviewing DESIGN.md tokens, color palettes, typography, glassmorphic surfaces, static component layouts, adversarial UI stress-testing, or running npm run design:sync and npm run audit:design. Do NOT use for interactive animations, easing curves, or View Transitions API choreography (use motion), sound synthesis (use audio), or Svelte 5 rune state architecture (use svelte).
+  Visual design system, CSS token pipeline, layout, and structural interaction governance (UI router) for RPGlitch. Use when authoring or reviewing DESIGN.md tokens, color palettes, typography, glassmorphic surfaces, static component layouts, structural interaction contracts, adversarial UI stress-testing, or running npm run design:sync and npm run audit:design. Do NOT use for kinetics, tactile timing, transitions, animations, or View Transitions choreography (use motion), sound synthesis (use audio), or Svelte 5 rune state architecture (use svelte).
 ---
 
-# Design System & Static Layout Governance
+# Design System, Layout & Interaction Governance
 
-**Role**: Visual Token & Static Layout Architect  
-**Objective**: Anchor every color, typographic scale, elevation surface, and layout geometry in `DESIGN.md` tokens across `src/ui/atoms/` and `src/ui/molecules/` with zero viewport overflow or drift.
+**Role**: King Designer & UI Router (routes kinetics/tactile timing to `motion`, sound to `audio`)  
+**Objective**: Anchor every color, typographic scale, elevation surface, layout geometry, and structural interaction contract in `DESIGN.md` tokens across `src/ui/atoms/` and `src/ui/molecules/` with zero viewport overflow, zero drift, and WCAG 2.2 parity.
 
 ## 1. Mandatory Pre-Flight & Pitfalls Check
 
@@ -17,6 +17,7 @@ description: >-
 
 - [PITFALLS.md](./PITFALLS.md) — Pre-flight empirical scar tissue (read before any token or UI edit).
 - [references/anti-slop.md](./references/anti-slop.md) — Color, typography, dark-surface, and hierarchy craft rules (consult before designing or styling components).
+- [references/interaction-matrix.md](./references/interaction-matrix.md) — **Read when building or auditing interactive controls, cards, tables, modals/popovers, keyboard shortcuts, or mobile touch/keyboard behavior.**
 - [references/prototyping.md](./references/prototyping.md) — Isolated multi-variant Svelte 5 `{#key}` prototyping and temporary `.proto-picker` switcher (consult when comparing 2–3 competing design directions before promoting to `src/ui/`).
 - [references/adversarial/break-ui.md](./references/adversarial/break-ui.md) — 3-Phase adversarial UI stress-test protocol (consult when stress-testing components or layouts).
 - [references/adversarial/worst-case-catalog.md](./references/adversarial/worst-case-catalog.md) — Adversarial fixture dictionary across 10 data categories (use during Phase 2 of `break-ui.md`).
@@ -28,10 +29,10 @@ description: >-
 
 ## 2. Scope, When to Skip & Exclusivity Boundary
 
-- **Design Scope**: `DESIGN.md` frontmatter tokens, color calibration, entity signatures, typography stacks, glassmorphic surfaces, static layout geometry, modal/dialog structure, `bits-ui` wrapper boundaries, and token compilation/audits.
-- **When to Skip**: Skip this skill when modifying pure simulation/data logic (`src/engine/`, `src/simulation/`, `src/state/`, `src/data/`), authoring interactive motion/transitions, or implementing audio/TTS synthesis.
+- **Design Scope**: `DESIGN.md` frontmatter tokens, color calibration, entity signatures, typography stacks, glassmorphic surfaces, static layout geometry, structural interaction contracts (semantics, touch/select thresholds, Undo, `Shift+F10`, streaming a11y), modal/dialog structure, `bits-ui` wrapper boundaries, and token compilation/audits.
+- **When to Skip**: Skip this skill when modifying pure simulation/data logic (`src/engine/`, `src/simulation/`, `src/state/`, `src/data/`), authoring kinetic/tactile motion or transitions, or implementing audio/TTS synthesis.
 - **Exclusions**:
-  - [motion](../motion/SKILL.md): All duration budgets, easing curves (`--ease-out`, `--ease-in-out`, `--ease-drawer`), press scales, blur limits, and View Transitions choreography.
+  - [motion](../motion/SKILL.md): Kinetics, tactility, press timing (`<= 150ms`), hover dwell (`300–500ms`), scroll-detach, duration budgets, easing curves (`--ease-out`, `--ease-in-out`, `--ease-drawer`), and View Transitions choreography.
   - [audio](../audio/SKILL.md): Web Audio API synthesis, procedural SFX, and Web Speech TTS playback.
   - [simulation](../simulation/SKILL.md): Turn/round physics, character/caretaker loop, and state schemas.
   - [housekeeping](../housekeeping/SKILL.md): Repository-wide verification gates (`npm run verify`) and ignore/deploy workflows.
@@ -66,20 +67,48 @@ Always read [DESIGN.md](../../../DESIGN.md) before UI work. `DESIGN.md` is the s
 - **No Pure-Black Drops**: Use tinted `--shadow-whisper`, `--shadow-standard`, and `--shadow-ambient` over `#0b101a` (`--color-bg-gradient-1`).
 - **Portal Stacking**: Dropdown portals (`Dropdown.svelte`) must sit at `calc(var(--z-index-modal) + 1)` (`401`) — above modals (`400`) and strictly below tooltips (`500`). Never share `var(--z-index-tooltip)`.
 
-## 4. Layout Geometry, Scroll Containers & Perchance Normalization
+## 4. Layout Geometry, Structural Interaction Contracts & Gotchas
+
+### 4-Tier Veto Cascade & RPGlitch 3-Zone Mapping
+
+Resolve design/UX conflicts strictly in this order (`if/then`):
+
+1. **If** accessibility/parity, abort control, or data safety conflicts with anything -> **Parity & Access wins** (absolute veto).
+2. **If** atmosphere/mood conflicts with sustained reading -> **Reading Calm wins** (`>= 4.5:1` contrast, contrast plates over imagery, calibrated `50–75` char prose).
+3. **If** drama/flair conflicts with OOC editing speed -> **Web Determinism wins** (Control Room stays fast, predictable, safe).
+4. **Expressive feel** applies only to rare Stage moments after tiers 1–3 pass.
+
+**Zone Map**: **Stage** = `Storymode.svelte` (reading calm, narrative pacing); **Boundary** = `Console.svelte` (abort control & visible mode/status); **Control Room** = `Profile.svelte`, `DevWing.svelte`, `StoryLibrary.svelte` (deterministic web UX).
+
+### Layout Geometry & Perchance Normalization
 
 - **Viewport Grid & Mobile Breakpoint**: Use the 12x12 golden-ratio stage grid (`--spacing-grid-width`, `--spacing-grid-height`, bounded via `min(clamp(...), 100vw / 100dvh)`), `min-h-dvh` over `h-screen`, and the `< 48rem` (`768px`) mobile breakpoint tracked in [interface.svelte.js](../../../src/state/interface.svelte.js).
 - **Defensive Columns & Numeric Stability**: Place `min-w-0` on text flex/grid children (`minmax(0, 1fr)`), `wrap-anywhere` on long unbroken values, `shrink-0` on avatars/icons, and `tabular-nums` on dynamic counters and telemetry figures.
 - **Scrollbar Suppression**: Never use `.no-scrollbar` (fails ESLint). Use [ScrollArea.svelte](../../../src/ui/atoms/ScrollArea.svelte) or `scrollbar-none [&::-webkit-scrollbar]:hidden` (as in `Dropdown.svelte` and `Modal.svelte`).
 - **Modal & Dialog Layout**: Left-align header titles and body copy (`items-start text-left`); right-align footer actions (`justify-end gap-standard` in `Dialog.svelte`, `gap-2` in custom modal footers). Add inline `style="display: flex;"` on HTML5 landmark `<footer>`/`<header>` containers alongside Perchance `normalize.css v3` `:where(...)` rules in `DESIGN.md`.
-- **Disabled vs. Busy States**: Reserve `opacity-30 cursor-not-allowed` for `disabled` controls. Busy controls (`Button`, `Dialog`, `Modal`, `Slider`, `Toggle`) apply `brightness-90` / `brightness-75`, `grayscale*`, `cursor-wait`, `pointer-events-none`, and `finally`-guarded lock release.
-- **Input Semantics Audit Rules** (source: `scratch/web-interaction.md` "Designing Natural Web Interactions", adopted 2026-12-22; input-semantics precedence below the motion skill, above generic report advice):
-  - **No Select under 5 options**: use a segmented control, radios, or a Toggle row instead — a full-width Dropdown for a 3-state setting is the canonical anti-pattern (in-app MOTION preference purged 2026-12-22).
-  - **Hover emphasizes, never gates**: anything hover-revealed needs touch-at-rest parity (`[@media(hover:none)]:opacity-100`) and keyboard parity (`group-focus-within` / `focus-visible`). Applied to EntityCard titles (`StoryCard.svelte` is the precedent pattern).
-  - **Reversible actions get persistent Undo, not upfront confirmations**: routine reversible operations execute immediately with inline Undo that stays until dismissed. Known non-compliant pattern: Storymode entry delete (confirm dialog, then a 5-second timed undo). Conversion deferred pending user decision (2026-12-22); recorded here as the audit target.
-  - **Custom context menus need keyboard parity**: any `contextmenu` surface must also open on Shift+F10 anchored to the element (`EntityCard`, speaker gutter, `MacroText` handle menus). Implementation deferred pending user decision (2026-12-22); audit target recorded.
-  - **Dropdowns auto-search past 12 items**: `Dropdown.svelte` renders a filter input when `searchable` is unset and `items.length > 12` (style pickers: 24 narrative / 26 visual).
-  - **Never nest interactives inside a card button**: when `EntityCard` renders `MacroText` buttons (brackets/description), the card root drops `role="button"`/tabindex and the heading becomes the card's single keyboard activation stop (de-nested 2026-12-22).
+
+### Structural Interaction Contracts
+
+Read [references/interaction-matrix.md](./references/interaction-matrix.md) for the full element, zone, parity, and safety lookup tables.
+
+- **Semantic Honesty**: `<a href>` navigates (preserves middle-click/Cmd/Ctrl-click); `<button type="button">` mutates in place; execute actions on up-event (`click` / `pointerup`, WCAG 2.5.2).
+- **Cursor & Touch Geometry**: `cursor: pointer` on enabled controls, `not-allowed` on disabled, `grab`/`grabbing` on sliders/drag handles. Target floor `>= 24×24px` (WCAG 2.5.8 AA); coarse-pointer targets `>= 44×44px` (`48px` primary) with `>= 8px` gap via transparent padding; `touch-action: manipulation` on buttons, `pan-y` on horizontal scrollers; `overscroll-behavior-y: contain` on the chat feed; `font-size >= 16px` on `<input>`/`<textarea>`/`<select>` (prevents iOS focus zoom; never use `maximum-scale=1`).
+- **Selects, Toggles & Disabled Submits**: `< 5` options -> segmented control / radios / toggle; `5–12` -> Select; `> 12` -> searchable `Dropdown` (auto-engages `> 12`, e.g. style pickers). Toggles take **immediate effect** (no Save button); submit-gated forms use checkboxes. Avoid mystery disabled submit buttons: keep submit enabled with inline validation or use `aria-disabled="true"` + visible reason. Lock button width while loading; keep `opacity-30 cursor-not-allowed` for `disabled` and `brightness-90` / `brightness-75`, `grayscale*`, `cursor-wait`, `pointer-events-none`, and `finally`-guarded lock release for `busy`.
+- **Hover & Card Parity**: Hover emphasizes, never gates (`[@media(hover:none)]:opacity-100`, gate custom CSS `:hover` inside `@media (hover: hover)`). Never nest interactive elements inside a card button (`EntityCard` heading is the single tab stop when `MacroText` buttons exist; `StoryCard.svelte` is the touch-at-rest precedent).
+- **Context Menu Parity (Active Rule)**: Any custom `contextmenu` surface must also open via `Shift+F10` anchored to the element and provide a visible `⋯` trigger. _(Known debt: existing `ContextMenu.svelte` tracked in [ROADMAP.md](../../../ROADMAP.md).)_
+- **Blast-Radius Safety & Undo**:
+  - High-blast-radius / irreversible deletes (stories, characters): `role="alertdialog"` with solid danger-red confirm button, explicit verb-noun labels (`Delete story` / `Keep story`, never Yes/No/OK), and **mandatory initial keyboard focus on Cancel/Keep**.
+  - Routine reversible OOC deletes: execute immediately with inline Undo or a **non-auto-dismissing, user-dismissible** Undo toast (never auto-dismiss sole Undo in 3–5s — WCAG 2.2.1; do not force inline Undo banners onto the Stage). _(Known debt: existing `Storymode` delete confirm + 5s `UndoToast` tracked in [ROADMAP.md](../../../ROADMAP.md).)_
+- **Streaming & Reading A11y**: History uses `role="log"`; active streaming message sets `aria-busy="true"` silently (never `aria-live` on the streaming text node); one pre-mounted empty sr-only `<div role="status" aria-live="polite">` announces completion once. **Never steal focus from the composer when a stream starts or completes.** Scope `user-select: none` strictly to buttons, tabs, labels, and drag handles — never prose.
+
+### Gotchas
+
+- **Perchance Iframe — BANNED `history.pushState()`**: Never use `history.pushState()` for fullscreen overlay/modal routing inside RPGlitch's Perchance iframe.
+- **iOS Virtual Keyboard (`100dvh` trap)**: `100dvh` alone fails on iOS Safari; combine `interactive-widget=resizes-content` with a `requestAnimationFrame`-throttled `window.visualViewport` (`resize` + `scroll`) inset calculation (`layoutHeight - visualViewport.height - visualViewport.offsetTop`) for bottom-docked composers.
+- **Backdrop Drag-Dismiss Trap**: On informational modals with backdrop dismiss, require both `pointerdown` and `pointerup` outside the panel so drag-selecting text out of an input never closes the modal; disable backdrop dismiss on dirty forms and destructive confirms.
+- **`:focus-within` Card Trap (Pitfall #34)**: Use `group-focus-visible` / `:has(:focus-visible)` rather than raw `:focus-within` on cards so mouse clicks and focus restore do not lock hover/HUD state.
+- **Shortcut Collisions**: Guard keyboard shortcuts with `!event.isComposing` (IME) and `!event.altKey` when checking `ctrlKey` (European AltGr sends `ctrlKey && altKey`); single-key shortcuts must be disableable, remappable, or component-focus-scoped (WCAG 2.1.4).
+- **Streaming `aria-live` Trap**: Never place `aria-live` directly on the token-receiving node (causes stammered fragments or endless re-reads).
 
 ## 5. UI Atoms, Molecules, Organisms & State Sovereignty
 
@@ -112,7 +141,7 @@ Always read [DESIGN.md](../../../DESIGN.md) before UI work. `DESIGN.md` is the s
    - **Browser Verification**: Launch `npm run dev` (`http://localhost:4001`) or `npm run preview` (`http://localhost:8080`) and inspect via `chrome-devtools` MCP whenever modifying layout structure, modal overlays, view-transition groups, or responsive behavior at `320px` / `< 48rem` / desktop widths to verify zero visual bleed and `< 0.1` CLS.
    - **Stitch Prompt Structure**: When authoring screens for Stitch (`stitch` skill / `StitchMCP`), document each functional block with `## [Screen]`, `### [Area]`, `- **Description**:`, `- **Intent**:`, and `- **Tokens**:` referencing exact `DESIGN.md` frontmatter keys.
 
-## 8. Bright-Line Constraints & Verification Checklist
+## 8. Bright-Line Constraints & Pre-Done Validation Checklist
 
 - **NEVER** edit `src/media/design.css` or `src/utils/tokens.js` by hand — edit `DESIGN.md` and run `npm run design:sync`.
 - **NEVER** invent `.no-scrollbar` or unregistered CSS classes without defining `@utility` in `DESIGN.md` or whitelisting in `eslint.config.js`.
@@ -120,14 +149,18 @@ Always read [DESIGN.md](../../../DESIGN.md) before UI work. `DESIGN.md` is the s
 - **NEVER** import raw `bits-ui` directly inside organisms or stage views when a wrapper exists in `src/ui/atoms/` or `src/ui/molecules/`.
 - **ALWAYS** apply `min-w-0` + `wrap-anywhere` on flex/grid text columns, `shrink-0` on avatars/icons, and `style="display: flex;"` on modal `<header>`/`<footer>` containers.
 
-### Verification Checklist
+### Tier 0 — Ship-Blockers
 
-- [ ] New or modified components follow [references/anti-slop.md](./references/anti-slop.md) dark-surface, contrast, and token rules.
-- [ ] All dynamic slots survive Phase 2 adversarial inputs from [break-ui.md](./references/adversarial/break-ui.md) and [worst-case-catalog.md](./references/adversarial/worst-case-catalog.md) (no horizontal overflow at `320px`, `< 48rem`, or `200%` zoom).
-- [ ] New Dropdown/Select usage justified (≥5 options; search filter auto-engages >12 items); hover-only reveals have touch + focus parity; custom context menus have a Shift+F10 path (see §4 Input Semantics Audit Rules — undo/menu implementations are recorded audit targets, not yet shipped).
-- [ ] `npm run design:sync` and `npm run design:sync:test` pass if `DESIGN.md` changed.
-- [ ] `npm run audit:design` and `npm run verify` exit `0`.
-- [ ] Browser layout & CLS (`< 0.1`) inspected via `chrome-devtools` on modified views/modals (`:4001` or `:8080`).
+- [ ] WCAG A/AA parity: no hover-only or drag-only paths; `Shift+F10` + visible `⋯` on any new/edited custom `contextmenu`; targets `>= 24×24px` (`>= 44×44px` coarse); inputs `>= 16px` (no `maximum-scale=1`).
+- [ ] Safety & focus: confirm dialogs use explicit verb-noun labels and put initial keyboard focus on Cancel/Keep; zero auto-dismissing sole Undo toasts; no `history.pushState()` overlay routing in Perchance iframe.
+- [ ] Streaming a11y: `role="log"` history, silent `aria-busy="true"` during stream, single pre-mounted `role="status"` completion announcer, zero composer focus theft.
+- [ ] `npm run design:sync` and `npm run design:sync:test` pass if `DESIGN.md` changed; `npm run audit:design` and `npm run verify` exit `0`.
+
+### Tier 1 — Polish
+
+- [ ] Modified components follow [references/anti-slop.md](./references/anti-slop.md) dark-surface, contrast (`>= 4.5:1`), measure (`50–75` chars / `~58–65ch`, `line-height: 1.5–1.6`, `font-weight >= 400`), and token rules.
+- [ ] Cursor semantics (`pointer`, `not-allowed`, `grab`/`grabbing`), width-locked loading buttons, and Select `< 5` / `> 12` thresholds respected.
+- [ ] Dynamic slots survive [break-ui.md](./references/adversarial/break-ui.md) + [worst-case-catalog.md](./references/adversarial/worst-case-catalog.md) at `320px`, `< 48rem`, and `200%` zoom with CLS `< 0.1` inspected via `chrome-devtools` (`:4001` or `:8080`).
 
 ## Tailwind v4 Token & OKLCH Invariants
 

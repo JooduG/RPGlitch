@@ -6,7 +6,8 @@
 
 ## Next Up
 
-_None currently queued — see Parking Lot below._
+1. **`ContextMenu` keyboard parity (`Shift+F10` + visible `⋯`)**: Wire `Shift+F10` anchored menu activation and visible fallback triggers on `EntityCard`, speaker gutter, and `MacroText` handle menus.
+2. **`Storymode` non-auto-dismissing Undo**: Replace the 5-second timed `UndoToast` on routine reversible deletes with a user-dismissible (non-auto-dismissing) Undo toast or inline Undo (WCAG 2.2.1), keeping confirm dialogs for high-blast-radius deletes (stories/characters).
 
 ---
 
