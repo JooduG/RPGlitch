@@ -41,7 +41,7 @@ description: Operational runbook for RPGlitch's simulation engine (`src/engine/`
 2. **Preserve Prefix & Agency**: Keep `<SYSTEM>` / `<AXIOMATIC_CONSTITUTION>` byte-identical across turns and never emit user-persona speech/thoughts.
 3. **Verify Epistemic & Visual Filters**: Ensure `format_tagged_fields` (`src/simulation/brackets.js`, including `visual_only` and `see_hidden: "none"`) remains intact inside `compile_prompt()`.
 4. **In-Folder Imports**: Use relative `./file.js` imports inside `src/engine/` (never `@engine`).
-5. **Test**: Run `npm run agent:test:simulation` and `npm run test:unit` after edits.
+5. **Test**: Run `npm run agent:test:simulation` and `npm run test:unit` after edits (never invoke `node .agents/skills/simulation/scripts/sim-check.js` directly—Node lacks Vite `@alias` resolution).
 
 ---
 
@@ -79,6 +79,7 @@ description: Operational runbook for RPGlitch's simulation engine (`src/engine/`
 
 ## Visualizer & Image-Refine Contract
 
+- **Affirmative-Only Diffusion**: Perchance's `text-to-image-plugin` ignores `negativePrompt` empirically (even though `.perchance/docs/` and `imports/` list it). Never pass or parse `negative_prompt` / `negativePrompt`, and phrase all `VISUAL_STYLES.*.prompt` and `VISUALIZER` cues strictly affirmatively (no `"zero ..."`, `"no ..."`, or `"without ..."` negations).
 - **VisualWing (`is_draft: true`)**: After Fetch populates `modifiers.prompt`, that text field is the sole source of truth. `VisualWing` Refine must pass `{ is_draft: true }` with `entity = null` and `explicit_style = null`, compiling strictly `<SYSTEM>` + `<TASK>` (zero `<CHARACTERS>`, `<REALITY>`, `<SCENARIO>`, and zero style re-injection).
 - **Storymode & `ImagePreview` (`is_draft: false`)**: Include active story entities (`session.active_fractal` as background for characters; `{ AI, USER, FRACTAL }` for `"story"` shots) and forward `session.active_story.visual_style`.
 - **Story Guard**: Never fall back to raw narrative prose inside `refine_image_prompt()` for `"story"` shots—return `prompt: ""` so callers handle retry/fallback explicitly.

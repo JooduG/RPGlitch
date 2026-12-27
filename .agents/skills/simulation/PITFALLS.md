@@ -93,3 +93,9 @@
 - **Trigger**: Preserving partial streamed prose on `Stop` (`AbortError`) in `run_turn()`, `continue_turn()`, or `generate_opening()` (`src/engine/chrono.svelte.js`).
 - **Wrong Behavior**: Reading `execution.stream.content` inside `catch` after `transport.js` rejects (cleared earlier by `run_completion()`'s `finally { execution.end_stream(); }`), or rethrowing `AbortError` after persisting partial prose (causes `#run_advance_turn()` to roll back `session.round`).
 - **Correct Behavior**: Accumulate streamed chunks locally via `onChunk` / `on_emit`, parse visible prose with `parse_think_block()`, persist non-empty partial prose (skipping Caretaker/post-physics/chime), and return `{ aborted: true, ... }` without rethrowing; only rethrow and roll back when zero visible prose arrived.
+
+## 16. Perchance `negativePrompt` Mirage & Inline `"zero ..."` Negations (Occurrences: 1)
+
+- **Trigger**: Editing `src/definitions/visual-styles.js`, `src/media/image-generation.js`, or `PURPOSE_CORES.VISUALIZER` (`src/simulation/prompts.js`) after reading `.perchance/docs/AGENTS.md` or `imports/text-to-image-plugin/main.pjs`.
+- **Wrong Behavior**: Trusting upstream Perchance plugin docs/source that list `negativePrompt` and re-adding `negative_prompt` / `negativePrompt` fields, or writing inline negations (`"zero film grain"`, `"zero color cast"`, `"no ..."`) inside `VISUAL_STYLES.*.prompt`.
+- **Correct Behavior**: Treat Perchance image generation as strictly affirmative (empirically verified 2026-12-27: `negativePrompt` is ignored in practice). Never pass or parse `negative_prompt` / `negativePrompt`, and express all medium, framing, and surface intent affirmatively (`"clean digital sensor clarity"`, `"true-to-life white balance"`, `"pristine surfaces"`).

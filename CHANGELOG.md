@@ -15,6 +15,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Restored Vitest Per-File Isolation (`vitest.config.js`, `src/utils/dom.test.js`)**:
+  - Removed `isolate: false` from `vitest.config.js` so each test file runs with its own ES module cache and JSDOM instance, preventing cross-file `vi.mock` leaks (such as `dom.test.js` poisoning `actions.js` -> `ChatBubble.test.js`), skipped `@testing-library/svelte` `afterEach(cleanup)` hooks, and shared `@state` singleton mutations across workers.
+  - Replaced the `vi.mock("./html.js")` stub in `src/utils/dom.test.js` with a real-DOM `safe_html` test against `sanitize_to_fragment`.
+
 - **Purged Negative Prompting Repo-Wide**:
   - Removed all `negative_prompt` / `negativePrompt` / negative-prompt fields, logic, UI, and JSON contract entries across `src/definitions/visual-styles.js`, `src/data/records.js`, `src/simulation/prompts.js`, `src/simulation/intake-editor.js`, `src/media/image-generation.js`, `src/engine/turns.js`, `src/engine/scenography.js`, `src/ui/Profile.svelte`, `src/ui/organisms/VisualWing.svelte`, `src/ui/organisms/ImageBubble.svelte`, `src/ui/organisms/ImagePreview.svelte`, `src/ui/organisms/ImagePreview.svelte.js`, `types.d.ts`, tests, `sim-check.js`, and live docs/skills after empirical testing showed Perchance ignores negative prompts.
   - Folded real genre, medium, and framing intent affirmatively into `VISUAL_STYLES` (`fashion`, `noir`, `vintage`, `isometric`, `lego`, `monochrome_sketch`, `pulp`, `synthwave`) and flipped inline `"zero ..."` negations in `photo`, `fashion`, `pixel`, and `synthwave` to affirmative phrasing.

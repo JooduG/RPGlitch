@@ -45,6 +45,5 @@ export default defineConfig({
     setupFiles: [".agents/skills/simulation/scripts/test-setup.js"],
     teardownTimeout: 4000,
     pool: "forks",
-    isolate: false,
   },
 });

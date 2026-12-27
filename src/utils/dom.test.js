@@ -10,12 +10,6 @@ import {
   resolve_px,
   resolve_string,
 } from "./dom.js";
-import * as html_utils from "./html.js";
-
-vi.mock("./html.js", async (importOriginal) => {
-  const actual = await importOriginal();
-  return { .../** @type {any} */ (actual), sanitize_to_fragment: vi.fn((dirty) => ({ __isMockFragment: true, source: dirty || "" })) };
-});
 
 describe("CSS token resolvers", () => {
   /** @type {HTMLElement} */
@@ -117,15 +111,13 @@ describe("downloads & theme hydration", () => {
 
 describe("safe_html action", () => {
   it("clears textContent and appends sanitized fragments on mount and update", () => {
-    /** @type {any} */
-    const mock_node = { textContent: "existing", appendChild: vi.fn(), innerHTML: "untouched" };
-    const action = safe_html(mock_node, "<b>Bold</b>");
-    expect(mock_node.innerHTML).toBe("untouched");
-    expect(mock_node.textContent).toBe("");
-    expect(html_utils.sanitize_to_fragment).toHaveBeenCalledWith("<b>Bold</b>");
+    const node = document.createElement("div");
+    node.textContent = "existing";
+    const action = safe_html(node, "<b>Bold</b><script>evil()</script>");
+    expect(node.innerHTML).toBe("<b>Bold</b>");
 
     action.update(null);
-    expect(html_utils.sanitize_to_fragment).toHaveBeenCalledWith("");
+    expect(node.innerHTML).toBe("");
   });
 });
 
