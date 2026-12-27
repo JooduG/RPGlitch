@@ -43,7 +43,7 @@
             <span
               {...thumbProps}
               class={[
-                "absolute top-0 size-4 scale-100 cursor-pointer rounded-full border-none transition-[scale,filter,background-color,box-shadow] duration-standard ease-in-out",
+                "absolute top-0 size-4 scale-100 cursor-grab rounded-full border-none transition-[scale,filter,background-color,box-shadow] duration-standard ease-in-out active:cursor-grabbing",
                 [value > min ? "bg-white" : "bg-frisk", "shadow-whisper active:scale-pulse"],
               ]}>
             </span>

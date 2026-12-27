@@ -81,6 +81,11 @@ if (typeof document !== "undefined") {
     init_audio_on_gesture();
   };
   ["click", "touchstart", "keydown"].forEach((evt) => document.addEventListener(evt, unlock_listener, { once: true }));
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && shared_audio_context?.state === "suspended") {
+      init_audio_on_gesture();
+    }
+  });
 }
 
 // [SECTION 2: PROCEDURAL SFX SYNTHESIS]

@@ -353,7 +353,7 @@
       : "min-h-[45%] px-tight pt-8 pb-standard",
     ]}
     style:background={has_brackets || incoming_only ?
-      "linear-gradient(to top, oklch(from var(--color-bg-gradient-1) l c h / 0.96) 0%, oklch(from var(--color-bg-gradient-1) l c h / 0.86) calc(100% - 2rem), transparent 100%)"
+      "linear-gradient(to top, oklch(from var(--color-chalk) l c h / 0.96) 0%, oklch(from var(--color-chalk) l c h / 0.86) calc(100% - 2rem), transparent 100%)"
     : undefined}>
     <div class={["flex w-full flex-col items-center", has_trinity_hover && type === "ai" && "card-hover-ai-scrim"]}>
       {#if !hide_title_for_brackets}
@@ -370,9 +370,7 @@
             "w-full text-center wrap-break-word",
             is_badge ? "text-frisk" : "text-(--color-signature,var(--color-frisk))",
             is_badge ? "line-clamp-2" : "line-clamp-3",
-            is_library || is_badge ?
-              "[text-shadow:0_1px_3px_var(--color-bg-gradient-1),0_2px_6px_var(--color-bg-gradient-1)]"
-            : "[text-shadow:0_2px_4px_var(--color-black)]",
+            is_library || is_badge ? "[text-shadow:0_1px_3px_var(--color-chalk),0_2px_6px_var(--color-chalk)]" : "[text-shadow:0_2px_4px_var(--color-black)]",
             is_empty &&
               "text-frisk opacity-60 transition-opacity duration-standard ease-out group-hover/card:opacity-100 group-focus-visible/card:opacity-100 group-has-focus-visible/card:opacity-100 group-data-[state=open]/trigger:opacity-100 motion-reduce:transition-none",
           ]}>
@@ -414,7 +412,7 @@
         <p
           data-card-text
           class={[
-            "mt-tight line-clamp-3 max-h-18 type-body wrap-break-word whitespace-normal text-frisk opacity-80 transition-opacity duration-standard ease-in-out [text-shadow:0_1px_3px_oklch(from_var(--color-bg-gradient-1)_l_c_h/0.8)] motion-reduce:transition-none",
+            "mt-tight line-clamp-3 max-h-18 type-body wrap-break-word whitespace-normal text-frisk opacity-80 transition-opacity duration-standard ease-in-out [text-shadow:0_1px_3px_oklch(from_var(--color-chalk)_l_c_h/0.8)] motion-reduce:transition-none",
             has_trinity_hover && is_fractal && "card-hover-fractal-summary",
             has_trinity_hover && type === "user" && "card-hover-user-summary",
           ]}>

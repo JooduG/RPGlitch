@@ -30,6 +30,7 @@ Before adding or keeping motion, apply the decision test:
 - **`fly_card_out` (`EXIT_EASE`)**: Uses module constant `cubic-bezier(0.4, 0, 1, 1)` in JS solely when returning swapped cards to the deck; `.css`/`.svelte` UI controls must still avoid `ease-in` (`MOTION_EASE_IN`).
 - **`cover_flight` (`motion.svelte.js`)**: Uses `requestAnimationFrame` to lerp `left`, `top`, `width`, `height` on an isolated `position: fixed` clone so `object-cover` portraits crop without aspect stretching.
 - **`PICKUP_EASE` / `GLIDE_EASE` & `message--prologue`**: Internal clone lift/glide curves in `src/media/motion.svelte.js` and `@utility message--prologue` (`650ms var(--ease-out)`) govern card-to-prologue choreography; `Console.svelte` uses `duration-500 ease-in-out` for drawer resizing.
+- **`CardHover.svelte` (Final Trinity Stage Showcase)**: Bespoke `340–1020ms` hover choreography on filled Storyboard/message cards is an intentional Stage exception (retains full `prefers-reduced-motion` static SVG fallback and `[@media(hover:none)]:hidden` touch suppression).
 
 ## 3. Three-Layer Reduced Motion Architecture
 

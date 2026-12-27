@@ -1,5 +1,5 @@
 <script>
-  import { Button, ScrollArea } from "@atoms";
+  import { Button, Icon, ScrollArea } from "@atoms";
   import { capture_story_image, chrono_engine, is_ai_vs_ai_active, run_mock, toggle_ai_vs_ai } from "@engine";
   import { item_in, motion } from "@media";
   import { CardSkeleton, Dialog } from "@molecules";
@@ -7,6 +7,7 @@
   import { canonicalize_role, is_telemetry_meta } from "@simulation";
   import { app, execution, session } from "@state";
   import { onDestroy, tick } from "svelte";
+  import { fade } from "svelte/transition";
 
   const AUTO_SCROLL_SLACK = 24;
   const WHEEL_IGNORE_SELECTOR = "[data-modal-layer], [data-dropdown-menu]";
@@ -422,5 +423,23 @@
       <!-- Spacer for Console overlap -->
       <div class="h-[calc(var(--spacing-grid-row-unit)*2)] w-full shrink-0" aria-hidden="true"></div>
     </ScrollArea>
+
+    {#if user_scrolled_up && visible_feed.length > 0}
+      <div
+        class="pointer-events-none absolute inset-x-0 bottom-[calc(var(--spacing-grid-row-unit)*1.25)] z-20 flex justify-center"
+        transition:fade={{ duration: motion.is_reduced ? 0 : 150 }}>
+        <Button
+          variant="secondary"
+          size="small"
+          onclick={() => {
+            user_scrolled_up = false;
+            snap_to_bottom();
+          }}
+          class="pointer-events-auto rounded-full px-standard shadow-ambient backdrop-blur-mist">
+          <Icon name="chevron_down" class="size-4" />
+          <span>Jump to latest</span>
+        </Button>
+      </div>
+    {/if}
   {/if}
 </div>

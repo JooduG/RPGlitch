@@ -277,7 +277,7 @@
             onclick={() => profile_state.char.profile_picture && open_image_preview({ src: profile_state.char.profile_picture, metadata: portrait_meta })}
             class={[
               "relative flex h-full w-full items-center justify-center overflow-hidden border-solid border-signature/30 transition-[border-radius] duration-standard disabled:cursor-default",
-              profile_state.char.profile_picture && "cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
+              profile_state.char.profile_picture && "cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
               "rounded-tight border-(--spacing-pixel) md:border-0",
               is_fractal ? "md:rounded-none md:rounded-t-standard md:border-b" : "md:rounded-none md:rounded-l-standard",
             ]}>
@@ -547,8 +547,8 @@
       {#if profile_state.is_editing || profile_state.char.handle}
         <div
           class={[
-            "inline-flex max-w-full items-center gap-tight rounded-tight border bg-black/25 px-2.5 py-1 type-uppercase-label whitespace-nowrap transition-colors",
-            profile_state.identity_error ? "border-red/60" : "border-transparent",
+            "inline-flex max-w-full items-center gap-tight rounded-tight bg-black/25 px-2.5 py-1 type-uppercase-label whitespace-nowrap transition-colors",
+            profile_state.identity_error && "border border-red/60",
             profile_state.is_editing && "focus-within:border-white/35",
           ]}>
           <span class="inline-flex min-w-0 items-center" style:color={signature_color}>
@@ -596,7 +596,7 @@
               tabindex={profile_state.is_editing ? 0 : -1}
               use:tooltip={active_pov.description}
               class={[
-                "border-none bg-transparent p-0 type-uppercase-label transition-colors outline-none",
+                "p-0 type-uppercase-label transition-colors",
                 profile_state.is_editing ? "cursor-pointer text-white hover:text-signature focus-visible:underline" : "cursor-help text-frisk/80",
               ]}
               onclick={() => {

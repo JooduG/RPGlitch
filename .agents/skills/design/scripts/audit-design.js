@@ -111,6 +111,40 @@ const themeRules = [
     validate: (line, relPath) => relPath.endsWith(".svelte") && !line.includes("sr-only"),
     message: '⚠️ Streaming A11y: Avoid aria-live on visible/streaming text nodes. Use silent aria-busy + a pre-mounted sr-only role="status" announcer.',
   },
+  {
+    id: "TAILWIND_MOTION_LAYOUT_PROPS",
+    severity: "ADVICE",
+    regex: /transition-\[[^\]]*\b(?:width|height|top|left|margin|padding)\b[^\]]*\]/,
+    message: "❌ Motion Policy: Animating layout properties via Tailwind transition-[...] triggers repaint/reflow. Animate transform or opacity.",
+  },
+  {
+    id: "BG_GRADIENT_SCOPE_LEAK",
+    severity: "ADVICE",
+    regex: /--color-bg-gradient-/,
+    validate: (_line, relPath) => !relPath.endsWith("src/App.svelte"),
+    message: "⚠️ Background-only scope: Use --color-chalk or --color-gunmetal instead of --color-bg-gradient-* outside src/App.svelte.",
+  },
+  {
+    id: "CONTEXTMENU_WITHOUT_PARITY",
+    severity: "ADVICE",
+    regex: /\boncontextmenu\b/,
+    validate: (_line, relPath, content) => relPath.endsWith(".svelte") && !/\b(?:F10|ContextMenu)\b/.test(content),
+    message: "⚠️ Context Menu Parity: Custom oncontextmenu requires Shift+F10 and a visible ⋯ trigger.",
+  },
+  {
+    id: "RAW_FOCUS_WITHIN",
+    severity: "ADVICE",
+    regex: /\bgroup-focus-within\b/,
+    validate: (_line, relPath) => relPath.endsWith(".svelte"),
+    message: "⚠️ Pitfall 34: Prefer group-focus-visible / group-has-focus-visible over group-focus-within on cards and controls.",
+  },
+  {
+    id: "SUB_24PX_BUTTON_TARGET",
+    severity: "ADVICE",
+    regex: /<(?:Button|button)\b[^>]*\bsize-[45]\b/,
+    validate: (line, relPath) => relPath.endsWith(".svelte") && !line.includes("touch-target-coarse"),
+    message: "⚠️ WCAG 2.5.8 Target Size: Button below 24px (size-4/size-5) without touch-target-coarse.",
+  },
 ];
 
 let scanned = 0;
@@ -163,7 +197,7 @@ function auditFile(filePath) {
   themeRules.forEach((rule) => {
     lines.forEach((line, i) => {
       if (rule.regex.test(line)) {
-        if (rule.validate && !rule.validate(line, relPath)) return;
+        if (rule.validate && !rule.validate(line, relPath, content)) return;
         if (has_ignore_next_line(lines, i + 1)) return;
         if (FIX_MODE && rule.id === "EM_DASH_VIOLATION") {
           lines[i] = line.replace(/\u2014/g, "-");
@@ -222,6 +256,26 @@ export function auditCodebaseTokens() {
       const line = lines[index];
       const is_comment_or_doc = /^\s*(\/\/|\*|\/\*)/.test(line);
       if (!is_test_file && !is_comment_or_doc) {
+        if (/\bhistory\.pushState\s*\(/.test(line) && !has_ignore_next_line(lines, index + 1)) {
+          console.error(`${RED}[HERESY] ${rel_path}:${index + 1} - Banned history.pushState() inside Perchance iframe${RESET}`);
+          total_failures++;
+          hasHeresy = true;
+        }
+        if (/\bdocument\.startViewTransition\s*\(/.test(line) && !rel_path.endsWith("src/media/motion.svelte.js") && !has_ignore_next_line(lines, index + 1)) {
+          console.error(`${RED}[HERESY] ${rel_path}:${index + 1} - Raw document.startViewTransition(); use guarded_transition()${RESET}`);
+          total_failures++;
+          hasHeresy = true;
+        }
+        if (
+          /from\s+["']bits-ui["']/.test(line) &&
+          !rel_path.startsWith("src/ui/atoms/") &&
+          !rel_path.startsWith("src/ui/molecules/") &&
+          !has_ignore_next_line(lines, index + 1)
+        ) {
+          console.error(`${RED}[HERESY] ${rel_path}:${index + 1} - Direct bits-ui import outside src/ui/atoms/ or src/ui/molecules/${RESET}`);
+          total_failures++;
+          hasHeresy = true;
+        }
         const var_matches = [...line.matchAll(/var\((--[a-zA-Z0-9_-]+)/g)];
         for (const match of var_matches) {
           const token_name = match[1];

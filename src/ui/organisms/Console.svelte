@@ -269,7 +269,7 @@
                 onclick={toggle_mute}
                 aria-label={is_muted ? "Unmute" : "Mute"}
                 actions={[[tooltip, is_muted ? "Unmute" : "Mute"]]}
-                class="touch-target-coarse pointer-events-auto flex h-6 w-10 shrink-0 items-center justify-center rounded-tight bg-transparent text-frisk/60 transition-colors hover:bg-gunmetal/50 hover:text-white focus-visible:outline focus-visible:outline-offset-1 focus-visible:outline-frozen active:scale-95">
+                class="touch-target-coarse pointer-events-auto flex h-6 w-10 shrink-0 items-center justify-center rounded-tight text-frisk/60 transition-colors hover:bg-gunmetal/50 hover:text-white focus-visible:outline focus-visible:outline-offset-1 focus-visible:outline-frozen active:scale-95">
                 <Icon name={is_muted ? "volume_mute" : "volume"} class="size-5" />
               </Button>
               <div class="h-4 w-28" style:--color-signature="var(--color-dev)">
@@ -283,6 +283,7 @@
                     Audio.is_muted = value === 0;
                   }} />
               </div>
+              <span class="min-w-12 text-right type-data text-frozen">{Math.round((is_muted ? 0 : Audio.volume) * 100)}%</span>
             </div>
           </Accordion>
 
@@ -376,6 +377,7 @@
               label={console_state.is_rewinding ? "Rewinding…" : "⟲ Keep Chatting"}
               variant="secondary"
               size="small"
+              class="min-w-40"
               busy={console_state.is_rewinding}
               onclick={() => console_state.handle_rewind()} />
           </div>
