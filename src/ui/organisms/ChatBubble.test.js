@@ -45,7 +45,7 @@ describe("ChatBubble Storymode gutter actions & a11y", () => {
     session.active_fractal = { id: "frac-1", name: "Spire", type: "fractal" };
   });
 
-  it("uses 'Open <name> profile' aria-label on speaker gutter and suppresses right-click", async () => {
+  it("uses 'Open <name> profile' aria-label on speaker gutter and preserves native right-click", async () => {
     const { getByLabelText } = render(ChatBubble, { id: "m1", text: "Hello there", sender: "ai", get_entity_actions: get_test_actions });
 
     const gutter_btn = getByLabelText("Open Nova profile");
@@ -53,7 +53,7 @@ describe("ChatBubble Storymode gutter actions & a11y", () => {
 
     const ev = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
     gutter_btn.dispatchEvent(ev);
-    expect(ev.defaultPrevented).toBe(true);
+    expect(ev.defaultPrevented).toBe(false);
   });
 
   it("renders Generate AI Character Image on AI gutter and disables it while busy", () => {

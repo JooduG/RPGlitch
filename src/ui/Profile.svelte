@@ -190,6 +190,7 @@
 
 <svelte:window
   onkeydown={(e) => {
+    if (e.isComposing) return;
     if (!profile_state.char || profile_state.show_delete_confirm || profile_state.pending_swap_confirm || show_export_modal) return;
     if (e.key !== "Enter" || e.shiftKey) return;
     const target = /** @type {HTMLElement} */ (e.target);
@@ -562,7 +563,7 @@
                 size={Math.max(4, (profile_state.draft_handle ?? profile_state.char.handle ?? "").length)}
                 aria-label={ENTITY_TAXONOMY.id.label}
                 use:tooltip={ENTITY_TAXONOMY.id.description}
-                class="field-sizing-content max-w-36 min-w-6 p-0 text-inherit uppercase"
+                class="field-sizing-content max-w-36 min-w-6 p-0 text-standard uppercase"
                 oninput={(e) => {
                   const el = e.currentTarget;
                   const start = el.selectionStart;

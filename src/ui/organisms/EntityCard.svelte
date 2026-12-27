@@ -165,11 +165,6 @@
     }
   }
 
-  function handle_contextmenu(event) {
-    if (disabled || preview || is_badge) return;
-    event.preventDefault();
-  }
-
   function handle_empty_pointer_move(event) {
     pending_empty_pointer = { client_x: event.clientX, client_y: event.clientY, element: event.currentTarget };
     if (empty_pointer_frame_id) return;
@@ -464,7 +459,6 @@
     aria-hidden={preview ? "true" : undefined}
     aria-label={is_filled_slot ? name : aria_label}
     onclick={() => is_clickable_card && handle_select()}
-    oncontextmenu={handle_contextmenu}
     onpointerdown={() => !disabled && !preview && is_library && (is_pressing = true)}
     onpointerup={() => (is_pressing = false)}
     onpointermove={track_empty_user ? handle_empty_pointer_move : undefined}

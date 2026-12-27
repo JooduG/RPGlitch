@@ -64,7 +64,7 @@
       handler(e);
     }}
     class={[
-      "size-7 rounded-tight border border-signature/30 bg-signature/20 p-1 text-frisk backdrop-blur-haze transition-colors duration-fast",
+      "touch-target-coarse size-7 rounded-tight border border-signature/30 bg-signature/20 p-1 text-frisk backdrop-blur-haze transition-colors duration-fast",
       danger ? "hover:border-red/50 hover:bg-red/25 hover:text-red" : "hover:border-signature/60 hover:bg-signature/40 hover:text-frisk",
     ]}>
     <Icon name={icon} class="size-4" />
@@ -92,6 +92,7 @@
           aria-label="Story title"
           class="pointer-events-auto w-full rounded-sharp border border-signature bg-black/40 px-1 py-0 text-inherit"
           onkeydown={(e) => {
+            if (e.isComposing) return;
             if (e.key === "Enter") {
               e.preventDefault();
               commit_title();
@@ -124,7 +125,9 @@
     <div
       class={[
         "pointer-events-auto relative z-20 flex shrink-0 items-center gap-tight transition-opacity duration-fast",
-        is_editing_title ? "opacity-100" : "opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100",
+        is_editing_title ? "opacity-100" : (
+          "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 group-has-focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+        ),
       ]}>
       {#if onrename && !is_editing_title}
         {@render CardAction("edit", "Edit Title", start_edit_title)}

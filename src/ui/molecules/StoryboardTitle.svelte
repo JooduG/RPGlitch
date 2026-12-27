@@ -110,6 +110,7 @@
 
   /** @param {KeyboardEvent} e */
   function handle_keydown(e) {
+    if (e.isComposing) return;
     if (e.key === "Enter") {
       e.preventDefault();
       edit_el?.blur();
@@ -216,7 +217,7 @@
         {/if}
         <Icon
           name="edit"
-          class="ml-[0.35em] inline-block size-[0.35em] translate-y-[-0.06em] align-middle text-frisk/60 opacity-0 transition-opacity duration-fast group-hover/title:opacity-70 group-focus-visible/title:opacity-70" />
+          class="ml-[0.35em] inline-block size-[0.35em] translate-y-[-0.06em] align-middle text-frisk/60 opacity-0 transition-opacity duration-fast group-hover/title:opacity-70 group-focus-visible/title:opacity-70 [@media(hover:none)]:opacity-70" />
       </button>
     {/if}
   </h1>

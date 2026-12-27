@@ -92,6 +92,13 @@ const themeRules = [
     message: "❌ WCAG 1.4.4 Zoom Lock: Never set maximum-scale=1 or user-scalable=no. Use font-size >= 16px on inputs instead.",
   },
   {
+    id: "SUB_16PX_FONT",
+    severity: "HERESY",
+    regex: /\btext-(?:xs|sm)\b|font-size:\s*(?:0?\.\d+(?:rem|em)|(?:[0-9]|1[0-5])(?:\.\d+)?px)\b/,
+    validate: (line, relPath) => !relPath.endsWith("Avatar.svelte"),
+    message: "❌ Typography Floor: Never use font sizes below 1rem (16px).",
+  },
+  {
     id: "MOTION_BACKDROP_FILTER",
     severity: "HERESY",
     regex: /transition:\s*[^;]*\bbackdrop-filter\b|transition-\[[^\]]*backdrop-filter[^\]]*\]/,

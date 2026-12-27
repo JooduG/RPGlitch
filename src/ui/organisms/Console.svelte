@@ -22,6 +22,7 @@
   let previous_volume = $state(1.0);
   let explicitly_muted = $state(true);
   let phrase_index = $state(0);
+  let keyboard_inset = $state(0);
 
   // --- DERIVED ---
   const is_storymode = $derived(app.view === "storymode");
@@ -65,6 +66,26 @@
 
   $effect(() => {
     if (!send_blocked && console_state.pending.length > 0) console_state.drain_pending_queue();
+  });
+
+  $effect(() => {
+    if (typeof window === "undefined" || !window.visualViewport) return;
+    const vv = window.visualViewport;
+    let frame_id = 0;
+    const update_inset = () => {
+      frame_id = 0;
+      keyboard_inset = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+    };
+    const schedule = () => {
+      if (!frame_id) frame_id = requestAnimationFrame(update_inset);
+    };
+    vv.addEventListener("resize", schedule);
+    vv.addEventListener("scroll", schedule);
+    return () => {
+      vv.removeEventListener("resize", schedule);
+      vv.removeEventListener("scroll", schedule);
+      if (frame_id) cancelAnimationFrame(frame_id);
+    };
   });
 
   // --- AUDIO ACTIONS ---
@@ -162,6 +183,7 @@
     class="m-0 box-border field-sizing-content max-h-60 min-w-0 flex-1 p-standard type-body text-frisk disabled:cursor-wait disabled:opacity-30"
     bind:value={console_state.value}
     onkeydown={(e) => {
+      if (e.isComposing) return;
       if (e.key === "Enter" && !e.shiftKey) {
         e.preventDefault();
         console_state.handle_send();
@@ -247,7 +269,7 @@
                 onclick={toggle_mute}
                 aria-label={is_muted ? "Unmute" : "Mute"}
                 actions={[[tooltip, is_muted ? "Unmute" : "Mute"]]}
-                class="pointer-events-auto flex h-6 w-10 shrink-0 items-center justify-center rounded-tight bg-transparent text-frisk/60 transition-colors hover:bg-gunmetal/50 hover:text-white focus-visible:outline focus-visible:outline-offset-1 focus-visible:outline-frozen active:scale-95">
+                class="touch-target-coarse pointer-events-auto flex h-6 w-10 shrink-0 items-center justify-center rounded-tight bg-transparent text-frisk/60 transition-colors hover:bg-gunmetal/50 hover:text-white focus-visible:outline focus-visible:outline-offset-1 focus-visible:outline-frozen active:scale-95">
                 <Icon name={is_muted ? "volume_mute" : "volume"} class="size-5" />
               </Button>
               <div class="h-4 w-28" style:--color-signature="var(--color-dev)">
@@ -304,7 +326,9 @@
 {/snippet}
 
 <!-- Main Console Chassis -->
-<div class="pointer-events-none relative z-sticky flex w-full items-center justify-center md:min-h-[calc(var(--spacing-grid-row-unit)*0.5)]">
+<div
+  class="pointer-events-none relative z-sticky flex w-full items-center justify-center md:min-h-[calc(var(--spacing-grid-row-unit)*0.5)]"
+  style:transform={keyboard_inset > 0 ? `translateY(-${keyboard_inset}px)` : undefined}>
   <div
     class={[
       "pointer-events-auto z-sticky flex flex-col bg-frozen/30 shadow-ambient backdrop-blur-mist transition-[height,min-height,max-height,width,max-width] duration-slow ease-in-out md:max-h-[calc(var(--spacing-grid-row-unit)*9)]",

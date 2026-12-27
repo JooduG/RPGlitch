@@ -44,6 +44,7 @@
   });
 
   function handle_trigger_keydown(e) {
+    if (e.isComposing) return;
     if (!open || !is_searchable) return;
     const is_printable = e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey;
     if (!is_printable) return;
@@ -88,6 +89,7 @@
   }
 
   function handle_search_keydown(e) {
+    if (e.isComposing) return;
     const is_printable = e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey;
     const is_edit_key = ["Backspace", "Delete", "Home", "End", "ArrowLeft", "ArrowRight", "Space"].includes(e.key);
     if (is_printable || is_edit_key) {
@@ -182,7 +184,7 @@
                   data-dropdown-search-input="true"
                   placeholder="Search options"
                   aria-label="Filter options"
-                  class="min-w-0 flex-1 px-3 py-2 type-interact text-white" />
+                  class="min-w-0 flex-1 px-3 py-2 text-standard text-white" />
                 {#if can_clear}
                   <button
                     type="button"

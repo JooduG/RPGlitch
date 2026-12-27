@@ -16,7 +16,7 @@
 </script>
 
 <ScrollArea.Root class={["relative flex flex-col", allow_overflow_x ? "overflow-x-visible overflow-y-hidden" : "overflow-hidden", className]} {...rest}>
-  <ScrollArea.Viewport bind:ref={viewport_ref} class="scroll-area-viewport h-full max-h-[inherit] min-h-0 w-full rounded-[inherit]">
+  <ScrollArea.Viewport bind:ref={viewport_ref} class="scroll-area-viewport h-full max-h-[inherit] min-h-0 w-full overscroll-y-contain rounded-[inherit]">
     {@render children?.()}
   </ScrollArea.Viewport>
 

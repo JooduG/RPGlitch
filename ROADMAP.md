@@ -6,8 +6,8 @@
 
 ## Next Up
 
-1. **Batch 2 — Mobile, Input & Parity**: Enforce `>= 16px` inputs (`TextField`, `Dropdown`, `Profile`), coarse touch targets & `visualViewport` lift + `overscroll-y-contain`, remove no-op `oncontextmenu` hijacks (`EntityCard`, `ChatBubble`), add IME/AltGr shortcut guards, and replace `group-focus-within` with `group-focus-visible` / `group-has-focus-visible`.
-2. **Batch 3 — Polish & `audit-design.js` automation**: Audio `visibilitychange` resume, `proofreader.js` unclosed hidden-bracket guard, slider/portrait cursors, `max-w-[65ch]` prose measure, `CardHover` token durations, and new static checks in `audit-design.js`.
+1. **Batch 3 — Polish & `audit-design.js` automation**: Audio `visibilitychange` resume, `proofreader.js` unclosed hidden-bracket guard, slider/portrait cursors, `max-w-[65ch]` prose measure, `CardHover` token durations, and new static checks in `audit-design.js`.
+2. _(Done 2026-12-27 — Batch 2)_: Unconditional `16px` inputs (`TextField` textarea, `Dropdown` search, `Profile` handle) + `@media (pointer: coarse)` backup in `DESIGN.md`, `button { touch-action: manipulation; }`, `24×24px` `Button`/`HistoryBtn` floor + transparent `44×44px` `.touch-target-coarse::after`, `overscroll-y-contain` on `ScrollArea`, `rAF`-throttled `visualViewport` keyboard lift on `Console`, removed no-op `oncontextmenu` hijacks (`EntityCard`, `ChatBubble`), IME/AltGr shortcut guards, `group-focus-visible`/`group-has-focus-visible`, and always-visible touch `ChatBubble` gutter actions.
 3. _(Done 2026-12-27 — Batch 1)_: Confirm `Dialog` safety (`AlertDialog.Cancel` initial focus on Keep, disabled backdrop/Enter confirm on `type="confirm"`, solid danger-red confirm button, verb-noun labels), `Storymode` `role="log"` + Tier 2 confirm-only delete (removed 5s timed Undo banner, `TIMING_MS.INTERACTION`, and `@keyframes undo-countdown-shrink`), and partial streamed prose preservation on abort in `chrono.svelte.js` (`run_turn`, `continue_turn`, `generate_opening`).
 
 ---

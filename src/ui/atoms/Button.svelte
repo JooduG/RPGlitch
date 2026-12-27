@@ -31,7 +31,7 @@
     variant === "bare" || cover ? ""
     : square ?
       size === "small" ?
-        "size-4 p-0"
+        "size-6 p-0"
       : "size-12 p-0"
     : size === "small" ? "h-8 px-tight"
     : size === "lg" ? "h-12 px-standard"

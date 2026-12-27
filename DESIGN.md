@@ -101,12 +101,12 @@ theme:
   animate-shimmer-sweep: shimmer-sweep var(--transition-duration-ambient) cubic-bezier(0.4, 0, 0.2, 1) infinite
 
   # Typography (smallest -> largest)
-  text-whisper: 0.75rem
-  text-whisper--line-height: calc(1 / 0.75)
-  text-small: 0.875rem
-  text-small--line-height: calc(1.25 / 0.875)
-  text-standard: 1rem
-  text-standard--line-height: calc(1.5 / 1)
+  text-whisper: 1rem
+  text-whisper--line-height: 1.25
+  text-small: 1rem
+  text-small--line-height: 1.25
+  text-standard: 1.125rem
+  text-standard--line-height: 1.5
   font-weight-standard: 400
   font-weight-bold: 700
 
@@ -189,13 +189,13 @@ The interface is modeled as a subterranean Nordic research terminal - cool, deep
 | `<h1>` | `Ubuntu Sans` | `clamp(2.25rem, 4vw + 1rem, 4rem)` | `600` | `1.1` | `-0.04em` | View hero |
 | `<h2>` | `Ubuntu Sans` | `2rem` (`32px`) | `600` | `2.25rem` | `-0.04em` | Panel / modal title |
 | `<h3>` | `Ubuntu Sans` | `1.5rem` (`24px`) | `600` | `1.75rem` | `-0.02em` | Card / section title |
-| `<h4>` | `Ubuntu Sans` | `1rem` (`16px`) | `600` | `1.5rem` | `0` | Body-sized subhead / speaker |
-| `<h5>` | `Ubuntu Sans` | `0.875rem` (`14px`) | `600` | `1.25rem` | `0` | Compact header |
-| `<h6>` | `JetBrains Mono` | `0.75rem` (`12px`) | `400` | `1rem` | `0.1em` (CAPS) | Structural eyebrow |
-| `type-body` | `Inter` | `1rem` (`16px`) | `400` | `1.5rem` | `0` | Prose, dialogue, bios, empty states |
-| `type-interact` | `Inter` | `0.875rem` (`14px`) | `600` | `1.25rem` | `0` | Buttons, dropdowns, toggles, tooltips |
-| `type-uppercase-label` | `JetBrains Mono` | `0.75rem` (`12px`) | `700` | `1rem` | `0.1em` (CAPS) | Non-heading labels, badges, tabs |
-| `type-data` | `JetBrains Mono` | `0.75rem` (`12px`) | `400` | `1.25rem` | `0` (`tabular-nums`) | Telemetry, brackets, timestamps, meters |
+| `<h4>` | `Ubuntu Sans` | `1.125rem` (`18px`) | `600` | `1.5rem` | `0` | Body-sized subhead / speaker |
+| `<h5>` | `Ubuntu Sans` | `1rem` (`16px`) | `600` | `1.25rem` | `0` | Compact header |
+| `<h6>` | `JetBrains Mono` | `1rem` (`16px`) | `500` | `1.25rem` | `0.06em` (CAPS) | Structural eyebrow |
+| `type-body` | `Inter` | `1.125rem` (`18px`) | `400` | `1.5rem` | `0` | Prose, dialogue, bios, empty states |
+| `type-interact` | `Inter` | `1rem` (`16px`) | `600` | `1.25rem` | `0` | Buttons, dropdowns, toggles, tooltips |
+| `type-uppercase-label` | `JetBrains Mono` | `1rem` (`16px`) | `500` | `1.25rem` | `0.06em` (CAPS) | Non-heading labels, badges, tabs |
+| `type-data` | `JetBrains Mono` | `1rem` (`16px`) | `400` | `1.25rem` | `0` (`tabular-nums`) | Telemetry, brackets, timestamps, meters |
 
 ### Usage Contract
 
@@ -271,11 +271,24 @@ Follow this decision order whenever styling text in a Svelte component:
     overflow: hidden;
     font-family: var(--font-sans);
     font-feature-settings: "cv02", "cv03", "cv04", "cv05", "cv06", "cv08", "dlig", "tnum";
-    font-size: var(--text-standard);
-    line-height: var(--text-standard--line-height);
     color: var(--color-frisk);
     background-color: var(--color-chalk);
     text-align: left;
+  }
+
+  body {
+    font-size: var(--text-standard);
+    line-height: var(--text-standard--line-height);
+  }
+
+  button {
+    touch-action: manipulation;
+  }
+
+  input,
+  textarea,
+  select {
+    font-size: max(1rem, 1em);
   }
 
   .skip-link {
@@ -343,14 +356,16 @@ Follow this decision order whenever styling text in a Svelte component:
     margin: 0;
     font-family: var(--font-mono);
     font-size: var(--text-whisper);
+    font-weight: 500;
     line-height: var(--text-whisper--line-height);
-    letter-spacing: 0.1em;
+    letter-spacing: 0.06em;
+    color: var(--color-frozen);
     text-transform: uppercase;
   }
 
   code {
     font-family: var(--font-mono);
-    font-size: 0.875em;
+    font-size: var(--text-standard);
     font-variant-numeric: tabular-nums;
     background: oklch(from var(--color-chalk) l c h / var(--opacity-muted));
     padding: var(--spacing-pixel) var(--spacing-unit);
@@ -438,9 +453,9 @@ Follow this decision order whenever styling text in a Svelte component:
 @utility type-uppercase-label {
   font-family: var(--font-mono);
   font-size: var(--text-whisper);
-  font-weight: var(--font-weight-bold);
+  font-weight: 500;
   line-height: var(--text-whisper--line-height);
-  letter-spacing: 0.1em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
@@ -449,7 +464,7 @@ Follow this decision order whenever styling text in a Svelte component:
   font-feature-settings: "zero", "ss01";
   font-size: var(--text-whisper);
   font-weight: var(--font-weight-standard);
-  line-height: calc(1.25 / 0.75);
+  line-height: var(--text-whisper--line-height);
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
 }
@@ -513,12 +528,19 @@ Follow this decision order whenever styling text in a Svelte component:
 /* Expand opt-in interactive targets to 44px minimum on coarse-pointer devices */
 @media (pointer: coarse) {
   .touch-target-coarse {
+    position: relative;
+  }
+
+  .touch-target-coarse::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 100%;
+    height: 100%;
     min-width: 44px;
     min-height: 44px;
-    padding: 0.75rem;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+    transform: translate(-50%, -50%);
   }
 }
 ```

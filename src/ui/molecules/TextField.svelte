@@ -130,6 +130,7 @@
 
   /** @param {KeyboardEvent} e */
   function handle_textarea_keydown(e) {
+    if (e.isComposing || e.altKey) return;
     if (!(e.ctrlKey || e.metaKey)) return;
     const key = e.key.toLowerCase();
     if (key === "z") {
@@ -159,7 +160,7 @@
     actions={[tooltip]}
     disabled={!enabled || is_disabled}
     onclick={() => step_history(delta)}
-    class="size-5! rounded-sharp p-0.5! text-white/70 hover:bg-white/20 hover:text-white">
+    class="touch-target-coarse size-6! rounded-sharp p-0.5! text-white/70 hover:bg-white/20 hover:text-white">
     <Icon name={icon} class="size-4" />
   </Button>
 {/snippet}
@@ -217,7 +218,6 @@
         class={[
           "relative z-10 m-0 box-border block min-h-10 w-full overflow-x-hidden overflow-y-auto p-standard text-left type-body text-wrap text-frisk",
           SCROLLBAR_CLASS,
-          font_size_class,
           busy && "cursor-wait",
         ]}
         data-mode="edit"

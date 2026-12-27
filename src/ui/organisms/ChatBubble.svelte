@@ -189,7 +189,6 @@
         e.stopPropagation();
         if (entity) app.toggle_profile(true, entity);
       }}
-      oncontextmenu={(e) => e.preventDefault()}
       class="relative z-10 m-0 aspect-3/4 w-grid-column-unit shrink-0 transform-[translateZ(0)] cursor-pointer overflow-hidden rounded-tight border border-solid border-signature bg-black/60 p-0 shadow-ambient transition duration-standard ease-out select-none hover:scale-lift hover:border-signature hover:shadow-[0_0_calc(var(--spacing-unit)*4)_color-mix(in_oklch,var(--color-signature)_20%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
       aria-label={`Open ${entity_display_name} profile`}>
       <Avatar
@@ -204,8 +203,8 @@
         class={[
           "pointer-events-none flex items-center gap-tight rounded-tight border border-signature/35 bg-[oklch(from_var(--color-chalk)_l_c_h/0.82)] p-tight opacity-0 shadow-ambient backdrop-blur-mist transition-[transform,opacity] duration-standard ease-out motion-reduce:transition-none",
           side === "right" ? "mr-tight translate-x-2" : "ml-tight -translate-x-2",
-          "group-focus-within/gutter:pointer-events-auto group-focus-within/gutter:translate-x-0 group-focus-within/gutter:opacity-100 group-hover/gutter:pointer-events-auto group-hover/gutter:translate-x-0 group-hover/gutter:opacity-100",
-          is_extended && "[@media(hover:none)]:pointer-events-auto [@media(hover:none)]:translate-x-0 [@media(hover:none)]:opacity-100",
+          "group-hover/gutter:pointer-events-auto group-hover/gutter:translate-x-0 group-hover/gutter:opacity-100 group-focus-visible/gutter:pointer-events-auto group-focus-visible/gutter:translate-x-0 group-focus-visible/gutter:opacity-100 group-has-focus-visible/gutter:pointer-events-auto group-has-focus-visible/gutter:translate-x-0 group-has-focus-visible/gutter:opacity-100",
+          "[@media(hover:none)]:pointer-events-auto [@media(hover:none)]:translate-x-0 [@media(hover:none)]:opacity-100",
         ]}>
         {#each gutter_actions as action (action.label)}
           <Button
