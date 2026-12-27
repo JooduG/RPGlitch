@@ -85,6 +85,25 @@ const themeRules = [
     message:
       "❌ Z-Index Policy: Legacy z-token, non-standard step (z-5/z-25), bracketed z-[...], or z_index= override detected. Use local z-0..z-30 inside `isolate` or global z-sticky/z-overlay/z-popover/z-modal/z-tooltip/z-toast/z-max.",
   },
+  {
+    id: "VIEWPORT_ZOOM_LOCK",
+    severity: "HERESY",
+    regex: /maximum-scale\s*=\s*1\b|user-scalable\s*=\s*no\b/i,
+    message: "❌ WCAG 1.4.4 Zoom Lock: Never set maximum-scale=1 or user-scalable=no. Use font-size >= 16px on inputs instead.",
+  },
+  {
+    id: "MOTION_BACKDROP_FILTER",
+    severity: "HERESY",
+    regex: /transition:\s*[^;]*\bbackdrop-filter\b|transition-\[[^\]]*backdrop-filter[^\]]*\]/,
+    message: "❌ Motion Policy: Never animate backdrop-filter (mobile GPU frame collapse). Fade blurred layers by opacity alone.",
+  },
+  {
+    id: "STREAMING_ARIA_LIVE",
+    severity: "ADVICE",
+    regex: /\baria-live\s*=/,
+    validate: (line, relPath) => relPath.endsWith(".svelte") && !line.includes("sr-only"),
+    message: '⚠️ Streaming A11y: Avoid aria-live on visible/streaming text nodes. Use silent aria-busy + a pre-mounted sr-only role="status" announcer.',
+  },
 ];
 
 let scanned = 0;
@@ -115,7 +134,7 @@ function scan(dir) {
       scan(fullPath);
     } else {
       const ext = path.extname(fullPath);
-      if (ext === ".css" || ext === ".svelte") {
+      if (ext === ".css" || ext === ".svelte" || ext === ".html") {
         scanned++;
         auditFile(fullPath);
       }
@@ -137,6 +156,7 @@ function auditFile(filePath) {
   themeRules.forEach((rule) => {
     lines.forEach((line, i) => {
       if (rule.regex.test(line)) {
+        if (rule.validate && !rule.validate(line, relPath)) return;
         if (has_ignore_next_line(lines, i + 1)) return;
         if (FIX_MODE && rule.id === "EM_DASH_VIOLATION") {
           lines[i] = line.replace(/\u2014/g, "-");
@@ -153,6 +173,23 @@ function auditFile(filePath) {
       }
     });
   });
+
+  if (relPath.endsWith(".svelte")) {
+    const tag_regex = /<[a-zA-Z][\w-]*\b(?:"[^"]*"|'[^']*'|\{[^}]*\}|[^>"'{}])*>/g;
+    let tag_match;
+    while ((tag_match = tag_regex.exec(content)) !== null) {
+      const tag_text = tag_match[0];
+      if (/view-transition-name/.test(tag_text) && /\b(?:transition|in|out):/.test(tag_text)) {
+        const line_index = content.slice(0, tag_match.index).split("\n").length - 1;
+        if (has_ignore_next_line(lines, line_index + 1)) continue;
+        violations++;
+        hasHeresy = true;
+        console.log(`${RED}[HERESY] ${relPath}:${line_index + 1}${RESET}`);
+        console.log("  ❌ Motion Policy: Never mix view-transition-name with Svelte transition:/in:/out: directives on the same element.");
+        console.log(`  Code: ${lines[line_index].trim().substring(0, 100)}\n`);
+      }
+    }
+  }
 
   if (modified) {
     fs.writeFileSync(filePath, lines.join("\n"), "utf-8");
@@ -299,8 +336,8 @@ if (process.argv.includes("--help") || process.argv.includes("-h")) {
   console.log(`Usage: node .agents/skills/design/scripts/audit-design.js [--help]
 
 Audits src/ .svelte, .css, .js, and .html files against DESIGN.md tokens:
-  - [HERESY] rules (hover translateY, legacy --spacing-<num>, unknown var(--*) tokens; exits 1)
-  - [ADVICE] & [DEBT] diagnostics (hardcoded px radii/borders, em-dashes, h-screen, scale(0), transition-all, ease-in, unused tokens)`);
+  - [HERESY] rules (hover translateY, legacy --spacing-<num>, legacy z-index, unknown var(--*) tokens, viewport zoom locks, animated backdrop-filter, mixed view-transition-name + Svelte transition directives; exits 1)
+  - [ADVICE] & [DEBT] diagnostics (hardcoded px radii/borders, em-dashes, h-screen, scale(0), transition-all, ease-in, streaming aria-live, unused tokens)`);
   process.exit(0);
 }
 

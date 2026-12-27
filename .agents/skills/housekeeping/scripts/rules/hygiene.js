@@ -54,6 +54,31 @@ export const code_hygiene_rules = [
       };
     })(),
   },
+  {
+    id: "IFRAME_HISTORY_PUSHSTATE",
+    severity: "HERESY",
+    regex: /\bhistory\.pushState\s*\(/,
+    message: "🚨 Perchance Iframe Violation: history.pushState() is banned for overlay/modal routing inside the Perchance iframe.",
+    validate: (line_content, file_path) => {
+      const normalized = file_path.replace(/\\/g, "/");
+      return !normalized.endsWith(".test.js") && !normalized.includes("/scripts/");
+    },
+  },
+  {
+    id: "RAW_START_VIEW_TRANSITION",
+    severity: "HERESY",
+    regex: /\bstartViewTransition\s*\(/,
+    message: "🚨 View Transition Bypass: Use guarded_transition() from @utils instead of raw document.startViewTransition().",
+    validate: (line_content, file_path) => {
+      const normalized = file_path.replace(/\\/g, "/");
+      return (
+        !normalized.endsWith("/motion.svelte.js") &&
+        !normalized.endsWith(".test.js") &&
+        !normalized.includes("/scripts/") &&
+        !/^\s*(\/\/|\*)/.test(line_content)
+      );
+    },
+  },
 ];
 
 // --- Group B: Lexical Hygiene Rules ---

@@ -207,7 +207,7 @@
     <!-- 100% pure portrait at rest; abyss dims smoothly only on hover/focus -->
     <div
       aria-hidden="true"
-      class="pointer-events-none absolute inset-0 z-10 opacity-0 transition-[opacity,backdrop-filter] duration-standard ease-out group-hover/card:opacity-(--card-hover-active-opacity) group-focus-visible/card:opacity-(--card-hover-active-opacity) group-has-focus-visible/card:opacity-(--card-hover-active-opacity) motion-reduce:transition-none [@media(hover:none)]:opacity-0"
+      class="pointer-events-none absolute inset-0 z-10 opacity-0 transition-opacity duration-standard ease-out group-hover/card:opacity-(--card-hover-active-opacity) group-focus-visible/card:opacity-(--card-hover-active-opacity) group-has-focus-visible/card:opacity-(--card-hover-active-opacity) motion-reduce:transition-none [@media(hover:none)]:opacity-0"
       style:background={abyss_background}
       style:backdrop-filter={abyss_blur}>
     </div>
