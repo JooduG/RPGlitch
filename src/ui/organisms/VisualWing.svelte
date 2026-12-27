@@ -9,9 +9,7 @@
     return Number(match[2]);
   }
 
-  const SPECTRUM_COLORS = Object.entries(PALETTE)
-    .filter(([name]) => SIGNATURE_COLORS.includes(name))
-    .sort(([, a], [, b]) => oklch_hue(a) - oklch_hue(b));
+  const SPECTRUM_COLORS = SIGNATURE_COLORS.map((token) => [token, PALETTE[token]]).sort(([, a], [, b]) => oklch_hue(a.value) - oklch_hue(b.value));
 
   const VISUAL_STYLE_OPTIONS = to_style_dropdown_items(VISUAL_STYLES, "default");
 </script>
@@ -26,7 +24,7 @@
   import { visual_engine } from "@media";
   import { Dropdown, SourceField, WING_CONTAINER_CLASS } from "@molecules";
   import { fetch_image_prompt, sanitize_visual_text } from "@simulation";
-  import { get_signature_label, PALETTE_CSS_VARIABLES } from "@utils";
+  import { get_signature_label } from "@utils";
 
   let { profile_state } = $props();
 
@@ -127,22 +125,21 @@
   <Label>Signature Color</Label>
 
   <div class="isolate grid grid-cols-5 gap-tight">
-    {#each SPECTRUM_COLORS as [name, hex] (name)}
-      {@const color = PALETTE_CSS_VARIABLES[/** @type {keyof typeof PALETTE_CSS_VARIABLES} */ (hex)] || hex}
+    {#each SPECTRUM_COLORS as [token, entry] (token)}
       <div
         class={[
           "relative aspect-square w-full rounded-tight bg-(--color-swatch-active) shadow-whisper transition-shadow duration-fast ease-out has-not-disabled:hover:z-20 has-not-disabled:hover:shadow-standard has-not-disabled:hover:brightness-125 has-not-disabled:active:scale-sink",
-          current_label === name &&
+          current_label === entry.label &&
             "z-20 scale-pulse cursor-default [box-shadow:0_0_calc(var(--spacing-unit)*5)_var(--color-swatch-active)] outline-[calc(var(--spacing-pixel)*3)] outline-offset-[calc(var(--spacing-pixel)*2)] outline-white brightness-110 outline-solid",
         ]}
-        style:--color-swatch-active={color}>
+        style:--color-swatch-active={entry.css}>
         <Button
           square={true}
           cover={true}
-          aria-label={name}
+          aria-label={entry.label}
           actions={[tooltip]}
           onclick={() => {
-            profile_state.char.signature_color = name;
+            profile_state.char.signature_color = token;
             profile_state.mark_mutated();
           }}
           disabled={!profile_state.is_editing}

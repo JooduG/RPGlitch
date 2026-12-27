@@ -102,19 +102,14 @@ function flattenFrontmatter(data) {
   }
   traverse(data);
 
-  const raw_sigs = data.signatures;
-  if (Array.isArray(raw_sigs)) {
-    result.signatures = raw_sigs.filter((s) => typeof s === "string");
-  } else if (raw_sigs && typeof raw_sigs === "object") {
-    result.signatures = Object.keys(raw_sigs);
-  } else {
-    result.signatures = [];
-  }
+  result.signatures = data.signatures && typeof data.signatures === "object" && !Array.isArray(data.signatures) ? data.signatures : {};
   return result;
 }
 
 /**
  * Serializes DESIGN.md into src/utils/tokens.js (TOKENS, PALETTE, SIGNATURE_COLORS).
+ * PALETTE is keyed by short token (`teal`) -> `{ label, value, css }`; signature
+ * colors carry their pigment name as `label`, every other color a Title-Case one.
  * Written in full - there is no hand-maintained section anymore.
  * @param {Record<string, Record<string, string> | string[]>} flat_data - Per-category token map.
  */
@@ -127,44 +122,32 @@ function buildJsBridge(flat_data) {
   }
 
   const colors = flat_data.colors || {};
-  const palette = {};
-  const palette_css_variables = {};
+  const signatures = flat_data.signatures || {};
+  const is_color = (value) => typeof value === "string" && /^(#|oklch\()/.test(value);
 
-  for (const [name, value] of Object.entries(colors).sort()) {
-    if (name.startsWith("color-") && typeof value === "string" && /^(#|oklch\()/.test(value)) {
-      const label = name
-        .replace(/^color-/, "")
-        .split("-")
-        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-        .join(" ");
-      palette[label] = value;
-      palette_css_variables[value] = `var(--${name})`;
+  for (const name of Object.keys(signatures)) {
+    if (!is_color(colors[name])) {
+      throw new Error(`[ERROR] signature "${name}" must reference a hex or oklch color token (got "${colors[name]}"). Fix DESIGN.md.`);
     }
   }
 
-  const signature_names = (flat_data.signatures || [])
-    .map((name) => {
-      if (!(name in colors)) {
-        throw new Error(`[ERROR] signatures lists unknown color token "${name}". Fix DESIGN.md.`);
-      }
-      if (!/^(#|oklch\()/.test(String(colors[name]))) {
-        throw new Error(`[ERROR] signature "${name}" must reference a hex or oklch color token (got "${colors[name]}"). Fix DESIGN.md.`);
-      }
-      return name
-        .replace(/^color-/, "")
-        .split("-")
-        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-        .join(" ");
-    })
+  const palette = {};
+  for (const [name, value] of Object.entries(colors).sort()) {
+    if (!name.startsWith("color-") || !is_color(value)) continue;
+    const token = name.slice("color-".length);
+    const label = signatures[name] || token.replace(/(^|-)(\w)/g, (_, dash, ch) => `${dash ? " " : ""}${ch.toUpperCase()}`);
+    palette[token] = { label, value, css: `var(--${name})` };
+  }
+
+  const signature_tokens = Object.keys(signatures)
+    .map((name) => name.slice("color-".length))
     .sort();
 
   const tokens_output = `${generatedHeader("src/utils/tokens.js")}
 
-export const SIGNATURE_COLORS = ${JSON.stringify(signature_names, null, 2)};
+export const SIGNATURE_COLORS = Object.freeze(${JSON.stringify(signature_tokens, null, 2)});
 
 export const PALETTE = Object.freeze(${JSON.stringify(palette, null, 2)});
-
-export const PALETTE_CSS_VARIABLES = Object.freeze(${JSON.stringify(palette_css_variables, null, 2)});
 
 export const TOKENS = Object.freeze(${JSON.stringify(tokens, null, 2)});
 `;

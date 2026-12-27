@@ -44,7 +44,7 @@ colors:
   color-obsidian: "#0b0c10"
   color-adrenaline-pink: "#ec4899"
 signatures:
-  - color-adrenaline-pink
+  color-adrenaline-pink: Adrenaline Pink
 ---
 # Architecture Specs
 `);
@@ -52,8 +52,10 @@ signatures:
       expect(finalCss).toContain("--color-obsidian: #0b0c10;");
       expect(finalJs).toContain("export const TOKENS = Object.freeze({");
       expect(finalJs).toContain("export const PALETTE = Object.freeze({");
-      expect(finalJs).toContain("export const SIGNATURE_COLORS = [");
-      expect(finalJs).toContain("Adrenaline Pink");
+      expect(finalJs).toContain("export const SIGNATURE_COLORS = Object.freeze([");
+      expect(finalJs).toContain('"adrenaline-pink"');
+      expect(finalJs).toContain('"label": "Adrenaline Pink"');
+      expect(finalJs).not.toContain("PALETTE_CSS_VARIABLES");
     });
 
     it("should resolve object typography, {category.token} references, and top-level theme tokens", () => {
@@ -89,7 +91,10 @@ theme:
       expect(finalCss).toContain("--scale-sink: 0.97;");
 
       const paletteBlock = finalJs.match(/export const PALETTE = Object\.freeze\(\{[\s\S]*?\}\);/)?.[0] ?? "";
-      expect(paletteBlock).toContain('"Electric Cyan": "#11aecc"');
+      expect(paletteBlock).toContain('"electric-cyan": {');
+      expect(paletteBlock).toContain('"label": "Electric Cyan"');
+      expect(paletteBlock).toContain('"value": "#11aecc"');
+      expect(paletteBlock).toContain('"css": "var(--color-electric-cyan)"');
       expect(paletteBlock).not.toContain("Primary");
       expect(paletteBlock).not.toContain("empty-fill");
     });

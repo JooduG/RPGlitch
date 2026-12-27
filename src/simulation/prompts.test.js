@@ -192,9 +192,10 @@ describe("caretaker slim rendering (bug #6)", () => {
     );
     expect(unwrap_taxonomy_keys("no brackets here")).toBe("no brackets here");
     expect(unwrap_taxonomy_keys("")).toBe("");
-    const prompt = fetch_image_prompt(entity(), "pulp");
+    const prompt = fetch_image_prompt({ ...entity(), signature_color: "cyan" }, "pulp");
     expect(prompt).not.toContain("[PULP_COVER:");
     expect(prompt).not.toContain("[SIGNATURE_COLOR:");
+    expect(prompt).toContain("electric cyan");
     expect(prompt).toContain("gouache");
   });
 

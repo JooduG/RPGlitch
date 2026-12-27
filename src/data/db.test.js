@@ -48,13 +48,13 @@ describe("seed_premades & entity-repository (v4)", () => {
   it("preserves user DB edits (including pov) on existing premades across subsequent boots", async () => {
     await seed_premades();
     const orion = (await entities.list()).find((e) => e.handle === "ORION");
-    await entities.update(orion.id, { pov: "third", signature_color: "Teal" });
+    await entities.update(orion.id, { pov: "third", signature_color: "teal" });
 
     await seed_premades();
 
     const again = await entities.get(orion.id);
     expect(again?.pov).toBe("third");
-    expect(again?.signature_color).toBe("Teal");
+    expect(again?.signature_color).toBe("teal");
   });
 
   it("resets all database tables cleanly on reset_database", async () => {

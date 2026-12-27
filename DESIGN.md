@@ -5,14 +5,18 @@ colors:
   color-bg-gradient-2: "oklch(0.215 0.038 273.77)"
   color-bg-gradient-3: "oklch(0.242 0.054 286.33)"
   color-bg-gradient-4: "oklch(0.26 0.048 259.93)"
+  color-amber: "oklch(0.79 0.17 70)"
   color-black: "oklch(0 0 none)"
   color-blue: "oklch(0.67 0.16 258)"
   color-chalk: "oklch(0.205 0 none)"
+  color-cyan: "oklch(0.81 0.12 230)"
   color-dev: "{colors.color-teal}"
+  color-emerald: "oklch(0.72 0.15 165)"
   color-frisk: "oklch(0.85 0.02 245)"
   color-frozen: "oklch(0.6 0.03 235)"
   color-green: "oklch(0.62 0.17 148)"
   color-gunmetal: "oklch(0.3 0.015 240)"
+  color-indigo: "oklch(0.62 0.20 276)"
   color-lime: "oklch(0.83 0.19 128)"
   color-orange: "oklch(0.72 0.18 52)"
   color-pink: "oklch(0.70 0.20 350)"
@@ -21,19 +25,25 @@ colors:
   color-rose: "oklch(0.80 0.11 5)"
   color-signature: "{colors.color-frozen}"
   color-teal: "oklch(0.75 0.13 196)"
+  color-violet: "oklch(0.74 0.19 322)"
   color-white: "oklch(1 0 none)"
   color-yellow: "oklch(0.87 0.16 90)"
 signatures:
-  - color-blue
-  - color-green
-  - color-lime
-  - color-orange
-  - color-pink
-  - color-purple
-  - color-red
-  - color-rose
-  - color-teal
-  - color-yellow
+  color-amber: Pumpkin Amber
+  color-blue: Space Blue
+  color-cyan: Electric Cyan
+  color-emerald: Emerald Green
+  color-green: Forest Green
+  color-indigo: Deep Indigo
+  color-lime: Toxic Green
+  color-orange: Rusty Orange
+  color-pink: Adrenaline Pink
+  color-purple: Proud Purple
+  color-red: Crimson Red
+  color-rose: Soft Rose
+  color-teal: Scientific Teal
+  color-violet: Twilight Violet
+  color-yellow: Lemon Yellow
 typography:
   font-display:
     fontFamily: '"Satisfy", cursive'
@@ -180,7 +190,7 @@ The interface is modeled as a subterranean Nordic research terminal - cool, deep
 
 - **Core Neutrals & Surfaces**: `--color-chalk` (`oklch(0.205 0 none)`), `--color-gunmetal` (`oklch(0.3 0.015 240)`), `--color-frozen` (`oklch(0.6 0.03 235)`), `--color-frisk` (`oklch(0.85 0.02 245)`), `--color-white` (`oklch(1 0 none)`), `--color-black` (`oklch(0 0 none)`).
 - **Developer Telemetry**: `--color-dev` aliases `--color-teal` for prompt brackets, vector diagnostics, and active engine telemetry.
-- **Entity Signatures**: The `signatures` list designates 10 vibrant accent tokens compiled into `SIGNATURE_COLORS`. Components resolve `--color-signature` dynamically per entity, falling back to `--color-frozen`. Because high-luminance signatures (`--color-rose`, `--color-yellow`, `--color-lime`) fail `4.5:1` contrast under white text, text-bearing signature containers must use translucent `color-mix(in oklch, var(--color-signature) 10%, oklch(from var(--color-chalk) l c h / var(--opacity-muted)))` wells (or dark gradient scrims) over obsidian surfaces, or pair solid high-luminance fills with dark `--color-chalk` ink.
+- **Entity Signatures**: The `signatures` map designates 15 vibrant accent tokens, each paired with the pigment name shown in the UI and written into image prompts, compiled into `SIGNATURE_COLORS` and `PALETTE`. Components resolve `--color-signature` dynamically per entity, falling back to `--color-frozen`. Because high-luminance signatures (`--color-rose`, `--color-yellow`, `--color-lime`) fail `4.5:1` contrast under white text, text-bearing signature containers must use translucent `color-mix(in oklch, var(--color-signature) 10%, oklch(from var(--color-chalk) l c h / var(--opacity-muted)))` wells (or dark gradient scrims) over obsidian surfaces, or pair solid high-luminance fills with dark `--color-chalk` ink.
 
 ## Typography
 

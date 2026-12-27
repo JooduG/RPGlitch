@@ -15,6 +15,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Restored 15-Color Signature Palette & Pigment Labels**:
+  - Restored `amber` (`oklch(0.79 0.17 70)`), `emerald` (`oklch(0.72 0.15 165)`), `cyan` (`oklch(0.81 0.12 230)`), `indigo` (`oklch(0.62 0.20 276)`), and `violet` (`oklch(0.74 0.19 322)`) in `DESIGN.md` alongside the 10 existing signature colors, converting `signatures:` into a `color-<token>: <Pigment Name>` map and regenerating `src/media/design.css` and `src/utils/tokens.js` via `npm run design:sync`.
+  - Updated `.agents/skills/design/scripts/sync-css.js` and `token-utils.js` to read the `signatures` map, key `PALETTE` by short lowercase token (`{ label, value, css }`), freeze `SIGNATURE_COLORS`, and delete `PALETTE_CSS_VARIABLES`.
+  - Simplified `src/utils/palette.js` to exact lowercase token matching (no backwards-compatibility shims or alias tables; Title-Case legacy DB values fall back to the 15-color hash pool).
+  - Updated `src/definitions/premades.js` to lowercase short tokens, moved Glitch from `Yellow` to `cyan` (along with Glitch's and Orion's electric-cyan prose references), and updated `src/ui/organisms/VisualWing.svelte`, `src/engine/lifecycle.js`, and `src/simulation/prompts.js` (`fetch_image_prompt` emits lowercase pigment names).
+  - Added `src/utils/palette.test.js` and updated `sync-css.test.js`, `db.test.js`, and `prompts.test.js` (`47/47` test files, `400/400` tests passing).
+
 - **Ghostwrite Style Forwarding, Dropdown Search/Clear Decoupling & Prompt Spine Ordering**:
   - Forwarded `session_source?.active_story?.narrative_style ?? null` in `generate_user_draft()` (`src/engine/chrono.svelte.js`) so ghostwritten user drafts honor the active story's narrative style, with unit coverage in `src/engine/turns.test.js`.
   - Decoupled search visibility from `Clear` and `DEFAULT` handling in `src/ui/molecules/Dropdown.svelte`: `DEFAULT` is always omitted from option rows, search auto-engages above 12 visible (non-default) options, searchable lists keep `Clear` in the search header, non-searchable lists render a flush-right sibling `Clear` button on the selected option row, and `Backspace`/`Delete` on the open trigger clears to default (added `src/ui/molecules/Dropdown.test.js`).

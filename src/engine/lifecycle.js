@@ -7,7 +7,7 @@
 
 import { apply_profile_to_entity, create_entity, detect_card_format, entities, normalize_entity, parse_character_card } from "@data";
 import { app } from "@state";
-import { extract_entity_name } from "@utils";
+import { extract_entity_name, get_signature_label } from "@utils";
 import { run_schema_extraction_step } from "./turns.js";
 import { get_transport } from "./transport.js";
 
@@ -66,7 +66,7 @@ async function create_entity_with_profile(type, draft = {}, options = {}) {
     const synthesis_source = [
       name ? `Entity Name: ${name}` : "",
       summary ? `Core Concept: ${summary}` : "",
-      raw_color ? `Signature Color: ${raw_color}` : "",
+      raw_color ? `Signature Color: ${get_signature_label(raw_color)}` : "",
       scene_context ? `Scene Context & Atmosphere: ${scene_context}` : "",
     ]
       .filter(Boolean)

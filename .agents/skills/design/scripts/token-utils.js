@@ -133,13 +133,9 @@ export function parseDefinedTokens() {
  */
 export function parseSignatureTokens() {
   const frontmatter_data = loadDesignFrontmatter();
-  if (!Array.isArray(frontmatter_data.signatures)) return new Set();
-
-  return new Set(
-    frontmatter_data.signatures
-      .filter((entry) => typeof entry === "string" && entry.trim().length > 0)
-      .map((entry) => (entry.startsWith("--") ? entry : `--${entry}`)),
-  );
+  const signatures = frontmatter_data.signatures;
+  if (!signatures || typeof signatures !== "object" || Array.isArray(signatures)) return new Set();
+  return new Set(Object.keys(signatures).map((name) => `--${name}`));
 }
 
 /**

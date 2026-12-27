@@ -630,7 +630,7 @@ export function fetch_image_prompt(entity = {}, style_key = null) {
 
   const color_label = get_signature_label(entity);
   if (color_label) {
-    parts.push(color_label);
+    parts.push(color_label.toLowerCase());
   }
 
   if (entity.type !== "fractal") {
