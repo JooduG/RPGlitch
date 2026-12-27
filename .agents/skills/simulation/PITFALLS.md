@@ -99,3 +99,9 @@
 - **Trigger**: Editing `src/definitions/visual-styles.js`, `src/media/image-generation.js`, or `PURPOSE_CORES.VISUALIZER` (`src/simulation/prompts.js`) after reading `.perchance/docs/AGENTS.md` or `imports/text-to-image-plugin/main.pjs`.
 - **Wrong Behavior**: Trusting upstream Perchance plugin docs/source that list `negativePrompt` and re-adding `negative_prompt` / `negativePrompt` fields, or writing inline negations (`"zero film grain"`, `"zero color cast"`, `"no ..."`) inside `VISUAL_STYLES.*.prompt`.
 - **Correct Behavior**: Treat Perchance image generation as strictly affirmative (empirically verified 2026-12-27: `negativePrompt` is ignored in practice). Never pass or parse `negative_prompt` / `negativePrompt`, and express all medium, framing, and surface intent affirmatively (`"clean digital sensor clarity"`, `"true-to-life white balance"`, `"pristine surfaces"`).
+
+## 17. Perchance Image Template Syntax (`{A|B}` Alternations vs. Crashing Brackets/Braces) (Occurrences: 1)
+
+- **Trigger**: Editing `sanitize_visual_text()` (`src/simulation/intake-editor.js`), `unwrap_taxonomy_keys()` (`src/simulation/prompts.js`), or `VISUAL_STYLES.*.prompt` (`src/definitions/visual-styles.js`).
+- **Wrong Behavior**: Stripping all `{`/`}` unconditionally (mangles valid `{A|B}` style alternations into literal `A|B` strings), stripping `[`/`]` before validating braces (accidentally promotes `{a [b]|c}` into a surviving alternation), or letting an unclosed `{` or nested brace reach `window.generate_image` (turns the entire prompt into `(syntax error)`).
+- **Correct Behavior**: Run `strip_malformed_braces()` before `[KEY: ...]` / `[`/`]` stripping in `sanitize_visual_text()`: keep only balanced, non-nested, bracket-free `{...}` containing `|` (including `{a|}`), drop unclosed `{` and stray `}` in place so later valid alternations survive, and strip `{`/`}` from pipe-less, nested, or bracket-bearing spans.

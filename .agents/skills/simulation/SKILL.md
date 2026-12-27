@@ -41,7 +41,7 @@ description: Operational runbook for RPGlitch's simulation engine (`src/engine/`
 2. **Preserve Prefix & Agency**: Keep `<SYSTEM>` / `<AXIOMATIC_CONSTITUTION>` byte-identical across turns and never emit user-persona speech/thoughts.
 3. **Verify Epistemic & Visual Filters**: Ensure `format_tagged_fields` (`src/simulation/brackets.js`, including `visual_only` and `see_hidden: "none"`) remains intact inside `compile_prompt()`.
 4. **In-Folder Imports**: Use relative `./file.js` imports inside `src/engine/` (never `@engine`).
-5. **Test**: Run `npm run agent:test:simulation` and `npm run test:unit` after edits (never invoke `node .agents/skills/simulation/scripts/sim-check.js` directly—Node lacks Vite `@alias` resolution).
+5. **Test**: Run `npm run agent:test:simulation` and `npm run test:src` after edits (never invoke `node .agents/skills/simulation/scripts/sim-check.js` directly—Node lacks Vite `@alias` resolution).
 
 ---
 
@@ -69,7 +69,7 @@ description: Operational runbook for RPGlitch's simulation engine (`src/engine/`
 
 - [ ] `npm run agent:test:simulation` passes (`sim-check.test.js`).
 - [ ] `npm run audit:aislop` reports `0` layer boundary violations.
-- [ ] `npm run test:unit` passes with `0` regressions.
+- [ ] `npm run test:src` passes with `0` regressions.
 - [ ] Static `<SYSTEM>` / `<AXIOMATIC_CONSTITUTION>` prefix preserved; `options.signal` -> `stop_generation()` / `is_abort_error()` intact; zero focus theft on stream completion.
 
 ### Tier 1 — Polish
@@ -80,6 +80,7 @@ description: Operational runbook for RPGlitch's simulation engine (`src/engine/`
 ## Visualizer & Image-Refine Contract
 
 - **Affirmative-Only Diffusion**: Perchance's `text-to-image-plugin` ignores `negativePrompt` empirically (even though `.perchance/docs/` and `imports/` list it). Never pass or parse `negative_prompt` / `negativePrompt`, and phrase all `VISUAL_STYLES.*.prompt` and `VISUALIZER` cues strictly affirmatively (no `"zero ..."`, `"no ..."`, or `"without ..."` negations).
+- **Perchance `{A|B}` Alternation Sanitization**: Perchance evaluates balanced, flat, bracket-free `{A|B}` alternations (including `{a|}`) natively before diffusion, whereas `[KEY: ...]` brackets crash to `(syntax error)` and any unbalanced `{` kills the entire prompt. In `sanitize_visual_text()` (`src/simulation/intake-editor.js`), run `strip_malformed_braces()` **before** stripping `[KEY: ...]` and `[`/`]` so bracket-bearing/nested/pipe-less braces are stripped and unclosed `{` / stray `}` are dropped in place without flattening later valid `{A|B}` blocks.
 - **VisualWing (`is_draft: true`)**: After Fetch populates `modifiers.prompt`, that text field is the sole source of truth. `VisualWing` Refine must pass `{ is_draft: true }` with `entity = null` and `explicit_style = null`, compiling strictly `<SYSTEM>` + `<TASK>` (zero `<CHARACTERS>`, `<REALITY>`, `<SCENARIO>`, and zero style re-injection).
 - **Storymode & `ImagePreview` (`is_draft: false`)**: Include active story entities (`session.active_fractal` as background for characters; `{ AI, USER, FRACTAL }` for `"story"` shots) and forward `session.active_story.visual_style`.
 - **Story Guard**: Never fall back to raw narrative prose inside `refine_image_prompt()` for `"story"` shots—return `prompt: ""` so callers handle retry/fallback explicitly.
