@@ -15,6 +15,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Ghostwrite Style Forwarding, Dropdown Search/Clear Decoupling & Prompt Spine Ordering**:
+  - Forwarded `session_source?.active_story?.narrative_style ?? null` in `generate_user_draft()` (`src/engine/chrono.svelte.js`) so ghostwritten user drafts honor the active story's narrative style, with unit coverage in `src/engine/turns.test.js`.
+  - Decoupled search visibility from `Clear` and `DEFAULT` handling in `src/ui/molecules/Dropdown.svelte`: `DEFAULT` is always omitted from option rows, search auto-engages above 12 visible (non-default) options, searchable lists keep `Clear` in the search header, non-searchable lists render a flush-right sibling `Clear` button on the selected option row, and `Backspace`/`Delete` on the open trigger clears to default (added `src/ui/molecules/Dropdown.test.js`).
+  - Moved `<NARRATIVE_STYLE>` in `compile_prompt()` (`src/simulation/prompts.js`) directly after Block 1 (`<SYSTEM>` / `<AXIOMATIC_CONSTITUTION>` / `<PROTOCOLS>`) and before `<REALITY>` in both `guaranteed` and `spine_blocks` for KV-cache prefix stability, with spine-order assertions in `src/simulation/prompts.test.js`.
+
 - **Restored Vitest Per-File Isolation (`vitest.config.js`, `src/utils/dom.test.js`)**:
   - Removed `isolate: false` from `vitest.config.js` so each test file runs with its own ES module cache and JSDOM instance, preventing cross-file `vi.mock` leaks (such as `dom.test.js` poisoning `actions.js` -> `ChatBubble.test.js`), skipped `@testing-library/svelte` `afterEach(cleanup)` hooks, and shared `@state` singleton mutations across workers.
   - Replaced the `vi.mock("./html.js")` stub in `src/utils/dom.test.js` with a real-DOM `safe_html` test against `sanitize_to_fragment`.

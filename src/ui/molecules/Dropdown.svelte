@@ -45,6 +45,12 @@
 
   function handle_trigger_keydown(e) {
     if (e.isComposing) return;
+    if (open && can_clear && (e.key === "Backspace" || e.key === "Delete")) {
+      e.preventDefault();
+      e.stopPropagation();
+      handle_clear_click();
+      return;
+    }
     if (!open || !is_searchable) return;
     const is_printable = e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey;
     if (!is_printable) return;
@@ -56,14 +62,14 @@
 
   const selected_item = $derived(items.find((item) => item.value === value));
   const has_portraits = $derived(items.some((i) => Boolean(i.portrait)));
-  const is_searchable = $derived(searchable ?? items.length > 12);
   const default_item = $derived(items.find((item) => item.value === "default" || item.tag === "DEFAULT"));
+  const base_items = $derived(default_item ? items.filter((item) => item.value !== default_item.value) : items);
+  const is_searchable = $derived(searchable ?? base_items.length > 12);
   const display_selected_item = $derived(selected_item && selected_item !== default_item ? selected_item : null);
   const show_trigger_portrait = $derived(Boolean(!trigger_content && variant === "default" && has_portraits && display_selected_item));
-  const can_clear = $derived(Boolean(is_searchable && default_item && value !== default_item.value));
+  const can_clear = $derived(Boolean(default_item && value != null && value !== default_item.value));
 
   const filtered_items = $derived.by(() => {
-    const base_items = is_searchable && default_item ? items.filter((item) => item.value !== default_item.value) : items;
     const query = search_query.trim().toLowerCase();
     if (!is_searchable || !query) return base_items;
     return base_items.filter((item) => `${item.label} ${item.region ?? ""} ${item.tag ?? ""}`.toLowerCase().includes(query));
@@ -198,30 +204,43 @@
             {/if}
             <Select.Viewport class="scrollbar-none overflow-y-auto p-0 [&::-webkit-scrollbar]:hidden" style="max-height: min(70dvh, calc(8 * 3.25rem));">
               {#each filtered_items as item (item.value)}
-                <Select.Item
-                  class={[
-                    "flex w-full cursor-pointer items-center bg-transparent text-left text-frisk transition-[background-color,color,box-shadow,transform,filter,border-color] duration-fast ease-out outline-none select-none hover:bg-white/10 focus:outline-none active:scale-sink aria-selected:bg-white/10 data-disabled:pointer-events-none data-disabled:opacity-30 data-disabled:grayscale data-highlighted:bg-white/10 data-highlighted:text-white data-[selected=true]:bg-white/15 data-[state=checked]:bg-white/15",
-                    has_portraits ? "min-h-10 p-0" : "gap-standard px-3 py-tight",
-                  ]}
-                  value={item.value}
-                  label={item.label}
-                  disabled={item.disabled}>
-                  <div
-                    use:tooltip={item.tooltip ? { text: item.tooltip, placement: "left" } : undefined}
-                    class={["flex w-full items-center", has_portraits ? "min-h-10" : "gap-standard"]}>
-                    {#if has_portraits}
-                      <div class="size-10 shrink-0 overflow-hidden">
-                        <Avatar src={item.portrait} alt={item.label} />
-                      </div>
-                    {/if}
-                    <span class={["flex-1 truncate type-interact", has_portraits && "px-3 py-tight"]}>
-                      {item.label}
-                      {#if item.region || item.tag}
-                        <span class="opacity-50"> - {item.region || item.tag}</span>
+                {@const show_row_clear = !is_searchable && can_clear && item.value === value}
+                <div class={["flex w-full items-stretch", show_row_clear && "bg-white/15"]}>
+                  <Select.Item
+                    class={[
+                      "flex min-w-0 flex-1 cursor-pointer items-center bg-transparent text-left text-frisk transition-[background-color,color,box-shadow,transform,filter,border-color] duration-fast ease-out outline-none select-none hover:bg-white/10 focus:outline-none active:scale-sink aria-selected:bg-white/10 data-disabled:pointer-events-none data-disabled:opacity-30 data-disabled:grayscale data-highlighted:bg-white/10 data-highlighted:text-white",
+                      !show_row_clear && "data-[selected=true]:bg-white/15 data-[state=checked]:bg-white/15",
+                      has_portraits ? "min-h-10 p-0" : "gap-standard px-3 py-tight",
+                    ]}
+                    value={item.value}
+                    label={item.label}
+                    disabled={item.disabled}>
+                    <div
+                      use:tooltip={item.tooltip ? { text: item.tooltip, placement: "left" } : undefined}
+                      class={["flex min-w-0 flex-1 items-center", has_portraits ? "min-h-10" : "gap-standard"]}>
+                      {#if has_portraits}
+                        <div class="size-10 shrink-0 overflow-hidden">
+                          <Avatar src={item.portrait} alt={item.label} />
+                        </div>
                       {/if}
-                    </span>
-                  </div>
-                </Select.Item>
+                      <span class={["flex-1 truncate type-interact", has_portraits && "px-3 py-tight"]}>
+                        {item.label}
+                        {#if item.region || item.tag}
+                          <span class="opacity-50"> - {item.region || item.tag}</span>
+                        {/if}
+                      </span>
+                    </div>
+                  </Select.Item>
+                  {#if show_row_clear}
+                    <button
+                      type="button"
+                      onclick={handle_clear_click}
+                      use:tooltip={{ text: `Clear ${label}`, placement: "left" }}
+                      class="shrink-0 cursor-pointer px-3 type-interact text-white/70 transition-colors duration-fast ease-out hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-white">
+                      Clear
+                    </button>
+                  {/if}
+                </div>
               {/each}
               {#if is_searchable && filtered_items.length === 0}
                 <div class="px-standard py-tight type-interact text-white/50">No matching options</div>

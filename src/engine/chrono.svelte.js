@@ -480,6 +480,7 @@ export async function generate_user_draft(
     round: Number(session_source?.round || 1),
     entities: { AI: user_quadrant, USER: ai_quadrant, FRACTAL: fractal_quadrant },
     history,
+    narrative_style: session_source?.active_story?.narrative_style ?? null,
     signal,
     onChunk: (chunk) => {
       emit_draft_prose(chunk);

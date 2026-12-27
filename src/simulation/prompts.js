@@ -10,8 +10,8 @@
  *   (`see_hidden`), `start_with` anchors, and `<TASK>` blocks.
  * - 7-block Spatial State Spine compiler (`compile_prompt`): assembles
  *   KV-cache-stable `<SYSTEM>` / `<AXIOMATIC_CONSTITUTION>` / `<PROTOCOLS>`,
- *   `<REALITY>`, `<CHARACTERS>`, `<SCENARIO>`,
- *   `<TRAJECTORY>`, `<HISTORY>` (Sieve RAG `<MEMORIES>` + `<RECENT>`),
+ *   `<NARRATIVE_STYLE>` (CHARACTER only), `<REALITY>`, `<CHARACTERS>`,
+ *   `<SCENARIO>`, `<TRAJECTORY>`, `<HISTORY>` (Sieve RAG `<MEMORIES>` + `<RECENT>`),
  *   and `<TASK>`.
  * - Visual optics & resolution helpers (`resolve_image_resolution`,
  *   `fetch_image_prompt`): resolves diffusion dimensions and extracts
@@ -575,7 +575,7 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
 
   const limit = Math.floor(get_context_window_tokens() * CONTEXT_BUDGET.IDEAL_MAX_MULTIPLIER);
   const guaranteed = count_tokens(
-    [b1, b2, characters_block, b5_scenario, trajectory_block, narrative_style_block, recent_block_with_tail, task_block].filter(Boolean).join("\n\n"),
+    [b1, narrative_style_block, b2, characters_block, b5_scenario, trajectory_block, recent_block_with_tail, task_block].filter(Boolean).join("\n\n"),
   );
   if (guaranteed > limit) console.warn(`[Prompts] Guaranteed context ${guaranteed} exceeds limit ${limit}.`);
   const memory_tokens = Math.max(0, limit - guaranteed);
@@ -586,7 +586,7 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
     : [];
 
   const history_block = build_history_block(resolved_memories, recent_block_with_tail);
-  const spine_blocks = [b1, b2, characters_block, b5_scenario, trajectory_block, narrative_style_block, history_block, task_block].filter(Boolean);
+  const spine_blocks = [b1, narrative_style_block, b2, characters_block, b5_scenario, trajectory_block, history_block, task_block].filter(Boolean);
   return `${spine_blocks.join("\n\n")}\n</SYSTEM>`;
 }
 

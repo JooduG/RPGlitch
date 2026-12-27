@@ -1,4 +1,6 @@
+import { NARRATIVE_STYLES } from "@definitions";
 import { describe, expect, it, vi } from "vitest";
+import { generate_user_draft } from "./chrono.svelte.js";
 import {
   continue_generation_step,
   create_prefill_suppressing_writer,
@@ -182,6 +184,35 @@ Delta: Infiltrated perimeter, found lockpick.
     const result = await run_schema_extraction_step({ transport: mock_transport, input_data: "Wiry scout", type: "character" });
 
     expect(result).toEqual({ eternal_physical: "[BUILD: wiry]", present_non_physical: "[MOOD: calm]" });
+  });
+
+  it("generate_user_draft forwards active_story.narrative_style and omits it when default or unset", async () => {
+    const sample_style_key = Object.keys(NARRATIVE_STYLES).find((key) => key !== "default");
+    expect(sample_style_key).toBeTruthy();
+
+    const prompts = [];
+    const mock_transport = {
+      async stream(prompt) {
+        prompts.push(prompt);
+        return "<think>plan</think>\nDraft line.";
+      },
+    };
+
+    const base_session = { round: 2, active_user: entities.USER, active_ai: entities.AI, active_fractal: entities.FRACTAL };
+
+    const draft = await generate_user_draft("", {
+      transport: mock_transport,
+      session: { ...base_session, active_story: { narrative_style: sample_style_key } },
+      feed: [],
+    });
+    expect(draft).toBe("Draft line.");
+    expect(prompts[0]).toContain(`<NARRATIVE_STYLE id="${sample_style_key.toUpperCase()}"`);
+
+    await generate_user_draft("", { transport: mock_transport, session: { ...base_session, active_story: { narrative_style: "default" } }, feed: [] });
+    expect(prompts[1]).not.toContain("<NARRATIVE_STYLE");
+
+    await generate_user_draft("", { transport: mock_transport, session: { ...base_session, active_story: { narrative_style: null } }, feed: [] });
+    expect(prompts[2]).not.toContain("<NARRATIVE_STYLE");
   });
 });
 

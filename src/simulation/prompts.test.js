@@ -1,4 +1,4 @@
-import { ENTITY_TAXONOMY } from "@definitions";
+import { ENTITY_TAXONOMY, NARRATIVE_STYLES } from "@definitions";
 import { describe, expect, it } from "vitest";
 import { PURPOSE_CORES, compile_prompt, fetch_image_prompt, unwrap_taxonomy_keys } from "./prompts.js";
 
@@ -367,5 +367,59 @@ describe("prompt pipeline fixes", () => {
     });
     expect(no_ai_pov).toContain(third_desc);
     expect(no_ai_pov).not.toContain(first_desc);
+  });
+
+  it("places <NARRATIVE_STYLE> directly after Block 1 and before world blocks for CHARACTER only", () => {
+    const sample_style_key = Object.keys(NARRATIVE_STYLES).find((key) => key !== "default");
+    expect(sample_style_key).toBeTruthy();
+
+    const styled = compile_prompt({
+      core: "CHARACTER",
+      round: 2,
+      entities: make_entities(),
+      history: hist,
+      task_options: { narrative_style: sample_style_key },
+    });
+
+    const markers = ["</PROTOCOLS>", "<NARRATIVE_STYLE", "<REALITY>", "<CHARACTERS>", "<SCENARIO", "<TRAJECTORY>", "<HISTORY>", "<TASK"];
+    const positions = markers.map((marker) => styled.indexOf(marker));
+    for (const pos of positions) expect(pos).toBeGreaterThan(-1);
+    for (let i = 1; i < positions.length; i += 1) {
+      expect(positions[i]).toBeGreaterThan(positions[i - 1]);
+    }
+
+    const no_reality = compile_prompt({
+      core: "CHARACTER",
+      round: 2,
+      entities: make_entities({ FRACTAL: { eternal_physical: "", eternal_non_physical: "" } }),
+      history: hist,
+      task_options: { narrative_style: sample_style_key },
+    });
+    expect(no_reality).not.toContain("<REALITY>");
+    expect(no_reality.indexOf("</PROTOCOLS>")).toBeLessThan(no_reality.indexOf("<NARRATIVE_STYLE"));
+    expect(no_reality.indexOf("<NARRATIVE_STYLE")).toBeLessThan(no_reality.indexOf("<CHARACTERS>"));
+
+    for (const style of ["default", null, undefined]) {
+      const unstyled = compile_prompt({ core: "CHARACTER", round: 2, entities: make_entities(), history: hist, task_options: { narrative_style: style } });
+      expect(unstyled).not.toContain("<NARRATIVE_STYLE");
+    }
+
+    const caretaker = compile_prompt({
+      core: "CARETAKER",
+      round: 2,
+      entities: make_entities(),
+      history: hist,
+      task_options: { target_entity_key: "AI", narrative_style: sample_style_key },
+    });
+    expect(caretaker).not.toContain("<NARRATIVE_STYLE");
+
+    const visualizer = compile_prompt({
+      core: "VISUALIZER",
+      round: 2,
+      entities: make_entities(),
+      history: [],
+      task_options: { image_prompt: "a hero", narrative_style: sample_style_key },
+    });
+    expect(visualizer).not.toContain("<NARRATIVE_STYLE");
   });
 });
