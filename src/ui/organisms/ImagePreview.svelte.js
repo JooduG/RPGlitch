@@ -8,12 +8,11 @@ import { refine_image_prompt } from "@engine";
 import { visual_engine } from "@media";
 import { session } from "@state";
 
-/** @typedef {{ prompt?: string, negative_prompt?: string, seed?: number | string | null }} ImageMetadata */
+/** @typedef {{ prompt?: string, seed?: number | string | null }} ImageMetadata */
 /** @typedef {{ url: string, metadata: ImageMetadata | null, signature_color: string | null }} Candidate */
 
 let _request_id = 0;
 let _persisted_prompt = "";
-let _persisted_negative = "";
 /** @type {AbortController | null} */
 let _active_controller = null;
 
@@ -146,7 +145,7 @@ function set_regenerate_error(msg) {
   picker_state.candidates_ready = false;
 }
 
-async function refine_regeneration_prompt(prompt, mode, negative_prompt, refiner, parent_signal, current_req) {
+async function refine_regeneration_prompt(prompt, mode, refiner, parent_signal, current_req) {
   const refine_controller = new AbortController();
   const on_parent_abort = () => refine_controller.abort();
   parent_signal.addEventListener("abort", on_parent_abort, { once: true });
@@ -154,18 +153,17 @@ async function refine_regeneration_prompt(prompt, mode, negative_prompt, refiner
   try {
     const story_style = session.active_story?.visual_style || null;
     const refined = await Promise.race([
-      refiner(prompt, mode, null, story_style, refine_controller.signal, { negative_prompt }),
+      refiner(prompt, mode, null, story_style, refine_controller.signal),
       new Promise((_, reject) => {
         refine_controller.signal.addEventListener("abort", () => reject(new Error("Prompt refinement timed out.")), { once: true });
       }),
     ]);
     if (current_req !== _request_id) return null;
-    if (refined?.prompt) return { prompt: refined.prompt, negative_prompt: refined.negative_prompt || negative_prompt };
-    return { prompt, negative_prompt };
+    return refined?.prompt || prompt;
   } catch (envision_err) {
     if (current_req !== _request_id) return null;
     console.warn("[ImagePreview] Prompt envision refinement failed, using original prompt:", envision_err);
-    return { prompt, negative_prompt };
+    return prompt;
   } finally {
     clearTimeout(refine_timer);
     parent_signal.removeEventListener("abort", on_parent_abort);
@@ -178,7 +176,6 @@ function prepare_regeneration_state(options, { in_picker, key, current_req }) {
     if (first_meta?.prompt && !_persisted_prompt) {
       _persisted_prompt = first_meta.prompt;
       picker_state.last_mode = first_meta.mode || picker_state.last_mode;
-      _persisted_negative = first_meta.negative_prompt || _persisted_negative;
     }
     Object.assign(picker_state, { candidates_ready: false, candidates: [], selected_index: null, error: null, request_id: current_req });
   } else if (key) {
@@ -195,7 +192,7 @@ function prepare_regeneration_state(options, { in_picker, key, current_req }) {
   }
 }
 
-async function generate_candidates_with_timeout(final_prompt, { mode, negative_prompt, controller }) {
+async function generate_candidates_with_timeout(final_prompt, { mode, controller }) {
   let timed_out = false;
   const gen_timer = setTimeout(() => {
     timed_out = true;
@@ -204,7 +201,7 @@ async function generate_candidates_with_timeout(final_prompt, { mode, negative_p
 
   try {
     return await Promise.race([
-      visual_engine.generate_candidates(final_prompt, { mode, negative_prompt, count: 3, signal: controller.signal }),
+      visual_engine.generate_candidates(final_prompt, { mode, count: 3, signal: controller.signal }),
       new Promise((_, reject) => {
         controller.signal.addEventListener(
           "abort",
@@ -232,7 +229,6 @@ export async function run_image_regeneration(options = {}) {
   const regenerate_count = options.regenerate_count ?? 0;
   const mode = options.mode || (in_picker ? picker_state.last_mode : "character");
   const prompt = options.prompt ?? (in_picker ? _persisted_prompt : "");
-  const negative_prompt = options.negative_prompt ?? (in_picker ? _persisted_negative : "");
 
   prepare_regeneration_state(options, { in_picker, key, current_req });
 
@@ -249,18 +245,16 @@ export async function run_image_regeneration(options = {}) {
 
   try {
     let final_prompt = prompt;
-    let final_negative = negative_prompt;
     const is_unrefined = prompt.length < 30 || prompt.includes("<image_prompt>") || prompt.startsWith("RAW photograph or structured artistic rendering of");
     const refiner = typeof options.refine_prompt === "function" ? options.refine_prompt : refine_image_prompt;
 
     if ((in_picker || regenerate_count >= 1 || is_unrefined) && typeof refiner === "function") {
-      const refined = await refine_regeneration_prompt(prompt, mode, negative_prompt, refiner, controller.signal, current_req);
+      const refined = await refine_regeneration_prompt(prompt, mode, refiner, controller.signal, current_req);
       if (!refined) return;
-      final_prompt = refined.prompt;
-      final_negative = refined.negative_prompt;
+      final_prompt = refined;
     }
 
-    const raw_candidates = await generate_candidates_with_timeout(final_prompt, { mode, negative_prompt: final_negative, controller });
+    const raw_candidates = await generate_candidates_with_timeout(final_prompt, { mode, controller });
     if (current_req !== _request_id) return;
 
     const candidates = (Array.isArray(raw_candidates) ? raw_candidates : []).filter((c) => Boolean(c?.url));
@@ -274,7 +268,6 @@ export async function run_image_regeneration(options = {}) {
     picker_state.error = null;
     _persisted_prompt = final_prompt;
     picker_state.last_mode = mode;
-    _persisted_negative = final_negative;
   } catch (error) {
     if (current_req !== _request_id) return;
     console.error("[Regenerate Error]", error);
@@ -286,11 +279,10 @@ export async function run_image_regeneration(options = {}) {
 }
 
 export async function regenerate_image(ctx) {
-  const { prompt, negative_prompt, mode = "character", log_id, attach_idx = 0, regenerate_count = 0 } = ctx;
+  const { prompt, mode = "character", log_id, attach_idx = 0, regenerate_count = 0 } = ctx;
   await run_image_regeneration({
     key: `${log_id}:${attach_idx}`,
     prompt,
-    negative_prompt,
     mode,
     regenerate_count,
     on_select: (candidate) => {

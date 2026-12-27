@@ -33,7 +33,6 @@
       opts.on_regenerate = () =>
         regenerate_image({
           prompt: opts.metadata.prompt || "A cinematic scene portrait",
-          negative_prompt: opts.metadata.negative_prompt,
           mode: opts.metadata.mode || (is_fractal ? "fractal" : "character"),
           log_id: id,
           attach_idx,

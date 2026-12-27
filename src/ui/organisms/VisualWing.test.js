@@ -9,10 +9,9 @@ const TextToImage = { composeBasePrompt: vi.fn((_char) => "Composed Prompt"), ge
  */
 function ensure_modifiers(char) {
   if (!char.modifiers) {
-    char.modifiers = { prompt: "", negative_prompt: "", flipped: false, profile_picture_seed: 0, last_generated_seed: null };
+    char.modifiers = { prompt: "", flipped: false, profile_picture_seed: 0, last_generated_seed: null };
   } else {
     char.modifiers.prompt ??= "";
-    char.modifiers.negative_prompt ??= "";
     char.modifiers.flipped ??= false;
     char.modifiers.profile_picture_seed ??= 0;
     char.modifiers.last_generated_seed ??= null;
@@ -52,7 +51,6 @@ describe("VisualWing Stability (Hotfix)", () => {
     ensure_modifiers(char);
     expect(char.modifiers).toBeDefined();
     expect(char.modifiers.prompt).toBe("");
-    expect(char.modifiers.negative_prompt).toBe("");
   });
 
   test("ensure_modifiers preserves existing modifiers and fills missing fields", () => {
@@ -60,7 +58,6 @@ describe("VisualWing Stability (Hotfix)", () => {
     const char = { modifiers: { prompt: "Existing prompt" } };
     ensure_modifiers(char);
     expect(char.modifiers.prompt).toBe("Existing prompt");
-    expect(char.modifiers.negative_prompt).toBe("");
     expect(char.modifiers.profile_picture_seed).toBe(0);
   });
 
@@ -89,36 +86,30 @@ describe("VisualWing Stability (Hotfix)", () => {
     expect(result.result).toBe("success");
   });
 
-  test("handle_creative_action writes both prompt and negative_prompt from Refine result", () => {
+  test("handle_creative_action writes prompt from Refine result", () => {
     /** @type {any} */
-    const char = { modifiers: { prompt: "old prompt", negative_prompt: "" } };
+    const char = { modifiers: { prompt: "old prompt" } };
     // Simulate refine result update logic from handle_creative_action
-    const refine_result = { prompt: "RAW photograph of a character, sharp focus, 8k.", negative_prompt: "blurry, low quality, anime" };
-    if (refine_result) {
-      if (refine_result.prompt) char.modifiers.prompt = refine_result.prompt;
-      if (refine_result.negative_prompt) char.modifiers.negative_prompt = refine_result.negative_prompt;
-    }
+    const refine_result = { prompt: "RAW photograph of a character, sharp focus, 8k." };
+    if (refine_result?.prompt) char.modifiers.prompt = refine_result.prompt;
     expect(char.modifiers.prompt).toBe("RAW photograph of a character, sharp focus, 8k.");
-    expect(char.modifiers.negative_prompt).toBe("blurry, low quality, anime");
   });
 
   test("handle_creative_action rejects prefill or _thought_process markers and keeps old prompt", () => {
     /** @type {any} */
-    const char = { modifiers: { prompt: "Hero draft concept", negative_prompt: "" } };
+    const char = { modifiers: { prompt: "Hero draft concept" } };
     const logged = [];
     const app_mock = { log: (msg, type) => logged.push({ msg, type }) };
 
     // Simulate the exact VisualWing guard logic
-    const refine_result = { prompt: '{"_thought_process": "Hero | Aesthetic Style: photo. continuation...", "resolution": "512x768"}', negative_prompt: "" };
+    const refine_result = { prompt: '{"_thought_process": "Hero | Aesthetic Style: photo. continuation...", "resolution": "512x768"}' };
 
     let positive = refine_result.prompt || "";
-    let negative = refine_result.negative_prompt || "";
 
     if (!positive || positive.includes("_thought_process") || positive.trimStart().startsWith('{"_thought_process')) {
       app_mock.log("Enhancement returned no usable prose - draft kept", "warn");
     } else {
       char.modifiers.prompt = positive.trim();
-      if (negative) char.modifiers.negative_prompt = negative.trim();
     }
 
     expect(char.modifiers.prompt).toBe("Hero draft concept");

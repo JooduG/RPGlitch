@@ -271,7 +271,6 @@ export function clean_image_prompts(text) {
 }
 
 const VISUAL_JSON_PROMPT_RE = /"prompt"\s*:\s*"((?:[^"\\]|\\.)*)"/i;
-const VISUAL_JSON_NEG_RE = /"negative(?:Prompt|_prompt)"\s*:\s*"((?:[^"\\]|\\.)*)"/i;
 
 function unescape_visual_json_value(value) {
   return String(value || "")
@@ -285,13 +284,12 @@ function unescape_visual_json_value(value) {
 /** True when text still carries visualizer JSON structure instead of prose. */
 function looks_like_visual_json(text) {
   const t = String(text || "");
-  return t.includes("_thought_process") || /"(negative_?prompt|prompt)"\s*:/i.test(t);
+  return t.includes("_thought_process") || /"prompt"\s*:/i.test(t);
 }
 
 /**
- * Rescues image prose out of a persisted raw-JSON blob (or a fragment of one
- * whose opener was stripped upstream - prose then runs up to the negative
- * key). Returns the input unchanged when it is already prose.
+ * Rescues image prose out of a persisted raw-JSON blob.
+ * Returns the input unchanged when it is already prose.
  */
 function rescue_visual_prose(text) {
   const t = String(text || "");
@@ -300,13 +298,6 @@ function rescue_visual_prose(text) {
   if (full && full[1]) {
     const prose = unescape_visual_json_value(full[1]).trim();
     if (prose && !looks_like_visual_json(prose)) return prose;
-  }
-  const neg = VISUAL_JSON_NEG_RE.exec(t);
-  if (neg && typeof neg.index === "number") {
-    const head = unescape_visual_json_value(t.slice(0, neg.index))
-      .replace(/["\s,]+$/, "")
-      .trim();
-    if (head && !looks_like_visual_json(head)) return head;
   }
   return "";
 }

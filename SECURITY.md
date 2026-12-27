@@ -30,7 +30,7 @@ RPGlitch has no backend server; all state lives locally in the browser (IndexedD
 
 ### 2.3 LLM Response & Domain Bounds
 
-- **Whitelisted Extraction (`src/simulation/intake-editor.js`, `src/engine/turns.js`)**: Caretaker and Visualizer passes parse JSON via `safe_parse_json` and extract only whitelisted fields (Caretaker temporal quadrants; Visualizer `prompt` and `negative_prompt` sanitized through `sanitize_visual_text()`).
+- **Whitelisted Extraction (`src/simulation/intake-editor.js`, `src/engine/turns.js`)**: Caretaker and Visualizer passes parse JSON via `safe_parse_json` and extract only whitelisted fields (Caretaker temporal quadrants; Visualizer `prompt` sanitized through `sanitize_visual_text()`).
 
 ---
 

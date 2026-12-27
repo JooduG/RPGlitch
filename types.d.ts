@@ -48,7 +48,6 @@ declare global {
   /** Interface for text-to-image options */
   interface T2IOptions {
     prompt: string;
-    negativePrompt?: string;
     seed?: number;
     width?: number;
     height?: number;

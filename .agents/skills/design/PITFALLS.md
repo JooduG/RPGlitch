@@ -68,7 +68,7 @@
 
 - **Trigger**: Wiring image prompt enhancement or programmatic `char.modifiers.*` writes in `VisualWing.svelte`.
 - **Wrong Behavior**: Calling removed `app.visual.envision()` or mutating `profile_state.char.modifiers.*` without calling `profile_state.mark_mutated()`.
-- **Correct Behavior**: Import `refine_image_prompt` from `@engine` and call `profile_state.mark_mutated()` whenever programmatic actions update `modifiers.prompt` or `modifiers.negative_prompt`.
+- **Correct Behavior**: Import `refine_image_prompt` from `@engine` and call `profile_state.mark_mutated()` whenever programmatic actions update `modifiers.prompt`.
 
 ## Pitfall 12: `bits-ui` `ScrollArea.Scrollbar` Inline `position: absolute` Override (Occurrences: 1)
 

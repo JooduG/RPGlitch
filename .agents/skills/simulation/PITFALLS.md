@@ -37,14 +37,14 @@
 ## 6. VisualWing `is_draft` Leak & Storymode Image-Refine Routing (Occurrences: 1)
 
 - **Trigger**: Editing `refine_image_prompt()` (`src/engine/scenography.js`), `VisualWing.svelte`, `ContextMenu.svelte`, or `ImagePreview.svelte.js`.
-- **Wrong Behavior**: Sending entity blocks or `wing_visual_style` during `VisualWing` Refine (duplicates Fetch traits and overrides user edits), omitting `image_negative_prompt` so the Visualizer refines negatives blind, forwarding `subject` (`"fractal"`) instead of `target_mode` (`"story"`) on `"Generate Story Image"` (strips both characters), or passing `explicit_style = null` in `ImagePreview` regeneration.
-- **Correct Behavior**: Run `VisualWing` Refine with `{ is_draft: true, negative_prompt }` (`<SYSTEM>` + `<TASK>` only, strictly from the two text fields). Keep Storymode/`ImagePreview` `is_draft: false` with `session.active_fractal` as character background, `session.active_story.visual_style`, and deduplicated `default + style` negatives passed via `image_negative_prompt` and re-merged via `merge_negative_terms()`.
+- **Wrong Behavior**: Sending entity blocks or `wing_visual_style` during `VisualWing` Refine (duplicates Fetch traits and overrides user edits), forwarding `subject` (`"fractal"`) instead of `target_mode` (`"story"`) on `"Generate Story Image"` (strips both characters), or passing `explicit_style = null` in `ImagePreview` regeneration.
+- **Correct Behavior**: Run `VisualWing` Refine with `{ is_draft: true }` (`<SYSTEM>` + `<TASK>` only, strictly from the prompt field). Keep Storymode/`ImagePreview` `is_draft: false` with `session.active_fractal` as character background and `session.active_story.visual_style`.
 
 ## 7. Double-Styling & Prompt Logic Leaking into `@media/image-generation.js` (Occurrences: 1)
 
 - **Trigger**: Modifying image generation flows in `src/engine/scenography.js` or `src/media/image-generation.js`.
-- **Wrong Behavior**: Injecting `visual_style` tokens or `negative_prompt` inside `@media/image-generation.js` after `refine_image_prompt()` already ran (double-applying raw + LLM-processed styles), or forwarding `guidanceScale` instead of using the Perchance plugin default.
-- **Correct Behavior**: Keep `src/media/image-generation.js` a pure transport pipe (`{ prompt, negative_prompt, resolution, seed } -> { image_url, seed }` with `sanitize_visual_text()` at the Perchance boundary). Route all styled images through `refine_image_prompt()` -> `visual_engine.generate()`, and route all story images (manual, prologue, background beats) through `capture_story_image()`.
+- **Wrong Behavior**: Injecting `visual_style` tokens inside `@media/image-generation.js` after `refine_image_prompt()` already ran (double-applying raw + LLM-processed styles), or forwarding `guidanceScale` instead of using the Perchance plugin default.
+- **Correct Behavior**: Keep `src/media/image-generation.js` a pure transport pipe (`{ prompt, resolution, seed } -> { image_url, seed }` with `sanitize_visual_text()` at the Perchance boundary). Route all styled images through `refine_image_prompt()` -> `visual_engine.generate()`, and route all story images (manual, prologue, background beats) through `capture_story_image()`.
 
 ## 8. Stripping `sim-check.test.js` Core Markers During Prompt Compaction (Occurrences: 1)
 
@@ -76,11 +76,11 @@
 - **Wrong Behavior**: Treating `history.length` or `history.slice(-N)` as a round count. A **turn** produces an individual message/entry; a **round** spans all turns/entries until ended by the user sending a message.
 - **Correct Behavior**: Group or filter by `entry.round` (e.g., `entry.round > current_round - CONTEXT_BUDGET.MIN_RECENT_ROUNDS`) whenever enforcing a round-based floor or cutoff.
 
-## 13. Bracketed `negative_prompt` Prefix Leaks & Dropped Named Style Anchors (Occurrences: 1)
+## 13. Bracketed Style Prefix Leaks & Dropped Named Style Anchors (Occurrences: 1)
 
 - **Trigger**: Editing `src/definitions/visual-styles.js`, `sanitize_visual_text()` (`src/simulation/intake-editor.js`), or `PURPOSE_CORES.VISUALIZER` (`src/simulation/prompts.js`).
-- **Wrong Behavior**: Wrapping `VISUAL_STYLES.*.negative_prompt` in `[KEY: value]` brackets (stripping `[`/`]` leaks literal `ARTIFACTS:` / `ANATOMY:` prefixes into diffusion), or letting the Visualizer's "Skip buzzwords" rule paraphrase named style/studio/artist anchors (e.g., `"Pixar"`, `"Studio Ghibli"`, `"Classic Walt Disney"`) out of the refined prompt.
-- **Correct Behavior**: Keep `VISUAL_STYLES.*.negative_prompt` as flat, deterministic comma-separated tokens, strip `[A-Z][A-Z0-9_]*:\s*` prefixes in `sanitize_visual_text()`, and instruct `PURPOSE_CORES.VISUALIZER` to preserve named styles, studios, and artists from the brief verbatim.
+- **Wrong Behavior**: Letting `[KEY:` semantic bracket prefixes leak into diffusion prompts when stripping `[`/`]`, or letting the Visualizer's "Skip buzzwords" rule paraphrase named style/studio/artist anchors (e.g., `"Pixar"`, `"Studio Ghibli"`, `"Classic Walt Disney"`) out of the refined prompt.
+- **Correct Behavior**: Strip `[A-Z][A-Z0-9_]*:\s*` prefixes in `sanitize_visual_text()`, and instruct `PURPOSE_CORES.VISUALIZER` to preserve named styles, studios, and artists from the brief verbatim.
 
 ## 14. Leaking Raw UUID `entity.id` into Prompt XML Tags (Occurrences: 1)
 

@@ -33,9 +33,7 @@
     last_story_id = current_id;
   });
 
-  const has_metadata = $derived(
-    Boolean(preview_state.metadata && (preview_state.metadata.prompt || preview_state.metadata.negative_prompt || preview_state.metadata.seed != null)),
-  );
+  const has_metadata = $derived(Boolean(preview_state.metadata && (preview_state.metadata.prompt || preview_state.metadata.seed != null)));
 
   const profile_targets = $derived({
     ai: session.display_entities?.AI || null,
@@ -134,11 +132,7 @@
       class="pointer-events-auto flex h-fit max-h-[95dvh] w-full shrink-0 scrollbar-none flex-col gap-standard self-center overflow-y-auto rounded-standard bg-frozen/30 p-standard backdrop-blur-mist md:max-h-[85dvh] md:w-[calc(var(--spacing-grid-column-unit)*3)] [&::-webkit-scrollbar]:hidden"
       onclick={(e) => e.stopPropagation()}>
       {#if preview_state.metadata.prompt}
-        {@render PromptField("Positive Prompt", preview_state.metadata.prompt)}
-      {/if}
-
-      {#if preview_state.metadata.negative_prompt}
-        {@render PromptField("Negative Prompt", preview_state.metadata.negative_prompt, "max-h-40")}
+        {@render PromptField("Prompt", preview_state.metadata.prompt)}
       {/if}
 
       <div class="mt-auto grid shrink-0 grid-cols-2 gap-standard">

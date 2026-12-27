@@ -98,7 +98,6 @@ export function normalize_entity(raw = {}) {
     tags: Array.isArray(src.tags) ? src.tags.map((t) => String(t).trim()).filter(Boolean) : [],
     modifiers: {
       prompt: typeof raw_modifiers.prompt === "string" ? raw_modifiers.prompt : "",
-      negative_prompt: typeof raw_modifiers.negative_prompt === "string" ? raw_modifiers.negative_prompt : "",
       flipped: Boolean(raw_modifiers.flipped),
       profile_picture_seed: raw_modifiers.profile_picture_seed ?? null,
       last_generated_seed: raw_modifiers.last_generated_seed ?? null,

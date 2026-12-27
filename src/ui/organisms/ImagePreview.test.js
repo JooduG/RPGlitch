@@ -72,7 +72,7 @@ describe("ImagePreview.svelte.js controller", () => {
     const prev_story = session.active_story;
     session.active_story = { id: "story-style-test", visual_style: "cyberpunk" };
     try {
-      const refine_prompt = vi.fn().mockResolvedValue({ prompt: "Refined neon alley prompt", negative_prompt: "blurry" });
+      const refine_prompt = vi.fn().mockResolvedValue({ prompt: "Refined neon alley prompt" });
       vi.spyOn(visual_engine, "generate_candidates").mockResolvedValue([{ index: 0, url: "url-styled", metadata: { seed: 9 } }]);
 
       await run_image_regeneration({ key: "msg-style:0", prompt: "short draft", mode: "story", refine_prompt });

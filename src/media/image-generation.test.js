@@ -37,6 +37,7 @@ describe("image-generation", () => {
     expect(sent.prompt).not.toContain("[");
     expect(sent.prompt).not.toContain("]");
     expect(sent.prompt).not.toContain("@");
+    expect(sent).toEqual({ prompt: expect.any(String), resolution: expect.any(String), seed: expect.any(Number) });
     expect(res.image_url).toBe("data:image/png;base64,AAA");
     expect(res.seed).toBe(4242);
     expect(res.metadata.seed).toBe(4242);
@@ -72,17 +73,9 @@ describe("image-generation", () => {
     expect(sanitize_visual_text("blurry [text]")).toBe("blurry text");
   });
 
-  it("keeps all VISUAL_STYLES negative_prompt entries flat with no bracket or KEY: prefixes", () => {
-    for (const [id, style] of Object.entries(VISUAL_STYLES)) {
-      expect(style.negative_prompt, `style ${id}`).not.toMatch(/[[\]{}]/);
-      expect(style.negative_prompt, `style ${id}`).not.toMatch(/\b[A-Z][A-Z0-9_]*:\s*/);
-    }
-  });
-
-  it("keeps cyberpunk and synthwave unlocked from 2D digital art and photographic bans", () => {
+  it("keeps cyberpunk and synthwave unlocked from 2D digital art", () => {
     for (const id of ["cyberpunk", "synthwave"]) {
       expect(VISUAL_STYLES[id].prompt).not.toMatch(/digital concept art|matte painting|digital poster|airbrushed/i);
     }
-    expect(VISUAL_STYLES.synthwave.negative_prompt).not.toMatch(/documentary photograph|traditional portrait/i);
   });
 });

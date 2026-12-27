@@ -42,7 +42,7 @@
   const signature_color = $derived(get_signature_color(profile_state.char, "var(--color-gunmetal)"));
   const portrait_meta = $derived.by(() => {
     const m = profile_state.char?.modifiers;
-    return m ? { prompt: m.prompt, negative_prompt: m.negative_prompt, seed: m.last_generated_seed } : null;
+    return m ? { prompt: m.prompt, seed: m.last_generated_seed } : null;
   });
 
   const active_sections = $derived.by(() => {

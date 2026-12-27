@@ -129,7 +129,6 @@ export function check_core_markers(systems) {
   expect("CARETAKER", "@HANDLE");
   expect("CARETAKER", "eternal_physical");
   expect("VISUALIZER", "Prompt Rules");
-  expect("VISUALIZER", "negative_prompt");
   return problems;
 }
 
@@ -154,7 +153,7 @@ export const CANNED = Object.freeze({
   CHARACTER: "<think>(He is stalling - keep a hand near the latch.)</think>\nOrion plants his boots and grins.",
   CARETAKER:
     '<think>Delta check: posture braced, plaza goal.</think>\n{"eternal_physical": "", "eternal_non_physical": "", "present_physical": "[POSTURE: braced]", "present_non_physical": "", "future": "[GOAL: hold the plaza]", "past": ""}',
-  VISUALIZER: '<think>Low angle neon plaza.</think>\n{"prompt": "Neon plaza at dusk, braced hero", "negative_prompt": "blurry, low quality"}',
+  VISUALIZER: '<think>Low angle neon plaza.</think>\n{"prompt": "Neon plaza at dusk, braced hero"}',
   STRUCTURING:
     '<think>Extract scout traits.</think>\n{"name": "Vex", "summary": "A wary scout.", "eternal_physical": "", "eternal_non_physical": "[PERSONA: wary scout]", "present_physical": "", "present_non_physical": "", "future": "", "past": ""}',
 });

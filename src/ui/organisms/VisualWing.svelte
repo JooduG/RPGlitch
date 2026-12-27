@@ -24,8 +24,8 @@
   import { Button, Icon, Label, Toggle, tooltip } from "@atoms";
   import { refine_image_prompt } from "@engine";
   import { visual_engine } from "@media";
-  import { Dropdown, SourceField, TextField, WING_CONTAINER_CLASS } from "@molecules";
-  import { fetch_image_prompt_parts, sanitize_visual_text } from "@simulation";
+  import { Dropdown, SourceField, WING_CONTAINER_CLASS } from "@molecules";
+  import { fetch_image_prompt, sanitize_visual_text } from "@simulation";
   import { get_signature_label, PALETTE_CSS_VARIABLES } from "@utils";
 
   let { profile_state } = $props();
@@ -33,12 +33,11 @@
   function sync_modifiers() {
     if (!profile_state.char) return;
     if (!profile_state.char.modifiers) {
-      profile_state.char.modifiers = { prompt: "", negative_prompt: "", flipped: false, profile_picture_seed: null, last_generated_seed: null };
+      profile_state.char.modifiers = { prompt: "", flipped: false, profile_picture_seed: null, last_generated_seed: null };
       return;
     }
     const m = profile_state.char.modifiers;
     m.prompt ??= "";
-    m.negative_prompt ??= "";
     m.flipped ??= false;
     if (m.profile_picture_seed === 0 || m.profile_picture_seed === undefined) m.profile_picture_seed = null;
     m.last_generated_seed ??= null;
@@ -64,24 +63,17 @@
 
     try {
       if (!prompt_value) {
-        const { prompt, negative_prompt } = fetch_image_prompt_parts(profile_state.char, wing_visual_style);
-        profile_state.char.modifiers.prompt = prompt;
-        if (negative_prompt) profile_state.char.modifiers.negative_prompt = negative_prompt;
+        profile_state.char.modifiers.prompt = fetch_image_prompt(profile_state.char, wing_visual_style);
         profile_state.mark_mutated();
       } else if (has_prompt_text) {
-        const result = await refine_image_prompt(profile_state.char.modifiers.prompt, profile_state.char.type, null, null, null, {
-          is_draft: true,
-          negative_prompt: profile_state.char.modifiers.negative_prompt || "",
-        });
+        const result = await refine_image_prompt(profile_state.char.modifiers.prompt, profile_state.char.type, null, null, null, { is_draft: true });
         if (!result) return;
         const positive = sanitize_visual_text(result.prompt || "").trim();
-        const negative = sanitize_visual_text(result.negative_prompt || "").trim();
 
         if (!positive || positive.includes("_thought_process") || positive.trimStart().startsWith('{"_thought_process')) {
           console.warn("Envision returned no usable prose - draft kept");
         } else {
           profile_state.char.modifiers.prompt = positive;
-          if (negative) profile_state.char.modifiers.negative_prompt = negative;
           profile_state.mark_mutated();
         }
       }
@@ -104,7 +96,6 @@
       const has_seed = m.profile_picture_seed !== null && m.profile_picture_seed !== undefined && m.profile_picture_seed !== "";
       const payload = await visual_engine.generate(prompt_value, {
         mode: profile_state.char?.type === "fractal" ? "fractal" : "character",
-        negative_prompt: m.negative_prompt || undefined,
         seed: has_seed ? Number(m.profile_picture_seed) : undefined,
       });
 
@@ -200,7 +191,7 @@
     on_source={handle_source_field}>
     {#snippet status()}
       <div class="flex items-center gap-tight">
-        <span class="type-uppercase-label text-frisk">Positive Prompt</span>
+        <span class="type-uppercase-label text-frisk">Prompt</span>
         {#if generate_error}
           <span
             class="inline-flex items-center gap-tight rounded-full border border-red/15 bg-red/15 px-tight py-0.5 type-uppercase-label text-red"
@@ -244,21 +235,6 @@
       {/if}
     {/snippet}
   </SourceField>
-
-  <TextField
-    data-active={profile_state.active_field === "visual-negative-prompt" ? true : undefined}
-    is_edit={profile_state.is_editing}
-    busy={is_prompt_busy}
-    bind:value={profile_state.char.modifiers.negative_prompt}
-    placeholder="Negative prompt (avoid these)..."
-    disabled={!profile_state.is_editing || is_prompt_busy}
-    oninput={() => profile_state.mark_mutated()}
-    onfocus={() => profile_state.is_editing && profile_state.set_active_field("visual-negative-prompt")}
-    onblur={() => profile_state.set_active_field("")}>
-    {#snippet status()}
-      <span class="type-uppercase-label text-frisk">Negative Prompt</span>
-    {/snippet}
-  </TextField>
 
   <Toggle
     label="Flip Image"

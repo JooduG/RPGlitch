@@ -1,6 +1,6 @@
-import { ENTITY_TAXONOMY, VISUAL_STYLES } from "@definitions";
+import { ENTITY_TAXONOMY } from "@definitions";
 import { describe, expect, it } from "vitest";
-import { PURPOSE_CORES, compile_prompt, fetch_image_prompt_parts, unwrap_taxonomy_keys } from "./prompts.js";
+import { PURPOSE_CORES, compile_prompt, fetch_image_prompt, unwrap_taxonomy_keys } from "./prompts.js";
 
 const entity = (over = {}) => ({
   id: "E1",
@@ -175,27 +175,15 @@ describe("caretaker slim rendering (bug #6)", () => {
     expect(out).not.toContain(fractal_uuid);
   });
 
-  it("compiles VISUALIZER is_draft prompts with only SYSTEM and TASK blocks plus image_negative_prompt", () => {
-    const out = compile_prompt({
-      core: "VISUALIZER",
-      round: 1,
-      entities: {},
-      task_options: { image_prompt: "poop poopie", image_negative_prompt: "blurry, watermark", target_type: "character" },
-    });
+  it("compiles VISUALIZER is_draft prompts with only SYSTEM and TASK blocks", () => {
+    const out = compile_prompt({ core: "VISUALIZER", round: 1, entities: {}, task_options: { image_prompt: "poop poopie", target_type: "character" } });
 
     expect(out).toContain("<SYSTEM>");
     expect(out).toContain("<TASK ");
     expect(out).toContain("poop poopie");
-    expect(out).toContain("blurry, watermark");
     expect(out).not.toContain("<CHARACTERS>");
     expect(out).not.toContain("<REALITY>");
     expect(out).not.toContain("<SCENARIO");
-  });
-
-  it("composes fetch_image_prompt_parts negative_prompt from default baseline plus selected style", () => {
-    const parts = fetch_image_prompt_parts(entity(), "cyberpunk");
-    expect(parts.negative_prompt).toContain(VISUAL_STYLES.default.negative_prompt);
-    expect(parts.negative_prompt).toContain(VISUAL_STYLES.cyberpunk.negative_prompt);
   });
 
   it("strips taxonomy bracket keys from style prompts before they reach the visualizer", () => {
@@ -204,10 +192,10 @@ describe("caretaker slim rendering (bug #6)", () => {
     );
     expect(unwrap_taxonomy_keys("no brackets here")).toBe("no brackets here");
     expect(unwrap_taxonomy_keys("")).toBe("");
-    const parts = fetch_image_prompt_parts(entity(), "pulp");
-    expect(parts.prompt).not.toContain("[PULP_COVER:");
-    expect(parts.prompt).not.toContain("[SIGNATURE_COLOR:");
-    expect(parts.prompt).toContain("gouache");
+    const prompt = fetch_image_prompt(entity(), "pulp");
+    expect(prompt).not.toContain("[PULP_COVER:");
+    expect(prompt).not.toContain("[SIGNATURE_COLOR:");
+    expect(prompt).toContain("gouache");
   });
 
   it("compiles VISUALIZER prompts without the narrative constitution/protocols block", () => {

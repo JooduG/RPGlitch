@@ -14,22 +14,6 @@ import { resolve_style_entry } from "@utils";
 import { run_image_prompt_step } from "./turns.js";
 import { get_transport, is_abort_error } from "./transport.js";
 
-function merge_negative_terms(...parts) {
-  const seen = new Set();
-  const terms = [];
-  for (const part of parts) {
-    if (typeof part !== "string" || !part.trim()) continue;
-    for (const raw of part.split(",")) {
-      const term = raw.trim();
-      const key = term.toLowerCase();
-      if (!term || seen.has(key)) continue;
-      seen.add(key);
-      terms.push(term);
-    }
-  }
-  return terms.join(", ");
-}
-
 /**
  * Refines a draft description or scene brief into a visual prompt via the
  * visualizer purpose core.
@@ -39,27 +23,16 @@ function merge_negative_terms(...parts) {
  * @param {object | null} [entity=null]
  * @param {string | null} [explicit_style=null] - story-level visual style key
  * @param {AbortSignal | null} [signal=null]
- * @param {{ is_draft?: boolean, negative_prompt?: string }} [options={}]
- * @returns {Promise<{ prompt: string, negative_prompt: string }>}
+ * @param {{ is_draft?: boolean }} [options={}]
+ * @returns {Promise<{ prompt: string, error?: string }>}
  */
-export async function refine_image_prompt(
-  text,
-  type = "character",
-  entity = null,
-  explicit_style = null,
-  signal = null,
-  { is_draft = false, negative_prompt = "" } = {},
-) {
+export async function refine_image_prompt(text, type = "character", entity = null, explicit_style = null, signal = null, { is_draft = false } = {}) {
   if (!text || typeof text !== "string") {
-    return { prompt: "", negative_prompt: "" };
+    return { prompt: "" };
   }
 
   const trimmed_text = text.trim();
-  const trimmed_negative = typeof negative_prompt === "string" ? negative_prompt.trim() : "";
   const style_def = is_draft ? null : resolve_style_entry(explicit_style, VISUAL_STYLES);
-  const default_negative = VISUAL_STYLES.default?.negative_prompt?.trim() || "";
-  const style_negative = style_def?.id && style_def.id !== "default" ? style_def.negative_prompt?.trim() || "" : "";
-  const base_negative = is_draft ? trimmed_negative : merge_negative_terms(default_negative, style_negative, trimmed_negative);
 
   try {
     let image_prompt = trimmed_text;
@@ -94,19 +67,17 @@ export async function refine_image_prompt(
       round: Number(session.round || 1),
       entities: visualizer_entities,
       image_prompt,
-      image_negative_prompt: base_negative,
       target_type,
       signal,
     });
 
     const prompt = result.prompt || (type === "story" ? "" : trimmed_text);
-    const out_negative = is_draft ? result.negative_prompt || base_negative : merge_negative_terms(base_negative, result.negative_prompt);
 
     if (!prompt && type === "story") {
-      return { prompt: "", negative_prompt: out_negative, error: "Visualizer returned empty prompt" };
+      return { prompt: "", error: "Visualizer returned empty prompt" };
     }
 
-    return { prompt, negative_prompt: out_negative };
+    return { prompt };
   } catch (error) {
     if (is_abort_error(error, signal)) throw error;
     return {
@@ -114,7 +85,6 @@ export async function refine_image_prompt(
         is_draft ? trimmed_text
         : type === "story" ? ""
         : [style_def?.prompt ? unwrap_taxonomy_keys(style_def.prompt) : "", trimmed_text].filter(Boolean).join(", "),
-      negative_prompt: base_negative,
       error: error?.message || String(error),
     };
   }
@@ -131,17 +101,15 @@ export async function refine_image_prompt(
  */
 async function resolve_story_image_prompt(envision_source, target_mode, entity, fallback_prompt, signal) {
   let refined_prompt = fallback_prompt;
-  let enhanced_negative = "";
   try {
     const story_style = session.active_story?.visual_style || null;
     const enhanced = await refine_image_prompt(envision_source, target_mode, entity, story_style, signal);
     if (enhanced?.prompt) refined_prompt = enhanced.prompt;
-    if (enhanced?.negative_prompt) enhanced_negative = enhanced.negative_prompt;
   } catch (envision_err) {
     if (is_abort_error(envision_err, signal)) throw envision_err;
     console.warn("[capture_story_image] Envision failed, falling back to draft prompt:", envision_err);
   }
-  return { refined_prompt: refined_prompt || envision_source, enhanced_negative };
+  return refined_prompt || envision_source;
 }
 
 async function commit_story_image_result(story_id, placeholder_id, attach_idx, target_mode, refined_prompt, result) {
@@ -239,8 +207,7 @@ export async function capture_story_image({ subject = "ai", prompt = "", kind = 
       attachments: [{ src: null, metadata: { mode: target_mode, prompt: envisioned_source || prompt, requested_at } }],
     });
 
-    const resolved = await resolve_story_image_prompt(envisioned_source, target_mode, entity, prompt, signal);
-    refined_prompt = resolved.refined_prompt;
+    refined_prompt = await resolve_story_image_prompt(envisioned_source, target_mode, entity, prompt, signal);
 
     // Update placeholder metadata once refinement settles so the Shimmer row
     // shows the refined prompt before diffusion starts.
@@ -252,7 +219,7 @@ export async function capture_story_image({ subject = "ai", prompt = "", kind = 
       }
     }
 
-    const result = await visual_engine.generate(refined_prompt, { mode: target_mode, negative_prompt: resolved.enhanced_negative, signal });
+    const result = await visual_engine.generate(refined_prompt, { mode: target_mode, signal });
     await commit_story_image_result(story_id, placeholder_entry?.id, attach_idx, target_mode, refined_prompt, result);
     return result;
   } catch (error) {
@@ -308,7 +275,7 @@ export async function capture_prologue_image(story_id, prologue_text) {
         .trim()
         .slice(0, 500) ||
       fractal_name;
-    const img_result = await visual_engine.generate(final_prompt, { mode: "story", negative_prompt: refined?.negative_prompt || "", signal });
+    const img_result = await visual_engine.generate(final_prompt, { mode: "story", signal });
     if (img_result?.image_url && String(session.active_id) === String(story_id)) {
       await session.update_attachment(prologue_image_id, 0, {
         src: img_result.image_url,

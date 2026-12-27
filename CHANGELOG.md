@@ -15,6 +15,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Purged Negative Prompting Repo-Wide**:
+  - Removed all `negative_prompt` / `negativePrompt` / negative-prompt fields, logic, UI, and JSON contract entries across `src/definitions/visual-styles.js`, `src/data/records.js`, `src/simulation/prompts.js`, `src/simulation/intake-editor.js`, `src/media/image-generation.js`, `src/engine/turns.js`, `src/engine/scenography.js`, `src/ui/Profile.svelte`, `src/ui/organisms/VisualWing.svelte`, `src/ui/organisms/ImageBubble.svelte`, `src/ui/organisms/ImagePreview.svelte`, `src/ui/organisms/ImagePreview.svelte.js`, `types.d.ts`, tests, `sim-check.js`, and live docs/skills after empirical testing showed Perchance ignores negative prompts.
+  - Folded real genre, medium, and framing intent affirmatively into `VISUAL_STYLES` (`fashion`, `noir`, `vintage`, `isometric`, `lego`, `monochrome_sketch`, `pulp`, `synthwave`) and flipped inline `"zero ..."` negations in `photo`, `fashion`, `pixel`, and `synthwave` to affirmative phrasing.
+  - Renamed `fetch_image_prompt_parts()` to `fetch_image_prompt()` returning a plain string, and relabeled `"Positive Prompt"` to `"Prompt"` in `VisualWing.svelte` and `ImagePreview.svelte`.
+  - No Dexie migration required: existing IndexedDB records carrying `negative_prompt` are ignored cleanly on read and dropped naturally on next save.
+
 - **Workflow Diagnostics Cleanup (`audit-design`, Vitest `isolate: false`, Vite/Rolldown Build)**:
   - Added `--font-weight-*` -> `font-*` namespace alias in `.agents/skills/design/scripts/audit-design.js` to eliminate the false-positive `[DEBT]` report on `--font-weight-bold`.
   - Cleared all 6 `TAILWIND_MOTION_LAYOUT_PROPS` `[ADVICE]` diagnostics by removing layout-property transitions in `src/App.svelte`, `src/ui/organisms/ChatBubble.svelte`, `src/ui/organisms/DevBubble.svelte`, `src/ui/organisms/Console.svelte`, and `src/ui/Profile.svelte`, and migrating `src/ui/molecules/StoryCard.svelte`'s backdrop reveal from `width` to GPU-composited `scale-x-*`.

@@ -14,7 +14,7 @@
  *   `<TRAJECTORY>`, `<HISTORY>` (Sieve RAG `<MEMORIES>` + `<RECENT>`),
  *   and `<TASK>`.
  * - Visual optics & resolution helpers (`resolve_image_resolution`,
- *   `fetch_image_prompt_parts`): resolves diffusion dimensions and extracts
+ *   `fetch_image_prompt`): resolves diffusion dimensions and extracts
  *   visual style + signature color + filtered physical traits.
  *
  * Layer & Purity:
@@ -175,11 +175,6 @@ Output **strict JSON** starting with { and ending with }. No prose, comments, or
     task_block: (context) => {
       const image_prompt = context.image_prompt?.trim();
       const brief_block = image_prompt ? `\n### Scene & Style Brief\n${image_prompt}\n` : "";
-      const image_negative_prompt = context.image_negative_prompt?.trim();
-      const negative_rule = (fallback) =>
-        image_negative_prompt ?
-          `Preserve and refine these exclusions without duplicating terms: ${image_negative_prompt}. Append any obvious scene opposites (e.g. "modern, cars" for a fantasy setting).`
-        : fallback;
 
       const is_fractal = context.target_type === "fractal";
       const subject_rule =
@@ -189,10 +184,6 @@ Output **strict JSON** starting with { and ending with }. No prose, comments, or
       const affirmative_example = is_fractal ? '("softly moonlit room", not "no daylight")' : '("dimly lit hall", not "no windows")';
       const detail_prefix = is_fractal ? "real materials, weather, and light sources" : "fabric drape, skin texture, surfaces, and real light sources";
       const exterior_omit = is_fractal ? "thoughts, lore, and hidden items" : "internal thoughts, personality traits, and concealed inventory";
-      const negative_base =
-        is_fractal ?
-          "blurry, low quality, distorted, text, watermark"
-        : "blurry, low quality, distorted, bad anatomy, bad hands, missing fingers, text, watermark";
       const thinking_plan =
         is_fractal ?
           "Plan foreground/midground/background, camera angle, key light source, color palette, and main surface textures."
@@ -211,17 +202,13 @@ ${brief_block}
 - **No Weight Syntax**: Never use numeric weights like \`(word:1.3)\` or \`[word:0.5]\`. Use plain adjectives ("faint", "harsh", "dense").
 - **Exterior Only**: Stick strictly to what a camera can see. Omit ${exterior_omit}.
 
-### Negative Prompt
-${negative_rule(`List global artifacts first ("${negative_base}"), then obvious scene opposites (e.g. "modern, cars" for a fantasy setting).`)}
-
 ### Thinking Mode
 Inside <think> (under ~100 words, close </think> before JSON):
 ${thinking_plan}
 
 <OUTPUT_FORMAT mode="json">
 {
-  "prompt": "",
-  "negative_prompt": ""
+  "prompt": ""
 }
 </OUTPUT_FORMAT>
 
@@ -493,7 +480,6 @@ function build_prompt_core_context({ entities, ai, user, fractal, see_hidden, sl
     input_data: task_options.input_data || "",
     pov: task_options.pov || ai?.pov || "third",
     image_prompt: task_options.image_prompt || "",
-    image_negative_prompt: task_options.image_negative_prompt || "",
     physics_cue: typeof task_options.physics_cue === "string" ? task_options.physics_cue.trim() : "",
     round,
   };
@@ -635,15 +621,12 @@ export function unwrap_taxonomy_keys(text) {
   return text.replace(/\[([A-Z][A-Z0-9_]*):\s*([^\]]+)\]/g, "$2").trim();
 }
 
-export function fetch_image_prompt_parts(entity = {}, style_key = null) {
-  if (!entity) return { prompt: "", negative_prompt: "" };
+export function fetch_image_prompt(entity = {}, style_key = null) {
+  if (!entity) return "";
   const parts = [];
 
   const style = resolve_style_entry(style_key, VISUAL_STYLES);
   if (style?.prompt) parts.push(unwrap_taxonomy_keys(style.prompt));
-  const base_negative = VISUAL_STYLES.default?.negative_prompt?.trim() || "";
-  const style_negative = style?.id && style.id !== "default" ? style.negative_prompt?.trim() || "" : "";
-  const negative_prompt = [base_negative, style_negative].filter(Boolean).join(", ");
 
   const color_label = get_signature_label(entity);
   if (color_label) {
@@ -659,7 +642,7 @@ export function fetch_image_prompt_parts(entity = {}, style_key = null) {
   if (eternal_physical) parts.push(eternal_physical);
   if (present_physical) parts.push(present_physical);
 
-  return { prompt: parts.join(", "), negative_prompt };
+  return parts.join(", ");
 }
 
 /**

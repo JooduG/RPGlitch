@@ -83,7 +83,6 @@ export const visual_engine = {
    * @param {string} prompt
    * @param {Object} [options={}]
    * @param {string} [options.mode="character"]
-   * @param {string} [options.negative_prompt=""]
    * @param {string} [options.resolution]
    * @param {number} [options.seed]
    * @param {AbortSignal} [options.signal]
@@ -97,7 +96,6 @@ export const visual_engine = {
     // (`{...}` / `[...]` are structural). Sanitize first so a persisted raw-JSON
     // blob or stray braces can never throw a curly-bracket mismatch downstream.
     const clean_prompt = sanitize_visual_text(prompt);
-    const clean_negative = sanitize_visual_text(options.negative_prompt || "");
     const seed = options.seed ?? generate_secure_seed();
 
     if (options.signal?.aborted) {
@@ -110,7 +108,7 @@ export const visual_engine = {
     }
 
     return await visual_circuit_breaker.execute(async () => {
-      let result = raw_engine({ prompt: clean_prompt, negativePrompt: clean_negative, resolution, seed });
+      let result = raw_engine({ prompt: clean_prompt, resolution, seed });
       if (result && typeof result.then === "function") {
         result = await with_attempt_timeout(result, options.signal);
       }
@@ -127,12 +125,7 @@ export const visual_engine = {
 
   async generate_candidates(prompt, options = {}) {
     const count = options.count ?? 3;
-    const base_options = {
-      mode: options.mode || "character",
-      negative_prompt: options.negative_prompt,
-      resolution: options.resolution,
-      signal: options.signal,
-    };
+    const base_options = { mode: options.mode || "character", resolution: options.resolution, signal: options.signal };
     const settled = await Promise.all(
       Array.from({ length: count }, (_, index) =>
         visual_engine

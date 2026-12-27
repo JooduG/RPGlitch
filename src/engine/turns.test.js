@@ -161,15 +161,15 @@ Delta: Infiltrated perimeter, found lockpick.
   it("run_image_prompt_step strips @ handles and brackets from diffusion output", async () => {
     const mock_transport = {
       async stream() {
-        return JSON.stringify({ _thought_process: "Framing alley.", prompt: "Neon alley, @ALICE [in shadow] {rain}", negative_prompt: "blurry [text]" });
+        return JSON.stringify({ _thought_process: "Framing alley.", prompt: "Neon alley, @ALICE [in shadow] {rain}", extra_ignored_field: "ignored" });
       },
     };
 
     const result = await run_image_prompt_step({ transport: mock_transport, round: 1, entities, image_prompt: "Neon alley" });
 
     expect(result.prompt).toBe("Neon alley, ALICE in shadow rain");
-    expect(result.negative_prompt).toBe("blurry text");
     expect(result._thought_process).toBe("Framing alley.");
+    expect(Object.keys(result).sort()).toEqual(["_thought_process", "prompt", "raw"]);
   });
 
   it("run_schema_extraction_step extracts structured profile JSON", async () => {
