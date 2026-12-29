@@ -15,6 +15,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+- **Folded `profile_picture_seed` `0 → null` Normalization into `records.js`**:
+  - Coerced `profile_picture_seed: 0` to `null` inside `normalize_entity()` in `src/data/records.js` and added modifier normalization unit coverage in `src/data/records.test.js`.
+  - Removed the duplicate `sync_modifiers()` helper and `$effect` from `src/ui/organisms/VisualWing.svelte`, and updated `handle_generate()` to treat `0` as unset.
+
 - **Extracted Long Functions & Flattened Opening Prologue Nesting (`aislop` Complexity Cleanup)**:
   - Extracted `apply_caretaker_deltas()` from `run_consolidation_pass()` in `src/engine/caretaker.js`.
   - Extracted `_apply_aggregate_delta()` and `_overwrite_scalar_delta()` from `_apply_single_delta()` in `src/simulation/brackets.js`.

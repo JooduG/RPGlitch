@@ -82,3 +82,12 @@ describe("normalize_entity & apply_profile_to_entity flat temporal symmetry", ()
     expect(entity.tags).toEqual(["b", "c"]);
   });
 });
+
+describe("normalize_entity modifiers normalization", () => {
+  it("initializes missing modifiers with safe defaults and coerces seed 0 or undefined to null", () => {
+    expect(normalize_entity({}).modifiers).toEqual({ prompt: "", flipped: false, profile_picture_seed: null, last_generated_seed: null });
+    expect(normalize_entity({ modifiers: { profile_picture_seed: 0 } }).modifiers.profile_picture_seed).toBeNull();
+    expect(normalize_entity({ modifiers: { profile_picture_seed: undefined } }).modifiers.profile_picture_seed).toBeNull();
+    expect(normalize_entity({ modifiers: { profile_picture_seed: 42 } }).modifiers.profile_picture_seed).toBe(42);
+  });
+});

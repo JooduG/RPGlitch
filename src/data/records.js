@@ -99,7 +99,7 @@ export function normalize_entity(raw = {}) {
     modifiers: {
       prompt: typeof raw_modifiers.prompt === "string" ? raw_modifiers.prompt : "",
       flipped: Boolean(raw_modifiers.flipped),
-      profile_picture_seed: raw_modifiers.profile_picture_seed ?? null,
+      profile_picture_seed: raw_modifiers.profile_picture_seed === 0 ? null : (raw_modifiers.profile_picture_seed ?? null),
       last_generated_seed: raw_modifiers.last_generated_seed ?? null,
     },
     created_at: Number(src.created_at) || Date.now(),

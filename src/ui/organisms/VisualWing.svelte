@@ -28,22 +28,6 @@
 
   let { profile_state } = $props();
 
-  function sync_modifiers() {
-    if (!profile_state.char) return;
-    if (!profile_state.char.modifiers) {
-      profile_state.char.modifiers = { prompt: "", flipped: false, profile_picture_seed: null, last_generated_seed: null };
-      return;
-    }
-    const m = profile_state.char.modifiers;
-    m.prompt ??= "";
-    m.flipped ??= false;
-    if (m.profile_picture_seed === 0 || m.profile_picture_seed === undefined) m.profile_picture_seed = null;
-    m.last_generated_seed ??= null;
-  }
-
-  sync_modifiers();
-  $effect(sync_modifiers);
-
   let generate_error = $state("");
 
   const current_label = $derived(get_signature_label(profile_state.char));
@@ -91,7 +75,7 @@
 
     try {
       const m = profile_state.char.modifiers;
-      const has_seed = m.profile_picture_seed !== null && m.profile_picture_seed !== undefined && m.profile_picture_seed !== "";
+      const has_seed = m.profile_picture_seed !== null && m.profile_picture_seed !== undefined && m.profile_picture_seed !== "" && m.profile_picture_seed !== 0;
       const payload = await visual_engine.generate(prompt_value, {
         mode: profile_state.char?.type === "fractal" ? "fractal" : "character",
         seed: has_seed ? Number(m.profile_picture_seed) : undefined,
