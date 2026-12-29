@@ -91,7 +91,8 @@
       "**/src/**/index.js": true,
       "**/Thumbs.db": true,
       "**/yarn.lock": true,
-      "imports/**": true
+      "imports/**": true,
+      "build/**": true
     }
   }
 }
