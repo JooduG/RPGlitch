@@ -5,7 +5,7 @@
  * Split from bridges.js (see deepwiki-bridge.js for the DeepWiki SSE bridge).
  * Usage:
  *   node proxy.js summarize --mode=parallel <cmd...>
- *   node proxy.js <knowledge|ingest-web|sync-backlog|forge-skill|audit-svelte|svelte-autofix|forge-svelte|audit-customizations> [args...]
+ *   node proxy.js <knowledge|ingest-web|forge-skill|forge-svelte|audit-customizations> [args...]
  */
 
 import { spawn, spawnSync } from "child_process";
@@ -17,13 +17,22 @@ export const GLOBAL_TOOL_PATHS = Object.freeze({
   summarize: ".gemini/config/skills/planning/scripts/summarize.js",
   knowledge: ".gemini/config/plugins/developer-database-plugin/scripts/developer-database.js",
   "ingest-web": ".gemini/config/plugins/developer-database-plugin/scripts/ingest-web.js",
-  "sync-backlog": ".gemini/config/skills/planning/scripts/sync-backlog.js",
   "forge-skill": ".gemini/config/skills/skill-writing/scripts/forge-skill.js",
-  "svelte-autofix": ".gemini/config/plugins/svelte/skills/svelte/scripts/svelte-autofix.js",
-  "audit-svelte": ".gemini/config/plugins/svelte/skills/svelte/scripts/audit-svelte.js",
   "forge-svelte": ".gemini/config/plugins/svelte/skills/svelte/scripts/forge-svelte.js",
   "audit-customizations": ".gemini/config/skills/customize-antigravity/scripts/audit-customizations.js",
 });
+
+function print_summary(mode, results) {
+  const max_width = Math.max(...results.map((r) => r.name.length), 0);
+  console.log(`\n── Summary (${mode}) ──`);
+  for (const r of results) {
+    const label = r.name.padEnd(max_width);
+    const secs = (r.duration_ms / 1000).toFixed(1);
+    if (r.status === "pass") console.log(`✅ ${label}  (${secs}s)`);
+    else if (r.status === "skip") console.log(`⏭️ ${label}  (skipped)`);
+    else console.log(`❌ ${label}  (${secs}s, exit ${r.code})`);
+  }
+}
 
 /**
  * Proxies a global developer tool or runs the local npm fallback.
@@ -63,37 +72,48 @@ export async function proxy_global_tool(tool_name, tool_arguments) {
       if (is_parallel_mode) {
         console.log(`[Proxy] Concurrently running local commands in parallel: ${target_commands.join(", ")}`);
         const execution_promises = target_commands.map((command_name) => {
-          return new Promise((resolve, reject) => {
+          return new Promise((resolve) => {
+            const started_at = Date.now();
             console.log(`>> [Proxy] Spawning (parallel): npm run ${command_name}`);
             const child_process = spawn("npm run " + command_name, { stdio: "inherit", shell: true });
-            child_process.on("error", (spawn_error) => reject(new Error(`Failed to spawn "npm run ${command_name}": ${spawn_error.message}`)));
+            child_process.on("error", (spawn_error) => {
+              console.error(`Failed to spawn "npm run ${command_name}": ${spawn_error.message}`);
+              resolve({ name: command_name, status: "fail", code: 1, duration_ms: Date.now() - started_at });
+            });
             child_process.on("close", (exit_code) => {
-              if (exit_code === 0) resolve();
-              else reject(new Error(`Command "npm run ${command_name}" failed with code ${exit_code}`));
+              const code = exit_code ?? 1;
+              resolve({ name: command_name, status: code === 0 ? "pass" : "fail", code, duration_ms: Date.now() - started_at });
             });
           });
         });
 
-        try {
-          await Promise.all(execution_promises);
-          console.log("\n[Proxy] All parallel commands completed successfully.");
-          process.exit(0);
-        } catch (execution_error) {
-          console.error(`\n[Proxy] ${execution_error.message}. Aborting execution.`);
-          process.exit(1);
-        }
+        const results = await Promise.all(execution_promises);
+        print_summary("parallel", results);
+        const failed = results.some((r) => r.status === "fail");
+        process.exit(failed ? 1 : 0);
       } else {
         console.log(`[Proxy] Sequentially running local commands: ${target_commands.join(", ")}`);
-        for (const command_name of target_commands) {
+        const results = [];
+        let first_error_code = 0;
+        for (let i = 0; i < target_commands.length; i++) {
+          const command_name = target_commands[i];
+          const started_at = Date.now();
           console.log(`\n>> [Proxy] Executing: npm run ${command_name}`);
           const execution_result = spawnSync("npm run " + command_name, { stdio: "inherit", shell: true });
-          if (execution_result.status !== 0) {
-            console.error(`\n[Proxy] Command "npm run ${command_name}" failed with code ${execution_result.status}. Aborting execution.`);
-            process.exit(execution_result.status ?? 1);
+          const code = execution_result.status ?? 1;
+          const duration_ms = Date.now() - started_at;
+          if (code !== 0) {
+            results.push({ name: command_name, status: "fail", code, duration_ms });
+            for (let j = i + 1; j < target_commands.length; j++) {
+              results.push({ name: target_commands[j], status: "skip", code: null, duration_ms: 0 });
+            }
+            first_error_code = code;
+            break;
           }
+          results.push({ name: command_name, status: "pass", code: 0, duration_ms });
         }
-        console.log("\n[Proxy] All sequential commands completed successfully.");
-        process.exit(0);
+        print_summary("sequential", results);
+        process.exit(first_error_code);
       }
     } else {
       console.log(`[Proxy] Tool "${tool_name}" is developer-only and not required for CI builds. Skipping.`);
@@ -105,9 +125,7 @@ export async function proxy_global_tool(tool_name, tool_arguments) {
 const command_line_arguments = process.argv.slice(2);
 
 if (command_line_arguments.length === 0) {
-  console.error(
-    "Usage: node proxy.js <summarize | knowledge | ingest-web | sync-backlog | forge-skill | audit-svelte | svelte-autofix | forge-svelte | audit-customizations> [args...]",
-  );
+  console.error("Usage: node proxy.js <summarize | knowledge | ingest-web | forge-skill | forge-svelte | audit-customizations> [args...]");
   process.exit(1);
 }
 

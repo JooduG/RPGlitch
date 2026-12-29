@@ -100,6 +100,22 @@ function perchanceBase64Vault() {
   };
 }
 
+export const ALIAS = {
+  "@": path.resolve(import.meta.dirname, "./src"),
+  "@data": path.resolve(import.meta.dirname, "./src/data"),
+  "@definitions": path.resolve(import.meta.dirname, "./src/definitions"),
+  "@engine": path.resolve(import.meta.dirname, "./src/engine"),
+  "@simulation": path.resolve(import.meta.dirname, "./src/simulation"),
+  "@state": path.resolve(import.meta.dirname, "./src/state"),
+  "@media": path.resolve(import.meta.dirname, "./src/media"),
+  "@atoms": path.resolve(import.meta.dirname, "./src/ui/atoms"),
+  "@molecules": path.resolve(import.meta.dirname, "./src/ui/molecules"),
+  "@organisms": path.resolve(import.meta.dirname, "./src/ui/organisms"),
+  "@ui": path.resolve(import.meta.dirname, "./src/ui"),
+  "@utils": path.resolve(import.meta.dirname, "./src/utils"),
+  "@config": path.resolve(import.meta.dirname, "./src/config.js"),
+};
+
 export default defineConfig(({ command, mode }) => {
   const isDev = command === "serve";
 
@@ -114,30 +130,13 @@ export default defineConfig(({ command, mode }) => {
       !isDev && perchanceBase64Vault(),
       devtoolsJson(),
     ].filter(Boolean),
-    resolve: {
-      alias: {
-        "@": path.resolve(import.meta.dirname, "./src"),
-        "@data": path.resolve(import.meta.dirname, "./src/data"),
-        "@definitions": path.resolve(import.meta.dirname, "./src/definitions"),
-        "@engine": path.resolve(import.meta.dirname, "./src/engine"),
-        "@simulation": path.resolve(import.meta.dirname, "./src/simulation"),
-        "@state": path.resolve(import.meta.dirname, "./src/state"),
-        "@media": path.resolve(import.meta.dirname, "./src/media"),
-        "@atoms": path.resolve(import.meta.dirname, "./src/ui/atoms"),
-        "@molecules": path.resolve(import.meta.dirname, "./src/ui/molecules"),
-        "@organisms": path.resolve(import.meta.dirname, "./src/ui/organisms"),
-        "@ui": path.resolve(import.meta.dirname, "./src/ui"),
-        "@utils": path.resolve(import.meta.dirname, "./src/utils"),
-        "@config": path.resolve(import.meta.dirname, "./src/config.js"),
-      },
-      extensions: [".svelte", ".js", ".ts", ".mjs"],
-    },
+    resolve: { alias: ALIAS, extensions: [".svelte", ".js", ".ts", ".mjs"] },
     build: {
       target: "esnext",
       outDir: "../build",
       emptyOutDir: true,
       cssCodeSplit: false,
-      minify: "esbuild",
+      minify: true,
       sourcemap: mode === "development",
       assetsInlineLimit: 100000000,
       rolldownOptions: { checks: { bundlerTimings: false }, output: { format: "iife", name: "RPGlitch" } },
