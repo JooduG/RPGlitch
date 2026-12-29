@@ -12,5 +12,4 @@ _No pending items._
 
 ## Parking Lot
 
-- **Voice / TTS Mode (`AudioWing.svelte`)**: Keep orphaned `src/ui/organisms/AudioWing.svelte` parked until TTS and call/voice mode are designed and wired.
-- **Dedicated Mobile Responsiveness Pass**: Full `< 48rem` / `320px` viewport layout audit and touch ergonomics pass across `Storyboard`, `Storymode`, `Profile`, and `CardHand`.
+_No parked items._

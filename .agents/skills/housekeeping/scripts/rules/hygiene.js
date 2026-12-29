@@ -272,6 +272,22 @@ export const legislative_debt_rules = [
     },
     message: "💡 Roadmap appears exhausted or lacks open items. Sync with active engineering goals.",
   },
+  {
+    id: "CHANGELOG_UNRELEASED_SIZE",
+    severity: "ADVICE",
+    validate: (file_content, file_path) => {
+      const relative_path = path.relative(ROOT_DIRECTORY, file_path).replace(/\\/g, "/");
+      if (relative_path !== "CHANGELOG.md") return true;
+      const match = /^## `\[Unreleased\]`[^\r\n]*\r?\n([\s\S]*?)(?=\r?\n## |\s*$)/m.exec(file_content);
+      if (!match) return true;
+      const section = match[1];
+      const top_level_bullets = (section.match(/^- /gm) || []).length;
+      const non_empty_lines = section.split(/\r?\n/).filter((line) => line.trim().length > 0).length;
+      return top_level_bullets < 10 && non_empty_lines <= 100;
+    },
+    message:
+      "💡 CHANGELOG.md [Unreleased] has grown large (>= 10 entries or > 100 lines). Consider cutting a release at a clean stopping point (never mid-feature).",
+  },
 ];
 
 /**

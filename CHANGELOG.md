@@ -1,8 +1,9 @@
 <!--
   Changelog Format (Keep a Changelog 1.1.0 + SemVer 2.0.0):
-  - Keep `## [Unreleased]` at the top for in-progress changes.
-  - Cut releases as `## [X.Y.Z] - YYYY-MM-DD` (pre-1.0 uses `0.y.z`; no backticks).
+  - Keep ``## `[Unreleased]` `` at the top for in-progress changes.
+  - Cut releases as ``## `[X.Y.Z]` - YYYY-MM-DD`` (pre-1.0 uses `0.y.z`; backticked to avoid VS Code `link.no-such-reference`).
   - Group new entries under `### Added`, `### Changed`, `### Deprecated`, `### Removed`, `### Fixed`, `### Security`.
+  - Suggested cadence (not a hard cutoff): consider cutting a release once `[Unreleased]` reaches ~10 entries or ~100 lines at a clean stopping point (never mid-feature).
 -->
 
 # Changelog
@@ -14,6 +15,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ---
 
 ## `[Unreleased]`
+
+---
+
+## `[0.4.0]` - 2026-12-29
 
 - **Folded `profile_picture_seed` `0 → null` Normalization into `records.js`**:
   - Coerced `profile_picture_seed: 0` to `null` inside `normalize_entity()` in `src/data/records.js` and added modifier normalization unit coverage in `src/data/records.test.js`.
