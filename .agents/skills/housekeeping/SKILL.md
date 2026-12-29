@@ -33,6 +33,12 @@ Located in `.agents/skills/housekeeping/scripts/` and invoked via `npm run`:
 - **Inline Node Scripts**: Avoid `node -e "..."` with quotes or `@alias`; pipe single-quoted here-strings (`@' ... '@ | node -`).
 - **Same-File Edits**: Serialize `edit_file` calls targeting the same file on Windows.
 
+### Toolchain Invariants (Vite 8 / Vitest 5 / Oxlint)
+
+- **Vitest 5 `projects` (`vitest.config.js`)**: Pure-JS tests run in the `node` project and DOM/UI tests run in the `dom` (`jsdom`) project, both using `extends: true` to inherit `plugins: [svelte()]` and `ALIAS` from the root config — never re-declare `plugins: [svelte()]` inside an inline project (causes double-compilation `dollar_binding_invalid`). Keep `// @agent:ignore-start` wrapped inside `BASE_EXCLUDE_CONFIG` so `agent:sync:ignores` writes valid JS.
+- **Oxlint on Windows (`lint:js`)**: `lint:js` runs `lint:ox` (`oxlint src`) and `lint:eslint` in parallel. On Windows, `oxlint` does not expand `**` glob strings — always pass directories or literal file paths.
+- **Vite 8 Minifier (`vite.config.js`)**: Keep `build.minify: true` (native Oxc minifier); do not re-introduce `minify: "esbuild"`.
+
 ---
 
 ## 2. Repository & Knowledge Base Hygiene Sweep

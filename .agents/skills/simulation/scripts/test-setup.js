@@ -112,7 +112,7 @@ if (typeof window !== "undefined") {
         replace: vi.fn(),
       },
     });
-  } catch (_error) {
+  } catch {
     // Ignore if already configured or unconfigurable
   }
 

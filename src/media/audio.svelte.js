@@ -122,14 +122,14 @@ function cleanup_audio_nodes(source, gain) {
     source.onended = null;
     try {
       source.disconnect();
-    } catch (_err) {
+    } catch {
       // Disconnect failure safe ignore
     }
   }
   if (gain) {
     try {
       gain.disconnect();
-    } catch (_err) {
+    } catch {
       // Disconnect failure safe ignore
     }
   }

@@ -30,20 +30,17 @@
   } = $props();
 
   let is_fetching = $state(false);
-  let fetched_from = $state("");
+  let fetched_source = $state("");
   let fetched_text = $state("");
   let is_dragging = $state(false);
 
+  const fetched_from = $derived(value === fetched_text ? fetched_source : "");
   const trimmed = $derived(String(value ?? "").trim());
   const dropzone_disabled = $derived(is_fetching || disabled);
   const is_image_mode = $derived(mode === "image");
   const is_url = $derived(/^https?:\/\//i.test(trimmed));
   const is_image_url = $derived(/\.(png|jpe?g|webp|gif|avif|svg)([?#].*)?$/i.test(trimmed));
   const has_footer = $derived(is_edit && (Boolean(image_data) || (!is_image_mode && (Boolean(fetched_from) || Boolean(trimmed))) || is_url));
-
-  $effect(() => {
-    if (value !== fetched_text) fetched_from = "";
-  });
 
   async function fetch_url() {
     if (!trimmed || is_fetching) return;
@@ -55,7 +52,7 @@
         if (is_image_mode) {
           on_source({ kind: "image", data_url, url: trimmed });
         } else {
-          fetched_from = trimmed;
+          fetched_source = trimmed;
           fetched_text = "";
           value = "";
           on_source({ kind: "image", url: trimmed, name: trimmed.split("/").pop()?.split("?")[0] || trimmed });
@@ -66,7 +63,7 @@
       const { text } = await fetch_web(trimmed, { type });
       fetched_text = text;
       value = text;
-      fetched_from = trimmed;
+      fetched_source = trimmed;
       on_source({ kind: "url", url: trimmed, chars: text.length });
     } catch (error) {
       console.error("[SourceField] Failed to fetch page:", error);
