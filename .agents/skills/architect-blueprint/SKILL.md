@@ -57,7 +57,7 @@ Partition migrations into independently verifiable vertical slices of **$\le 5$ 
 
 Browse parked feature proposals in [`references/`](./references/) when exploring new mechanics:
 
-1. **Park / Incubate**: Save new brainstormed ideas to `references/suggestion-<kebab-case>.md` as non-canon drafts capturing problem/motivation, proposed mechanic or architecture, and open trade-offs/questions.
-2. **Browse**: Read proposal notes (attachment archetypes, composable style entities, d20 stat resolution, fate branching choices, gambit blackjack engine, hybrid AI ecosystem, KV-prefix spine inversion, memory retrieval, model overlays, mystery mode, thinking mode switching).
+1. **Park / Incubate**: Save new brainstormed ideas to `references/<kebab-case>.md` as non-canon, **code-agnostic** drafts capturing problem/motivation, conceptual mechanics, and open trade-offs/questions (avoid hardcoding workspace file paths, internal symbol names, or DB schemas so proposals stay valid across refactors).
+2. **Browse**: Read proposal notes (attachment archetypes, composable style cards, d20 stat resolution, fate branching choices, gambit blackjack engine, hybrid AI ecosystem, KV-prefix spine inversion, memory retrieval extensions, model overlays, mystery mode, thinking mode switching).
 3. **Evaluate**: Stress-test against Section 1–3 constraints and [README.md](../../../README.md).
 4. **Promote**: Move approved specs into [ROADMAP.md](../../../ROADMAP.md) and remove or archive superseded drafts from `references/`.
