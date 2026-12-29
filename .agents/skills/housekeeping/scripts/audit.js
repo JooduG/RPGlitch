@@ -11,10 +11,13 @@
  *   node audit.js all       # hygiene + layers (default)
  */
 
+import fs from "fs";
 import path from "path";
 import { COLORS, ROOT_DIRECTORY, run_audit } from "./lib/io.js";
 import { code_hygiene_rules, legislative_debt_rules, lexical_hygiene_rules } from "./rules/hygiene.js";
 import { sync_workspace } from "./sync-ignores.js";
+
+const CHANGELOG_WARNING_BYTES = 150 * 1024;
 
 /**
  * Executes the complete Hygiene & Debt Auditor across code, lexical, legislative dimensions.
@@ -62,6 +65,16 @@ export function audit_hygiene(exit_on_heresy = true) {
   const total_scanned = code_result.scanned + lexical_result.scanned + legislative_result.scanned;
   const total_violations = code_result.violations + lexical_result.violations + legislative_result.violations;
   const has_any_heresy = code_result.has_heresy || lexical_result.has_heresy || legislative_result.has_heresy;
+
+  const changelog_path = path.join(ROOT_DIRECTORY, "CHANGELOG.md");
+  if (fs.existsSync(changelog_path)) {
+    const changelog_bytes = fs.statSync(changelog_path).size;
+    if (changelog_bytes > CHANGELOG_WARNING_BYTES) {
+      console.log(
+        `${COLORS.YELLOW || ""}⚠️  WARNING: CHANGELOG.md is ${(changelog_bytes / 1024).toFixed(1)} KB (> 150 KB). Consider rolling older releases into C:\\Users\\johng\\.gemini\\archive\\rpglitch-changelog-<year>.md.${COLORS.RESET || ""}`,
+      );
+    }
+  }
 
   console.log("\n================================================================================");
   console.log(`🏁 HYGIENE AUDIT COMPLETE: ${total_scanned} assets scanned across 3 phases.`);
