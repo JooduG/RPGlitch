@@ -250,10 +250,12 @@ async function apply_caretaker_deltas({ target_entity, target_key, target_entity
 
 async function run_consolidation_pass({ ai, user, fractal, history, story_id = null, round, transport } = {}) {
   const dispatched_story_id = story_id ?? session.active_id;
-  if (session.active_id !== dispatched_story_id) return;
+  if (session.active_id !== dispatched_story_id) {
+    console.warn(`[Caretaker] Skipped pass: active story changed (${session.active_id} !== ${dispatched_story_id}).`);
+    return;
+  }
 
   const claimed_cursor = Number(session.back_shot_cursor) || 0;
-  session.back_shot_cursor = claimed_cursor + 1;
 
   const entities = { AI: ai ?? session.active_ai, USER: user ?? session.active_user, FRACTAL: fractal ?? session.active_fractal };
   const context_history =
@@ -269,8 +271,13 @@ async function run_consolidation_pass({ ai, user, fractal, history, story_id = n
     });
 
     if (eligible_ids_in(used_history).length === 0) {
+      console.warn(
+        `[Caretaker] Skipped ${target_entity_key} at round ${context_round}: no eligible rows outside recent window (${CONTEXT_BUDGET.MIN_RECENT_ROUNDS} rounds).`,
+      );
       return;
     }
+
+    session.back_shot_cursor = claimed_cursor + 1;
 
     let caretaker_result;
     try {
@@ -283,13 +290,17 @@ async function run_consolidation_pass({ ai, user, fractal, history, story_id = n
         if (Number(session.back_shot_cursor) === claimed_cursor + 1) {
           session.back_shot_cursor = claimed_cursor;
         }
+        console.warn(`[Caretaker] Skipped ${target_entity_key} at round ${context_round}: pass aborted.`);
         return;
       }
       throw error;
     }
     const { caretaker_outcome, eligible_ids } = caretaker_result;
 
-    if (!caretaker_outcome?.target) return;
+    if (!caretaker_outcome?.target) {
+      console.warn(`[Caretaker] Skipped pass at round ${context_round}: outcome missing target.`);
+      return;
+    }
 
     if (!caretaker_outcome.parse_succeeded) {
       console.warn(`[Caretaker] Caretaker response unparseable for ${caretaker_outcome.target} — advancing cursor to prevent slot starvation.`, {
@@ -305,17 +316,26 @@ async function run_consolidation_pass({ ai, user, fractal, history, story_id = n
       return;
     }
 
-    if (dispatched_story_id != null && String(session.active_id) !== String(dispatched_story_id)) return;
+    if (dispatched_story_id != null && String(session.active_id) !== String(dispatched_story_id)) {
+      console.warn(`[Caretaker] Skipped ${target_entity_key} after generation: active story changed (${session.active_id} !== ${dispatched_story_id}).`);
+      return;
+    }
 
     const last_applied_round = caretaker_last_applied_round.get(target_entity_key) ?? -1;
-    if (context_round < last_applied_round) return;
+    if (context_round < last_applied_round) {
+      console.warn(`[Caretaker] Skipped ${target_entity_key} at round ${context_round}: stale round (< last applied ${last_applied_round}).`);
+      return;
+    }
 
     const target_key = caretaker_outcome.target.toUpperCase();
     const target_entity =
       target_key === "USER" ? session.active_user
       : target_key === "FRACTAL" ? session.active_fractal
       : session.active_ai;
-    if (!target_entity) return;
+    if (!target_entity) {
+      console.warn(`[Caretaker] Skipped ${target_key} at round ${context_round}: active target entity missing.`);
+      return;
+    }
 
     await apply_caretaker_deltas({ target_entity, target_key, target_entity_key, caretaker_outcome, eligible_ids, context_round, entities });
   } catch (caretaker_err) {
