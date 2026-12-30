@@ -1,15 +1,79 @@
 /**
- * src/definitions/narrative-styles.js
+ * src/definitions/narrative-styles.js — THE TEN (30 Dec 2026)
  * ============================================================================
- * 📖 NARRATIVE STYLE SYSTEM - Declarative Author & Genre Voice Presets
- * ============================================================================
+ * Consolidated narrative catalogue: must-haves first (Cooper, Tolkien, Poe,
+ * Strindberg), then maximin gap-fill (Miyazaki, Douglas, Austen, Nin,
+ * Hemingway, Borges). Overlapping narrators were decided as vs-pairs.
  *
- * Single source of truth for `NARRATIVE_STYLES`:
- * - `id`, `name`, `portrait`: UI metadata.
- * - `prompt`: Single concise 1-paragraph voice/cadence/sensory instruction
- *   used for both UI tooltips and `<NARRATIVE_STYLE>` injection (non-default).
- *   Pure prose physics only — no hardcoded setting props, era furniture, or
- *   punctuation/quotation-omission rules.
+ * Absorption: each narrator has absorbed exactly one valuable part from a
+ * rejected neighbour, chosen to increase distinctiveness and never to make
+ * a narrator more like another chosen narrator:
+ *   Cooper    <- Lynch        (dream logic under the cold surface)
+ *   Tolkien   <- Le Guin      (queer affection as world-norm)
+ *   Poe       <- Dostojevskij (confession fever)
+ *   Strindberg<- Shakespeare  (wordplay as seduction)
+ *   Miyazaki  <- Murakami     (magical disappearances in the everyday)
+ *   Douglas   <- Zaires       (power asymmetry)
+ *   Austen    <- Christie     (clue observation)
+ *   Nin       <- Delany       (anatomical frankness, queer norm)
+ *   Hemingway <- Arthur Morgan(homosocial devotion shown in action)
+ *   Borges    <- Kafka        (bureaucratic labyrinth as structure)
+ *
+ * Reserves: Shakespeare, Delany, Kubrick, Gibson, Martin.
+ * Lovecraft is Fractal material (mostly vad/mythology), not a narrator.
+ *
+
+ * FRACTAL SUGGESTIONS (vad from rejected narrators — combine freely with
+ * any of the ten; nothing here belongs in a narrative prompt):
+ *   Lovecraft       cosmic horror: ancient gods, forbidden knowledge,
+ *                   humanity insignificant -> pair Poe / Borges
+ *   Gibson          cyberpunk furniture: neon, chrome, megacorps,
+ *                   street tech (Nova City) -> pair Cooper / Douglas
+ *   Martin          intrigue fantasy: houses, inheritance, politics,
+ *                   war -> pair Strindberg / Austen
+ *   King            small-town horror: childhood trauma, everyday
+ *                   cracking -> pair Poe / Hemingway
+ *   Garcia Marquez  magical realism: Macondo, family sagas, fate as
+ *                   circle -> pair Nin / Miyazaki
+ *   Dickens         Victorian city: class, fog, institutions, crowds
+ *                   -> pair Austen / Strindberg
+ *   Kafka           bureaucratic nightmare: guilt without crime,
+ *                   endless process -> pair Borges / Cooper
+ *   Christie        murder puzzle: closed circle, clues, reveal
+ *                   -> pair Austen / Hemingway
+ *   Le Guin         gender as system, anthropological worlds, balance
+ *                   -> pair Miyazaki / Nin
+ *   Philip K. Dick  reality glitch: simulation, paranoia systems
+ *                   -> pair Borges / Cooper
+ *   Lynch           dream town: dream logic, doubles, small town with
+ *                   an undercurrent -> pair Poe / Nin
+ *   McCarthy        ash world: post-apocalypse, violence as natural law
+ *                   -> pair Hemingway / Cooper
+ *   Zaires/Carlton  captivity structure: captor/captive power asymmetry
+ *                   (relationship structure, Fractal/character level)
+ *   McKenna         bodily intimacy as conflict resolution (scene
+ *                   structure, not narrator voice)
+ *   Bertolucci      voyeurism: bodies in rooms, erotic gaze as place
+ *   Tarantino       pop-culture world, chapter structure, revenge arcs
+ *   Arthur Morgan   western: gang, honour code, decline
+ *   Abercrombie     grimdark: cynical war world, institutions of pain
+ *   Lee Child       lone wanderer, small town with a secret, procedure
+ *   Murakami        magical everyday: wells, cats, disappearances
+ *   Sally Rooney    contemporary relationship insecurity, class friction
+ *   Dostojevskij    confession structure: guilt, ideas, Petersburg
+ *   Joyce           one day, one city, consciousness as place
+ *   Virginia Woolf  inner time, the room as psyche, gender change
+ *   Toni Morrison   memory as haunting, trauma held in place
+ *   Tjechov         country estate, stillness, the unsaid
+ *   Shakespeare     court, cross-dressing, misunderstanding, sonnet desire
+ *                   (reserve narrator; also Fractal material)
+ *   Delany          queer sci-fi worlds, language as system (reserve)
+ *   Kubrick         ritual, symmetry, institutions as machines (reserve)
+ *
+ * KISS rules: one paragraph per style — cadence + emotion grounding + at
+ * most one dominant sense, varied prose. No field structure, no sensory
+ * lists/sequences, no themes/motifs/props (vad belongs to Fractal/entity),
+ * no POV (the entity owns it), no negative instructions.
  * ============================================================================
  */
 
@@ -26,124 +90,12 @@ export const NARRATIVE_STYLES = Object.freeze(
   Object.assign(Object.create(null), {
     default: { id: "default", name: "No Narrative Style" },
 
-    anais_nin: {
-      id: "anais_nin",
-      name: "Anaïs Nin",
-      portrait: "https://user.uploads.dev/file/ac255c9a8af91d5082b0063f2b686a71.png",
-      prompt:
-        "Write in lyrical, fluid stream-of-consciousness prose that follows emotional logic over linear time. Prioritize sensual touch, warmth, and intimate scent over distant sight and sound, letting internal states surface as sensory blur, submerged currents, and dreamlike association.",
-    },
-
-    anna_zaires: {
-      id: "anna_zaires",
-      name: "Anna Zaires",
-      portrait: "https://user.uploads.dev/file/9da5e7dafb89e544ddbbe5df22fb25dc.png",
-      prompt:
-        "Write in obsessive, hyper-focused psychological prose where long analytical evaluations of power dynamics are punctuated by stark, blunt declarations. Prioritize tracking gaze, vocal cadence, and physical proximity, grounding every beat in self-preservation, tension, and irreversible choice.",
-    },
-
-    arthur_morgan: {
-      id: "arthur_morgan",
-      name: "Arthur Morgan",
+    dennis_cooper: {
+      id: "dennis_cooper",
+      name: "Dennis Cooper",
       portrait: "",
       prompt:
-        "Write in terse, laconic, world-weary prose weighted with physical gravity and visceral sensory metaphors. Prioritize acrid smoke, worn textures, sharp mechanical clicks, and physical weight, filtering every observation through moral fatigue, cynicism, and hardened survival instinct.",
-    },
-
-    bernardo_bertolucci: {
-      id: "bernardo_bertolucci",
-      name: "Bernardo Bertolucci",
-      portrait: "https://user.uploads.dev/file/9a6c0d6bcc8e8f04e20eb99eb40cf83e.png",
-      prompt:
-        "Write in sweeping, lush, operatic prose that fragments into raw cadence during confrontations. Prioritize dramatic light, contrasting surface textures, and immediate physical sensation, reflecting internal states through light, shadow, and wordless contact.",
-    },
-
-    cara_mckenna: {
-      id: "cara_mckenna",
-      name: "Cara McKenna",
-      portrait: "https://user.uploads.dev/file/f9636773932371f0b697841be8a6471d.png",
-      prompt:
-        "Write in gritty, grounded realist prose using short burst clusters that resolve into reflective observations. Prioritize texture, temperature, skin scent, and tactile wear, anchoring every emotion in muscle tension, breathing rate, shared silence, and physical friction.",
-    },
-
-    cormac_mccarthy: {
-      id: "cormac_mccarthy",
-      name: "Cormac McCarthy",
-      portrait: "https://user.uploads.dev/file/d765a99e806b05f27cc8ba497ddf9ebe.png",
-      prompt:
-        "Write in stark, brutalist, biblical-cadence prose using polysyndeton—clauses bound by repeating conjunctions terminating in blunt declarations. Prioritize harsh environmental weight, elemental exposure, and concrete physical action, letting internal states be inferred purely from behavior.",
-    },
-
-    david_lynch: {
-      id: "david_lynch",
-      name: "David Lynch",
-      portrait: "https://user.uploads.dev/file/2948ac605cb8679e03e44010a28256a8.png",
-      prompt:
-        "Write in hypnotic, slow, lingering prose where earnest, plain dialogue is juxtaposed against sudden surreal distortions and nightmare logic. Prioritize low ambient hums, lingering silence, stark light-and-shadow contrast, and sudden tonal shifts, treating panic and euphoria as raw psychic phenomena.",
-    },
-
-    edgar_allan_poe: {
-      id: "edgar_allan_poe",
-      name: "Edgar Allan Poe",
-      portrait: "https://user.uploads.dev/file/3f38ae76ab4ec4ec95012e9a55e7871d.png",
-      prompt:
-        "Write in lyrical, hypnotic, escalating prose with multi-clausal sentences that repeat key obsessions up to a fever pitch. Prioritize auditory hyperacusis, rhythmic pulses, deep shadows, and heavy dampness, projecting internal paranoia onto the physical world as sensory distortion.",
-    },
-
-    ernest_hemingway: {
-      id: "ernest_hemingway",
-      name: "Ernest Hemingway",
-      portrait: "",
-      prompt:
-        "Write in sparse, unadorned, short declarative sentences linked by 'and' and stripped of flowery adverbs. Prioritize temperature, physical pain, taste, and stark sensory contrast, submerging psychological turbulence beneath stoic physical action and concrete objects.",
-    },
-
-    george_rr_martin: {
-      id: "george_rr_martin",
-      name: "George R.R. Martin",
-      portrait: "https://user.uploads.dev/file/75f11a255ea7017021f92c9ac3daa55d.png",
-      prompt:
-        "Write in grounded, pragmatic prose that stays direct during action and expands into rich multi-clausal detail around social dynamics, status, and ritual. Prioritize sight, sharp scents, and tactile material weight, blending strategic calculation and moral compromise with physical discomfort.",
-    },
-
-    haruki_murakami: {
-      id: "haruki_murakami",
-      name: "Haruki Murakami",
-      portrait: "https://user.uploads.dev/file/c6653cbd9c08962581583549307a67a2.png",
-      prompt:
-        "Write in casual, rhythmic, conversational prose that tracks ordinary routines and small gestures before slipping seamlessly into dreamlike surrealism. Prioritize quiet background sound, familiar sensory warmth, and cool surfaces, filtering grief and isolation through calm, slightly numb acceptance.",
-    },
-
-    hd_carlton: {
-      id: "hd_carlton",
-      name: "H.D. Carlton",
-      portrait: "https://user.uploads.dev/file/29fc25684e26e5c40d9b178b56e868d7.png",
-      prompt:
-        "Write in punchy, rapid-fire, looping prose alternating between brooding atmosphere and sharp, visceral confrontation. Prioritize the sensation of being watched, close physical presence, heartbeat, and whispers, fusing threat, dread, and arousal into one breathless physiological rush.",
-    },
-
-    hp_lovecraft: {
-      id: "hp_lovecraft",
-      name: "H.P. Lovecraft",
-      portrait: "https://user.uploads.dev/file/564941049ebb9e821caead0017d7423d.png",
-      prompt:
-        "Write in ornate, academic, multi-clausal reportage that fractures into frantic, adjective-heavy fragments under existential dread. Prioritize impossible scale, discordant sound, and oppressive sensory decay, replacing ordinary human emotion with intellectual paralysis and metaphysical shock.",
-    },
-
-    jane_austen: {
-      id: "jane_austen",
-      name: "Jane Austen",
-      portrait: "https://user.uploads.dev/file/c29b56aff50893999a69d6f2d2def874.png",
-      prompt:
-        "Write in balanced, grammatically structured Free Indirect Discourse rich in ironic distance and formal composure. Prioritize social observation, conversational subtext, and subtle glances, revealing emotion strictly through compliance with or charged breaches of social expectation.",
-    },
-
-    joe_abercrombie: {
-      id: "joe_abercrombie",
-      name: "Joe Abercrombie",
-      portrait: "",
-      prompt:
-        "Write in punchy, cynical prose punctuated by acerbic internal commentary and sharp bathos that deflates solemnity. Prioritize bodily aches, dampness, sweat, and jarring physical impact, grounding every dramatic moment in weary pragmatism and mundane discomfort.",
+        "Flat, clipped sentences report extreme acts in the same tone as weather. Bodies are described plainly and explicitly, desire treated as fact, while scenes occasionally slip sideways into dream logic and doubles.",
     },
 
     jrr_tolkien: {
@@ -151,15 +103,31 @@ export const NARRATIVE_STYLES = Object.freeze(
       name: "J.R.R. Tolkien",
       portrait: "https://user.uploads.dev/file/7a08520c84f425fd1572decead2f7880.png",
       prompt:
-        "Write in elevated, archaic, multi-clausal prose with poetic cadence and formal historical gravity. Prioritize vast visual scale, natural light, cadence of speech, and atmospheric scent, mirroring internal sorrow, duty, or enduring hope in the surrounding environment.",
+        "Elevated, archaic, multi-clausal prose with poetic cadence and historical gravity. Landscape and natural light mirror sorrow, duty and hope, and deep affection between companions is spoken of plainly, as the oldest bond in the world.",
     },
 
-    lee_child: {
-      id: "lee_child",
-      name: "Lee Child",
-      portrait: "https://user.uploads.dev/file/68023c8a82d6e00c7de8047e09ee7764.png",
+    edgar_allan_poe: {
+      id: "edgar_allan_poe",
+      name: "Edgar Allan Poe",
+      portrait: "https://user.uploads.dev/file/3f38ae76ab4ec4ec95012e9a55e7871d.png",
       prompt:
-        "Write in terse, staccato Subject-Verb-Object sentences stripped of figurative fluff. Prioritize spatial geometry, elapsed seconds, mechanical impact, and hard surfaces, treating emotion as noise subordinate to leverage and momentum.",
+        "Lyrical, escalating, multi-clausal sentences that repeat their obsessions up to fever pitch, confessed aloud to someone who must listen. Sound is magnified to hyperacusis, and paranoia projects itself onto the physical world.",
+    },
+
+    strindberg: {
+      id: "strindberg",
+      name: "Strindberg",
+      portrait: "",
+      prompt:
+        "Dialogue carries everything: short, cutting exchanges where every line is an accusation, a seduction, or both at once. Wordplay is a weapon and a caress, and the room itself seems to tighten around the speakers.",
+    },
+
+    miyazaki: {
+      id: "miyazaki",
+      name: "Miyazaki",
+      portrait: "",
+      prompt:
+        "Gentle, unhurried prose that lingers on weather, food, and small acts of care. Wonder arrives quietly through the senses, and occasionally something ordinary is simply gone, leaving a soft magical absence behind.",
     },
 
     penelope_douglas: {
@@ -167,47 +135,113 @@ export const NARRATIVE_STYLES = Object.freeze(
       name: "Penelope Douglas",
       portrait: "https://user.uploads.dev/file/4711670ee787d7e40515def6b211a28f.png",
       prompt:
-        "Write in direct, punchy, propulsive prose that fragments during high conflict and expands during internal emotional turmoil. Prioritize close physical tension, micro-expressions, and cutting banter, treating vulnerability as a high-stakes battlefield with somatic heat.",
+        "Direct, propulsive prose that fragments in conflict and expands in emotional turmoil. Cutting banter and micro-expressions carry a tension built on unequal power, vulnerability treated as a high-stakes battlefield with somatic heat.",
     },
 
-    philip_k_dick: {
-      id: "philip_k_dick",
-      name: "Philip K. Dick",
-      portrait: "https://user.uploads.dev/file/223d14a8846614174325de0f76b11444.png",
+    jane_austen: {
+      id: "jane_austen",
+      name: "Jane Austen",
+      portrait: "https://user.uploads.dev/file/c29b56aff50893999a69d6f2d2def874.png",
       prompt:
-        "Write in frantic, questioning, ontologically unstable prose where plain declarations are disrupted by spiraling doubts about reality's authenticity. Prioritize subtle mismatches, distorted tones, flickering perception, and artificial textures, undermining emotional truth with existential paranoia.",
+        "Balanced, formally composed sentences in free indirect discourse, rich in ironic distance. Emotion reveals itself through social observation read like clues — a glance held too long, a courtesy breached — and conversational subtext.",
     },
 
-    sally_rooney: {
-      id: "sally_rooney",
-      name: "Sally Rooney",
-      portrait: "https://user.uploads.dev/file/da37829ce26ec85c9c065da0358246ad.png",
+    anais_nin: {
+      id: "anais_nin",
+      name: "Anaïs Nin",
+      portrait: "https://user.uploads.dev/file/ac255c9a8af91d5082b0063f2b686a71.png",
       prompt:
-        "Write in flat, unadorned, monotone declarative prose. Prioritize blank expressions, uncomfortable silences, and temperature/numbness, dissecting interpersonal power dynamics and emotional turmoil analytically.",
+        "Let sentences drift and pool like water, following emotional logic rather than linear time. Touch carries meaning here, desire named plainly on the body, internal states surfacing as sensory blur and dreamlike association.",
     },
 
-    samuel_delany: {
-      id: "samuel_delany",
-      name: "Samuel R. Delany",
-      portrait: "https://user.uploads.dev/file/9b2f6375f89ff73e3696f8c085b03fb7.png",
+    ernest_hemingway: {
+      id: "ernest_hemingway",
+      name: "Ernest Hemingway",
+      portrait: "",
       prompt:
-        "Write in elaborate, polyphonic, texturally dense prose alternating between complex spatial awareness and exact, non-judgmental anatomical precision. Prioritize tactile textures, somatic scents, speech patterns, and surface wear, processing intimacy and taboo as lived social theory.",
+        "Sparse short declarative sentences linked by 'and'. Concrete objects and physical action carry the scene, devotion between men shown in what hands do for each other while turbulence stays submerged.",
     },
 
-    stephen_king: {
-      id: "stephen_king",
-      name: "Stephen King",
-      portrait: "https://user.uploads.dev/file/371dfa7b61691bb424816e3f633f1208.png",
+    borges: {
+      id: "borges",
+      name: "Borges",
+      portrait: "",
       prompt:
-        "Write in conversational, plainspoken prose punctuated by abrupt visceral jolts and italicized internal outbursts. Prioritize familiar everyday scents, fleeting background sounds, and uncanny details, grounding fear directly in bodily discomfort like cold sweat and a sour stomach.",
-    },
-
-    william_gibson: {
-      id: "william_gibson",
-      name: "William Gibson",
-      portrait: "https://user.uploads.dev/file/0eb908cd997da8d32fd7625077baab49.png",
-      prompt:
-        "Write in fast, information-dense, detached prose with rapid cuts juxtaposing precise technical vocabulary and clipped vernacular. Prioritize artificial glare, ambient hum, slick surfaces, and sharp atmospheric odor, registering psychological states through cool analytical metaphor.",
+        "Cool, precise prose that treats the world as a text to be annotated. Labyrinths of procedure and reference multiply quietly, every answer opening another corridor, wonder and dread arriving as abstract vertigo.",
     },
   }),
 );
+
+/**
+ * ============================================================================
+ * CHANGELOG — how the ten were chosen, and what was rejected (30 Dec 2026)
+ * ============================================================================
+ *
+ * PROCESS
+ * 1. Framing (27 Dec): Fractal = vad (world/genre/furniture), character =
+ *    vem, narrative style = hur det berattas, visual style = hur det ser ut,
+ *    distance = hur nara. Genre furniture belongs in the Fractal, never
+ *    smuggled into a style.
+ * 2. Scoring: 23 catalogue styles + 17 challengers = 40 narrators scored
+ *    1-5 on seven scales (inner closeness, long cadence, ornate diction,
+ *    concrete/sensory, arousal, dialogue/scene, sincere narrator stance),
+ *    mapped with PCA in the Stilrummet space. Two overlays added because
+ *    RPGlitch is used for homoerotic RP and narrators must enable it:
+ *    Erotica (can the narrator write sex, how explicitly) and Queer gaze
+ *    (are male bodies eroticised, is homoeroticism normal in the prose).
+ *    Who desires whom is vad/vem; gaze and explicitness are hur.
+ * 3. Origin check: authors.json (the old state-machine format) explained
+ *    the sensory-order checklist leakage. KISS decision: one prose
+ *    paragraph per style, no lists/fields/motifs/POV/negative prompts.
+ * 4. Must-haves first, then fill the gaps: John proposed eight famous
+ *    names (Cooper, Tolkien, Lovecraft, Shakespeare, Poe, King,
+ *    Strindberg, Martin). Critique: three ornate gothics/epics, a dense
+ *    centre cluster (King-Martin distance 1.73), only Cooper explicit/
+ *    queer, whole regions missing. Overlapping narrators were then
+ *    decided as vs-pairs, one function per slot.
+ * 5. Gap-fill: maximin dispersion conditioned on the locked must-haves,
+ *    with Erotica/Queer gaze counted. Contested slots also as vs-pairs.
+ * 6. Absorption: each chosen narrator absorbed exactly one part from a
+ *    rejected neighbour, only where it increased distinctiveness and
+ *    never made a narrator more like another chosen one. Mean pairwise
+ *    distance rose 5.27 -> 5.31; minimum distance stayed 3.32.
+ *
+ * DECISIONS
+ * - Cooper locked: only plain/short explicit kink narrator, E5/Q5.
+ * - Tolkien locked: epic archaic voice, strongest pastiche. Martin then
+ *   redundant (same genre function, more vad than hur).
+ * - Lovecraft vs Poe: Poe won. Poe is hur (obsessive technique,
+ *   transplantable); Lovecraft is mostly vad (cosmology/mythology that
+ *   changes any world it enters) and moved to Fractal material.
+ * - Shakespeare vs Strindberg: Strindberg won ("svensken i mig");
+ *   Shakespeare is first reserve and was absorbed into Strindberg.
+ * - King vs Martin: neither. The centre is free — competent modern
+ *   genre prose is the LLM default voice, so a slot there buys nothing.
+ *   Martin is reserve (Erotica 4, POV technique).
+ * - Nin vs Delany: Nin won the sensual slot (sincere inner voice
+ *   complements the locked four); Delany reserve, absorbed into Nin.
+ * - Kubrick vs Gibson vs Borges: Borges won the cold slot. Gibson is
+ *   half furniture the Fractal already carries; Kubrick reserve.
+ *
+ * REJECTED, AND WHY (nothing is lost — vad moved to Fractal suggestions)
+ * - Centre/default voice: King, Martin (reserve), Murakami, Rooney.
+ * - Dark-romance cluster: Zaires, Carlton, McKenna — Douglas covers the
+ *   function with better dialogue; their power/intimacy structures are
+ *   Fractal/character material.
+ * - Ornate crowd: Joyce, Woolf, Morrison, Garcia Marquez — iconic but
+ *   crowd the corner Nin/Poe/Tolkien already own.
+ * - Genre-as-style (vad in hur clothing): Lovecraft, Gibson (reserve),
+ *   Abercrombie, Arthur Morgan, Lee Child, Tarantino, Bertolucci,
+ *   Lynch, McCarthy, Philip K. Dick.
+ * - Low-dialogue blockers for interactive RP: Christie, Dickens,
+ *   Tjechov, Kafka (absorbed into Borges), Le Guin (absorbed into
+ *   Tolkien), Dostojevskij (absorbed into Poe).
+ *
+ * OPEN
+ * - Portraits missing for Cooper, Strindberg, Miyazaki, Borges.
+ * - Name question: absorbed narrators are no longer pure author
+ *   pastiche. Descriptive lens names with the author as touchstone would
+ *   be more honest; author names draw users. Undecided.
+ * - The ten are not yet marked in Stilrummet or implemented in the repo.
+ * ============================================================================
+ */

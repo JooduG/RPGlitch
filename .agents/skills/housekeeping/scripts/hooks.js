@@ -500,6 +500,49 @@ export function handle_circuit_breaker(payload) {
   send_hook_response({ decision: "allow" });
 }
 
+function should_allow_stop_block(repo_root, gate_id, fingerprint) {
+  const guard_file = path.join(repo_root, "scratch", ".stop-hook-guard.json");
+  let state = {};
+  try {
+    if (fs.existsSync(guard_file)) {
+      state = JSON.parse(fs.readFileSync(guard_file, "utf-8")) || {};
+    }
+  } catch {
+    state = {};
+  }
+
+  if (state[gate_id] === fingerprint) {
+    return false;
+  }
+
+  state[gate_id] = fingerprint;
+  try {
+    const dir = path.dirname(guard_file);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(guard_file, JSON.stringify(state));
+  } catch {
+    // Ignore write errors
+  }
+  return true;
+}
+
+function clear_stop_block(repo_root, gate_id) {
+  const guard_file = path.join(repo_root, "scratch", ".stop-hook-guard.json");
+  try {
+    if (!fs.existsSync(guard_file)) return;
+    const state = JSON.parse(fs.readFileSync(guard_file, "utf-8")) || {};
+    if (!(gate_id in state)) return;
+    delete state[gate_id];
+    if (Object.keys(state).length === 0) {
+      fs.unlinkSync(guard_file);
+    } else {
+      fs.writeFileSync(guard_file, JSON.stringify(state));
+    }
+  } catch {
+    // Ignore cleanup errors
+  }
+}
+
 /**
  * Stop: Planning Handoff Gate.
  * Validates that substantive changes in `src/` are recorded in CHANGELOG.md or ROADMAP.md,
@@ -524,6 +567,7 @@ export function handle_planning_handoff(payload) {
     const status_output = execSync("git status --porcelain", { cwd: repo_root, encoding: "utf-8", stdio: ["ignore", "pipe", "ignore"] }).trim();
 
     if (!status_output) {
+      clear_stop_block(repo_root, "planning-handoff");
       send_hook_response({ decision: "stop" });
       return;
     }
@@ -552,6 +596,7 @@ export function handle_planning_handoff(payload) {
 
     // Guard: If no files in src/ were modified in this working tree or diff line count is 0, allow stop
     if (!has_source_files || changed_line_count === 0) {
+      clear_stop_block(repo_root, "planning-handoff");
       send_hook_response({ decision: "stop" });
       return;
     }
@@ -560,13 +605,24 @@ export function handle_planning_handoff(payload) {
     const has_handoff_recorded = changed_files.some((file) => file === "CHANGELOG.md" || file === "ROADMAP.md");
 
     if (has_substantive_source_changes && !has_handoff_recorded) {
-      send_hook_response({
-        decision: "continue",
-        reason:
-          "Planning Handoff Law: Substantive changes were made to `src/`, but neither `CHANGELOG.md` nor `ROADMAP.md` has been updated. Record your session progress and updated Pulse/Roadmap before concluding.",
-      });
+      const fingerprint_files = changed_files
+        .filter((file) => !file.startsWith("scratch/"))
+        .slice()
+        .sort();
+      const fingerprint = JSON.stringify({ files: fingerprint_files, lines: changed_line_count });
+      if (should_allow_stop_block(repo_root, "planning-handoff", fingerprint)) {
+        send_hook_response({
+          decision: "continue",
+          reason:
+            "Planning Handoff Law: Substantive changes were made to `src/`, but neither `CHANGELOG.md` nor `ROADMAP.md` has been updated. Record your session progress and updated Pulse/Roadmap before concluding.",
+        });
+      } else {
+        send_hook_response({ decision: "stop" });
+      }
       return;
     }
+
+    clear_stop_block(repo_root, "planning-handoff");
 
     // Spec-to-Code Drift Verification (Conductor CDD Pattern)
     if (has_substantive_source_changes) {
@@ -602,6 +658,11 @@ export function handle_planning_handoff(payload) {
  * @param {any} payload Hook payload from stdin.
  */
 export function handle_stop_hygiene(payload) {
+  if (payload?.stop_hook_active) {
+    send_hook_response({ decision: "stop" });
+    return;
+  }
+
   const root_directory = resolve_repo_root(payload);
   const forbidden_root_patterns = [/\.tmp$/i, /\.log$/i, /^scratch_/i, /^test_out/i, /^temp_/i];
   const violations = [];
@@ -618,13 +679,19 @@ export function handle_stop_hygiene(payload) {
   }
 
   if (violations.length > 0) {
-    send_hook_response({
-      decision: "continue",
-      reason: `Workspace hygiene gate violation: Found transient files in repository root (${violations.join(", ")}). Move or clean them in scratch/ before terminating.`,
-    });
+    const fingerprint = JSON.stringify(violations.slice().sort());
+    if (should_allow_stop_block(root_directory, "stop-hygiene", fingerprint)) {
+      send_hook_response({
+        decision: "continue",
+        reason: `Workspace hygiene gate violation: Found transient files in repository root (${violations.join(", ")}). Move or clean them in scratch/ before terminating.`,
+      });
+    } else {
+      send_hook_response({ decision: "stop" });
+    }
     return;
   }
 
+  clear_stop_block(root_directory, "stop-hygiene");
   send_hook_response({ decision: "stop" });
 }
 
@@ -692,6 +759,7 @@ if (is_main_execution) {
 /**
  * CHANGELOG
  * -------------------------------------------------------------------------------------------------
+ * 2026-12-30: Added 1-shot stop-hook loop guard (`should_allow_stop_block` / `clear_stop_block` backed by `scratch/.stop-hook-guard.json`) to `handle_planning_handoff` and `handle_stop_hygiene` so unchanged workspace state can block at most once instead of looping.
  * 2026-12-05: Updated handle_circuit_breaker feedback to enforce L1-miss escalation via ground-context and provisional SKILL.md / PITFALLS.md write-back before retrying code edits.
  * 2026-11-24: Pruned retired svelte handlers and legacy aliases per P4 zero backwards compatibility mandate.
  * 2026-11-14: Standardized workspace_root resolution in handle_sequential_thinking_gate via resolve_repo_root(payload) and updated CLI header path to .agents/skills/local-scripts/scripts/hooks.js.
