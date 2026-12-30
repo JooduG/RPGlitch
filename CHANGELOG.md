@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **Hide unselected style badges in `ChatBubble`**: Filtered `story_styles` to exclude `"default"` entries and wrapped `[data-msg-styles]` in `{#if story_styles.length > 0}` (`src/ui/organisms/ChatBubble.svelte`) so unselected narrative/visual style badges are omitted instead of rendering empty placeholders.
 - **Narrative style debug logging & unknown-key warning**: Added `console.debug` tracing of `narrative_style` in `create_from_selection()` (`src/data/story-library.js`) and `render_narrative_style_block()` (`src/simulation/prompts.js`), plus a `console.warn` naming the key when a non-default style is missing or empty.
 - **Per-story memory scoping**: Hydrated `session.sync()` from `story.entity_snapshots` first (`src/state/session.svelte.js`), added `{ story_only }` support to `session.save_entity()`, and passed `{ story_only: true }` from Caretaker writes (`src/engine/caretaker.js`) so accumulated `past` memories no longer leak across stories via global `db.entities`.
 - **Unique entity handles**: Updated `normalize_entity_handle()` (`src/data/records.js`) and `create_entity_with_profile()` (`src/engine/lifecycle.js`) to replace placeholder `NEW_CHARACTER` / `NEW_FRACTAL` handles once a real name is set, and added deterministic handle disambiguation in `compile_prompt()` and `build_cast_map()` (`src/simulation/prompts.js`).

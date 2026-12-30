@@ -135,7 +135,7 @@
       icon: "paintbrush",
       entry: resolve_style_entry(session.active_story?.visual_style ?? app.selected_visual_style, VISUAL_STYLES),
     },
-  ]}
+  ].filter((style) => style.entry && style.entry.id !== "default")}
   <div class="my-tight flex h-character-card-height w-full items-stretch gap-tight max-md:overflow-x-auto md:gap-standard" data-msg-trio>
     {#if a}
       <div class="min-w-0 grow max-md:min-w-28" data-msg-card="ai">
@@ -147,23 +147,25 @@
         <div class="min-h-0 flex-1">
           <EntityCard entity={f} type="fractal" variant="message" actions={get_entity_actions("fractal")} onclick={() => app.open_profile(f, "fractal")} />
         </div>
-        <div class="grid shrink-0 grid-cols-2 gap-tight md:gap-standard" data-msg-styles>
-          {#each story_styles as style (style.kind)}
-            <div
-              data-msg-style={style.kind}
-              use:tooltip={style.entry.prompt ? `${style.entry.name}: ${style.entry.prompt}` : style.entry.name}
-              role="img"
-              aria-label={`${style.kind === "narrative" ? "Narrative" : "Visual"} style: ${style.entry.name}`}
-              class="aspect-square min-h-0 w-full">
-              <EntityCard
-                variant="badge"
-                preview={true}
-                role_label={style.role_label}
-                icon={style.icon}
-                entity={style.entry.id !== "default" ? { name: style.entry.name, profile_picture: style.entry.portrait } : null} />
-            </div>
-          {/each}
-        </div>
+        {#if story_styles.length > 0}
+          <div class={["grid shrink-0 gap-tight md:gap-standard", story_styles.length === 1 ? "grid-cols-1" : "grid-cols-2"]} data-msg-styles>
+            {#each story_styles as style (style.kind)}
+              <div
+                data-msg-style={style.kind}
+                use:tooltip={style.entry.prompt ? `${style.entry.name}: ${style.entry.prompt}` : style.entry.name}
+                role="img"
+                aria-label={`${style.kind === "narrative" ? "Narrative" : "Visual"} style: ${style.entry.name}`}
+                class={["min-h-0 w-full", story_styles.length === 1 ? "aspect-2/1" : "aspect-square"]}>
+                <EntityCard
+                  variant="badge"
+                  preview={true}
+                  role_label={style.role_label}
+                  icon={style.icon}
+                  entity={{ name: style.entry.name, profile_picture: style.entry.portrait }} />
+              </div>
+            {/each}
+          </div>
+        {/if}
       </div>
     {/if}
     {#if u}
