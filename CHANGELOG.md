@@ -18,7 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- **Unified Block 1, core-agnostic spine, & `<MEMORIES>` Epistemic Wall alignment**: Removed `render_block_1_visualizer_system()`, `slim_entities`, and the `CHARACTER`-only `<NARRATIVE_STYLE>` gate in `src/simulation/prompts.js` so `CHARACTER`, `CARETAKER`, and `VISUALIZER` all share the same Block 1 and world-block spine (leaving only `<TASK>` and Epistemic Wall `see_hidden` filtering core-specific), and excluded `user.past` from `resolve_prompt_memories()` when `see_hidden !== "all"` so `CHARACTER` `<MEMORIES>` matches `<TRAJECTORY>`'s exclusion of `USER` future state (`src/simulation/prompts.test.js`).
+- **Unified Block 1, core-agnostic spine, Amendment 5 sanitization, & `<MEMORIES>` Epistemic Wall alignment**: Removed `render_block_1_visualizer_system()`, `<PROTOCOLS>`, `slim_entities`, and the `CHARACTER`-only `<NARRATIVE_STYLE>` gate in `src/simulation/prompts.js` so `CHARACTER`, `CARETAKER`, and `VISUALIZER` all share the same Block 1 and world-block spine (leaving only `<TASK>` and Epistemic Wall `see_hidden` filtering core-specific), made Amendment 5 core-agnostic (permitting internal notation where the task explicitly calls for it) with the strict prose-only bracket/XML/`@`-token ban scoped to `CHARACTER`'s `<TASK>`, and excluded `user.past` from `resolve_prompt_memories()` when `see_hidden !== "all"` so `CHARACTER` `<MEMORIES>` matches `<TRAJECTORY>`'s exclusion of `USER` future state (`src/simulation/prompts.test.js`).
 
 ### Fixed
 

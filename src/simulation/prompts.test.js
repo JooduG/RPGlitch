@@ -199,7 +199,7 @@ describe("caretaker rendering", () => {
     expect(prompt).toContain("gouache");
   });
 
-  it("compiles all three cores with the exact same Block 1 system/constitution/protocols", () => {
+  it("compiles all three cores with the exact same Block 1 system/constitution", () => {
     const character = compile_prompt({ core: "CHARACTER", round: 1, entities: { AI: entity() } });
     const caretaker = compile_prompt({ core: "CARETAKER", round: 1, entities: { AI: entity() } });
     const visualizer = compile_prompt({
@@ -208,14 +208,16 @@ describe("caretaker rendering", () => {
       entities: { AI: entity() },
       task_options: { image_prompt: "a hero", target_type: "character" },
     });
-    const block_1 = (text) => text.slice(0, text.indexOf("</PROTOCOLS>") + "</PROTOCOLS>".length);
+    const block_1 = (text) => text.slice(0, text.indexOf("</AXIOMATIC_CONSTITUTION>") + "</AXIOMATIC_CONSTITUTION>".length);
 
     expect(visualizer).toContain("<SYSTEM>");
     expect(visualizer).toContain("<AXIOMATIC_CONSTITUTION>");
-    expect(visualizer).toContain("<PROTOCOLS>");
     expect(visualizer).not.toContain("`eternal_physical`");
     expect(block_1(visualizer)).toBe(block_1(character));
     expect(block_1(caretaker)).toBe(block_1(character));
+    expect(character).toContain("Never leak internal [KEY: value] brackets, XML tags, or @-tokens into the prose.");
+    expect(caretaker).not.toContain("Never leak internal [KEY: value] brackets, XML tags, or @-tokens into the prose.");
+    expect(visualizer).not.toContain("Never leak internal [KEY: value] brackets, XML tags, or @-tokens into the prose.");
   });
 
   it("prefills CHARACTER think blocks without the trailing parenthesis", () => {
@@ -388,7 +390,7 @@ describe("prompt pipeline fixes", () => {
       task_options: { narrative_style: sample_style_key },
     });
 
-    const markers = ["</PROTOCOLS>", "<NARRATIVE_STYLE", "<REALITY>", "<CHARACTERS>", "<SCENARIO", "<TRAJECTORY>", "<HISTORY>", "<TASK"];
+    const markers = ["</AXIOMATIC_CONSTITUTION>", "<NARRATIVE_STYLE", "<REALITY>", "<CHARACTERS>", "<SCENARIO", "<TRAJECTORY>", "<HISTORY>", "<TASK"];
     const positions = markers.map((marker) => styled.indexOf(marker));
     for (const pos of positions) expect(pos).toBeGreaterThan(-1);
     for (let i = 1; i < positions.length; i += 1) {
@@ -403,7 +405,7 @@ describe("prompt pipeline fixes", () => {
       task_options: { narrative_style: sample_style_key },
     });
     expect(no_reality).not.toContain("<REALITY>");
-    expect(no_reality.indexOf("</PROTOCOLS>")).toBeLessThan(no_reality.indexOf("<NARRATIVE_STYLE"));
+    expect(no_reality.indexOf("</AXIOMATIC_CONSTITUTION>")).toBeLessThan(no_reality.indexOf("<NARRATIVE_STYLE"));
     expect(no_reality.indexOf("<NARRATIVE_STYLE")).toBeLessThan(no_reality.indexOf("<CHARACTERS>"));
 
     for (const style of ["default", null, undefined]) {

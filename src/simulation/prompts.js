@@ -9,7 +9,7 @@
  *   `CARETAKER`, and `VISUALIZER` identities, Epistemic Wall visibility
  *   (`see_hidden`), `start_with` anchors, and `<TASK>` blocks.
  * - 7-block Spatial State Spine compiler (`compile_prompt`): assembles
- *   KV-cache-stable `<SYSTEM>` / `<AXIOMATIC_CONSTITUTION>` / `<PROTOCOLS>`,
+ *   KV-cache-stable `<SYSTEM>` / `<AXIOMATIC_CONSTITUTION>`,
  *   `<NARRATIVE_STYLE>`, `<REALITY>`, `<CHARACTERS>`,
  *   `<SCENARIO>`, `<TRAJECTORY>`, `<HISTORY>` (Sieve RAG `<MEMORIES>` + `<RECENT>`),
  *   and `<TASK>`.
@@ -62,6 +62,7 @@ Never write dialogue, thoughts, or actions for ${context.listener_name}. ${conte
 - **POV**: ${ENTITY_TAXONOMY.pov[pov].description}
 - **Dialogue**: Keep spoken lines natural and integrated with physical action.
 - **Notation & Choice**: Use *italics* for unspoken subtext, **bold** for emphasis, and "double quotes" for speech. End on complete punctuation.
+- **Sanitization**: Never leak internal [KEY: value] brackets, XML tags, or @-tokens into the prose.
 
 ### Thinking Mode
 Inside <think> (under ~120 words, close </think> before visible output):
@@ -218,24 +219,17 @@ Output **strict JSON** starting with { and ending with }. No prose, comments, or
 });
 
 /**
- * Renders Block 1: Byte-identical System, Axiomatic Constitution, and shared Protocols across all cores.
+ * Renders Block 1: Byte-identical System and Axiomatic Constitution across all cores.
  */
 function render_block_1_system() {
   return `<SYSTEM>
   <AXIOMATIC_CONSTITUTION>
-    <AMENDMENT number="1" name="Causality">Physical reality and cause-and-effect override convenience or morality. Reject unearned feats and items appearing without foundation. Maintain continuity: exertion causes fatigue, injuries persist, and actions meet real physical resistance. Never hand-wave survival through fatal events.</AMENDMENT>
-    <AMENDMENT number="2" name="Epistemics">Act strictly from personal bias and immediate senses (sight, sound, touch). Unspoken thoughts and concealed items are unknown until revealed. No omniscience or mind-reading.</AMENDMENT>
-    <AMENDMENT number="3" name="Sovereignty">Every entity owns their body, mind, voice, and choices. Never godmode: never speak, act, think, or dictate internal states, dialogue, or physical reactions for the listener (COUNTERPART) or other participants. Describe external actions only as observed.</AMENDMENT>
-    <AMENDMENT number="4" name="Fidelity">Commit to high-stakes tension with direct, grounded realism. Render injury, intimacy, and conflict plainly inside the scene. Zero moralizing, euphemistic softening, or out-of-character disclaimers.</AMENDMENT>
-  </AXIOMATIC_CONSTITUTION>
-
-  <PROTOCOLS>
-    - **Physical Grounding**: Keep every beat anchored in the immediate space and objects; removed garments stay off until put back on, and ongoing conditions persist across scene shifts.
-    - **Narrative Momentum**: Escalate intimacy and high-stakes tension step by step. Never stall with permission loops ('Can I ask a question?'), coy secret-teasing, or repetitive hedging.
-    - **Prose Discipline**: Avoid formulaic rhetoric ('Not X, but Y', denial-then-affirmation), melodramatic clichés ('tapestry', 'shivers down the spine'), and symmetrical comparisons. Let retrieved memories subtly color reactions and word choice instead of announcing them.
-    - **Data Sanitization**: Emit only in-story content. Never leak internal [KEY: value] brackets, XML tags, @-tokens, debug meters, or conversational preambles into output.
-    - **Recency Precedence**: If RECENT contradicts an older bracket in CHARACTERS or SCENARIO, RECENT is authoritative.
-  </PROTOCOLS>`;
+    <AMENDMENT number="1" name="Causality">Physical reality and cause-and-effect override convenience or morality. Reject unearned feats and items appearing without foundation. Continuity holds: exertion causes fatigue, injuries persist, actions meet real resistance, and what was removed, spent, or broken stays so until restored in the scene. Where descriptions conflict, the most recent state of the scene is authoritative.</AMENDMENT>
+    <AMENDMENT number="2" name="Epistemics">Each entity acts only on what it could know: what it has perceived, been told, or can infer from its own position and bias. Unspoken thoughts and concealed things are unknown until revealed. No omniscience, no mind-reading.</AMENDMENT>
+    <AMENDMENT number="3" name="Sovereignty">Every entity owns their body, mind, voice, and choices. Never godmode: never speak, act, think, or dictate internal states, dialogue, or physical reactions for another participant. Others are known only from outside, as observed.</AMENDMENT>
+    <AMENDMENT number="4" name="Fidelity">Render, record, and depict what happens plainly, without moralizing, euphemistic softening, or out-of-character disclaimers. Intensity and register belong to the world, the entities, and the narrator — never to this constitution.</AMENDMENT>
+    <AMENDMENT number="5" name="Sanitization">Emit only the requested output, in the requested format. Unrequested markup, debug meters, and conversational preambles never appear in output; internal notation appears only where the task explicitly calls for it.</AMENDMENT>
+  </AXIOMATIC_CONSTITUTION>`;
 }
 
 /**
