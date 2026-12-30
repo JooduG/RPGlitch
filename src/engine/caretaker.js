@@ -83,7 +83,6 @@ async function dedup_and_embed_past_memories(current, delta, target_key, entitie
   if (!embedder.ready || !session.active_id) return current;
   try {
     const existing_vectors_map = await load_dequantized_vectors(session.active_id);
-    if (existing_vectors_map.size === 0) return current;
 
     const cast_map = build_cast_map([entities.AI, entities.USER, entities.FRACTAL]);
     const existing_entries = parse_tagged_fields(current);

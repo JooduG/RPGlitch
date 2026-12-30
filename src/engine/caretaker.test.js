@@ -16,9 +16,13 @@ const mock_session = {
 
 const mock_run_memory_consolidation_step = vi.fn();
 
-vi.mock("@data", () => ({ coerce_numeric_key: (id) => Number(id) || id, upsert_story_vectors: vi.fn().mockResolvedValue(undefined) }));
+const mock_upsert_story_vectors = vi.fn().mockResolvedValue(undefined);
+const mock_embedder = { ready: false, get_model_key: () => "mock-model", embed: vi.fn() };
+const mock_load_dequantized_vectors = vi.fn().mockResolvedValue(new Map());
 
-vi.mock("@media", () => ({ embedder: { ready: false, get_model_key: () => "mock-model", embed: vi.fn() } }));
+vi.mock("@data", () => ({ coerce_numeric_key: (id) => Number(id) || id, upsert_story_vectors: (...args) => mock_upsert_story_vectors(...args) }));
+
+vi.mock("@media", () => ({ embedder: mock_embedder }));
 
 vi.mock("@state", () => ({ session: mock_session }));
 
@@ -26,7 +30,7 @@ vi.mock("./turns.js", () => ({ run_memory_consolidation_step: (...args) => mock_
 
 vi.mock("./transport.js", () => ({ get_transport: () => ({ stream: vi.fn() }) }));
 
-vi.mock("./vectors.js", () => ({ load_dequantized_vectors: vi.fn().mockResolvedValue(new Map()) }));
+vi.mock("./vectors.js", () => ({ load_dequantized_vectors: (...args) => mock_load_dequantized_vectors(...args) }));
 
 const { write_back_turn_state } = await import("./caretaker.js");
 
@@ -52,6 +56,9 @@ describe("caretaker run_consolidation_pass", () => {
     mock_session.active_user = { id: "ORION", name: "Orion" };
     mock_session.active_fractal = { id: "NOVA", name: "Nova City" };
     mock_session.feed = [];
+    mock_embedder.ready = false;
+    mock_embedder.embed.mockReset();
+    mock_load_dequantized_vectors.mockResolvedValue(new Map());
     mock_run_memory_consolidation_step.mockResolvedValue({ target: "AI", parse_succeeded: true, _thought_process: "", fields: {}, brackets: [] });
   });
 
@@ -117,6 +124,42 @@ describe("caretaker run_consolidation_pass", () => {
       const second_call = mock_run_memory_consolidation_step.mock.calls[1][0];
       expect(second_call.target_entity_key).toBe("USER");
       expect(mock_session.back_shot_cursor).toBe(2);
+    } finally {
+      warn_spy.mockRestore();
+    }
+  });
+
+  it("embeds and upserts first caretaker memories when existing vector map is empty", async () => {
+    const warn_spy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      mock_embedder.ready = true;
+      mock_embedder.embed.mockResolvedValueOnce([new Float32Array([1, 0, 0, 0])]);
+      mock_load_dequantized_vectors.mockResolvedValueOnce(new Map());
+      mock_session.feed = [...make_round_rows(1), ...make_round_rows(2), ...make_round_rows(3), ...make_round_rows(4)];
+      mock_run_memory_consolidation_step.mockResolvedValueOnce({
+        target: "AI",
+        parse_succeeded: true,
+        _thought_process: "",
+        fields: { past: "[ROOFTOP_PACT: Swore never to betray each other]" },
+        brackets: [],
+      });
+
+      await write_back_turn_state({
+        ai: mock_session.active_ai,
+        user: mock_session.active_user,
+        fractal: mock_session.active_fractal,
+        round: 4,
+        outcome: { character_turn: { prose: "AI prose 4" } },
+      });
+      await flush_background_pass();
+
+      expect(mock_embedder.embed).toHaveBeenCalledWith(["Swore never to betray each other"]);
+      expect(mock_upsert_story_vectors).toHaveBeenCalledTimes(1);
+      const upserted = mock_upsert_story_vectors.mock.calls[0][0];
+      expect(upserted).toHaveLength(1);
+      expect(upserted[0]).toMatchObject({ memory_id: "AI:ROOFTOP_PACT", model_key: "mock-model" });
+      expect(upserted[0].vec_i8).toBeInstanceOf(Int8Array);
+      expect(upserted[0].scale).toBeGreaterThan(0);
     } finally {
       warn_spy.mockRestore();
     }
