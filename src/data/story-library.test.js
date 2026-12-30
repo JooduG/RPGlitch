@@ -152,6 +152,12 @@ describe("src/data/db.js & story-library.js", () => {
       expect(logs.some((entry) => entry.meta?.type === "STORY_START")).toBe(true);
     });
 
+    it("persists the selected narrative_style onto the story row", async () => {
+      const story_id = await create_from_selection({ ai_id: null, user_id: null, fractal_id: null, narrative_style: "borges", story_title: "Borges Run" });
+      const story = await db.stories.get(story_id);
+      expect(story.narrative_style).toBe("borges");
+    });
+
     it("canonicalizes string story ids to numbers at rest", async () => {
       const story_id = String(await seed_story());
       const written = await log_message("hi", "ai", "Glitch", { story_id });

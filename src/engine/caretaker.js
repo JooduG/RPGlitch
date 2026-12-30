@@ -37,7 +37,7 @@ export async function write_back_turn_state({ ai, fractal, user, round, outcome,
 
   const save_promises = [session.active_ai, session.active_fractal, session.active_user]
     .filter((entity) => entity)
-    .map((entity) => session.save_entity(entity));
+    .map((entity) => session.save_entity(entity, { story_only: true }));
   save_promises.push(session.save(session.round));
 
   await Promise.allSettled(save_promises);
@@ -225,7 +225,7 @@ async function apply_caretaker_deltas({ target_entity, target_key, target_entity
 
   if (has_changes) {
     caretaker_empty_streaks.delete(target_entity_key);
-    await session.save_entity(target_entity);
+    await session.save_entity(target_entity, { story_only: true });
     // Mark rows taken only once a change actually landed: parsed-but-empty
     // passes leave their rows eligible so the next same-target pass can
     // still record facts this pass declined to write.

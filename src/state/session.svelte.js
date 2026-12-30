@@ -21,6 +21,7 @@ import {
   load_round_checkpoint,
   log_message as write_log_message,
   mark_caretaken as write_mark_caretaken,
+  normalize_entity,
   patch_log_meta as write_patch_log_meta,
   set_active_session_id,
   update_log_attachment,
@@ -378,10 +379,19 @@ export class SessionStore {
         this.round = round_override;
       }
 
+      const snapshots = story.entity_snapshots && typeof story.entity_snapshots === "object" ? story.entity_snapshots : null;
+      const has_snapshot = (slot) => snapshots?.[slot] && typeof snapshots[slot] === "object" && Object.keys(snapshots[slot]).length > 0;
+
       const [user_data, ai_data, fractal_data] = await Promise.all([
-        /** @type {Promise<SimulationEntity | null>} */ (entities.get(story.user_id, "character")),
-        /** @type {Promise<SimulationEntity | null>} */ (entities.get(story.ai_id || "unknown_ai", "character")),
-        /** @type {Promise<SimulationEntity | null>} */ (entities.get(story.fractal_id, "fractal")),
+        has_snapshot("user") ?
+          Promise.resolve(normalize_entity(snapshots.user))
+        : /** @type {Promise<SimulationEntity | null>} */ (entities.get(story.user_id, "character")),
+        has_snapshot("ai") ?
+          Promise.resolve(normalize_entity(snapshots.ai))
+        : /** @type {Promise<SimulationEntity | null>} */ (entities.get(story.ai_id || "unknown_ai", "character")),
+        has_snapshot("fractal") ?
+          Promise.resolve(normalize_entity(snapshots.fractal))
+        : /** @type {Promise<SimulationEntity | null>} */ (entities.get(story.fractal_id, "fractal")),
       ]);
 
       // Missing cast records must clear the slot, never leak the previous
@@ -430,11 +440,37 @@ export class SessionStore {
 
   /**
    * @param {SimulationEntity} entity
+   * @param {{ story_only?: boolean }} [options={}]
    */
-  async save_entity(entity) {
+  async save_entity(entity, { story_only = false } = {}) {
     try {
       const entity_payload = $state.snapshot(entity);
-      await entities.upsert(entity_payload);
+      if (!story_only) {
+        await entities.upsert(entity_payload);
+      }
+
+      if (this.active_id != null && this.active_story) {
+        const snapshots =
+          this.active_story.entity_snapshots && typeof this.active_story.entity_snapshots === "object" ? { ...this.active_story.entity_snapshots } : {};
+        let updated_snapshot = false;
+        if (this.active_ai?.id === entity.id) {
+          snapshots.ai = entity_payload;
+          updated_snapshot = true;
+        }
+        if (this.active_user?.id === entity.id) {
+          snapshots.user = entity_payload;
+          updated_snapshot = true;
+        }
+        if (this.active_fractal?.id === entity.id) {
+          snapshots.fractal = entity_payload;
+          updated_snapshot = true;
+        }
+        if (updated_snapshot) {
+          this.active_story.entity_snapshots = snapshots;
+          await db.stories.update(coerce_numeric_key(this.active_id), { entity_snapshots: snapshots, updated_at: Date.now() });
+        }
+      }
+
       if (this.active_ai?.id === entity.id) Object.assign(this.active_ai, entity);
       if (this.active_user?.id === entity.id) Object.assign(this.active_user, entity);
       if (this.active_fractal?.id === entity.id) Object.assign(this.active_fractal, entity);

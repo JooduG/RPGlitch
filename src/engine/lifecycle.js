@@ -92,6 +92,10 @@ async function create_entity_with_profile(type, draft = {}, options = {}) {
   // Backstop: the sorter must never wipe an explicitly provided summary.
   if (summary && !entity.summary) entity.summary = summary;
   if (raw_color) entity.signature_color = raw_color;
+  if (!entity.handle || entity.handle === "NEW_CHARACTER" || entity.handle === "NEW_FRACTAL") {
+    entity.handle = "";
+    entity = normalize_entity(entity);
+  }
   // Profile application reserves asset keys; apply the draft picture here
   // so imported images (card PNGs, paste-image imports) are not dropped.
   const draft_picture = [draft?.profile_picture, draft?.portrait, draft?.avatar_url].find((value) => typeof value === "string" && value.trim());

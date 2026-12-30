@@ -140,4 +140,35 @@ describe("SessionStore (session)", () => {
     expect(updated?.meta?.telemetry?.physics).toEqual({ step_distance: 0.2, flags: [] });
     expect(updated?.meta?.telemetry?.post_physics).toEqual({ step_distance: 0.05, flags: [] });
   });
+
+  it("scopes story_only save_entity writes to story.entity_snapshots without polluting db.entities", async () => {
+    const story_a = await seed_story(1);
+    await session.set_active(String(story_a));
+
+    const updated_ai = { ...session.active_ai, past: "[EVENT_1: Silas kissed her desperately]" };
+    await session.save_entity(updated_ai, { story_only: true });
+
+    const global_ai = await db.entities.get(AI_ID);
+    expect(global_ai.past).toBe("");
+
+    const saved_story_a = await db.stories.get(story_a);
+    expect(saved_story_a.entity_snapshots.ai.past).toBe("[EVENT_1: Silas kissed her desperately]");
+
+    const story_b = await db.stories.add({
+      title: "Fresh Story B",
+      ai_id: AI_ID,
+      user_id: USER_ID,
+      fractal_id: FRACTAL_ID,
+      entity_snapshots: {
+        ai: base_entity(AI_ID, "Silas", "character"),
+        user: base_entity(USER_ID, "You", "character"),
+        fractal: base_entity(FRACTAL_ID, "Nova City", "fractal"),
+      },
+      round: 0,
+      created_at: Date.now(),
+      updated_at: Date.now(),
+    });
+    await session.sync(String(story_b));
+    expect(session.active_ai.past).toBe("");
+  });
 });

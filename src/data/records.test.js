@@ -26,6 +26,12 @@ describe("normalize_entity id (F65: UUID backend id, handle is the editable slug
     expect(create_entity("character", { id: "my hero!!" }).handle).toBe("MY_HERO");
   });
 
+  it("replaces placeholder NEW_CHARACTER / NEW_FRACTAL handles when a real name is present", () => {
+    expect(normalize_entity({ handle: "NEW_CHARACTER", name: "Elias Vance" }).handle).toBe("ELIAS_VANCE");
+    expect(normalize_entity({ handle: "NEW_FRACTAL", name: "Rain Building" }).handle).toBe("RAIN_BUILDING");
+    expect(normalize_entity({ handle: "NEW_CHARACTER", name: "New Character" }).handle).toBe("NEW_CHARACTER");
+  });
+
   it("falls back to ENTITY when neither id nor name yields a slug", () => {
     expect(normalize_entity({ id: "!!!", name: "!!!" }).handle).toBe("ENTITY");
   });

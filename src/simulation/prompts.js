@@ -319,21 +319,65 @@ function render_entity_character(entity, tag_name, is_counterpart, see_hidden, s
  * @returns {string}
  */
 function render_narrative_style_block(style_key) {
-  const record = typeof style_key === "string" ? NARRATIVE_STYLES[style_key] : null;
-  if (!record || record.id === "default" || !record.prompt?.trim()) return "";
+  const normalized = typeof style_key === "string" ? style_key.trim() : "";
+  const record = normalized ? NARRATIVE_STYLES[normalized] : null;
+  if (normalized && normalized !== "default" && (!record || !record.prompt?.trim())) {
+    console.warn(`[Prompts] Narrative style "${normalized}" not found or has empty prompt — omitting <NARRATIVE_STYLE>.`);
+    return "";
+  }
+  if (!record || record.id === "default" || !record.prompt?.trim()) {
+    console.debug("[Prompts] compile_prompt narrative_style:", normalized || "default", "-> omitted");
+    return "";
+  }
+  console.debug("[Prompts] compile_prompt narrative_style:", normalized, "->", record.id);
   return `  <NARRATIVE_STYLE id="${String(record.id).toUpperCase()}" voice="${record.name || record.id}">\n    ${record.prompt.trim()}\n  </NARRATIVE_STYLE>`;
 }
 
 /**
+ * Ensures no two entities in the active trio share a handle in one prompt.
+ * Returns shallow clones with disambiguated handles (e.g., `HANDLE_2`) only
+ * when a collision occurs.
+ */
+function disambiguate_entity_handles(entities = {}) {
+  const used = new Set();
+  const next = { ...entities };
+  for (const role of ["AI", "USER", "FRACTAL"]) {
+    const entity = entities[role];
+    if (!entity) continue;
+    const base = String(entity.handle || entity.id || role)
+      .trim()
+      .toUpperCase();
+    let candidate = base;
+    let suffix = 2;
+    while (used.has(candidate)) {
+      candidate = `${base}_${suffix++}`;
+    }
+    used.add(candidate);
+    if (candidate !== base || !entity.handle) {
+      next[role] = { ...entity, handle: candidate };
+    }
+  }
+  return next;
+}
+
+/**
  * Builds an uppercase `@HANDLE -> display name` lookup map from an entity list.
+ * Disambiguates colliding handles deterministically (`HANDLE_2`, ...).
  * @param {Array<Record<string, any> | null | undefined>} entities
  * @returns {Record<string, string>}
  */
 export function build_cast_map(entities = []) {
   const cast_map = {};
   for (const entity of entities) {
-    const handle = entity?.handle || entity?.id;
-    if (handle && entity?.name) cast_map[String(handle).trim().toUpperCase()] = String(entity.name);
+    const raw_handle = entity?.handle || entity?.id;
+    if (!raw_handle || !entity?.name) continue;
+    const base = String(raw_handle).trim().toUpperCase();
+    let handle = base;
+    let suffix = 2;
+    while (Object.prototype.hasOwnProperty.call(cast_map, handle)) {
+      handle = `${base}_${suffix++}`;
+    }
+    cast_map[handle] = String(entity.name);
   }
   return cast_map;
 }
@@ -532,9 +576,10 @@ function build_world_blocks({ fractal, ai, user, entities, see_hidden, is_fracta
 
 export function compile_prompt({ core = "character", round = 1, entities = {}, history = [], task_options = {} }) {
   const core_key = String(core || "character").toUpperCase();
-  const ai = entities.AI || null;
-  const user = entities.USER || null;
-  const fractal = entities.FRACTAL || null;
+  const safe_entities = disambiguate_entity_handles(entities);
+  const ai = safe_entities.AI || null;
+  const user = safe_entities.USER || null;
+  const fractal = safe_entities.FRACTAL || null;
 
   const resolved_core_key = PURPOSE_CORES[core_key] ? core_key : "CHARACTER";
   if (resolved_core_key !== core_key) {
@@ -545,7 +590,7 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
   const identity = resolved_core_key.toLowerCase();
   const slim_entities = resolved_core_key === "CARETAKER" && !task_options.input_data;
 
-  const core_context = build_prompt_core_context({ entities, ai, user, fractal, see_hidden, slim_entities, task_options, round });
+  const core_context = build_prompt_core_context({ entities: safe_entities, ai, user, fractal, see_hidden, slim_entities, task_options, round });
 
   const b1 = resolved_core_key === "VISUALIZER" ? render_block_1_visualizer_system() : render_block_1_system();
   const is_fractal_counterpart = see_hidden === "own";
@@ -554,7 +599,7 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
     fractal,
     ai,
     user,
-    entities,
+    entities: safe_entities,
     see_hidden,
     is_fractal_counterpart,
     visual_only,
@@ -582,7 +627,7 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
 
   const resolved_memories =
     see_hidden !== "none" && !slim_entities && memory_tokens > 0 ?
-      resolve_prompt_memories({ ai, user, fractal, entities, see_hidden, is_fractal_counterpart, recent_entries, task_options, memory_tokens })
+      resolve_prompt_memories({ ai, user, fractal, entities: safe_entities, see_hidden, is_fractal_counterpart, recent_entries, task_options, memory_tokens })
     : [];
 
   const history_block = build_history_block(resolved_memories, recent_block_with_tail);

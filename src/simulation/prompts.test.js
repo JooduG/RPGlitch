@@ -1,5 +1,5 @@
 import { ENTITY_TAXONOMY, NARRATIVE_STYLES } from "@definitions";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { PURPOSE_CORES, compile_prompt, fetch_image_prompt, unwrap_taxonomy_keys } from "./prompts.js";
 
 const entity = (over = {}) => ({
@@ -422,5 +422,51 @@ describe("prompt pipeline fixes", () => {
       task_options: { image_prompt: "a hero", narrative_style: sample_style_key },
     });
     expect(visualizer).not.toContain("<NARRATIVE_STYLE");
+  });
+
+  it("renders Borges <NARRATIVE_STYLE> block at round 0 and warns on unknown non-default style keys", () => {
+    const prologue = compile_prompt({
+      core: "CHARACTER",
+      round: 0,
+      entities: make_entities({
+        AI: { name: "Elias", handle: "ELIAS" },
+        USER: { name: "Mara", handle: "MARA" },
+        FRACTAL: { name: "Rain Building", handle: "RAIN_BUILDING" },
+      }),
+      history: [],
+      task_options: { narrative_style: "borges", pov: "third" },
+    });
+    expect(prologue).toContain('<NARRATIVE_STYLE id="BORGES" voice="Borges">');
+    expect(prologue.match(/<NARRATIVE_STYLE/g)?.length).toBe(1);
+    expect(prologue).toContain("<MAIN_CHARACTER");
+    expect(prologue).toContain("You are Elias, the **main character** of Rain Building. Mara is also here.");
+    expect(prologue).not.toContain("You are AI");
+
+    const warn_spy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const missing = compile_prompt({
+      core: "CHARACTER",
+      round: 1,
+      entities: make_entities(),
+      history: [],
+      task_options: { narrative_style: "nonexistent_style" },
+    });
+    expect(missing).not.toContain("<NARRATIVE_STYLE");
+    expect(warn_spy).toHaveBeenCalledWith(expect.stringContaining("nonexistent_style"));
+    warn_spy.mockRestore();
+  });
+
+  it("disambiguates duplicate handles across entities in one compiled prompt", () => {
+    const prompt = compile_prompt({
+      core: "CHARACTER",
+      round: 1,
+      entities: make_entities({
+        AI: { name: "Elias", handle: "NEW_CHARACTER" },
+        USER: { name: "Mara", handle: "NEW_CHARACTER" },
+        FRACTAL: { name: "Rain Building", handle: "RAIN_BUILDING" },
+      }),
+      history: [],
+    });
+    expect(prompt).toContain('<MAIN_CHARACTER handle="NEW_CHARACTER" name="Elias">');
+    expect(prompt).toContain('<COUNTERPART handle="NEW_CHARACTER_2" name="Mara">');
   });
 });

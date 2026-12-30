@@ -344,7 +344,7 @@ async function stream_fractal_beat(prompt, { node_id, signal = null, start_with 
   return { raw: raw || "", think, prose };
 }
 
-async function resolve_opening_prologue({ node_id, user_quadrant, fractal_quadrant, signal }) {
+async function resolve_opening_prologue({ node_id, ai_quadrant, user_quadrant, fractal_quadrant, signal }) {
   // Optional user-written opening text overrides the fractal leg verbatim
   // (one-shot: consumed here so a later begin never replays it).
   const user_opening = String(app.prologue || "").trim();
@@ -357,7 +357,7 @@ async function resolve_opening_prologue({ node_id, user_quadrant, fractal_quadra
   const prologue_prompt = compile_prompt({
     core: "CHARACTER",
     round: 0,
-    entities: { USER: user_quadrant, FRACTAL: fractal_quadrant },
+    entities: { AI: ai_quadrant, USER: user_quadrant, FRACTAL: fractal_quadrant },
     task_options: { narrative_style: session.active_story?.narrative_style ?? null, pov: "third" },
   });
   let streamed_prologue = "";
@@ -401,6 +401,7 @@ async function generate_opening(story_id, { signal = null } = {}) {
   execution.loading = true;
 
   try {
+    const ai_quadrant = normalize_entity(session.active_ai || app.selected_ai || {});
     const user_quadrant = normalize_entity(session.active_user || app.selected_user || {});
     const fractal_quadrant = normalize_entity(session.active_fractal || app.selected_fractal || {});
 
@@ -416,7 +417,7 @@ async function generate_opening(story_id, { signal = null } = {}) {
       attachments: [],
     });
 
-    const prologue = await resolve_opening_prologue({ node_id, user_quadrant, fractal_quadrant, signal });
+    const prologue = await resolve_opening_prologue({ node_id, ai_quadrant, user_quadrant, fractal_quadrant, signal });
     if (!prologue) return null;
 
     await session.edit_entry(node_id, prologue.prose, { think: prologue.think });

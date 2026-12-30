@@ -50,6 +50,8 @@ function normalize_entity_id(raw_id) {
   return UUID_PATTERN.test(canonical) ? canonical : generate_uuid().toUpperCase();
 }
 
+const PLACEHOLDER_HANDLES = new Set(["NEW_CHARACTER", "NEW_FRACTAL"]);
+
 /**
  * Normalizes the visible, editable `@handle` slug. Falls back to a
  * name-derived slug, then to "ENTITY" (roster validation flags real dupes).
@@ -59,9 +61,15 @@ function normalize_entity_id(raw_id) {
  * @returns {string}
  */
 function normalize_entity_handle(raw_handle, fallback_name = "") {
+  const cleaned_name = sanitize_entity_id(fallback_name ?? "");
+  const has_real_name = Boolean(
+    cleaned_name && !PLACEHOLDER_HANDLES.has(cleaned_name) && !UUID_PATTERN.test(cleaned_name) && ENTITY_TAXONOMY.id.pattern.test(cleaned_name),
+  );
   for (const candidate of [raw_handle, fallback_name]) {
     const cleaned = sanitize_entity_id(candidate ?? "");
-    if (cleaned && !UUID_PATTERN.test(cleaned) && ENTITY_TAXONOMY.id.pattern.test(cleaned)) return cleaned;
+    if (!cleaned || UUID_PATTERN.test(cleaned) || !ENTITY_TAXONOMY.id.pattern.test(cleaned)) continue;
+    if (PLACEHOLDER_HANDLES.has(cleaned) && has_real_name) continue;
+    return cleaned;
   }
   return "ENTITY";
 }
