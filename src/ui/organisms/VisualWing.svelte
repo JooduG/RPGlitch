@@ -158,7 +158,6 @@
   </div>
 
   <SourceField
-    mode="image"
     bind:value={profile_state.char.modifiers.prompt}
     disabled={!profile_state.is_editing || is_prompt_busy}
     busy={is_prompt_busy}

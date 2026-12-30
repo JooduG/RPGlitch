@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetch_web, validate_image, validate_url } from "./ingestion.js";
+import { fetch_web, sanitize_extracted_field, validate_image, validate_url } from "./ingestion.js";
 
 describe("validate_url", () => {
   it("accepts https URLs and rejects invalid or unsafe schemes", () => {
@@ -34,11 +34,9 @@ describe("fetch_web", () => {
     delete window.fetch_web;
   });
 
-  it("fetches and extracts plain text through window.fetch_web", async () => {
-    window.fetch_web = vi.fn().mockResolvedValue({ status: 200, text: async () => "<article><p>Lore paragraph.</p><script>bad()</script></article>" });
-
-    const result = await fetch_web("https://example.com/lore");
-    expect(result).toEqual({ url: "https://example.com/lore", text: "Lore paragraph." });
+  it("rejects non-image responses from super-fetch", async () => {
+    window.fetch_web = vi.fn().mockResolvedValue({ status: 200, blob: async () => new Blob(["not image"], { type: "text/html" }) });
+    await expect(fetch_web("https://example.com/page")).rejects.toThrow("not an image");
   });
 
   it("rejects non-2xx responses from super-fetch", async () => {
@@ -47,16 +45,8 @@ describe("fetch_web", () => {
   });
 });
 
-describe("extract_entity_name & sanitize_extracted_field", () => {
-  it("extracts explicit names from profile fields or raw source text and ignores New Character", async () => {
-    const { extract_entity_name, sanitize_extracted_field } = await import("./ingestion.js");
-
-    expect(extract_entity_name({ name: "Mira Solberg" })).toBe("Mira Solberg");
-    expect(extract_entity_name({ name: "New Character", character_name: "Kaelen Frost" })).toBe("Kaelen Frost");
-    expect(extract_entity_name({ name: "New Character" }, "Mira Solberg is a quiet archivist.")).toBe("Mira Solberg");
-    expect(extract_entity_name({ name: "New Character" }, "Name: Vespera Thorne\nCold and calculating.")).toBe("Vespera Thorne");
-    expect(extract_entity_name({ name: "New Character" }, "")).toBe("");
-
+describe("sanitize_extracted_field", () => {
+  it("strips placeholder boilerplate and keeps real bracket content", () => {
     expect(sanitize_extracted_field("A description of their current mood...")).toBe("");
     expect(sanitize_extracted_field("Describe their appearance here")).toBe("");
     expect(sanitize_extracted_field("[MOOD: alert]")).toBe("[MOOD: alert]");

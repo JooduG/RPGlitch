@@ -4,10 +4,9 @@
  * extracted from Console.svelte. The component keeps derived labels, audio
  * controls, and the $effect glue that drives this state.
  */
-import { export_story_record, reset_database, stories } from "@data";
+import { reset_database, stories } from "@data";
 import { chrono_engine, generate_closing, generate_user_draft } from "@engine";
 import { app, execution, session } from "@state";
-import { download_markdown_file } from "@utils";
 import { tick } from "svelte";
 
 /** True for epilogue entries belonging to the currently active story. */
@@ -24,7 +23,6 @@ export class ConsoleState {
   textarea = $state();
   show_end_story_modal = $state(false);
   is_ending_story = $state(false);
-  is_exporting = $state(false);
   is_rewinding = $state(false);
   is_confirming_reset = $state(false);
 
@@ -136,19 +134,6 @@ export class ConsoleState {
       console.error("[Rewind Error]", error);
     } finally {
       this.is_rewinding = false;
-    }
-  }
-
-  async handle_export_story() {
-    if (this.is_exporting || !session.active_id) return;
-    this.is_exporting = true;
-    try {
-      const { markdown, filename } = await export_story_record(session.active_id, session.active_story);
-      download_markdown_file(filename, markdown);
-    } catch (error) {
-      console.error("[Export Error]", error);
-    } finally {
-      this.is_exporting = false;
     }
   }
 

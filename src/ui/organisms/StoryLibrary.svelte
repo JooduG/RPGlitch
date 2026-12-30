@@ -1,14 +1,13 @@
 <script>
   /**
    * @file src/ui/organisms/StoryLibrary.svelte
-   * Story archive manager with story switching, inline rename persistence, markdown export, and delete confirmation.
+   * Story archive manager with story switching, inline rename persistence, and delete confirmation.
    */
   import { Accordion } from "@atoms";
-  import { export_story_record, stories } from "@data";
+  import { stories } from "@data";
   import { item_in } from "@media";
   import { Dialog, StoryCard } from "@molecules";
   import { app, execution, session } from "@state";
-  import { download_markdown_file } from "@utils";
 
   let story_cache = $state([]);
   let pending_delete = $state(null);
@@ -51,15 +50,6 @@
     }
   }
 
-  async function export_story(story) {
-    try {
-      const { markdown, filename } = await export_story_record(story.id, story);
-      download_markdown_file(filename, markdown);
-    } catch (error) {
-      console.error(`Export failed: ${error.message}`, error);
-    }
-  }
-
   function request_delete(story) {
     pending_delete = story;
     show_delete_dialog = true;
@@ -89,13 +79,7 @@
     <div class="grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-standard">
       {#each story_cache as story (story.id)}
         <div class="min-w-0" in:item_in>
-          <StoryCard
-            {story}
-            active={is_active_story(story.id)}
-            onclick={() => load_story(story.id)}
-            onrename={rename_story}
-            onexport={export_story}
-            ondelete={request_delete} />
+          <StoryCard {story} active={is_active_story(story.id)} onclick={() => load_story(story.id)} onrename={rename_story} ondelete={request_delete} />
         </div>
       {/each}
     </div>

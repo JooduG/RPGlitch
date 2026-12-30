@@ -372,7 +372,6 @@
                 await session.clear_active();
                 app.set_view("storyboard");
               }} />
-            <Button label="Export Story" variant="primary" size="small" busy={console_state.is_exporting} onclick={() => console_state.handle_export_story()} />
             <Button
               label={console_state.is_rewinding ? "Rewinding…" : "⟲ Keep Chatting"}
               variant="secondary"

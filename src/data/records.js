@@ -138,21 +138,6 @@ export function create_entity(type = "character", overrides = {}) {
 }
 
 /**
- * Strips volatile persistence metadata (`created_at`, `updated_at`) from a
- * normalized entity record for portable JSON export. The backend `id` and
- * readable `handle` travel with the export so a re-import keeps working
- * references; imports without a valid UUID get a fresh one on normalize.
- *
- * @param {object} entity
- * @returns {object} cloned entity without volatile persistence metadata
- */
-export function serialize_entity_for_export(entity) {
-  const normalized = normalize_entity(entity);
-  const { created_at: _created_at, updated_at: _updated_at, ...exportable } = normalized;
-  return exportable;
-}
-
-/**
  * Applies a flat structured profile onto a freshly created entity, mapping flat
  * keys onto the flat 6-key temporal schema. Mutates and returns `entity`.
  *

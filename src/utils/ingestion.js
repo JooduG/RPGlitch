@@ -4,9 +4,8 @@
  * validation, and Perchance `super-fetch-plugin` web ingestion.
  */
 
-import { IMAGE_POLICY, LENGTH_THRESHOLDS } from "@config";
+import { IMAGE_POLICY } from "@config";
 import { resolve_perchance_plugin } from "./dom.js";
-import { html_to_plain_text } from "./html.js";
 
 /**
  * Binary magic-byte header validators for supported image formats.
@@ -181,39 +180,18 @@ async function execute_fetch(url) {
 }
 
 /**
- * Extracts either a validated image data URL or readable plain text from a fetch response.
- * @param {string} url
- * @param {any} response
- * @param {{ as_image?: boolean, budget: number }} options
- * @returns {Promise<{ url: string, text: string } | { url: string, data_url: string }>}
- */
-async function extract_fetched_payload(url, response, { as_image, budget }) {
-  if (as_image) {
-    const blob = await blob_from_response(response);
-    if (!blob.type?.startsWith("image/")) throw new Error("That URL is not an image.");
-    return { url, data_url: await blob_to_data_url(blob) };
-  }
-
-  const html = typeof response?.text === "function" ? await response.text() : String(response?.responseText ?? response?.body ?? response ?? "");
-  const text = html_to_plain_text(html, { max_chars: budget });
-  if (!text.trim()) throw new Error("No readable text found on that page.");
-  return { url, text };
-}
-
-/**
- * Fetches a web resource for ingestion, returning plain text or an image data URL.
+ * Fetches an image URL and returns its data URL.
  * @param {string} raw_url
- * @param {{ allow_http?: boolean, allowed_hosts?: string[], max_chars?: number, as_image?: boolean }} [options={}]
- * @returns {Promise<{ url: string, text: string } | { url: string, data_url: string }>}
+ * @param {{ allow_http?: boolean, allowed_hosts?: string[] }} [options={}]
+ * @returns {Promise<{ url: string, data_url: string }>}
  */
 export async function fetch_web(raw_url, options = {}) {
   const url = validate_url(raw_url, options);
-  const budget = options.max_chars || LENGTH_THRESHOLDS.INGESTION;
   const response = await execute_fetch(url);
-  return extract_fetched_payload(url, response, { as_image: options.as_image, budget });
+  const blob = await blob_from_response(response);
+  if (!blob.type?.startsWith("image/")) throw new Error("That URL is not an image.");
+  return { url, data_url: await blob_to_data_url(blob) };
 }
-
-const GENERIC_ENTITY_NAMES = new Set(["new character", "new fractal", "unnamed", "unknown", "character", "fractal", "entity"]);
 
 const PLACEHOLDER_INSTRUCTION_RE =
   /^(?:a\s+description\s+of\b|describe\s+(?:their|the|this)\b|leave\s+(?:empty|blank)\b|insert\s+|placeholder\b|none\s+provided\b|n\/a$)/i;
@@ -240,44 +218,4 @@ export function sanitize_extracted_field(text) {
   const trimmed = text.trim();
   if (!trimmed || is_placeholder_instruction(trimmed)) return "";
   return trimmed;
-}
-
-/**
- * Extracts a canonical entity name from a structured profile object or raw source text,
- * ignoring generic defaults (`"New Character"`, `"New Fractal"`) and placeholder instructions.
- *
- * @param {Record<string, any> | null | undefined} profile
- * @param {string} [raw_source=""]
- * @returns {string}
- */
-export function extract_entity_name(profile, raw_source = "") {
-  const accept_name = (raw) => {
-    if (typeof raw !== "string") return "";
-    const cleaned = sanitize_extracted_field(raw).slice(0, 80);
-    return cleaned && !GENERIC_ENTITY_NAMES.has(cleaned.toLowerCase()) ? cleaned : "";
-  };
-
-  const candidates = [profile?.name, profile?.character_name, profile?.entity_name, profile?.title, profile?.identity?.name, profile?.data?.name];
-
-  for (const candidate of candidates) {
-    const cleaned = accept_name(candidate);
-    if (cleaned) return cleaned;
-  }
-
-  if (typeof raw_source === "string" && raw_source.trim()) {
-    const source = raw_source.trim();
-    const labeled = source.match(/^(?:entity\s+name|character\s+name|name)\s*:\s*([^\n\r,;]+)/im);
-    const labeled_name = accept_name(labeled?.[1]);
-    if (labeled_name) return labeled_name;
-
-    const heading = source.match(/^#+\s+([^\n\r]+)/m);
-    const heading_name = accept_name(heading?.[1]);
-    if (heading_name) return heading_name;
-
-    const leading_proper = source.match(/^([A-Z][a-zA-Z'’-]+(?:\s+[A-Z][a-zA-Z'’-]+){0,2})(?=\s*(?:is|was|has|had|stands|works|lives|,|\.|\(|—|-|:))/);
-    const proper_name = accept_name(leading_proper?.[1]);
-    if (proper_name) return proper_name;
-  }
-
-  return "";
 }

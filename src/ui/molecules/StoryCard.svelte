@@ -1,7 +1,7 @@
 <script>
   /**
    * @file src/ui/molecules/StoryCard.svelte
-   * Interactive story archive card with inline title editing, export, and delete actions.
+   * Interactive story archive card with inline title editing and delete actions.
    */
   import { Button, Icon, tooltip } from "@atoms";
   import { format_iso_date, get_signature_color } from "@utils";
@@ -22,10 +22,9 @@
    *    active?: boolean,
    *    onclick?: (e: MouseEvent) => void,
    *    ondelete?: ((story: StoryRecord) => void) | null,
-   *    onrename?: ((story: StoryRecord, title: string) => void) | null,
-   *    onexport?: ((story: StoryRecord) => void) | null
+   *    onrename?: ((story: StoryRecord, title: string) => void) | null
    *  }} */
-  let { story, active = false, onclick = () => {}, ondelete = null, onrename = null, onexport = null } = $props();
+  let { story, active = false, onclick = () => {}, ondelete = null, onrename = null } = $props();
 
   const signature_color = $derived(get_signature_color({ signature_color: story.signature_color }, "var(--color-gunmetal)"));
 
@@ -121,7 +120,7 @@
     </span>
   </div>
 
-  {#if onrename || onexport || ondelete}
+  {#if onrename || ondelete}
     <div
       class={[
         "pointer-events-auto relative z-20 flex shrink-0 items-center gap-tight transition-opacity duration-fast",
@@ -131,9 +130,6 @@
       ]}>
       {#if onrename && !is_editing_title}
         {@render CardAction("edit", "Edit Title", start_edit_title)}
-      {/if}
-      {#if onexport}
-        {@render CardAction("download", "Save Story (.md)", () => onexport(story))}
       {/if}
       {#if ondelete}
         {@render CardAction("trash", "Delete Story", () => ondelete(story), true)}

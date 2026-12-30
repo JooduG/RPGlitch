@@ -63,6 +63,7 @@ Apply the 4-tier veto cascade to temporal and tactile decisions:
 
 - **ALWAYS** verify utility, keyframe, and token names in [DESIGN.md](../../../DESIGN.md) or `src/media/design.css` before authoring Tailwind classes or animations.
 - **ALWAYS** gate `fly_card_in` / `fly_card_out` callers with `if (!motion.is_reduced)` and ensure any `setTimeout` fallback paired with `animationend`/`transitionend` exceeds the CSS duration (e.g., `CSS_DURATION + 50ms`).
+- **ALWAYS** commit state synchronously before launching `fly_card_in` (passing an `AbortSignal` to cancel on dismiss or re-select); never defer state mutations into `on_land`, block clicks with an in-flight boolean, or clear an existing slot before a replacement is committed.
 - **NEVER** call raw `document.startViewTransition()` or combine `view-transition-name` with Svelte `transition:` / `in:` / `out:` directives on the same DOM element.
 - **NEVER** add hover `transform` rules in theme CSS (`THEME_HOVER_TRANSFORM` `[HERESY]` in `audit-design.js`) or bypass `@media (hover: none), (pointer: coarse)` touch suppression.
 - **NEVER** use `transition-all` (`MOTION_TRANSITION_ALL`), `scale-0` (`MOTION_SCALE_ZERO`), layout box-model CSS transitions (`MOTION_LAYOUT_PROPS`), or `ease-in` on UI controls (`MOTION_EASE_IN`, except `fly_card_out`'s JS `EXIT_EASE`).

@@ -1,15 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { colorize_entity_mentions, safe_html } from "./actions.js";
-import {
-  download_json_file,
-  download_markdown_file,
-  download_blob,
-  ensure_theme_tokens,
-  resolve_ms,
-  resolve_number,
-  resolve_px,
-  resolve_string,
-} from "./dom.js";
+import { ensure_theme_tokens, resolve_ms, resolve_number, resolve_px, resolve_string } from "./dom.js";
 
 describe("CSS token resolvers", () => {
   /** @type {HTMLElement} */
@@ -81,28 +72,7 @@ describe("CSS token resolvers", () => {
   });
 });
 
-describe("downloads & theme hydration", () => {
-  it("downloads text and json files via object URLs", () => {
-    globalThis.URL.createObjectURL = vi.fn(() => "blob:mock-url");
-    globalThis.URL.revokeObjectURL = vi.fn();
-    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
-
-    expect(download_blob("story.txt", "Chapter 1", "text/plain;charset=utf-8")).toBe(true);
-    expect(download_json_file("data.json", { id: "test", val: 42 })).toBe(true);
-    expect(globalThis.URL.createObjectURL).toHaveBeenCalledTimes(2);
-    vi.restoreAllMocks();
-  });
-
-  it("downloads markdown files via object URLs", () => {
-    globalThis.URL.createObjectURL = vi.fn(() => "blob:mock-url");
-    globalThis.URL.revokeObjectURL = vi.fn();
-    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
-
-    expect(download_markdown_file("story.md", "# Chapter 1")).toBe(true);
-    expect(globalThis.URL.createObjectURL).toHaveBeenCalledTimes(1);
-    vi.restoreAllMocks();
-  });
-
+describe("theme hydration", () => {
   it("hydrates missing design tokens on documentElement", () => {
     ensure_theme_tokens();
     expect(document.documentElement.style.getPropertyValue("--color-frozen")).toBe("oklch(0.6 0.03 235)");

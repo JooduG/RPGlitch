@@ -17,15 +17,13 @@
 <script>
   /**
    * @file src/ui/organisms/CardHand.svelte
-   * Selection fan overlay and entity import modal for the Storyboard stage.
+   * Selection fan overlay for the Storyboard stage.
    */
-  import { Backdrop, Button, Icon, show_tooltip, Toggle, tooltip } from "@atoms";
-  import { create_entity as create_new, extract_card_from_png } from "@data";
-  import { import_entities } from "@engine";
+  import { Backdrop, show_tooltip, tooltip } from "@atoms";
+  import { create_entity as create_new } from "@data";
   import { fly_card_in, fly_card_out, freeze_card_transitions, motion } from "@media";
-  import { Modal, SourceField } from "@molecules";
-  import { app, execution } from "@state";
-  import { first_line_error, pick_random, SIGNATURE_COLORS } from "@utils";
+  import { app } from "@state";
+  import { pick_random, SIGNATURE_COLORS } from "@utils";
   import { tick } from "svelte";
   import { quartOut } from "svelte/easing";
   import { Spring } from "svelte/motion";
@@ -49,22 +47,12 @@
   let previously_focused = null;
   let opened_profile_from_hand = false;
 
-  let show_import_modal = $state(false);
   /** @type {AbortController | null} */
   let flight_controller = null;
   let cursor_x = $state(0);
   let scroll_angle = $state(0);
   const fan_spring = new Spring(0, { stiffness: 0.14, damping: 0.82 });
 
-  // Import modal state
-  let import_raw_text = $state("");
-  let import_image_data = $state(null);
-  let import_character = $state(true);
-  let import_fractal = $state(false);
-  let import_loading = $state(false);
-  let import_error_message = $state("");
-
-  const import_fetch_type = $derived(import_fractal && !import_character ? "fractal" : "character");
   const hand_title = $derived((card_hand_type && TITLES[card_hand_type]) || "Select Entity");
   const entity_list = $derived(
     card_hand_type === "ai" || card_hand_type === "user" ? app.characters
@@ -74,7 +62,7 @@
 
   const is_fractal_hand = $derived(card_hand_type === "fractal");
   const total_cards = $derived(entity_list.length);
-  const total_slots = $derived(total_cards + 2);
+  const total_slots = $derived(total_cards + 1);
   const card_step = $derived(
     is_fractal_hand ? Math.max(3.2, Math.min(5.2, 64 / Math.max(1, total_slots))) : Math.max(2.0, Math.min(3.4, 48 / Math.max(1, total_slots))),
   );
@@ -83,8 +71,7 @@
   const target_fan_rotation = $derived(motion.is_reduced ? 0 : -cursor_x * max_fan_tilt + scroll_angle);
   const fan_rotation = $derived(motion.is_reduced ? 0 : fan_spring.current);
   const total_span = $derived((total_slots - 1) * card_step + (total_cards > 0 ? action_gap : 0));
-  const import_angle = $derived(-total_span / 2);
-  const create_angle = $derived(import_angle + card_step);
+  const create_angle = $derived(-total_span / 2);
   const first_card_angle = $derived(create_angle + card_step + action_gap);
 
   $effect(() => {
@@ -128,7 +115,7 @@
   }
 
   function card_hand_out() {
-    if (motion.is_reduced || show_import_modal) return { duration: 0 };
+    if (motion.is_reduced) return { duration: 0 };
     return {
       duration: 220,
       css: (t) => {
@@ -155,60 +142,12 @@
     return null;
   }
 
-  function handle_import_source(info) {
-    if (info.kind === "error") {
-      import_error_message = info.message || "Failed to load source.";
-      return;
-    }
-    import_error_message = "";
-  }
-
-  async function execute_entity_import() {
-    if (!import_raw_text.trim()) {
-      import_error_message = "Please provide raw text to import.";
-      return;
-    }
-    if (!import_character && !import_fractal) {
-      import_error_message = "Please select at least one target to import (Character or Fractal).";
-      return;
-    }
-
-    import_loading = true;
-    import_error_message = "";
-    execution.intent_active = true;
-
-    try {
-      const created = await import_entities(import_raw_text, { import_character, import_fractal, image_data: import_image_data });
-      if (import_character && created.character) app.select_entity(card_hand_type === "user" ? "user" : "ai", created.character);
-      if (import_fractal && created.fractal) app.select_entity("fractal", created.fractal);
-
-      import_raw_text = "";
-      import_image_data = null;
-      await tick();
-      show_import_modal = false;
-      app.card_hand.open = false;
-    } catch (error) {
-      console.error("[CardHand] Failed to import entities:", error);
-      import_error_message = first_line_error(error, "Failed to import entities.");
-    } finally {
-      import_loading = false;
-      execution.intent_active = false;
-    }
-  }
-
   function handle_create_new() {
     opened_profile_from_hand = true;
     const type = card_hand_type === "fractal" ? "fractal" : "character";
     const draft = create_new(type, { name: `New ${type === "character" ? "Character" : "Fractal"}`, signature_color: pick_random(SIGNATURE_COLORS) });
     app.open_profile(draft, card_hand_type);
     app.card_hand.open = false;
-  }
-
-  function handle_open_import() {
-    import_character = card_hand_type !== "fractal";
-    import_fractal = card_hand_type === "fractal";
-    import_error_message = "";
-    queueMicrotask(() => (show_import_modal = true));
   }
 
   function cancel_flight() {
@@ -330,12 +269,12 @@
   }
 
   function handle_pointer_move(e) {
-    if (!is_open || show_import_modal || motion.is_reduced || hovered_index !== null) return;
+    if (!is_open || motion.is_reduced || hovered_index !== null) return;
     cursor_x = Math.max(-1, Math.min(1, (e.clientX / (window.innerWidth || 1000)) * 2 - 1));
   }
 
   function handle_wheel(e) {
-    if (!is_open || show_import_modal || motion.is_reduced || hovered_index !== null) return;
+    if (!is_open || motion.is_reduced || hovered_index !== null) return;
     const raw = e.deltaY || e.deltaX;
     if (!raw) return;
     const scale =
@@ -346,7 +285,7 @@
     scroll_angle = Math.max(-45, Math.min(45, scroll_angle + step));
   }
   function handle_window_keydown(e) {
-    if (!is_open || show_import_modal) return;
+    if (!is_open) return;
     if (e.key === "Escape") {
       close_hand();
       return;
@@ -442,7 +381,6 @@
         role="presentation"
         class="pointer-events-auto relative z-10 h-[calc(var(--spacing-grid-row-unit)*3.5)] w-full max-w-(--grid-width-max) origin-bottom pb-[calc(var(--spacing-grid-row-unit)*0.2)]"
         onclick={(e) => e.stopPropagation()}>
-        {@render FanSlot({ index: -2, angle: import_angle, z_index: 1, role_label: "Import", onclick: handle_open_import })}
         {@render FanSlot({ index: -1, angle: create_angle, z_index: 2, role_label: "Create New", onclick: handle_create_new })}
 
         {#each entity_list as entity, index (entity.id)}
@@ -462,50 +400,3 @@
     </div>
   </Backdrop>
 {/if}
-
-<Modal
-  bind:open={show_import_modal}
-  class="relative max-h-[92dvh] w-[clamp(26rem,92vw,44rem)] max-w-2xl overflow-y-auto rounded-standard shadow-standard"
-  on_close={() => {
-    show_import_modal = false;
-    import_error_message = "";
-  }}>
-  <div class="flex flex-col gap-tight font-sans">
-    {#if import_error_message}
-      <div class="rounded-standard border border-red/20 bg-red/10 p-standard text-whisper text-red">
-        {import_error_message}
-      </div>
-    {/if}
-
-    <SourceField
-      bind:value={import_raw_text}
-      bind:image_data={import_image_data}
-      type={import_fetch_type}
-      disabled={import_loading}
-      decode_png_card={extract_card_from_png}
-      on_source={handle_import_source}>
-      {#snippet status()}
-        <div class="flex items-center gap-standard">
-          <span class="type-uppercase-label text-frisk">Source Payload</span>
-          <div class="flex items-center gap-tight type-data text-frisk" style="--color-signature: oklch(from var(--color-white) l c h / 0.28);">
-            <Toggle size="small" label="Character" bind:value={import_character} disabled={import_loading} />
-            <Toggle size="small" label="Fractal" bind:value={import_fractal} disabled={import_loading} />
-          </div>
-        </div>
-      {/snippet}
-      {#snippet header_actions()}
-        <Button
-          variant="invisible"
-          size="small"
-          aria-label="Import entity"
-          actions={[tooltip]}
-          onclick={execute_entity_import}
-          busy={import_loading}
-          disabled={import_loading || (!import_character && !import_fractal)}>
-          <Icon name="download" class="size-icon-small" />
-          <span class="type-uppercase-label">Import</span>
-        </Button>
-      {/snippet}
-    </SourceField>
-  </div>
-</Modal>

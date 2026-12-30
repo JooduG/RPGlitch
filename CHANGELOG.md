@@ -16,6 +16,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+### Removed
+
+- **Full import/export purge**: Removed all entity import/export, story markdown export, and prose/URL Source Payload creation across 22 files (`-1,200+` lines). Deleted `src/data/card-codec.js`, `src/data/exporters.js`, `serialize_entity_for_export` (`src/data/records.js`), `import_entities`/`create_entity_with_profile` (`src/engine/lifecycle.js`, keeping `parse_entity_profile` for Profile Enhance), `download_blob`/`download_json_file`/`download_markdown_file` (`src/utils/dom.js`), `extract_entity_name` and HTML-text fetching (`src/utils/ingestion.js`), `html_to_plain_text`/`BLOCK_LEVEL_TAGS` (`src/utils/html.js`), `LENGTH_THRESHOLDS.INGESTION` (`src/config.js`), Profile export UI (`Profile.svelte`), CardHand Import fan slot/modal (`CardHand.svelte`), StoryLibrary/StoryCard Save Story (`StoryLibrary.svelte`, `StoryCard.svelte`), and Console Export Story (`Console.svelte`, `Console.svelte.js`). Simplified `SourceField.svelte` to image-only mode for `VisualWing.svelte`.
+
 ### Changed
 
 - **Deterministic premade IDs (`premade-<handle lowercase>`)**: Added `PREMADE_ID_PATTERN` (`/^premade-[a-z0-9_-]+$/`) to `normalize_entity_id()` in `src/data/records.js` so deterministic premade IDs pass through lowercase without being replaced by UUIDs; updated `seed_premades()` in `src/data/entity-repository.js` to mint `premade-${handle.toLowerCase()}` at seed time and removed the dead `premade.id` lookup while preserving handle dedupe; updated `src/data/records.test.js` and `src/data/db.test.js` with deterministic ID preservation, fresh-seed (10 premades), and re-seed no-duplicate assertions.

@@ -4,13 +4,12 @@
    * Entity profile modal orchestrating viewing, editing, time-travel inspection, and auxiliary wings.
    */
   import { Avatar, Button, Icon, Label, Shimmer, tooltip } from "@atoms";
-  import { serialize_character_card, serialize_entity_for_export } from "@data";
   import { FIELDS, FIELD_KEYS, HANDLE, POV, TEMPORAL_FIELD_SYNTAX } from "@definitions";
   import { embedder, motion } from "@media";
   import { BracketList, Dialog, MacroText, Modal, RawJson, TextField } from "@molecules";
   import { RelationalGraph, VisualWing, open_image_preview } from "@organisms"; // AudioWing disabled - saved for later
   import { app, execution, session } from "@state";
-  import { auto_resize, download_json_file, entity_avatar_props, format_datetime, get_signature_color, sanitize_entity_id } from "@utils";
+  import { auto_resize, entity_avatar_props, format_datetime, get_signature_color, sanitize_entity_id } from "@utils";
   import { onMount } from "svelte";
   import { fade } from "svelte/transition";
   import { ProfileState, normalize_field_value, parse_bracket_field } from "./Profile.svelte.js";
@@ -33,7 +32,6 @@
   // (and the storyboard card stuck at opacity 0 via its profile_open gate).
   let modal_open = $state(true);
 
-  let show_export_modal = $state(false);
   let _prev_has_wings = null;
 
   // --- DERIVED ---
@@ -164,23 +162,6 @@
     return trimmed.length >= 120 && !trimmed.includes("\n") && !trimmed.includes("[");
   }
 
-  function export_entity(format) {
-    if (!profile_state.char) return;
-    const slug =
-      String(profile_state.char.name || "entity")
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-+|-+$/g, "")
-        .slice(0, 48) || "entity";
-    const payload = { ...profile_state.char, type: entity_type };
-    if (format === "v2") {
-      download_json_file(`${slug}.v2.json`, serialize_character_card(payload));
-    } else {
-      download_json_file(`${slug}.json`, serialize_entity_for_export(payload));
-    }
-    show_export_modal = false;
-  }
-
   function enter_edit_mode() {
     if (!profile_state.can_edit) return;
     const scroll_top = info_container_el?.scrollTop || 0;
@@ -194,7 +175,7 @@
 <svelte:window
   onkeydown={(e) => {
     if (e.isComposing) return;
-    if (!profile_state.char || profile_state.show_delete_confirm || profile_state.pending_swap_confirm || show_export_modal) return;
+    if (!profile_state.char || profile_state.show_delete_confirm || profile_state.pending_swap_confirm) return;
     if (e.key !== "Enter" || e.shiftKey) return;
     const target = /** @type {HTMLElement} */ (e.target);
     if (target.tagName === "TEXTAREA" || target.tagName === "BUTTON" || target.isContentEditable || target.closest("[data-wings-container]")) return;
@@ -224,23 +205,10 @@
     cancel_label={`Keep ${is_fractal ? "fractal" : "character"}`}
     on_confirm={() => profile_state.delete(entity_type)} />
 
-  <Dialog
-    bind:open={show_export_modal}
-    title={`Export ${is_fractal ? "Fractal" : "Character"}`}
-    message="V2 Card is the standard character format for other apps (Tavern, Chub, Janitor). Keep in mind: some RPGlitch data - memories, vectors, seeds, styling - is lost when exporting as V2 Card. RPGlitch JSON is a full-fidelity backup."
-    layer="modal">
-    {#snippet footer()}
-      <div class="flex w-full gap-standard">
-        <Button variant="secondary" class="flex-1 justify-center" onclick={() => export_entity("v2")}>V2 Card (.json)</Button>
-        <Button variant="primary" class="flex-1 justify-center" onclick={() => export_entity("json")}>RPGlitch JSON (.json)</Button>
-      </div>
-    {/snippet}
-  </Dialog>
-
   <Modal
     bind:open={modal_open}
     animate={false}
-    dismissible={!profile_state.show_delete_confirm && !profile_state.pending_swap_confirm && !show_export_modal}
+    dismissible={!profile_state.show_delete_confirm && !profile_state.pending_swap_confirm}
     on_close={async () => {
       // Dismiss already hid the dialog: route through handle_close so edit-mode
       // outside clicks save AND release app.profile_open (restoring the card).
@@ -626,16 +594,6 @@
           onclick={() => profile_state.enhance_profile(entity_type)}
           class="touch-target-coarse">
           <Icon name="teardrop-fill-up" class={["size-5", Array.from(profile_state.busy_fields).some((f) => f !== "visual-prompt") && "animate-pulse"]} />
-        </Button>
-        <Button
-          variant="secondary"
-          square={true}
-          actions={[tooltip]}
-          aria-label={`Export ${is_fractal ? "Fractal" : "Character"} (V2 Card or RPGlitch JSON)`}
-          disabled={profile_state.is_saving}
-          onclick={() => (show_export_modal = true)}
-          class="touch-target-coarse">
-          <Icon name="download" class="size-5" />
         </Button>
         <Button
           variant="secondary"

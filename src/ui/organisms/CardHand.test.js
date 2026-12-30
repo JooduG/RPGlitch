@@ -1,13 +1,12 @@
 /**
  * @file src/ui/organisms/CardHand.test.js
- * Unit test suite verifying CardHand dismiss, layering, hover/focus, Escape, and import behavior.
+ * Unit test suite verifying CardHand dismiss, layering, hover/focus, and Escape behavior.
  */
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { render, fireEvent } from "@testing-library/svelte";
 import CardHand from "./CardHand.svelte";
 import { app } from "@state";
 import * as atoms from "@atoms";
-import * as engine from "@engine";
 import * as media from "@media";
 
 describe("CardHand", () => {
@@ -46,13 +45,12 @@ describe("CardHand", () => {
     expect(title?.className).toContain("pointer-events-none");
   });
 
-  it("closes on Escape when import modal is closed, and stays open when import modal is open", async () => {
+  it("closes on Escape", async () => {
     app.card_hand.open = true;
-    const { getByLabelText } = render(CardHand, { is_open: true, card_hand_type: "ai" });
+    render(CardHand, { is_open: true, card_hand_type: "ai" });
 
-    await fireEvent.click(getByLabelText("Import"));
     await fireEvent.keyDown(window, { key: "Escape" });
-    expect(app.card_hand.open).toBe(true);
+    expect(app.card_hand.open).toBe(false);
   });
 
   it("does not dim available cards or elevate z-index when hovering a disabled card, and exposes its reason in aria-label", async () => {
@@ -95,49 +93,13 @@ describe("CardHand", () => {
 
     await fireEvent.focusIn(c1_card);
 
-    expect(c1_wrap?.style.zIndex).toBe("14");
+    expect(c1_wrap?.style.zIndex).toBe("13");
     expect(c2_inner?.className).toContain("brightness-[0.35]");
 
     await fireEvent.focusOut(c1_card, { relatedTarget: null });
 
     expect(c1_wrap?.style.zIndex).toBe("3");
     expect(c2_inner?.className).not.toContain("brightness-[0.35]");
-  });
-
-  it("opens the import modal without prematurely closing card_hand", async () => {
-    const { getAllByRole, getByLabelText } = render(CardHand, { is_open: true, card_hand_type: "user" });
-
-    const import_button = getByLabelText("Import");
-    expect(import_button).toBeDefined();
-
-    await fireEvent.click(import_button);
-
-    // Both the card hand dialog and the import modal dialog are now mounted
-    const dialogs = getAllByRole("dialog");
-    expect(dialogs.length).toBeGreaterThanOrEqual(2);
-  });
-
-  it("selects user persona when importing from user card_hand", async () => {
-    const mock_character = { id: "char-123", name: "Imported User", type: "character" };
-    vi.spyOn(engine, "import_entities").mockResolvedValue({ character: mock_character, fractal: null });
-    const select_spy = vi.spyOn(app, "select_entity");
-
-    const { getByLabelText, getByRole } = render(CardHand, { is_open: true, card_hand_type: "user" });
-
-    // Open import modal
-    await fireEvent.click(getByLabelText("Import"));
-
-    // Find textarea and enter text
-    const textarea = getByRole("textbox");
-    await fireEvent.input(textarea, { target: { value: '{"name": "Imported User"}' } });
-
-    // Click download/import button
-    const submit_button = getByLabelText("Import entity");
-    await fireEvent.click(submit_button);
-
-    expect(engine.import_entities).toHaveBeenCalled();
-    expect(select_spy).toHaveBeenCalledWith("user", mock_character);
-    expect(app.card_hand.open).toBe(false);
   });
 
   it("commits selection synchronously before flight animation resolves", async () => {

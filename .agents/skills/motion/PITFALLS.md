@@ -74,7 +74,7 @@
 
 - **Trigger**: Landing a `fly_card_in` clone onto a destination `EntityCard` slot (`CardHand.svelte` / `Storyboard.svelte.js` -> `Storyboard.svelte`) transitioning from empty (`opacity-60`, slate border) to filled (`opacity-100`, signature border), or swapping an occupied slot.
 - **Wrong Behavior**: Removing the opaque flying clone while the real destination card underneath is still mid-transition (`opacity` ~0.65, border mid-ramp) or clearing `opacity: 0` before `await tick()` flushes the new entity, causing a visible brightness/opacity dip or old-card flash — or iterating on visual guesses instead of profiling per-frame computed styles.
-- **Correct Behavior**: In `on_land`, commit the new entity and `await tick()` first, then snap `[data-card-root]` and its inner wrapper to their final state (`transition: none` + `void offsetWidth`) and restore `transition = ""` after two `requestAnimationFrame` ticks. For elusive visual flickers, profile per-frame computed styles in the browser before making speculative edits.
+- **Correct Behavior**: Commit the new entity synchronously before flight, hide the newly rendered destination `[data-card-root]` during flight, and in `on_land` `await tick()`, reveal it, and snap `[data-card-root]` and its inner wrapper to their final state (`transition: none` + `void offsetWidth`), restoring `transition = ""` after two `requestAnimationFrame` ticks. For elusive visual flickers, profile per-frame computed styles in the browser before making speculative edits.
 
 ## Pitfall 13: Svelte Scoped `@keyframes` vs. Tailwind `animate-[...]` & `no-unknown-classes` (Occurrences: 1)
 
@@ -113,3 +113,9 @@
 - **Trigger**: Animating hover scale on SVG `<g>` or card elements with Tailwind v4 `scale-*` utilities (`scale-pulse`, `scale-[1.06]`) alongside custom hover transitions.
 - **Wrong Behavior**: Pairing `group-hover/card:scale-*` with `[transition:transform_...]` (Tailwind v4 `scale-*` writes the individual CSS `scale` property, not `transform`, so the scale snaps instantly) or mixing hardcoded `320ms`/`360ms`/`420ms` durations across sibling border/glow/icon/label hover transitions.
 - **Correct Behavior**: Pair Tailwind v4 `scale-*` utilities with `transition-[scale]` and synchronize all sibling hover transitions on a surface to shared `DESIGN.md` tokens (`duration-standard` / `--transition-duration-standard`, `duration-fast`, `ease-out` / `--ease-out`, `scale-pulse`).
+
+## Pitfall 19: Deferring State Commits to `on_land` & Destructive Pick-Up Races (Occurrences: 1)
+
+- **Trigger**: Selecting or replacing Storyboard entities with `fly_card_in` / `fly_card_out` (`CardHand.svelte`, `Storyboard.svelte.js`).
+- **Wrong Behavior**: Committing `app.select_entity()` inside `fly_card_in`'s `on_land` callback while closing the modal immediately and guarding clicks with `flight_active`, reading mutable `card_hand_type` inside async callbacks, or clearing `app.selected_<type> = null` in `pick_up_slot()` while running `fly_card_out`. Rapid clicks are dropped, mid-flight slot switches mis-route selections, cancelling pick-up loses the original selection, and competing flights fight over inline `opacity`/`transition`.
+- **Correct Behavior**: Make selection atomic (state first, animation as pure decoration): capture `slot_type` and DOM rects synchronously, commit `app.select_entity(slot_type, entity)` immediately, pass an `AbortSignal` to `fly_card_in` and cancel pending flights on Escape/backdrop/re-select, and keep `app.selected_<type>` intact in `pick_up_slot()` until a replacement is committed.

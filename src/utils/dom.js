@@ -396,46 +396,7 @@ export function resolve_string(value, fallback = "", context = null) {
   return var_result !== undefined ? var_result : raw || fallback;
 }
 
-// 3. View Transitions & Blob Downloads
-
-/**
- * Triggers a browser download of a Blob or string payload.
- * @param {string} filename
- * @param {string | Blob} content
- * @param {string} [mime="application/octet-stream"]
- * @returns {boolean}
- */
-export function download_blob(filename, content, mime = "application/octet-stream") {
-  if (typeof document === "undefined") return false;
-  const blob = content instanceof Blob ? content : new Blob([content], { type: mime });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename;
-  anchor.rel = "noopener";
-  anchor.style.display = "none";
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
-  return true;
-}
-
-/**
- * Downloads a JSON-serializable value as an indented `.json` file.
- * @param {string} filename
- * @param {any} value
- * @returns {boolean}
- */
-export const download_json_file = (filename, value) => download_blob(filename, JSON.stringify(value, null, 2), "application/json;charset=utf-8");
-
-/**
- * Downloads markdown text as a `.md` file.
- * @param {string} filename
- * @param {string} markdown
- * @returns {boolean}
- */
-export const download_markdown_file = (filename, markdown) => download_blob(filename, markdown, "text/markdown;charset=utf-8");
+// 3. Clipboard
 
 /**
  * Copies text to the clipboard.
