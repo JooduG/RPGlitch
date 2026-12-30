@@ -285,7 +285,7 @@ function build_world_blocks({ core_key, entities, see_hidden, target_entity_key 
       } else if (block === "SCENARIO") {
         scenario_sections.push(`    ### ${label}\n    ${value}`);
       } else if (block === "TRAJECTORY") {
-        trajectory_items.push(`    @${handle} (${label}): ${value}`);
+        trajectory_items.push(value);
       } else if (block === "CHARACTERS") {
         if (!character_map.has(entity)) {
           character_map.set(entity, { tag_name, handle, name, sections: new Map(), appearance: [] });
@@ -324,7 +324,7 @@ function build_world_blocks({ core_key, entities, see_hidden, target_entity_key 
       `  <SCENARIO handle="${fractal?.handle || "FRACTAL"}" name="${fractal?.name || "World"}">\n${scenario_sections.join("\n\n")}\n  </SCENARIO>`
     : "";
 
-  const trajectory_block = trajectory_items.length > 0 ? `  <TRAJECTORY>\n${trajectory_items.join("\n")}\n  </TRAJECTORY>` : "";
+  const trajectory_block = trajectory_items.length > 0 ? `  <TRAJECTORY>\n    ${trajectory_items.join(", ")}\n  </TRAJECTORY>` : "";
 
   return { b2, characters_block, b5_scenario, trajectory_block };
 }

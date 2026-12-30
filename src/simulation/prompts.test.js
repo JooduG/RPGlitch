@@ -323,13 +323,33 @@ describe("prompt pipeline fixes", () => {
     expect(out).toContain("[DOUBT: watches Lyra]");
     expect(out).toContain("[LAW: watches Lyra and Alice]");
     expect(out).toContain("[HUM: calls to Lyra and Alice]");
-    expect(out).toContain("@LYRA (Agenda): [GOAL: find Alice]");
-    expect(out).toContain("@SPIRE (Trajectory): [OMEN: waits for Lyra and Alice]");
+    expect(out).toContain("[OMEN: waits for Lyra and Alice], [GOAL: find Alice]");
+    expect(out).not.toContain("@LYRA (Agenda):");
+    expect(out).not.toContain("@SPIRE (Trajectory):");
     expect(out).toContain("[OATH: swore to protect Alice]");
     expect(out).not.toContain("[SCAR: Alice crossed the bridge]");
     expect(out).toContain("[MYTH: Lyra and Alice arrived before]");
     expect(out).not.toContain("@YOU");
     expect(out).not.toContain("@ME");
+  });
+
+  it("flattens <TRAJECTORY> into one comma-separated list without attribution headers while preserving | hide rules", () => {
+    const entities = make_entities();
+    const character = compile_prompt({ core: "CHARACTER", round: 2, entities, history: hist });
+    const match = character.match(/<TRAJECTORY>\n([\s\S]*?)\n {2}<\/TRAJECTORY>/);
+    expect(match).toBeTruthy();
+    const body = match[1];
+    expect(body).toBe("    [OMEN: waits for Lyra and Alice], [GOAL: find Alice], [SECRET_PLAN: steal key from Alice | hide]");
+    expect(body).not.toContain("@SPIRE (Trajectory):");
+    expect(body).not.toContain("@LYRA (Agenda):");
+    expect(body).not.toContain("HIDDEN_OMEN");
+
+    const caretaker_fractal = compile_prompt({ core: "CARETAKER", round: 2, entities, history: hist, task_options: { target_entity_key: "FRACTAL" } });
+    expect(caretaker_fractal).toContain("  <TRAJECTORY>\n    [OMEN: waits for Lyra and Alice], [HIDDEN_OMEN: traps Lyra and Alice | hide]\n  </TRAJECTORY>");
+    expect(caretaker_fractal).not.toContain("@SPIRE (Trajectory):");
+
+    const visualizer = compile_prompt({ core: "VISUALIZER", round: 2, entities, history: [] });
+    expect(visualizer).not.toContain("<TRAJECTORY>");
   });
 
   it("passes concrete entity handle @ORION through unchanged", () => {
