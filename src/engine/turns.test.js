@@ -206,13 +206,13 @@ Delta: Infiltrated perimeter, found lockpick.
       feed: [],
     });
     expect(draft).toBe("Draft line.");
-    expect(prompts[0]).toContain(`<NARRATIVE_STYLE id="${sample_style_key.toUpperCase()}"`);
+    expect(prompts[0]).toContain(`<NARRATION style="${NARRATIVE_STYLES[sample_style_key].name}">`);
 
     await generate_user_draft("", { transport: mock_transport, session: { ...base_session, active_story: { narrative_style: "default" } }, feed: [] });
-    expect(prompts[1]).not.toContain("<NARRATIVE_STYLE");
+    expect(prompts[1]).not.toContain("<NARRATION");
 
     await generate_user_draft("", { transport: mock_transport, session: { ...base_session, active_story: { narrative_style: null } }, feed: [] });
-    expect(prompts[2]).not.toContain("<NARRATIVE_STYLE");
+    expect(prompts[2]).not.toContain("<NARRATION");
   });
 });
 

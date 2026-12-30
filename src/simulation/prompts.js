@@ -10,7 +10,7 @@
  *   (`see_hidden`), `start_with` anchors, and `<TASK>` blocks.
  * - 7-block Spatial State Spine compiler (`compile_prompt`): assembles
  *   KV-cache-stable `<SYSTEM>` / `<AXIOMATIC_CONSTITUTION>`,
- *   `<NARRATIVE_STYLE>`, `<REALITY>`, `<CHARACTERS>`,
+ *   `<NARRATION>`, `<REALITY>`, `<CHARACTERS>`,
  *   `<SCENARIO>`, `<TRAJECTORY>`, `<HISTORY>` (Sieve RAG `<MEMORIES>` + `<RECENT>`),
  *   and `<TASK>`.
  * - Visual optics & resolution helpers (`resolve_image_resolution`,
@@ -340,13 +340,13 @@ function render_narrative_style_block(style_key) {
   const normalized = typeof style_key === "string" ? style_key.trim() : "";
   const record = normalized ? NARRATIVE_STYLES[normalized] : null;
   if (normalized && normalized !== "default" && (!record || !record.prompt?.trim())) {
-    console.warn(`[Prompts] Narrative style "${normalized}" not found or has empty prompt — omitting <NARRATIVE_STYLE>.`);
+    console.warn(`[Prompts] Narrative style "${normalized}" not found or has empty prompt — omitting <NARRATION>.`);
     return "";
   }
   if (!record || record.id === "default" || !record.prompt?.trim()) {
     return "";
   }
-  return `  <NARRATIVE_STYLE id="${String(record.id).toUpperCase()}" voice="${record.name || record.id}">\n    Governing voice: this style controls sentence rhythm, diction, and what the narrator notices, overriding default prose habits wherever they conflict with persona content (persona decides what happens; this voice decides how it is told).\n    ${record.prompt.trim()}\n  </NARRATIVE_STYLE>`;
+  return `  <NARRATION style="${record.name || record.id}">\n    ${record.prompt.trim()}\n  </NARRATION>`;
 }
 
 /**

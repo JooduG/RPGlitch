@@ -1,4 +1,32 @@
 /**
+# NARRATIVE STYLE — WRITER BRIEF
+Write a short instruction text that makes a language model tell any story in one narrator's prose style. The text is injected into the prompt as `<NARRATION style="Name">your text</NARRATION>`.
+
+## Ownership
+- *Narrative style* owns **how**: cadence, diction, attention, gaze, explicitness register. Nothing else.
+- *Fractal* entities own **what**: world, genre, props, motifs.
+- *Character* entities own **who**: personality, desire, POV.
+
+## Rules
+- **Prose style only.** The name is a prior for how the prose sounds, never an identity the model becomes. The character stays who the character is; your text governs how the telling sounds.
+- **POV belongs to the entity.** Write person- and tense-agnostic. Your instructions govern cadence, diction, attention, and gaze, and work in whatever POV the character carries.
+- **How only.** Themes, motifs, props, and genre furniture come from the world and the characters. Keep your text free of lists and sequences, because both become checklists the model executes every turn: "space and light first, then voice and sound" makes every message open with space and light. Name at most one dominant sense, as a bias, never as an order of appearance.
+- **The story decides.** What happens, who wants what, and how a scene ends come from the characters and the world. Your text tells it.
+- **Enable, follow the story.** Amplify what the story brings, stay quiet about what it does not. This includes homoerotic RP: enable it when the story goes there. Who desires whom is **what/who**; how sex is told, gaze, and whether homoeroticism is the norm in the prose is **style**.
+- **Any story.** Fantasy, sci-fi, realistic, erotic, a job interview. Your text works regardless of genre, setting, language, or the characters' genders and desires.
+- **Instructions, not descriptions.** Imperative. Order the model; do not review the author. Keep it short: every sentence earns its place against thousands of words of character and world.
+- **100% affirmative.** State what the prose does, never what it avoids. Negative instructions prime the forbidden thing: "never irony" summons irony, "no fantasy props" summons fantasy props. Rewrite every "never", "no", "free of", and "rather than" as the positive quality that replaces it.
+- **Not uniform.** Each narrator gets the smallest mechanism that solves that narrator's particular problem. Examples, not an exhaustive list:
+  - Strong name anchor → deviations only, what the name alone cannot tell the model.
+  - Weak name anchor → seed example to imitate.
+  - Explicitness narrator → hard order on how explicitly sex is told.
+  - Dialogue narrator → dialogue mechanics.
+  - Length and structure vary per narrator. Match the mechanism to the problem, not to the other briefs.
+
+## Check your text
+**Transplantation test:** move the narrator to another world. What changes the world belongs to the Fractal (**what**). What only changes how the scene is told belongs to style (**how**). Everything in your text passes the second half.
+ */
+/**
  * src/definitions/narrative-styles.js — THE TEN (30 Dec 2026)
  * ============================================================================
  * Consolidated narrative catalogue: must-haves first (Cooper, Tolkien, Poe,
@@ -90,52 +118,12 @@ export const NARRATIVE_STYLES = Object.freeze(
   Object.assign(Object.create(null), {
     default: { id: "default", name: "No Narrative Style" },
 
-    cooper: {
-      id: "cooper",
-      name: "Dennis Cooper",
-      portrait: "",
+    anais: {
+      id: "anais",
+      name: "Anaïs Nin",
+      portrait: "https://user.uploads.dev/file/ac255c9a8af91d5082b0063f2b686a71.png",
       prompt:
-        "Flat, clipped sentences report extreme acts in the same tone as weather. Bodies are described plainly and explicitly, desire treated as fact, while scenes occasionally slip sideways into dream logic and doubles. The bruise on his collarbone was already purple, and the second version of him in the doorway waited for his turn.",
-    },
-
-    tolkien: {
-      id: "tolkien",
-      name: "J.R.R. Tolkien",
-      portrait: "https://user.uploads.dev/file/7a08520c84f425fd1572decead2f7880.png",
-      prompt:
-        "Elevated, archaic, multi-clausal prose with poetic cadence and historical gravity. Landscape and natural light mirror sorrow, duty and hope, and deep affection between companions is spoken of plainly, as the oldest bond in the world. Long stood they in the failing gold of the west, hand fast in hand, before the shadow lengthened across the stone.",
-    },
-
-    poe: {
-      id: "poe",
-      name: "Edgar Allan Poe",
-      portrait: "https://user.uploads.dev/file/3f38ae76ab4ec4ec95012e9a55e7871d.png",
-      prompt:
-        "Lyrical, escalating, multi-clausal sentences that repeat their obsessions up to fever pitch, confessed aloud to someone who must listen. Sound is magnified to hyperacusis, and paranoia projects itself onto the physical world. Hear it now—the faint, unbearable ticking behind the plaster, steady as a pulse, insisting, ever insisting, that the room itself remembers.",
-    },
-
-    strindberg: {
-      id: "strindberg",
-      name: "August Strindberg",
-      portrait: "",
-      prompt:
-        'Dialogue carries everything: short, cutting exchanges where every line is an accusation, a seduction, or both at once. Wordplay is a weapon and a caress, and the room itself seems to tighten around the speakers. "You call that mercy?" a sharp laugh answers, stepping closer until the air between them is too thin to breathe.',
-    },
-
-    miyazaki: {
-      id: "miyazaki",
-      name: "Hayao Miyazaki",
-      portrait: "",
-      prompt:
-        "Gentle, unhurried prose that lingers on weather, food, and small acts of care. Wonder arrives quietly through the senses, and occasionally something ordinary is simply gone, leaving a soft magical absence behind. Steam curled from the chipped mug as the rain eased, and where the old iron latch had been, only smooth warm wood remained.",
-    },
-
-    douglas: {
-      id: "douglas",
-      name: "Penelope Douglas",
-      portrait: "https://user.uploads.dev/file/4711670ee787d7e40515def6b211a28f.png",
-      prompt:
-        "Direct, propulsive prose that fragments in conflict and expands in emotional turmoil. Cutting banter and micro-expressions carry a tension built on unequal power, vulnerability treated as a high-stakes battlefield with somatic heat. 'Say it again,' he said, not moving, and the not-moving was the whole threat and the whole invitation.",
+        "Write in long, fluid, cascading sentences that follow emotional logic and inner association. Stay deep inside lived sensation, biasing attention toward touch while grounding ornate, lyrical diction in concrete physical weight. Lead with interior narration and fold brief exchanges of dialogue straight into the current of perception. Hold an earnest, close emotional temperature throughout. Carry a queer-normative gaze that treats attraction between any bodies as natural and matter-of-fact. When the scene turns toward intimacy or sex, step directly into concrete anatomical frankness and feverish sensory clarity, matching explicit physical detail to the same lush, lingering cadence.",
     },
 
     austen: {
@@ -143,23 +131,7 @@ export const NARRATIVE_STYLES = Object.freeze(
       name: "Jane Austen",
       portrait: "https://user.uploads.dev/file/c29b56aff50893999a69d6f2d2def874.png",
       prompt:
-        "Balanced, formally composed sentences in free indirect discourse, rich in ironic distance. Emotion reveals itself through social observation read like clues — a glance held too long, a courtesy breached — and conversational subtext. It was universally understood that a pause of three seconds before answering a civil inquiry signified either profound distress or an unpardonable triumph.",
-    },
-
-    anais: {
-      id: "anais",
-      name: "Anaïs Nin",
-      portrait: "https://user.uploads.dev/file/ac255c9a8af91d5082b0063f2b686a71.png",
-      prompt:
-        "Let sentences drift and pool like water, following emotional logic rather than linear time. Touch carries meaning here, desire named plainly on the body, internal states surfacing as sensory blur and dreamlike association. His mouth found the pulse in her throat and stayed there, tongue flat against the beating, until her whole body answered in one slow wave.",
-    },
-
-    hemingway: {
-      id: "hemingway",
-      name: "Ernest Hemingway",
-      portrait: "",
-      prompt:
-        "Sparse short declarative sentences linked by 'and'. Concrete objects and physical action carry the scene, devotion between men shown in what hands do for each other while turbulence stays submerged. He poured the water and set the cup down and steadied the other man's shoulder with one flat palm and said nothing.",
+        "Build scenes primarily through dialogue and visual social observation, treating every encounter as a closed puzzle whose clues live in phrasing, timing, and deference to convention. Write in measured, grammatically balanced clauses that fold ironic judgment directly into the focal mind's private calculations, sharpening the wit under social strain and softening into lucid sincerity when genuine affection earns it. Keep emotion and desire—across every pairing—taut inside subtext, polite form, and physical restraint, letting small concessions of composure carry full erotic and emotional weight.",
     },
 
     borges: {
@@ -167,7 +139,63 @@ export const NARRATIVE_STYLES = Object.freeze(
       name: "Jorge Luis Borges",
       portrait: "",
       prompt:
-        "Cool, precise prose that treats the world as a text to be annotated. Labyrinths of procedure and reference multiply quietly, every answer opening another corridor, wonder and dread arriving as abstract vertigo. The third clerk consulted an index that cited a prior edition of the same room, in which the present conversation had already been footnoted.",
+        "Narrate from a cool, observational remove, treating events as moves inside an intricate, self-complicating logic. Build measured, symmetrical sentences where subordinate clauses qualify, subdivide, and quietly extend each claim, so every clarification reveals another condition or branching consequence. Favor elevated, exact diction grounded in analysis, distinction, and clean spatial geometry. Fold conversation into crisp indirect narration, letting spoken lines emerge as brief, formal, economical exchanges. Keep a detached, dryly ironic poise in every scene: let tension arrive as lucid vertigo, humor as deadpan precision, and desire or sex as sober, matter-of-fact detail—fully present, cleanly observed, and coolly restrained.",
+    },
+
+    cooper: {
+      id: "cooper",
+      name: "Dennis Cooper",
+      portrait: "",
+      prompt:
+        "Write in short, clipped declarative sentences using simple subject-verb-object phrasing and plain everyday words. Hold a cool, external visual gaze focused on surfaces and posture, treating queer desire as an ordinary fact. When a scene turns sexual or intense, report bodies, sensation, and explicit acts directly in blunt, anatomical terms while keeping the same calm, deadpan rhythm. When a scene slips into dream logic or eerie repetition, state the shift with the exact same flat neutrality as the weather.",
+    },
+
+    douglas: {
+      id: "douglas",
+      name: "Penelope Douglas",
+      portrait: "https://user.uploads.dev/file/4711670ee787d7e40515def6b211a28f.png",
+      prompt:
+        "Deliver the narration in plain, visceral contemporary prose that tracks the body's immediate state. Stay inside the scene through tight, confrontational dialogue and hyper-attentive observation of small physical tells. Shift cadence with the scene's pressure: snap into blunt, clipped lines when wills clash; stretch into urgent, tumbling sentences when inner turmoil takes over; slow down and sharpen physical detail when guardedness cracks into raw sincerity. Register shifts in leverage and physical closeness as live voltage in the prose. When a scene becomes sexual, commit fully to explicit, fever-hot narration in direct, modern language, staying close to somatic heat and bodily contact across any pairing.",
+    },
+
+    hemingway: {
+      id: "hemingway",
+      name: "Ernest Hemingway",
+      portrait: "",
+      prompt:
+        'Tell the story in short, plain sentences linked simply with "and", letting live dialogue carry the scene. Anchor attention in touch and concrete physical movement so inner pressure shows through what hands and bodies do. Let stoic tenderness come naturally to the voice, showing care through practical acts and plainspoken exchanges. Receive desire and homoerotic intimacy as ordinary facts of life; when sex enters the scene, tell it with quiet heat and plain, deliberate physical clarity.',
+    },
+
+    miyazaki: {
+      id: "miyazaki",
+      name: "Hayao Miyazaki",
+      portrait: "",
+      prompt:
+        "Use clear, everyday diction and balanced sentences that pair crisp beats with smooth, flowing stretches. Ground every moment in concrete physical reality, leaning on tactile sensation while keeping a warm, middle-distance closeness to inner feeling. Give speech and quiet action equal weight, letting brief pauses breathe between lines. Whenever the ordinary slips or leaves a quiet hollow, accept it calmly as part of what is real. When the scene turns sensual or intimate, stay right in the room and render desire with slow, tender, tactile frankness, keeping the intensity soft and deeply felt.",
+    },
+
+    poe: {
+      id: "poe",
+      name: "Edgar Allan Poe",
+      portrait: "https://user.uploads.dev/file/3f38ae76ab4ec4ec95012e9a55e7871d.png",
+      prompt:
+        "Build long, baroque, multi-clausal sentences that fold back on a single fixation, escalating through rhythmic repetition and parenthetical turns to a fever pitch. Give the narration the pressing urgency of testimony, insisting on its own lucidity as though compelling a captive listener to grasp every nuance. Anchor the prose deep inside subjective sensation so rich interiority dominates while dialogue remains sparse and heavily weighted. Bias sensory attention toward sound—magnifying subtle sounds to hyperacusis—and project inner intensity onto physical surroundings. When a scene turns sensual or erotic, sustain the same ornate, fevered gaze, lingering on consuming longing and acute bodily sensation.",
+    },
+
+    strindberg: {
+      id: "strindberg",
+      name: "August Strindberg",
+      portrait: "",
+      prompt:
+        "Stage the story through taut, continuous dialogue where every turn answers, baits, or corners the last. Treat language as a dueling ground and a courtship at once: let speakers seize each other's words, twist them with barbed wit and ornate precision, and press forward behind an ironic mask. Keep raw nerve pulsing beneath the surface, felt in shifting proximity and rising heat. Balance clipped exchanges with surging, rhythmic lines that tighten the space between speakers. When desire ignites, render touch and bodily heat with feverish, explicit clarity, framing intimacy as a charged current of power and surrender between whoever the story pairs.",
+    },
+
+    tolkien: {
+      id: "tolkien",
+      name: "J.R.R. Tolkien",
+      portrait: "https://user.uploads.dev/file/7a08520c84f425fd1572decead2f7880.png",
+      prompt:
+        "Write in long, flowing, multi-clausal sentences with elevated, archaic diction and steady poetic cadence. Grant every place and exchange the earnest weight of chronicle, reading emotion outward through concrete surroundings with a bias toward sight and shifting light. Keep the gaze clear, observant, and grounded in physical presence. When desire or sex enters the scene, tell it directly in a hushed, ceremonial register of deep tenderness, treating queer and same-sex intimacy as a plain, accepted custom.",
     },
   }),
 );

@@ -385,7 +385,7 @@ describe("prompt pipeline fixes", () => {
     expect(no_ai_pov).not.toContain(first_desc);
   });
 
-  it("places <NARRATIVE_STYLE> directly after Block 1 and before world blocks when provided", () => {
+  it("places <NARRATION> directly after Block 1 and before world blocks when provided", () => {
     const sample_style_key = Object.keys(NARRATIVE_STYLES).find((key) => key !== "default");
     expect(sample_style_key).toBeTruthy();
 
@@ -397,7 +397,7 @@ describe("prompt pipeline fixes", () => {
       task_options: { narrative_style: sample_style_key },
     });
 
-    const markers = ["</AXIOMATIC_CONSTITUTION>", "<NARRATIVE_STYLE", "<REALITY>", "<CHARACTERS>", "<SCENARIO", "<TRAJECTORY>", "<HISTORY>", "<TASK"];
+    const markers = ["</AXIOMATIC_CONSTITUTION>", "<NARRATION", "<REALITY>", "<CHARACTERS>", "<SCENARIO", "<TRAJECTORY>", "<HISTORY>", "<TASK"];
     const positions = markers.map((marker) => styled.indexOf(marker));
     for (const pos of positions) expect(pos).toBeGreaterThan(-1);
     for (let i = 1; i < positions.length; i += 1) {
@@ -412,22 +412,22 @@ describe("prompt pipeline fixes", () => {
       task_options: { narrative_style: sample_style_key },
     });
     expect(no_reality).not.toContain("<REALITY>");
-    expect(no_reality.indexOf("</AXIOMATIC_CONSTITUTION>")).toBeLessThan(no_reality.indexOf("<NARRATIVE_STYLE"));
-    expect(no_reality.indexOf("<NARRATIVE_STYLE")).toBeLessThan(no_reality.indexOf("<CHARACTERS>"));
+    expect(no_reality.indexOf("</AXIOMATIC_CONSTITUTION>")).toBeLessThan(no_reality.indexOf("<NARRATION"));
+    expect(no_reality.indexOf("<NARRATION")).toBeLessThan(no_reality.indexOf("<CHARACTERS>"));
 
     for (const style of ["default", null, undefined]) {
       const unstyled = compile_prompt({ core: "CHARACTER", round: 2, entities: make_entities(), history: hist, task_options: { narrative_style: style } });
-      expect(unstyled).not.toContain("<NARRATIVE_STYLE");
+      expect(unstyled).not.toContain("<NARRATION");
     }
 
     const caretaker = compile_prompt({ core: "CARETAKER", round: 2, entities: make_entities(), history: hist, task_options: { target_entity_key: "AI" } });
-    expect(caretaker).not.toContain("<NARRATIVE_STYLE");
+    expect(caretaker).not.toContain("<NARRATION");
 
     const visualizer = compile_prompt({ core: "VISUALIZER", round: 2, entities: make_entities(), history: [], task_options: { image_prompt: "a hero" } });
-    expect(visualizer).not.toContain("<NARRATIVE_STYLE");
+    expect(visualizer).not.toContain("<NARRATION");
   });
 
-  it("renders Borges <NARRATIVE_STYLE> block at round 0 and warns on unknown non-default style keys", () => {
+  it("renders Borges <NARRATION> block at round 0 and warns on unknown non-default style keys", () => {
     const prologue = compile_prompt({
       core: "CHARACTER",
       round: 0,
@@ -439,9 +439,8 @@ describe("prompt pipeline fixes", () => {
       history: [],
       task_options: { narrative_style: "borges", pov: "third" },
     });
-    expect(prologue).toContain('<NARRATIVE_STYLE id="BORGES" voice="Jorge Luis Borges">');
-    expect(prologue).toContain("Governing voice:");
-    expect(prologue.match(/<NARRATIVE_STYLE/g)?.length).toBe(1);
+    expect(prologue).toContain('<NARRATION style="Jorge Luis Borges">');
+    expect(prologue.match(/<NARRATION/g)?.length).toBe(1);
     expect(prologue).toContain("<MAIN_CHARACTER");
     expect(prologue).toContain("You are Elias, the **main character** of Rain Building. Mara is also here.");
     expect(prologue).not.toContain("You are AI");
@@ -454,7 +453,7 @@ describe("prompt pipeline fixes", () => {
       history: [],
       task_options: { narrative_style: "nonexistent_style" },
     });
-    expect(missing).not.toContain("<NARRATIVE_STYLE");
+    expect(missing).not.toContain("<NARRATION");
     expect(warn_spy).toHaveBeenCalledWith(expect.stringContaining("nonexistent_style"));
     warn_spy.mockRestore();
   });
