@@ -16,6 +16,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## `[Unreleased]`
 
+### Changed
+
+- **Unified Block 1, core-agnostic spine, & `<MEMORIES>` Epistemic Wall alignment**: Removed `render_block_1_visualizer_system()`, `slim_entities`, and the `CHARACTER`-only `<NARRATIVE_STYLE>` gate in `src/simulation/prompts.js` so `CHARACTER`, `CARETAKER`, and `VISUALIZER` all share the same Block 1 and world-block spine (leaving only `<TASK>` and Epistemic Wall `see_hidden` filtering core-specific), and excluded `user.past` from `resolve_prompt_memories()` when `see_hidden !== "all"` so `CHARACTER` `<MEMORIES>` matches `<TRAJECTORY>`'s exclusion of `USER` future state (`src/simulation/prompts.test.js`).
+
 ### Fixed
 
 - **Atomic snapshot persistence (`DataCloneError` & trio race)**: Updated `session.save_entity()` (`src/state/session.svelte.js`) to snapshot `entity_snapshots` via `$state.snapshot(...)` and merge slot updates inside a `db.transaction("rw", db.stories, ...)` so parallel Caretaker saves cannot clobber each other or leak reactive proxies into IndexedDB; also snapshotted `data` in `update_entity("story", ...)`.

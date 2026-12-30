@@ -31,8 +31,8 @@ const fractal = () => ({
 });
 const hist = [{ id: "h1", round: 1, role: "user", origin: "Hank", text: "hello there" }];
 
-describe("caretaker slim rendering (bug #6)", () => {
-  it("drops eternals but keeps presents + key inventory", () => {
+describe("caretaker rendering", () => {
+  it("keeps full eternals, presents, and key inventory", () => {
     const out = compile_prompt({
       core: "CARETAKER",
       round: 10,
@@ -40,9 +40,9 @@ describe("caretaker slim rendering (bug #6)", () => {
       history: hist,
       task_options: { target_entity_key: "USER" },
     });
-    expect(out).not.toContain("ETERNAL_MARKER_BODY");
-    expect(out).not.toContain("ETERNAL_MARKER_MIND");
-    expect(out).not.toContain("ETERNAL_MARKER_WORLD");
+    expect(out).toContain("ETERNAL_MARKER_BODY");
+    expect(out).toContain("ETERNAL_MARKER_MIND");
+    expect(out).toContain("ETERNAL_MARKER_WORLD");
     expect(out).toContain("PRESENT_MARKER_HERE");
     expect(out).toContain("PRESENT_MARKER_AIR");
     expect(out).toContain("Existing Keys");
@@ -199,17 +199,23 @@ describe("caretaker slim rendering (bug #6)", () => {
     expect(prompt).toContain("gouache");
   });
 
-  it("compiles VISUALIZER prompts without the narrative constitution/protocols block", () => {
-    const out = compile_prompt({
+  it("compiles all three cores with the exact same Block 1 system/constitution/protocols", () => {
+    const character = compile_prompt({ core: "CHARACTER", round: 1, entities: { AI: entity() } });
+    const caretaker = compile_prompt({ core: "CARETAKER", round: 1, entities: { AI: entity() } });
+    const visualizer = compile_prompt({
       core: "VISUALIZER",
       round: 1,
       entities: { AI: entity() },
       task_options: { image_prompt: "a hero", target_type: "character" },
     });
-    expect(out).toContain("<SYSTEM>");
-    expect(out).not.toContain("<AXIOMATIC_CONSTITUTION>");
-    expect(out).not.toContain("<PROTOCOLS>");
-    expect(out).not.toContain("`eternal_physical`");
+    const block_1 = (text) => text.slice(0, text.indexOf("</PROTOCOLS>") + "</PROTOCOLS>".length);
+
+    expect(visualizer).toContain("<SYSTEM>");
+    expect(visualizer).toContain("<AXIOMATIC_CONSTITUTION>");
+    expect(visualizer).toContain("<PROTOCOLS>");
+    expect(visualizer).not.toContain("`eternal_physical`");
+    expect(block_1(visualizer)).toBe(block_1(character));
+    expect(block_1(caretaker)).toBe(block_1(character));
   });
 
   it("prefills CHARACTER think blocks without the trailing parenthesis", () => {
@@ -311,7 +317,7 @@ describe("prompt pipeline fixes", () => {
     expect(out).toContain("[GOAL: find Alice]");
     expect(out).toContain("[OMEN: waits for Alice]");
     expect(out).toContain("[OATH: swore to protect Alice]");
-    expect(out).toContain("[SCAR: Alice crossed the bridge]");
+    expect(out).not.toContain("[SCAR: Alice crossed the bridge]");
     expect(out).toContain("[MYTH: Alice arrived before]");
     expect(out).not.toContain("@YOU");
     expect(out).not.toContain("@ME");
@@ -370,7 +376,7 @@ describe("prompt pipeline fixes", () => {
     expect(no_ai_pov).not.toContain(first_desc);
   });
 
-  it("places <NARRATIVE_STYLE> directly after Block 1 and before world blocks for CHARACTER only", () => {
+  it("places <NARRATIVE_STYLE> directly after Block 1 and before world blocks when provided", () => {
     const sample_style_key = Object.keys(NARRATIVE_STYLES).find((key) => key !== "default");
     expect(sample_style_key).toBeTruthy();
 
@@ -405,22 +411,10 @@ describe("prompt pipeline fixes", () => {
       expect(unstyled).not.toContain("<NARRATIVE_STYLE");
     }
 
-    const caretaker = compile_prompt({
-      core: "CARETAKER",
-      round: 2,
-      entities: make_entities(),
-      history: hist,
-      task_options: { target_entity_key: "AI", narrative_style: sample_style_key },
-    });
+    const caretaker = compile_prompt({ core: "CARETAKER", round: 2, entities: make_entities(), history: hist, task_options: { target_entity_key: "AI" } });
     expect(caretaker).not.toContain("<NARRATIVE_STYLE");
 
-    const visualizer = compile_prompt({
-      core: "VISUALIZER",
-      round: 2,
-      entities: make_entities(),
-      history: [],
-      task_options: { image_prompt: "a hero", narrative_style: sample_style_key },
-    });
+    const visualizer = compile_prompt({ core: "VISUALIZER", round: 2, entities: make_entities(), history: [], task_options: { image_prompt: "a hero" } });
     expect(visualizer).not.toContain("<NARRATIVE_STYLE");
   });
 
