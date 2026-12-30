@@ -1,32 +1,4 @@
 {
-  "[markdown]": {
-    "editor.defaultFormatter": "DavidAnson.vscode-markdownlint"
-  },
-  "[svelte]": {
-    "editor.defaultFormatter": "svelte.svelte-vscode"
-  },
-  "editor.codeActionsOnSave": {
-    "source.fixAll.eslint": "explicit",
-    "source.fixAll.stylelint": "explicit"
-  },
-  "editor.defaultFormatter": "esbenp.prettier-vscode",
-  "editor.formatOnPaste": false,
-  "editor.formatOnSave": true,
-  "editor.formatOnType": false,
-  "explorer.fileNesting.enabled": true,
-  "explorer.fileNesting.patterns": {
-    ".env": "*.env, .env.*",
-    ".gitignore": ".gitattributes, .gitmodules, .mailmap",
-    "*.js": "$(capture).test.js, $(capture).js.map, $(capture).d.ts",
-    "*.svelte": "$(capture).svelte.js, $(capture).test.js, $(capture).svelte.test.js",
-    "*.svelte.js": "$(capture).test.js, $(capture).svelte.test.js",
-    "App.svelte": "main.js, main.test.js, index.html, *.pjs, config.js",
-    "ignores.master.json": "*ignore, *cache",
-    "package.json": "graphit.architecture.json, package-lock.json, .npmrc, .prettierrc*, main.pjs, .markdownlint*.mjs, eslint.config.*, stylelint.config.*, svelte.config.*, vite.config.*, vitest.config.*, tsconfig.json, types.d.ts, *.code-workspace, skills-lock.json",
-    "README.md": "CHANGELOG.md, DESIGN.md, AGENTS.md, ROADMAP.md, SECURITY.md"
-  },
-  "files.encoding": "utf8",
-  "files.eol": "\n",
   "files.exclude": {
     "**/.DS_Store": true,
     "**/bun.lockb": true,
@@ -38,46 +10,7 @@
     "imports/**": true,
     "build/**": true
   },
-  "files.insertFinalNewline": true,
-  "files.trimFinalNewlines": true,
-  "files.trimTrailingWhitespace": true,
-  "files.watcherExclude": {
-    "**/.git/objects/**": true,
-    "**/.git/subtree-cache/**": true,
-    "**/dist/**": true,
-    "**/node_modules/**": true
-  },
-  "javascript.preferences.autoImportFileExcludePatterns": [
-    "**/.agents/**",
-    "**/scratch/**"
-  ],
-  "markdown.preview.fontFamily": "'Inter', system-ui, -apple-system, sans-serif",
-  "markdown.preview.fontSize": 15,
-  "markdown.preview.lineHeight": 1.65,
   "markdown.styles": [
     ".vscode/markdown-preview.css"
-  ],
-  "markdown.validate.enabled": true,
-  "markdown.validate.ignoredLinks": [
-    "always_on | on_change | manual",
-    "high | medium | low",
-    "**/package.json"
-  ],
-  "search.exclude": {
-    "**/.agents/**": true,
-    "**/.git/**": true,
-    "**/coverage/**": true,
-    "**/dist/**": true,
-    "**/node_modules/**": true,
-    "**/package-lock.json": true,
-    "**/archive/**": true
-  },
-  "stylelint.validate": [
-    "css",
-    "svelte"
-  ],
-  "typescript.preferences.autoImportFileExcludePatterns": [
-    "**/.agents/**",
-    "**/scratch/**"
   ]
 }
