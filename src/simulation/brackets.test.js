@@ -1,18 +1,17 @@
-import { CLEAR_TOKENS, CLOTHING_KEYS, VISUAL_EXCLUDED_KEYS } from "@definitions";
 import { describe, expect, it } from "vitest";
-import { apply_tagged_field_deltas, extract_entity_relationships, format_tagged_fields, parse_relationship_brackets, parse_tagged_fields } from "./brackets.js";
+import { BRACKET_KEYS, apply_tagged_field_deltas, extract_entity_relationships, format_tagged_fields, parse_tagged_fields } from "./brackets.js";
 
 describe("parse_tagged_fields", () => {
   it("parses positions for in-place surgery", () => {
     const entries = parse_tagged_fields("ab [K: v] cd");
     expect(entries).toHaveLength(1);
-    expect(entries[0].start_index).toBe(3);
-    expect(entries[0].end_index).toBe(9);
+    expect(entries[0].start).toBe(3);
+    expect(entries[0].end).toBe(9);
     expect(entries[0].key).toBe("K");
   });
   it("reads weight and visibility (F21: is_origin flag retired)", () => {
     const [entry] = parse_tagged_fields("[SECRET: ambush | hide | w: 8]");
-    expect(entry.visibility).toBe("hide");
+    expect(entry.hidden).toBe(true);
     expect(entry.weight).toBe(8);
   });
   it("ignores the retired is_origin flag instead of swallowing the value", () => {
@@ -61,34 +60,43 @@ describe("apply_tagged_field_deltas", () => {
   });
 });
 
-describe("CLOTHING_KEYS", () => {
-  it("contains canonical clothing keys in a frozen array", () => {
-    expect(CLOTHING_KEYS).toContain("SHIRT");
-    expect(CLOTHING_KEYS).toContain("PANTS");
-    expect(CLOTHING_KEYS).toContain("ARMOR");
-    expect(CLOTHING_KEYS).toContain("CLOTHING");
-    expect(Object.isFrozen(CLOTHING_KEYS)).toBe(true);
+describe("BRACKET_KEYS.clothing", () => {
+  it("contains canonical clothing keys and excludes weapon/gear keys", () => {
+    expect(BRACKET_KEYS.clothing.has("SHIRT")).toBe(true);
+    expect(BRACKET_KEYS.clothing.has("PANTS")).toBe(true);
+    expect(BRACKET_KEYS.clothing.has("ARMOR")).toBe(true);
+    expect(BRACKET_KEYS.clothing.has("CLOTHING")).toBe(true);
+    expect(BRACKET_KEYS.clothing.has("HARDWARE")).toBe(false);
+    expect(BRACKET_KEYS.clothing.has("EQUIPMENT")).toBe(false);
+    expect(BRACKET_KEYS.clothing.has("GEAR")).toBe(false);
+  });
+
+  it("[CLOTHING: naked] clears clothing without disarming HARDWARE/EQUIPMENT/GEAR", () => {
+    const result = apply_tagged_field_deltas("[SHIRT: linen], [GEAR: rifle], [EQUIPMENT: pack], [HARDWARE: deck]", "[CLOTHING: naked]");
+    expect(result).not.toContain("SHIRT");
+    expect(result).toContain("GEAR: rifle");
+    expect(result).toContain("EQUIPMENT: pack");
+    expect(result).toContain("HARDWARE: deck");
   });
 });
 
-describe("CLEAR_TOKENS & aggregate behavior", () => {
-  it("exposes canonical clearing tokens in a frozen Set and aggregates INVENTORY/STASH", () => {
-    expect(CLEAR_TOKENS.has("none")).toBe(true);
-    expect(CLEAR_TOKENS.has("healed")).toBe(true);
+describe("BRACKET_KEYS.clear & aggregate behavior", () => {
+  it("exposes canonical clearing tokens in a Set and aggregates INVENTORY/STASH", () => {
+    expect(BRACKET_KEYS.clear.has("none")).toBe(true);
+    expect(BRACKET_KEYS.clear.has("healed")).toBe(true);
     expect(apply_tagged_field_deltas("[INVENTORY: sword]", "[INVENTORY: shield]")).toContain("sword, shield");
     expect(apply_tagged_field_deltas("[STASH: coin]", "[STASH: gem]")).toContain("coin, gem");
   });
 });
 
-describe("visual exclusion via format_tagged_fields & VISUAL_EXCLUDED_KEYS", () => {
-  it("exports frozen VISUAL_EXCLUDED_KEYS set", () => {
-    expect(VISUAL_EXCLUDED_KEYS).toBeInstanceOf(Set);
-    expect(VISUAL_EXCLUDED_KEYS.has("INVENTORY")).toBe(true);
-    expect(VISUAL_EXCLUDED_KEYS.has("STASH")).toBe(true);
-    expect(VISUAL_EXCLUDED_KEYS.has("SECRET")).toBe(true);
-    expect(VISUAL_EXCLUDED_KEYS.has("PLAN")).toBe(true);
-    expect(VISUAL_EXCLUDED_KEYS.has("STATUS")).toBe(true);
-    expect(Object.isFrozen(VISUAL_EXCLUDED_KEYS)).toBe(true);
+describe("visual exclusion via format_tagged_fields & BRACKET_KEYS.excluded", () => {
+  it("exports BRACKET_KEYS.excluded set derived from aggregate + SECRET/PLAN/STATUS", () => {
+    expect(BRACKET_KEYS.excluded).toBeInstanceOf(Set);
+    expect(BRACKET_KEYS.excluded.has("INVENTORY")).toBe(true);
+    expect(BRACKET_KEYS.excluded.has("STASH")).toBe(true);
+    expect(BRACKET_KEYS.excluded.has("SECRET")).toBe(true);
+    expect(BRACKET_KEYS.excluded.has("PLAN")).toBe(true);
+    expect(BRACKET_KEYS.excluded.has("STATUS")).toBe(true);
   });
 
   it("returns empty string for falsey inputs", () => {
@@ -114,11 +122,13 @@ describe("visual exclusion via format_tagged_fields & VISUAL_EXCLUDED_KEYS", () 
 });
 
 describe("extract_entity_relationships", () => {
-  const known = [
-    { id: "silvers", name: "Lord Benedict Silvers" },
-    { id: "glitch", name: "Glitch" },
-    { id: "nova", name: "Nova City" },
-  ];
+  const known = {
+    ALL: [
+      { id: "silvers", name: "Lord Benedict Silvers" },
+      { id: "glitch", name: "Glitch" },
+      { id: "nova", name: "Nova City" },
+    ],
+  };
 
   it("harvests value-referenced @HANDLEs across all 6 quadrant fields as arrays without overwriting", () => {
     const orion = {
@@ -133,14 +143,17 @@ describe("extract_entity_relationships", () => {
     };
 
     const rels = extract_entity_relationships(orion, known, "owner");
-    expect(rels.get("SILVERS").present).toEqual(["[FOCUS: @SILVERS' posture]", "[SUSPICION: @SILVERS' motives]"]);
-    expect(rels.get("SILVERS").future).toEqual(["[GOAL: dismantle @SILVERS' composure]"]);
-    expect(rels.get("GLITCH").present).toEqual(["[DANCING_MAN: @GLITCH watching from the rooftop]"]);
-    expect(rels.get("NOVA").eternal).toEqual(["[TATTOO: glowing mark from @NOVA]"]);
+    expect(rels.get("SILVERS").present).toEqual([
+      { key: "FOCUS", value: "@SILVERS' posture", hidden: false },
+      { key: "SUSPICION", value: "@SILVERS' motives", hidden: true },
+    ]);
+    expect(rels.get("SILVERS").future).toEqual([{ key: "GOAL", value: "dismantle @SILVERS' composure", hidden: false }]);
+    expect(rels.get("GLITCH").present).toEqual([{ key: "DANCING_MAN", value: "@GLITCH watching from the rooftop", hidden: false }]);
+    expect(rels.get("NOVA").eternal).toEqual([{ key: "TATTOO", value: "glowing mark from @NOVA", hidden: false }]);
     // Multi-target past bracket emits an edge to each referenced target
-    expect(rels.get("GLITCH").past).toEqual(["[BREACH: @GLITCH and @SILVERS clashed at @NOVA]"]);
-    expect(rels.get("SILVERS").past).toEqual(["[BREACH: @GLITCH and @SILVERS clashed at @NOVA]"]);
-    expect(rels.get("NOVA").past).toEqual(["[BREACH: @GLITCH and @SILVERS clashed at @NOVA]"]);
+    expect(rels.get("GLITCH").past).toEqual([{ key: "BREACH", value: "@GLITCH and @SILVERS clashed at @NOVA", hidden: false }]);
+    expect(rels.get("SILVERS").past).toEqual([{ key: "BREACH", value: "@GLITCH and @SILVERS clashed at @NOVA", hidden: false }]);
+    expect(rels.get("NOVA").past).toEqual([{ key: "BREACH", value: "@GLITCH and @SILVERS clashed at @NOVA", hidden: false }]);
   });
 
   it("filters | hide entries for 'other' perspective and ignores unknown @words", () => {
@@ -150,24 +163,14 @@ describe("extract_entity_relationships", () => {
       present_non_physical: "[PUBLIC: trusts @SILVERS | show], [SECRET: plotting against @SILVERS | hide], [NOTE: @UNKNOWN_HANDLE]",
     };
     const other_rels = extract_entity_relationships(entity, known, "other");
-    expect(other_rels.get("SILVERS").present).toEqual(["[PUBLIC: trusts @SILVERS]"]);
+    expect(other_rels.get("SILVERS").present).toEqual([{ key: "PUBLIC", value: "trusts @SILVERS", hidden: false }]);
     expect(other_rels.has("UNKNOWN_HANDLE")).toBe(false);
   });
 
-  it("expands @ME/@YOU and resolves ambient @USER/@CHAR/@FRACTAL", () => {
+  it("skips RESERVED_MACROS (@ME, @YOU, @USER, @CHAR, @FRACTAL) during relationship extraction", () => {
     const entity = { id: "orion", name: "Orion", present_non_physical: "[BOND: @ME watches @YOU and @USER]" };
-    const rels = extract_entity_relationships(entity, known, "owner", { USER: { id: "u1", name: "Alex" } });
-    expect(rels.get("U1").present).toEqual(["[BOND: Orion watches Alex and Alex]"]);
-  });
-
-  it("parse_relationship_brackets parses quadrant links and extracts display flags", () => {
-    const links = { present: ["[BOND: @TARGET loyal | show]", "[SECRET: @TARGET rival | hide]"], eternal: ["[PACT: Blood oath]"] };
-    const items = parse_relationship_brackets(links);
-    expect(items).toEqual([
-      { key: "BOND", value: "@TARGET loyal", is_hidden: false, quadrant: "present" },
-      { key: "SECRET", value: "@TARGET rival", is_hidden: true, quadrant: "present" },
-      { key: "PACT", value: "Blood oath", is_hidden: false, quadrant: "eternal" },
-    ]);
+    const rels = extract_entity_relationships(entity, { ...known, USER: { id: "u1", name: "Alex" } }, "owner");
+    expect(rels.size).toBe(0);
   });
 });
 
@@ -223,7 +226,7 @@ describe("parse_tagged_fields brace-safe flag splitting & resolve_alternation_va
     const [entry] = parse_tagged_fields("[HAIR: {red | blonde} | hide | w:7]");
     expect(entry.key).toBe("HAIR");
     expect(entry.value).toBe("{red | blonde}");
-    expect(entry.visibility).toBe("hide");
+    expect(entry.hidden).toBe(true);
     expect(entry.weight).toBe(7);
   });
 

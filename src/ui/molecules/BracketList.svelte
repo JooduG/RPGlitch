@@ -1,5 +1,8 @@
 <script module>
-  import { QUADRANT_ICONS } from "@definitions";
+  import { FIELDS } from "@definitions";
+
+  // Callers pass quadrant names ("eternal", "present", "future", "past"), not field keys.
+  const quadrant_icon = (q) => (FIELDS[q] || FIELDS[`${q}_physical`])?.icon;
 
   /** Parses inline `{a|b|{c|d}}` Perchance variation spans. */
   function parse_variants(str) {
@@ -109,7 +112,7 @@
               title={compact ? item.quadrant : undefined}
               aria-label={compact ? item.quadrant : undefined}
               class="inline-flex shrink-0 items-center gap-1 type-data text-frisk/60">
-              <Icon name={QUADRANT_ICONS[item.quadrant.toLowerCase()]} class="size-3.5" />
+              <Icon name={quadrant_icon(item.quadrant.toLowerCase())} class="size-3.5" />
               {#if !compact}{item.quadrant}{/if}
             </span>
           {/if}
@@ -142,7 +145,7 @@
 {/snippet}
 
 {#snippet RenderFormattedValue(val_str)}
-  {#each resolve_display_macro_segments(val_str, owner, entities) as seg, si (si)}
+  {#each resolve_display_macro_segments(val_str, entities, { owner }) as seg, si (si)}
     {#if seg.macro}
       <MacroText segment={seg} {on_select} />
     {:else}

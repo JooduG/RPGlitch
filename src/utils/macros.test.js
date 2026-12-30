@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FALLBACK_LABELS, create_relational_context, mask_entity_names, parse_macros, resolve_display_macro_segments } from "./macros.js";
+import { FALLBACK_LABELS, mask_entity_names, parse_macros, resolve_display_macro_segments } from "./macros.js";
 
 describe("Universal @ENTITY Macro Engine", () => {
   const user = { id: "usr_protagonist", name: "Alice", type: "user" };
@@ -9,36 +9,35 @@ describe("Universal @ENTITY Macro Engine", () => {
 
   describe("parse_macros", () => {
     it("resolves role tokens from AI perspective", () => {
-      expect(parse_macros("@SPEAKER observes @LISTENER within @FRACTAL.", ai, entities)).toBe("Julien observes Alice within The Spire.");
+      expect(parse_macros("@SPEAKER observes @LISTENER within @FRACTAL.", entities, { owner: ai })).toBe("Julien observes Alice within The Spire.");
     });
 
     it("resolves @ME and @YOU from User perspective", () => {
-      expect(parse_macros("@ME speaks to @YOU.", user, entities)).toBe("Alice speaks to Julien.");
+      expect(parse_macros("@ME speaks to @YOU.", entities, { owner: user })).toBe("Alice speaks to Julien.");
     });
 
     it("resolves @USER and @CHAR explicitly regardless of perspective", () => {
       const text = "A pact between @USER and @CHAR.";
-      expect(parse_macros(text, ai, entities)).toBe("A pact between Alice and Julien.");
-      expect(parse_macros(text, user, entities)).toBe("A pact between Alice and Julien.");
+      expect(parse_macros(text, entities, { owner: ai })).toBe("A pact between Alice and Julien.");
+      expect(parse_macros(text, entities, { owner: user })).toBe("A pact between Alice and Julien.");
     });
 
     it("preserves concrete @JULIEN token verbatim", () => {
-      expect(parse_macros("A message meant for @JULIEN.", user, entities)).toBe("A message meant for @JULIEN.");
+      expect(parse_macros("A message meant for @JULIEN.", entities, { owner: user })).toBe("A message meant for @JULIEN.");
     });
 
     it("does not parse legacy curly braces", () => {
-      expect(parse_macros("{me} speaks to {you}.", user, entities)).toBe("{me} speaks to {you}.");
+      expect(parse_macros("{me} speaks to {you}.", entities, { owner: user })).toBe("{me} speaks to {you}.");
     });
 
     it("resolves diegetic fallbacks when entities are absent", () => {
-      expect(parse_macros("@CHAR observes @USER.", null, {})).toBe("the companion observes the traveler.");
+      expect(parse_macros("@CHAR observes @USER.", {}, {})).toBe("the companion observes the traveler.");
     });
 
-    it("supports frozen RelationalContext tuple resolving @ME, @YOU, @SPEAKER, @LISTENER, @TARGET", () => {
+    it("supports ctx object resolving @ME, @YOU, @SPEAKER, @LISTENER, @TARGET", () => {
       const target = { id: "char_silvers", name: "Silvers" };
-      const context = create_relational_context({ me: ai, you: user, speaker: ai, listener: user, target });
-      expect(Object.isFrozen(context)).toBe(true);
-      expect(parse_macros("@SPEAKER says to @LISTENER: behold @TARGET! (Signed: @ME to @YOU)", context, entities)).toBe(
+      const context = { owner: ai, speaker: ai, listener: user, target };
+      expect(parse_macros("@SPEAKER says to @LISTENER: behold @TARGET! (Signed: @ME to @YOU)", entities, context)).toBe(
         "Julien says to Alice: behold Silvers! (Signed: Julien to Alice)",
       );
     });
@@ -46,7 +45,7 @@ describe("Universal @ENTITY Macro Engine", () => {
 
   describe("resolve_display_macro_segments & render_display_macros", () => {
     it("segments text as canonical @HANDLE handles and attaches referenced entity", () => {
-      const segments = resolve_display_macro_segments("Hello @CHAR and @USER", null, entities);
+      const segments = resolve_display_macro_segments("Hello @CHAR and @USER", entities, {});
       expect(segments).toHaveLength(4);
       expect(segments[0]).toEqual({ text: "Hello ", macro: null, entity: null });
       expect(segments[1].text).toBe("@CHAR_JULIEN");
@@ -61,12 +60,12 @@ describe("Universal @ENTITY Macro Engine", () => {
       const orion = { id: "orion_id", name: "Orion the Pink Protector", type: "character", signature_color: "#ec4899" };
       const roster_entities = { ...entities, ALL: [beast, orion] };
 
-      const segments = resolve_display_macro_segments("Architect of @BEAST and @ORION", null, roster_entities);
+      const segments = resolve_display_macro_segments("Architect of @BEAST and @ORION", roster_entities, {});
       expect(segments).toHaveLength(4);
       expect(segments[1]).toEqual({ text: "@BEAST", macro: "BEAST", entity: beast });
       expect(segments[3]).toEqual({ text: "@ORION_ID", macro: "ORION", entity: orion });
       expect(
-        resolve_display_macro_segments("Seen with @JULIEN", null, entities)
+        resolve_display_macro_segments("Seen with @JULIEN", entities, {})
           .map((segment) => segment.text)
           .join(""),
       ).toBe("Seen with @CHAR_JULIEN");
@@ -74,8 +73,7 @@ describe("Universal @ENTITY Macro Engine", () => {
   });
 
   describe("FALLBACK_LABELS & mask_entity_names", () => {
-    it("exports frozen FALLBACK_LABELS", () => {
-      expect(Object.isFrozen(FALLBACK_LABELS)).toBe(true);
+    it("exports FALLBACK_LABELS", () => {
       expect(FALLBACK_LABELS.char).toBe("the companion");
       expect(FALLBACK_LABELS.user).toBe("the traveler");
       expect(FALLBACK_LABELS.fractal).toBe("the realm");
@@ -83,9 +81,9 @@ describe("Universal @ENTITY Macro Engine", () => {
 
     it("masks full names, partial tokens, handles, and @HANDLEs with longest-match precedence", () => {
       const cast = {
-        ai: { id: "char_elara", handle: "ELARA_VANCE", name: "Lady Elara Vance" },
-        user: { id: "usr_kael", handle: "KAEL", name: "Kaelen" },
-        fractal: { id: "frac_spire", handle: "SPIRE", name: "The Obsidian Spire" },
+        AI: { id: "char_elara", handle: "ELARA_VANCE", name: "Lady Elara Vance" },
+        USER: { id: "usr_kael", handle: "KAEL", name: "Kaelen" },
+        FRACTAL: { id: "frac_spire", handle: "SPIRE", name: "The Obsidian Spire" },
       };
 
       const input = "Lady Elara Vance met @KAEL in The Obsidian Spire. Elara nodded to kael; the lady stayed.";
@@ -100,9 +98,9 @@ describe("Universal @ENTITY Macro Engine", () => {
 
     it("does not re-mask its own fallback labels when a later entity is named like a label", () => {
       const cast = {
-        ai: { id: "char_alex", handle: "ALEXANDERZED", name: "Alexanderzed" },
-        user: { id: "usr_comp", handle: "COMPANION", name: "Companion" },
-        fractal: { id: "frac_spire", handle: "SPIRE", name: "The Obsidian Spire" },
+        AI: { id: "char_alex", handle: "ALEXANDERZED", name: "Alexanderzed" },
+        USER: { id: "usr_comp", handle: "COMPANION", name: "Companion" },
+        FRACTAL: { id: "frac_spire", handle: "SPIRE", name: "The Obsidian Spire" },
       };
       // "the companion" is the AI label; the USER named Companion must not re-match inside it.
       expect(mask_entity_names("@ALEXANDERZED entered.", cast)).toBe("the companion entered.");

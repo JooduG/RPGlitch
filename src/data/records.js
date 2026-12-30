@@ -12,8 +12,9 @@
  * ============================================================================
  */
 
-import { ENTITY_TAXONOMY, TEMPORAL_KEYS } from "@definitions";
-import { resolve_entity_type, generate_uuid, normalize_relational_brackets, sanitize_entity_id, sanitize_extracted_field } from "@utils";
+import { FIELDS, FIELD_KEYS, HANDLE } from "@definitions";
+import { normalize_relational_brackets } from "@simulation";
+import { generate_uuid, sanitize_entity_id, sanitize_extracted_field } from "@utils";
 
 const RESERVED_PROFILE_KEYS = new Set(["profile_picture", "image", "id", "handle", "type", "modifiers"]);
 
@@ -60,14 +61,16 @@ const PLACEHOLDER_HANDLES = new Set(["NEW_CHARACTER", "NEW_FRACTAL"]);
  * @param {any} fallback_name
  * @returns {string}
  */
+function is_valid_handle(value) {
+  return Boolean(value && value.length >= HANDLE.min && value.length <= HANDLE.max && HANDLE.pattern.test(value));
+}
+
 function normalize_entity_handle(raw_handle, fallback_name = "") {
   const cleaned_name = sanitize_entity_id(fallback_name ?? "");
-  const has_real_name = Boolean(
-    cleaned_name && !PLACEHOLDER_HANDLES.has(cleaned_name) && !UUID_PATTERN.test(cleaned_name) && ENTITY_TAXONOMY.id.pattern.test(cleaned_name),
-  );
+  const has_real_name = Boolean(cleaned_name && !PLACEHOLDER_HANDLES.has(cleaned_name) && !UUID_PATTERN.test(cleaned_name) && is_valid_handle(cleaned_name));
   for (const candidate of [raw_handle, fallback_name]) {
     const cleaned = sanitize_entity_id(candidate ?? "");
-    if (!cleaned || UUID_PATTERN.test(cleaned) || !ENTITY_TAXONOMY.id.pattern.test(cleaned)) continue;
+    if (!cleaned || UUID_PATTERN.test(cleaned) || !is_valid_handle(cleaned)) continue;
     if (PLACEHOLDER_HANDLES.has(cleaned) && has_real_name) continue;
     return cleaned;
   }
@@ -82,14 +85,14 @@ function normalize_entity_handle(raw_handle, fallback_name = "") {
  */
 export function normalize_entity(raw = {}) {
   const src = raw && typeof raw === "object" ? raw : {};
-  const entity_type = resolve_entity_type(src.type);
+  const entity_type = String(src.type || "").toLowerCase() === "fractal" ? "fractal" : "character";
 
   // Visual modifiers (image prompt draft, mirror flag, generation seeds) are
   // user data, not derived state: preserve them through normalize so profile
   // saves, reads, and the VisualWing never see them vanish. Missing pieces
   // get safe defaults so `char.modifiers.prompt` is always readable.
   const raw_modifiers = src.modifiers && typeof src.modifiers === "object" ? src.modifiers : {};
-  const temporal_fields = Object.fromEntries(TEMPORAL_KEYS.map((key) => [key, normalize_temporal_field(src[key])]));
+  const temporal_fields = Object.fromEntries(FIELD_KEYS.map((key) => [key, normalize_temporal_field(src[key])]));
 
   return {
     id: normalize_entity_id(src.id),
@@ -126,7 +129,7 @@ export function normalize_entity(raw = {}) {
  * @returns {object} fresh entity
  */
 export function create_entity(type = "character", overrides = {}) {
-  const entity_type = resolve_entity_type(type);
+  const entity_type = String(type || "").toLowerCase() === "fractal" ? "fractal" : "character";
   return normalize_entity({ name: entity_type === "character" ? "New Character" : "New Fractal", type: entity_type, ...overrides });
 }
 
@@ -171,8 +174,8 @@ export function apply_profile_to_entity(entity, profile) {
     } else if (typeof value === "string") {
       const cleaned_value = sanitize_extracted_field(value);
       if (!cleaned_value) continue;
-      const field = ENTITY_TAXONOMY[key];
-      if (field?.temporal_quadrant) {
+      const field = FIELDS[key];
+      if (field) {
         const cleaned = normalize_temporal_field(cleaned_value);
         if (!cleaned) continue;
         if (field.merge === "append") {

@@ -8,7 +8,7 @@
 
   let { text = "", owner = null, entities = {}, segment = null, on_select = null } = $props();
 
-  const segments = $derived(segment ? [segment] : resolve_display_macro_segments(String(text ?? ""), owner, entities));
+  const segments = $derived(segment ? [segment] : resolve_display_macro_segments(String(text ?? ""), entities, { owner }));
   const color_of = (seg) => (seg.entity ? get_signature_color(seg.entity, "var(--color-frozen)") : "var(--color-frozen)");
 </script>
 

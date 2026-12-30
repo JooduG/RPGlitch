@@ -5,7 +5,7 @@
  * inline dynamics clamping, direct visualizer parsed output.
  */
 
-import { TEMPORAL_KEYS } from "@definitions";
+import { FIELD_KEYS } from "@definitions";
 import {
   compile_prompt,
   parse_tagged_fields,
@@ -207,7 +207,7 @@ export async function run_memory_consolidation_step({ transport, round = 1, enti
 
   const parse_succeeded = Boolean(parsed);
   const _thought_process = think || parsed?._thought_process || "";
-  const fields = Object.fromEntries(TEMPORAL_KEYS.map((key) => [key, typeof parsed?.[key] === "string" ? parsed[key] : ""]));
+  const fields = Object.fromEntries(FIELD_KEYS.map((key) => [key, typeof parsed?.[key] === "string" ? parsed[key] : ""]));
   const combined_bracket_text = Object.values(fields).filter(Boolean).join("\n");
 
   return { raw, target, parse_succeeded, _thought_process, fields, brackets: parse_tagged_fields(combined_bracket_text) };

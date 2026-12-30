@@ -1,4 +1,4 @@
-import { ENTITY_TAXONOMY, NARRATIVE_STYLES } from "@definitions";
+import { NARRATIVE_STYLES, POV } from "@definitions";
 import { describe, expect, it, vi } from "vitest";
 import { PURPOSE_CORES, compile_prompt, fetch_image_prompt, unwrap_taxonomy_keys } from "./prompts.js";
 
@@ -32,7 +32,7 @@ const fractal = () => ({
 const hist = [{ id: "h1", round: 1, role: "user", origin: "Hank", text: "hello there" }];
 
 describe("caretaker rendering", () => {
-  it("keeps full eternals, presents, and key inventory", () => {
+  it("keeps full eternals, presents, and key inventory for the single target entity", () => {
     const out = compile_prompt({
       core: "CARETAKER",
       round: 10,
@@ -42,9 +42,9 @@ describe("caretaker rendering", () => {
     });
     expect(out).toContain("ETERNAL_MARKER_BODY");
     expect(out).toContain("ETERNAL_MARKER_MIND");
-    expect(out).toContain("ETERNAL_MARKER_WORLD");
+    expect(out).not.toContain("ETERNAL_MARKER_WORLD");
     expect(out).toContain("PRESENT_MARKER_HERE");
-    expect(out).toContain("PRESENT_MARKER_AIR");
+    expect(out).not.toContain("PRESENT_MARKER_AIR");
     expect(out).toContain("Existing Keys");
     expect(out).toContain("BURN");
     expect(out).toContain("TRADE");
@@ -109,6 +109,10 @@ describe("caretaker rendering", () => {
 
     const character = compile_prompt({ core: "CHARACTER", round: 1, entities: { AI: ai, FRACTAL: frac }, history: [] });
     expect(character).not.toContain("SECRET_VAULT");
+    expect(visualizer).toContain("### Environment");
+    expect(visualizer).toContain("### Conditions");
+    expect(visualizer).not.toContain("### Permanent Truths");
+    expect(visualizer).not.toContain("### Current State");
   });
 
   it("renders physics_cue inside CHARACTER task instructions only when non-empty", () => {
@@ -225,10 +229,10 @@ describe("caretaker rendering", () => {
   });
 });
 
-describe("eternal quadrant formatting (byte-pinned)", () => {
+describe("FIELDS-driven block formatting", () => {
   const eternal_fractal = { ...fractal(), eternal_non_physical: "  [VIBE: ETERNAL_MARKER_AURA]  " };
 
-  it("renders fractal REALITY with the untrimmed non-physical quadrant joined before the physical", () => {
+  it("renders fractal REALITY with Environment and Permanent Truths headings", () => {
     const out = compile_prompt({
       core: "CHARACTER",
       round: 10,
@@ -236,10 +240,12 @@ describe("eternal quadrant formatting (byte-pinned)", () => {
       history: hist,
       task_options: {},
     });
-    expect(out).toContain("  <REALITY>[VIBE: ETERNAL_MARKER_AURA]  , [SIZE: ETERNAL_MARKER_WORLD]</REALITY>");
+    expect(out).toContain(
+      "  <REALITY>\n    ### Environment\n    [SIZE: ETERNAL_MARKER_WORLD]\n\n    ### Permanent Truths\n    [VIBE: ETERNAL_MARKER_AURA]\n  </REALITY>",
+    );
   });
 
-  it("trims character non-physical eternals and joins appearance eternal-before-present", () => {
+  it("renders character Personality, State of Mind, and merged Appearance in order", () => {
     const out = compile_prompt({
       core: "CHARACTER",
       round: 10,
@@ -251,8 +257,9 @@ describe("eternal quadrant formatting (byte-pinned)", () => {
       history: hist,
       task_options: {},
     });
-    expect(out).toContain("      [PERSONA: ETERNAL_MARKER_MIND]");
-    expect(out).toContain("      [HEIGHT: ETERNAL_MARKER_BODY], [LOCATION: PRESENT_MARKER_HERE]");
+    expect(out).toContain("      ### Personality\n      [PERSONA: ETERNAL_MARKER_MIND]");
+    expect(out).toContain("      ### State of Mind\n      [MOOD: PRESENT_MARKER_MOOD]");
+    expect(out).toContain("      ### Appearance\n      [HEIGHT: ETERNAL_MARKER_BODY], [LOCATION: PRESENT_MARKER_HERE]");
   });
 
   it("renders physical-only REALITY and drops non-physical eternals under VISUALIZER", () => {
@@ -263,7 +270,7 @@ describe("eternal quadrant formatting (byte-pinned)", () => {
       history: hist,
       task_options: {},
     });
-    expect(out).toContain("  <REALITY>[SIZE: ETERNAL_MARKER_WORLD]</REALITY>");
+    expect(out).toContain("  <REALITY>\n    ### Environment\n    [SIZE: ETERNAL_MARKER_WORLD]\n  </REALITY>");
     expect(out).not.toContain("ETERNAL_MARKER_MIND");
     expect(out).not.toContain("ETERNAL_MARKER_AURA");
   });
@@ -314,13 +321,13 @@ describe("prompt pipeline fixes", () => {
     expect(out).toContain("[MOOD: watching Alice]");
     expect(out).toContain("[SELF: Alice keeps secrets]");
     expect(out).toContain("[DOUBT: watches Lyra]");
-    expect(out).toContain("[LAW: watches Alice]");
-    expect(out).toContain("[HUM: calls to Alice]");
-    expect(out).toContain("[GOAL: find Alice]");
-    expect(out).toContain("[OMEN: waits for Alice]");
+    expect(out).toContain("[LAW: watches Lyra and Alice]");
+    expect(out).toContain("[HUM: calls to Lyra and Alice]");
+    expect(out).toContain("@LYRA (Agenda): [GOAL: find Alice]");
+    expect(out).toContain("@SPIRE (Trajectory): [OMEN: waits for Lyra and Alice]");
     expect(out).toContain("[OATH: swore to protect Alice]");
     expect(out).not.toContain("[SCAR: Alice crossed the bridge]");
-    expect(out).toContain("[MYTH: Alice arrived before]");
+    expect(out).toContain("[MYTH: Lyra and Alice arrived before]");
     expect(out).not.toContain("@YOU");
     expect(out).not.toContain("@ME");
   });
@@ -349,8 +356,8 @@ describe("prompt pipeline fixes", () => {
   });
 
   it("applies task_options.pov over ai.pov and never reads fractal.pov", () => {
-    const third_desc = ENTITY_TAXONOMY.pov.third.description;
-    const first_desc = ENTITY_TAXONOMY.pov.first.description;
+    const third_desc = POV.third.description;
+    const first_desc = POV.first.description;
 
     // Epilogue case: explicit third-person override beats a first-person AI entity.
     const epilogue = compile_prompt({

@@ -10,7 +10,7 @@
  * ============================================================================
  */
 
-import { TEMPORAL_KEYS } from "@definitions";
+import { FIELD_KEYS } from "@definitions";
 import { is_empty_narrative_message, is_telemetry_meta, match_speaker_snapshots } from "@simulation";
 import { resolve_alternation_variants } from "@utils";
 import { clear_story_vectors, coerce_numeric_key, db, require_active } from "./db.js";
@@ -483,7 +483,7 @@ export async function delete_log_attachment(id, attachment_index, env = null) {
 function clone_snapshot_with_variants(entity) {
   if (!entity) return {};
   const snapshot = structuredClone(entity);
-  for (const key of TEMPORAL_KEYS) {
+  for (const key of FIELD_KEYS) {
     if (typeof snapshot[key] === "string" && snapshot[key].includes("{")) {
       snapshot[key] = resolve_alternation_variants(snapshot[key]);
     }

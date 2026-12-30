@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ENTITY_TAXONOMY } from "@definitions";
+import { HANDLE } from "@definitions";
 import { apply_profile_to_entity, create_entity, normalize_entity } from "./records.js";
 
 const UUID_PATTERN = /^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/;
@@ -40,14 +40,20 @@ describe("normalize_entity id (F65: UUID backend id, handle is the editable slug
     for (const bad of [undefined, "", "   ", "A", "!!!", "A".repeat(35) + "_EXTRA"]) {
       const id = normalize_entity({ id: bad }).id;
       expect(id).toMatch(UUID_PATTERN);
-      expect(ENTITY_TAXONOMY.id.pattern.test(id)).toBe(true);
-      expect(id.length).toBeLessThanOrEqual(ENTITY_TAXONOMY.id.max_length);
+      expect(HANDLE.pattern.test(id)).toBe(true);
+      expect(id.length).toBeGreaterThanOrEqual(HANDLE.min);
+      expect(id.length).toBeLessThanOrEqual(HANDLE.max);
     }
+  });
+
+  it("rejects 1-character handles below HANDLE.min", () => {
+    expect(normalize_entity({ handle: "A", name: "!!!" }).handle).toBe("ENTITY");
+    expect(normalize_entity({ handle: "A", name: "Alpha" }).handle).toBe("ALPHA");
   });
 });
 
 describe("normalize_entity & apply_profile_to_entity flat temporal symmetry", () => {
-  it("trims whitespace, normalizes @TARGET tokens, and drops non-string values across all 6 TEMPORAL_KEYS", () => {
+  it("trims whitespace, normalizes @TARGET tokens, and drops non-string values across all 6 FIELD_KEYS", () => {
     const normalized = normalize_entity({
       eternal_physical: "  [EYES: cyan]  ",
       eternal_non_physical: "Loyal to @orion\n",

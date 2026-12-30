@@ -1,743 +1,339 @@
-/**
- * src/simulation/brackets.js
- * ============================================================================
- * 🏷️ TAGGED-FIELD BRACKET ENGINE (Rank 1, pure simulation)
- * ============================================================================
- *
- * Core Responsibilities:
- * - Brace-aware parsing (`parse_tagged_fields`) of `[KEY: VALUE | flags]`
- *   temporal fields, supporting `{Option A|Option B}` dynamic variants,
- *   `| show` / `| hide` visibility, and `| w:1-10` importance weights.
- * - Epistemic Wall formatting (`format_tagged_fields`): strips hidden or
- *   visually excluded (`VISUAL_EXCLUDED_KEYS`) brackets based on
- *   `see_hidden` and `is_counterpart` perspective.
- * - Delta & state mutation (`apply_tagged_field_deltas`, `CLEAR_TOKENS`,
- *   `CLOTHING_KEYS`): merges Caretaker updates into existing bracket fields
- *   and removes cleared states.
- * - Relational constellation harvesting (`extract_entity_relationships`,
- *   `parse_relationship_brackets`): extracts `@TARGET`
- *   edges across entity fields for the relational graph.
- *
- * Layer & Purity:
- * - Rank 1 pure simulation: stateless, no Svelte runes, no IndexedDB, no DOM.
- * - Imports only Rank 0 (`@config`, `@definitions`, `@utils`).
- * ============================================================================
- */
-
+// src/simulation/brackets.js
 import { LENGTH_THRESHOLDS, EMOTIONAL_WEIGHT } from "@config";
-import { CLEAR_TOKENS, CLOTHING_KEYS, ENTITY_TAXONOMY, TEMPORAL_KEYS, VISUAL_EXCLUDED_KEYS } from "@definitions";
-import { MENTION_TOKEN_RE, as_string, collapse_whitespace, create_relational_context, parse_macros } from "@utils";
+import { FIELD_KEYS } from "@definitions";
+import { MENTION_TOKEN_RE, RESERVED_MACROS, match_entity_in_roster, parse_macros } from "@utils";
 
-/**
- * Keys whose repeated brackets aggregate into a single multi-item array.
- * @type {ReadonlySet<string>}
- */
-const AGGREGATE_KEYS = Object.freeze(new Set(["INVENTORY", "STASH"]));
+const AGGREGATE_KEYS = new Set(["INVENTORY", "STASH"]);
 
-/**
- * Bracket Format: [KEY: VALUE | flags]
- * Flags: | hide, | show, | w: <1-10>
- *
- * Invariant: Pipes inside `{Option A | Option B}` alternation scopes are NOT
- * treated as metadata flag separators.
- */
+export const BRACKET_KEYS = {
+  aggregate: AGGREGATE_KEYS,
+  clear: new Set(["none", "bare", "naked", "off", "removed", "disrobed", "healed", "cleared", "normal"]),
+  excluded: new Set([...AGGREGATE_KEYS, "SECRET", "PLAN", "STATUS"]),
+  clothing: new Set([
+    "SHIRT",
+    "PANTS",
+    "SUIT",
+    "JACKET",
+    "DRESS",
+    "SKIRT",
+    "COAT",
+    "SHOES",
+    "BOOTS",
+    "GLOVES",
+    "HAT",
+    "ARMOR",
+    "ROBE",
+    "ROBES",
+    "APPAREL",
+    "UNDERWEAR",
+    "OUTFIT",
+    "CLOTHING",
+    "CLOAK",
+    "BOTTOMS",
+    "TOPS",
+    "ACCESSORIES",
+    "HARNESS",
+    "SCRUBS",
+  ]),
+};
 
-/**
- * Scans balanced top-level `[...]` blocks with their character offsets.
- *
- * @param {string} text
- * @returns {Array<{ raw: string, inner: string, start_index: number, end_index: number }>}
- */
-function _scan_bracket_blocks(text) {
-  const blocks = [];
-  const length = text.length;
-  let index = 0;
+// ── Parsing ───────────────────────────────────────────────────────────────────
 
-  while (index < length) {
-    if (text[index] === "[") {
-      const start_index = index;
-      let depth = 1;
-      let end_index = -1;
-
-      for (let cursor = index + 1; cursor < length; cursor++) {
-        const character = text[cursor];
-        if (character === "[") depth++;
-        else if (character === "]") {
-          depth--;
-          if (depth === 0) {
-            end_index = cursor;
-            break;
-          }
-        }
-      }
-
-      if (end_index !== -1) {
-        blocks.push({
-          raw: text.slice(start_index, end_index + 1),
-          inner: text.slice(start_index + 1, end_index).trim(),
-          start_index,
-          end_index: end_index + 1,
-        });
-        index = end_index + 1;
-        continue;
-      }
-    }
-    index++;
-  }
-
-  return blocks;
-}
-
-/**
- * Splits `text` on `|` only at `{...}` brace depth 0 so `{Option A | Option B}`
- * alternation scopes are never mistaken for bracket metadata flag separators.
- *
- * @param {string} text
- * @returns {string[]}
- */
-function _split_top_level_pipes(text) {
-  const segments = [];
-  let brace_depth = 0;
+function split_top_level_pipes(text) {
+  const parts = [];
+  let depth = 0;
   let start = 0;
 
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
-    if (ch === "{") brace_depth++;
-    else if (ch === "}" && brace_depth > 0) brace_depth--;
-    else if (ch === "|" && brace_depth === 0) {
-      segments.push(text.slice(start, i).trim());
+    if (ch === "{") depth++;
+    else if (ch === "}" && depth > 0) depth--;
+    else if (ch === "|" && depth === 0) {
+      parts.push(text.slice(start, i).trim());
       start = i + 1;
     }
   }
-  segments.push(text.slice(start).trim());
-  return segments;
+  parts.push(text.slice(start).trim());
+  return parts;
 }
 
 export function parse_tagged_fields(text) {
   if (!text || typeof text !== "string") return [];
 
   const entries = [];
-  for (const { raw, inner, start_index, end_index } of _scan_bracket_blocks(text)) {
-    const colon_index = inner.indexOf(":");
-    if (colon_index === -1) continue;
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] !== "[") continue;
 
-    const original_key = inner.slice(0, colon_index).trim();
+    let depth = 1;
+    let end = -1;
+    for (let j = i + 1; j < text.length; j++) {
+      if (text[j] === "[") depth++;
+      else if (text[j] === "]" && --depth === 0) {
+        end = j;
+        break;
+      }
+    }
+    if (end === -1) continue;
+
+    const inner = text.slice(i + 1, end).trim();
+    const colon = inner.indexOf(":");
+    if (colon === -1) {
+      i = end;
+      continue;
+    }
+
+    const original_key = inner.slice(0, colon).trim();
     const key = original_key.toUpperCase();
-    const remainder = inner.slice(colon_index + 1).trim();
+    if (!key) {
+      i = end;
+      continue;
+    }
 
-    const segments = _split_top_level_pipes(remainder);
-    const value = segments[0] || "";
-    let visibility = "show";
+    const [value = "", ...raw_flags] = split_top_level_pipes(inner.slice(colon + 1).trim());
+    let hidden = false;
     let explicit_show = false;
     let weight = EMOTIONAL_WEIGHT.DEFAULT_WEIGHT;
 
-    for (let flag_index = 1; flag_index < segments.length; flag_index++) {
-      const flag = segments[flag_index].toLowerCase();
+    for (const raw_flag of raw_flags) {
+      const flag = raw_flag.toLowerCase();
       if (flag === "hide" || flag === "private") {
-        visibility = "hide";
+        hidden = true;
         explicit_show = false;
       } else if (flag === "show") {
-        visibility = "show";
+        hidden = false;
         explicit_show = true;
       } else if (flag.startsWith("w:") || flag.startsWith("weight:")) {
-        const weight_value = parseInt(flag.split(":")[1], 10);
-        if (!Number.isNaN(weight_value)) {
-          weight = Math.max(1, Math.min(10, weight_value));
-        }
+        const parsed = parseInt(flag.slice(flag.indexOf(":") + 1), 10);
+        if (!Number.isNaN(parsed)) weight = Math.max(1, Math.min(10, parsed));
       }
     }
 
-    entries.push({ key, original_key, value, visibility, explicit_show, weight, raw, start_index, end_index });
+    entries.push({ key, original_key, value, hidden, explicit_show, weight, start: i, end: end + 1 });
+    i = end;
   }
 
   return entries;
 }
 
-/**
- * Formats a parsed entry back into a clean `[KEY: value]` string,
- * preserving the `| hide` secrecy signal when requested.
- *
- * @param {{ key: string, value: string, visibility?: string }} entry
- * @param {boolean} [keep_hide_signal=false]
- * @returns {string}
- */
-function _format_entry_clean(entry, keep_hide_signal = false) {
-  if (!entry) return "";
-  const suffix = keep_hide_signal && entry.visibility === "hide" ? " | hide" : "";
-  return `[${entry.key}: ${entry.value}${suffix}]`;
+export function normalize_relational_brackets(text) {
+  if (typeof text !== "string" || !text.includes("@")) return text || "";
+  return text.replace(/\[[^\]]*\]/g, (block) => block.replace(MENTION_TOKEN_RE, (_, target) => `@${target.toUpperCase()}`));
 }
 
-/**
- * Formats tagged fields through the Epistemic Wall for clean prompt rendering.
- * Merges `format_clean_brackets` + `filter_epistemic_brackets` +
- * `strip_bracket_engine_flags` + `strip_visual_excluded`.
- *
- * In-place span surgery (not a rebuild): kept entries are replaced with their
- * cleaned form at their original span; dropped entries are excised via
- * _drop_span so surrounding prose survives (display paths pass full prose).
- * Prose-safe: text without tagged fields is returned unchanged (never wiped
- * to `""`).
- *
- * @param {string|null|undefined} text - multiline tagged-field string (or prose)
- * @param {object} [options]
- * @param {"all" | "own" | "none"} [options.see_hidden="own"]
- * @param {boolean} [options.is_counterpart=false] - whether this entity is counterpart across Epistemic Wall
- * @param {boolean} [options.visual_only=false] - whether to drop VISUAL_EXCLUDED_KEYS (image-prompt path)
- * @param {boolean} [options.reveal_hidden=false] - keep hidden entries with flags stripped (telemetry display path)
- * @returns {string} clean tagged-field string
- */
-export function format_tagged_fields(text, options = {}) {
-  text = as_string(text);
-  const { see_hidden = "own", is_counterpart = false, visual_only = false, reveal_hidden = false } = options;
+// ── Formatting & Epistemic Wall ───────────────────────────────────────────────
 
-  const entries = parse_tagged_fields(text);
-  if (entries.length === 0) return text;
-
-  let working_text = text;
-
-  for (let index = entries.length - 1; index >= 0; index--) {
-    const entry = entries[index];
-    const { start_index, end_index } = entry;
-
-    // Aggregate-container filter (inventory/stash never reach prompts or vectors on request)
-    if (see_hidden === "none" && AGGREGATE_KEYS.has(entry.key)) {
-      working_text = _drop_span(working_text, start_index, end_index);
-      continue;
-    }
-
-    // Visual filter (private state / physical inventory never reach image prompts)
-    if (visual_only && VISUAL_EXCLUDED_KEYS.has(entry.key)) {
-      working_text = _drop_span(working_text, start_index, end_index);
-      continue;
-    }
-
-    if (entry.visibility === "hide") {
-      if (reveal_hidden) {
-        const clean_replacement = _format_entry_clean(entry, false);
-        working_text = working_text.slice(0, start_index) + clean_replacement + working_text.slice(end_index);
-        continue;
-      }
-      // Epistemic Wall rules:
-      // - see_hidden "none": strip all hidden entries
-      // - see_hidden "own" + counterpart: strip hidden entries
-      // - see_hidden "own" + owner: keep with `| hide` secrecy signal
-      // - see_hidden "all": keep with `| hide` secrecy signal
-      if (see_hidden === "none") {
-        working_text = _drop_span(working_text, start_index, end_index);
-        continue;
-      }
-      if (see_hidden === "own" && is_counterpart) {
-        working_text = _drop_span(working_text, start_index, end_index);
-        continue;
-      }
-      const secret_replacement = _format_entry_clean(entry, true);
-      working_text = working_text.slice(0, start_index) + secret_replacement + working_text.slice(end_index);
-    } else {
-      // Show entry: strip all internal engine flags for clean rendered output
-      const clean_replacement = _format_entry_clean(entry, false);
-      working_text = working_text.slice(0, start_index) + clean_replacement + working_text.slice(end_index);
-    }
-  }
-
-  return working_text;
+function format_entry(entry, { include_hide = false, include_weight = false } = {}) {
+  const flags = [];
+  if (include_hide && entry.hidden) flags.push("hide");
+  else if (include_hide && entry.explicit_show) flags.push("show");
+  if (include_weight && entry.weight !== EMOTIONAL_WEIGHT.DEFAULT_WEIGHT) flags.push(`w:${entry.weight}`);
+  return flags.length ? `[${entry.key}: ${entry.value} | ${flags.join(" | ")}]` : `[${entry.key}: ${entry.value}]`;
 }
 
-/**
- * Excises the span [start_index, end_index) from working_text, cleaning up
- * the joint so no orphan separators survive. Back-to-front safe.
- *
- * Rules:
- * - both sides blank → ""
- * - before blank → after stripped of leading [\s,]+
- * - after blank → before stripped of trailing [\s,]+
- * - trailing-comma-before + leading-comma-after → drop before's comma run
- * - newline doubling at the joint → single \n
- * - space doubling at the joint → single space
- *
- * @param {string} working_text
- * @param {number} start_index
- * @param {number} end_index
- * @returns {string}
- */
-function _drop_span(working_text, start_index, end_index) {
-  const before = working_text.slice(0, start_index);
-  const after = working_text.slice(end_index);
+function drop_span(text, start, end) {
+  let before = text.slice(0, start);
+  let after = text.slice(end);
 
-  if (!before.trim() && !after.trim()) return "";
   if (!before.trim()) return after.replace(/^[\s,]+/, "");
   if (!after.trim()) return before.replace(/[\s,]+$/, "");
 
-  let kept_before = before;
-  let kept_after = after;
+  if (/,\s*$/.test(before) && /^\s*,/.test(after)) before = before.replace(/[ \t]*,[ \t]*$/, "");
+  if (/[ \t]+$/.test(before) && after.startsWith("\n")) before = before.replace(/[ \t]+$/, "");
 
-  // Trailing-comma-before + leading-comma-after → drop before's comma run
-  // ("[A: 1], [DROP], [B: 2]" must rejoin as "[A: 1], [B: 2]", not "[A: 1],, [B: 2]").
-  if (/[ \t]*,[ \t,]*$/.test(kept_before) && /^[ \t,]*,/.test(kept_after)) {
-    kept_before = kept_before.replace(/[ \t]*,[ \t,]*$/, "");
-  }
+  if (/\n[ \t]*$/.test(before) && /^[ \t]*\n/.test(after)) after = after.replace(/^[ \t]*\n/, "");
+  else if (/[ \t]$/.test(before) && /^[ \t]/.test(after)) after = after.replace(/^[ \t]+/, "");
 
-  // Trailing spaces before a newline start → drop them ("Line one ⏎" not "Line one ⏎").
-  if (/[ \t]+$/.test(kept_before) && kept_after.startsWith("\n")) {
-    kept_before = kept_before.replace(/[ \t]+$/, "");
-  }
-
-  // Newline doubling at the joint → single \n (joint-local only: never touch
-  // paragraph breaks elsewhere in the prose).
-  if (/[ \t]*\n[ \t\n]*$/.test(kept_before) && /^[ \t\n]*\n/.test(kept_after)) {
-    kept_before = kept_before.replace(/[ \t]*\n[ \t\n]*$/, "\n");
-    kept_after = kept_after.replace(/^[ \t\n]*\n/, "\n");
-    kept_after = kept_after.replace(/^\n/, "");
-  }
-
-  // Space doubling at the joint → single space (joint-local only).
-  if (/[ \t]$/.test(kept_before) && /^[ \t]/.test(kept_after)) {
-    kept_after = kept_after.replace(/^[ \t]+/, "");
-    kept_before = kept_before.replace(/[ \t]+$/, " ");
-  }
-
-  // Comma debris at the joint (", ," from adjacent drops) → single comma.
-  let joined = kept_before + kept_after;
-  const boundary = kept_before.length;
-  const window_start = Math.max(0, boundary - 12);
-  const window_end = boundary + 12;
-  const window_text = joined.slice(window_start, window_end).replace(/,(?:[ \t]*,)+/g, ",");
-  joined = joined.slice(0, window_start) + window_text + joined.slice(window_end);
-
-  return joined;
+  return before + after;
 }
 
-/**
- * Reconstructs a normalized `[KEY: value | flags]` string for a parsed entry,
- * preserving weight / hide signals across delta merges.
- *
- * @param {{ key: string, value: string, visibility?: string, weight?: number }} entry
- * @returns {string}
- */
-function _reconstruct_entry(entry) {
-  if (!entry) return "";
-  const flags = [];
-  if (entry.visibility === "hide") flags.push("hide");
-  else if (entry.explicit_show) flags.push("show");
-  if (typeof entry.weight === "number" && !isNaN(entry.weight) && entry.weight !== EMOTIONAL_WEIGHT.DEFAULT_WEIGHT) {
-    flags.push(`w:${entry.weight}`);
+export function format_tagged_fields(text, options = {}) {
+  const source = typeof text === "string" ? text : "";
+  const { see_hidden = "own", is_counterpart = false, visual_only = false, reveal_hidden = false } = options;
+
+  const entries = parse_tagged_fields(source);
+  if (!entries.length) return source;
+
+  let out = source;
+  for (let i = entries.length - 1; i >= 0; i--) {
+    const entry = entries[i];
+    const is_dropped =
+      (see_hidden === "none" && BRACKET_KEYS.aggregate.has(entry.key)) ||
+      (visual_only && BRACKET_KEYS.excluded.has(entry.key)) ||
+      (entry.hidden && !reveal_hidden && (see_hidden === "none" || (see_hidden === "own" && is_counterpart)));
+
+    if (is_dropped) {
+      out = drop_span(out, entry.start, entry.end);
+    } else {
+      const clean = format_entry(entry, { include_hide: entry.hidden && !reveal_hidden });
+      out = out.slice(0, entry.start) + clean + out.slice(entry.end);
+    }
   }
-  const flag_part = flags.length > 0 ? ` | ${flags.join(" | ")}` : "";
-  return `[${entry.key}: ${entry.value}${flag_part}]`;
+
+  return out;
 }
 
-/**
- * Merges tagged-field delta directives into an existing tagged-field string,
- * appending any non-bracket prose remainder with line-level dedup.
- * Merges `apply_bracket_deltas` + `merge_prose_into_field`.
- * - Single-value keys overwrite existing entries.
- * - Multi-value keys (AGGREGATE_KEYS, or `options.multi_keys`) append.
- * - CLEAR_TOKENS values (`none`, `cleared`, ...) delete the key; a
- *   `[CLOTHING: <clear>]` directive purges every clothing key at once.
- * - New keys append to the end. All keys normalize to uppercase.
- *
- * @param {string|null|undefined} existing_text - existing multiline tagged-field string
- * @param {string|null|undefined} delta_text - delta directives (brackets and/or prose)
- * @param {object} [options]
- * @param {Set<string>|string[]} [options.multi_keys=AGGREGATE_KEYS] - keys that aggregate instead of overwrite
- * @returns {string} merged multiline tagged-field string
- */
-function _normalize_delta_value(value) {
-  return collapse_whitespace(
-    String(value || "")
-      .trim()
-      .toLowerCase(),
-  );
-}
+// ── Delta Merging ─────────────────────────────────────────────────────────────
 
-function _flag_signature(entry) {
-  const vis =
-    entry?.visibility === "hide" ? "hide"
-    : entry?.explicit_show ? "show"
-    : "";
-  const w = typeof entry?.weight === "number" && entry.weight !== EMOTIONAL_WEIGHT.DEFAULT_WEIGHT ? entry.weight : "";
-  return `${vis}|${w}`;
-}
+const norm = (s) =>
+  String(s ?? "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .toLowerCase();
 
-function _is_duplicate_delta(current, delta) {
-  const normalized_delta_value = _normalize_delta_value(delta.value);
-  if (!normalized_delta_value) return false;
-  const incoming_weight = typeof delta.weight === "number" ? delta.weight : EMOTIONAL_WEIGHT.DEFAULT_WEIGHT;
-  const delta_flags = _flag_signature(delta);
-  return current.some(
-    (entry) => _normalize_delta_value(entry.value) === normalized_delta_value && _flag_signature(entry) === delta_flags && entry.weight >= incoming_weight,
-  );
-}
+function merge_items(existing_value, incoming_value) {
+  const items =
+    existing_value ?
+      existing_value
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : [];
+  const seen = new Set(items.map(norm));
 
-function _apply_aggregate_delta(current, delta, existing_index, normalized_raw) {
-  const delta_key = delta.key;
-  const incoming = delta.value
+  for (const item of incoming_value
     .split(",")
     .map((s) => s.trim())
-    .filter(Boolean);
-  if (existing_index !== -1 && incoming.length > 0) {
-    const existing = current[existing_index];
-    const merged = _merge_aggregate_value(existing.value, incoming);
-    const merged_weight = Math.max(existing.weight, typeof delta.weight === "number" ? delta.weight : EMOTIONAL_WEIGHT.DEFAULT_WEIGHT);
-    current[existing_index] = {
-      key: delta_key,
-      raw: _reconstruct_entry({ key: delta_key, value: merged, visibility: existing.visibility, explicit_show: existing.explicit_show, weight: merged_weight }),
-      value: merged,
-      visibility: existing.visibility,
-      explicit_show: existing.explicit_show,
-      weight: merged_weight,
-    };
-    return;
-  }
-  current.push({
-    key: delta_key,
-    raw: normalized_raw,
-    value: delta.value,
-    visibility: delta.visibility,
-    explicit_show: Boolean(delta.explicit_show),
-    weight: typeof delta.weight === "number" ? delta.weight : EMOTIONAL_WEIGHT.DEFAULT_WEIGHT,
-  });
-}
-
-function _overwrite_scalar_delta(current, delta, existing_index, normalized_raw) {
-  const delta_key = delta.key;
-  // Concealment preservation: an existing `| hide` survives overwrites unless
-  // the delta explicitly shows or hides.
-  const existing_had_hide = current[existing_index].visibility === "hide";
-  const incoming_has_show = Boolean(delta.explicit_show);
-  const incoming_has_hide = delta.visibility === "hide";
-  const final_weight = Math.max(
-    current[existing_index].weight ?? EMOTIONAL_WEIGHT.DEFAULT_WEIGHT,
-    typeof delta.weight === "number" ? delta.weight : EMOTIONAL_WEIGHT.DEFAULT_WEIGHT,
-  );
-  let final_raw = normalized_raw;
-  let final_visibility = delta.visibility;
-  let final_explicit_show = Boolean(delta.explicit_show);
-  if (existing_had_hide && !incoming_has_show && !incoming_has_hide) {
-    final_visibility = "hide";
-    final_explicit_show = false;
-    final_raw = _reconstruct_entry({ key: delta_key, value: delta.value, visibility: "hide", weight: final_weight });
-  } else if (incoming_has_show) {
-    final_visibility = "show";
-    final_explicit_show = false;
-    final_raw = _reconstruct_entry({ key: delta_key, value: delta.value, visibility: "show", explicit_show: false, weight: final_weight });
-  } else if (final_weight !== delta.weight) {
-    final_raw = _reconstruct_entry({
-      key: delta_key,
-      value: delta.value,
-      visibility: final_visibility,
-      explicit_show: final_explicit_show,
-      weight: final_weight,
-    });
-  }
-  current[existing_index] = {
-    key: delta_key,
-    raw: final_raw,
-    value: delta.value,
-    visibility: final_visibility,
-    explicit_show: final_explicit_show,
-    weight: final_weight,
-  };
-}
-
-function _apply_single_delta(current, delta, multi_keys) {
-  const delta_key = delta.key;
-  const lower_value = delta.value.trim().toLowerCase();
-
-  // Atomic clearing: `[KEY: none]` deletes the key; `[CLOTHING: <clear>]`
-  // purges every clothing key at once.
-  if (CLEAR_TOKENS.has(lower_value)) {
-    const is_clothing = delta_key === "CLOTHING";
-    for (let i = current.length - 1; i >= 0; i--) {
-      if (current[i].key === delta_key || (is_clothing && CLOTHING_KEYS.includes(current[i].key))) {
-        current.splice(i, 1);
-      }
+    .filter(Boolean)) {
+    const key = norm(item);
+    if (!seen.has(key)) {
+      items.push(item);
+      seen.add(key);
     }
-    return;
   }
+  return items.join(", ");
+}
 
-  const normalized_raw = _reconstruct_entry(delta);
-  // Exact-duplicate suppression: skip verbatim value+flag repeats unless
-  // weight increases. Flag changes (hide/show) always apply.
-  if (_is_duplicate_delta(current, delta)) return;
+function append_prose(base, prose, cap) {
+  const existing = base.trim();
+  const incoming = prose.trim();
+  if (!incoming) return existing;
+  if (!existing) return incoming.slice(-cap);
 
-  const existing_index = current.findIndex((entry) => entry.key === delta_key);
+  const seen = new Set(existing.split("\n").map(norm).filter(Boolean));
+  const fresh = incoming
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l && !seen.has(norm(l)));
+  if (!fresh.length) return existing;
 
-  if (multi_keys.has(delta_key) || delta_key.startsWith("@")) {
-    _apply_aggregate_delta(current, delta, existing_index, normalized_raw);
-    return;
-  }
-
-  if (existing_index === -1) {
-    current.push({
-      key: delta_key,
-      raw: normalized_raw,
-      value: delta.value,
-      weight: typeof delta.weight === "number" ? delta.weight : EMOTIONAL_WEIGHT.DEFAULT_WEIGHT,
-    });
-    return;
-  }
-
-  _overwrite_scalar_delta(current, delta, existing_index, normalized_raw);
+  const combined = `${existing}\n${fresh.join("\n")}`;
+  return combined.length > cap ? combined.slice(-cap) : combined;
 }
 
 export function apply_tagged_field_deltas(existing_text, delta_text, options = {}) {
-  const multi_keys = options.multi_keys instanceof Set ? options.multi_keys : new Set(options.multi_keys || AGGREGATE_KEYS);
-  const existing_entries = parse_tagged_fields(existing_text || "");
-  const delta_entries = parse_tagged_fields(delta_text || "");
+  const cap = LENGTH_THRESHOLDS.FIELD_CAP;
+  const multi_keys = new Set(options.multi_keys ?? BRACKET_KEYS.aggregate);
+  const current = parse_tagged_fields(existing_text);
+  const deltas = parse_tagged_fields(delta_text);
 
-  let prose_remainder = String(delta_text || "");
-  for (const entry of delta_entries) {
-    prose_remainder = prose_remainder.replace(entry.raw, " ");
+  let prose = String(delta_text ?? "");
+  for (let i = deltas.length - 1; i >= 0; i--) {
+    prose = prose.slice(0, deltas[i].start) + " " + prose.slice(deltas[i].end);
   }
-  prose_remainder = prose_remainder.replace(/[\s,;[\]]+/g, " ").trim();
-  if (/^[|\s\w:;-]*$/.test(prose_remainder) && !/[a-zA-Z]{3,}/.test(prose_remainder)) prose_remainder = "";
+  prose = prose.replace(/[\s,;[\]]+/g, " ").trim();
+  if (!/\p{L}{3,}/u.test(prose)) prose = "";
 
-  if (delta_entries.length === 0) {
-    const base = existing_text ? existing_text.trim() : "";
-    if (!prose_remainder) return base;
-    return _append_prose_remainder(base, prose_remainder, LENGTH_THRESHOLDS.FIELD_CAP);
-  }
-
-  const current = existing_entries.map((entry) => ({
-    key: entry.key,
-    raw: _reconstruct_entry(entry),
-    value: entry.value,
-    visibility: entry.visibility,
-    explicit_show: Boolean(entry.explicit_show),
-    weight: typeof entry.weight === "number" ? entry.weight : EMOTIONAL_WEIGHT.DEFAULT_WEIGHT,
-  }));
-
-  for (const delta of delta_entries) {
-    _apply_single_delta(current, delta, multi_keys);
+  if (!deltas.length) {
+    return prose ? append_prose(existing_text || "", prose, cap) : (existing_text || "").trim();
   }
 
-  // Whole-entry eviction when exceeding FIELD_CAP: evict lowest weights first.
-  const join_entries = (entries) => entries.map((entry) => entry.raw).join(", ");
-  while (current.length > 1 && join_entries(current).length > LENGTH_THRESHOLDS.FIELD_CAP) {
-    let evict_index = -1;
-    let lowest_weight = Infinity;
-    for (let i = 0; i < current.length; i++) {
-      if (current[i].weight < lowest_weight) {
-        lowest_weight = current[i].weight;
-        evict_index = i;
+  for (const delta of deltas) {
+    if (BRACKET_KEYS.clear.has(delta.value.trim().toLowerCase())) {
+      const purge_clothing = delta.key === "CLOTHING";
+      for (let i = current.length - 1; i >= 0; i--) {
+        if (current[i].key === delta.key || (purge_clothing && BRACKET_KEYS.clothing.has(current[i].key))) {
+          current.splice(i, 1);
+        }
       }
+      continue;
     }
-    if (evict_index === -1) break;
-    current.splice(evict_index, 1);
+
+    const existing = current.find((e) => e.key === delta.key);
+
+    if (multi_keys.has(delta.key) || delta.key.startsWith("@")) {
+      if (existing) {
+        existing.value = merge_items(existing.value, delta.value);
+        existing.weight = Math.max(existing.weight, delta.weight);
+      } else {
+        const normalized_val = norm(delta.value);
+        const is_exact_dup = current.some((e) => norm(e.value) === normalized_val && delta.weight <= e.weight && (!delta.hidden || e.hidden));
+        if (!is_exact_dup) current.push({ ...delta });
+      }
+    } else if (existing) {
+      existing.value = delta.value;
+      existing.weight = Math.max(existing.weight, delta.weight);
+      existing.hidden = delta.explicit_show ? false : delta.hidden || existing.hidden;
+      existing.explicit_show = delta.explicit_show ? false : existing.explicit_show;
+    } else {
+      const normalized_val = norm(delta.value);
+      const is_exact_dup = current.some((e) => norm(e.value) === normalized_val && delta.weight <= e.weight && (!delta.hidden || e.hidden));
+      if (!is_exact_dup) current.push({ ...delta });
+    }
   }
 
-  let merged = join_entries(current);
-  if (prose_remainder) {
-    const remaining_budget = LENGTH_THRESHOLDS.FIELD_CAP - (merged ? merged.length + 1 : 0);
-    if (remaining_budget > 0) {
-      const trimmed_prose = prose_remainder.length > remaining_budget ? prose_remainder.slice(0, remaining_budget).trimEnd() : prose_remainder;
-      if (trimmed_prose) merged = _append_prose_remainder(merged, trimmed_prose, LENGTH_THRESHOLDS.FIELD_CAP);
+  const render = () => current.map((e) => format_entry(e, { include_hide: true, include_weight: true })).join(", ");
+
+  while (current.length > 1 && render().length > cap) {
+    let min_i = 0;
+    for (let i = 1; i < current.length; i++) {
+      if (current[i].weight < current[min_i].weight) min_i = i;
     }
+    current.splice(min_i, 1);
+  }
+
+  let merged = render();
+  if (prose) {
+    const budget = cap - (merged ? merged.length + 1 : 0);
+    if (budget > 0) merged = append_prose(merged, prose.slice(0, budget).trimEnd(), cap);
   }
   return merged;
 }
 
-/**
- * Appends unstructured prose to a tagged-field string with line-level dedup
- * and a trailing-window character cap. Shared by the delta merge above.
- */
-function _append_prose_remainder(base, prose, max_chars) {
-  const existing = (base || "").trim();
-  const incoming = String(prose || "").trim();
-  if (!incoming) return existing;
-  if (!existing) return incoming;
-  const normalize = (t) => collapse_whitespace(String(t || "").toLowerCase());
-  const existing_lines = existing
-    .split("\n")
-    .map((l) => l.trim())
-    .filter(Boolean);
-  const existing_norm = new Set(existing_lines.map(normalize));
-  const retained = incoming
-    .split("\n")
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .filter((l) => !existing_norm.has(normalize(l)));
-  if (retained.length === 0) return existing;
-  let result = `${existing}\n${retained.join("\n")}`;
-  if (result.length > max_chars) result = result.substring(result.length - max_chars);
-  return result;
-}
+// ── Relationships ─────────────────────────────────────────────────────────────
 
-/** Merges aggregate string values with case-insensitive dedup. */
-function _merge_aggregate_value(existing_value, incoming_items) {
-  const list = String(existing_value || "")
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
-  const seen = new Set(list.map((item) => collapse_whitespace(String(item)).toLowerCase()));
-  for (const item of incoming_items) {
-    const norm = collapse_whitespace(item).toLowerCase();
-    if (item && !seen.has(norm)) {
-      list.push(item);
-      seen.add(norm);
-    }
-  }
-  return list.join(", ");
-}
-
-// 📜 RELATIONAL CONSTELLATION HARVESTING
-
-/**
- * Harvests all entity-referencing relationship brackets across an entity's 6 quadrant fields.
- * Scans bracket values (`[KEY: ... @TARGET ...]`) for `@TARGET` tokens, resolving them strictly
- * against `known_entities` and ambient role tokens (`@USER`, `@CHAR`, `@FRACTAL`), and delegates
- * `@ME`/`@SPEAKER`/`@YOU`/`@LISTENER` expansion to `parse_macros`.
- * Supports perspective-aware filtering ('owner' | 'other') to prevent private/hidden
- * relational dynamics from leaking to unauthorized viewpoints.
- *
- * @param {any} entity
- * @param {string[]|Array<{ id?: string, name?: string }>} [known_entities=[]]
- * @param {'owner'|'other'|'omniscient'} [perspective='owner']
- * @param {Object} [ambient_entities={}] - Ambient { USER, AI, FRACTAL }
- * @returns {Map<string, { target_id: string, target_name: string, eternal: string[], present: string[], past: string[], future: string[] }>}
- */
-const PERSPECTIVE_MACROS = new Set(["ME", "YOU", "SPEAKER", "LISTENER", "OWNER", "TARGET"]);
-
-function _build_entity_slug_map(known_entities) {
-  const slug_to_entity = new Map();
-  for (const item of known_entities || []) {
-    if (typeof item === "string") {
-      const clean = item.trim().toUpperCase();
-      if (clean) slug_to_entity.set(clean, { id: clean, name: item.trim() });
-      continue;
-    }
-    if (!item || typeof item !== "object") continue;
-    const entity_meta = { id: item.id || item.handle || item.name || "", handle: item.handle || "", name: item.name || item.handle || item.id || "" };
-    const id_slug = item.id ? String(item.id).trim().toUpperCase() : "";
-    const handle_slug = item.handle ? String(item.handle).trim().toUpperCase() : "";
-    const name_slug = item.name ? String(item.name).trim().toUpperCase() : "";
-    if (id_slug) slug_to_entity.set(id_slug, entity_meta);
-    if (handle_slug) slug_to_entity.set(handle_slug, entity_meta);
-    if (name_slug) slug_to_entity.set(name_slug, entity_meta);
-  }
-  return slug_to_entity;
-}
-
-function _resolve_relationship_target(raw_key, slug_to_entity, ambient_entities) {
-  const clean = String(raw_key || "")
-    .trim()
-    .replace(/^@/, "")
-    .toUpperCase();
-  if (!clean || PERSPECTIVE_MACROS.has(clean)) return null;
-  if (clean === "USER" && ambient_entities.USER?.name) {
-    const key = String(ambient_entities.USER.id || ambient_entities.USER.name).toUpperCase();
-    return { key, display: ambient_entities.USER.name, id: ambient_entities.USER.id || key };
-  }
-  if (clean === "CHAR" && ambient_entities.AI?.name) {
-    const key = String(ambient_entities.AI.id || ambient_entities.AI.name).toUpperCase();
-    return { key, display: ambient_entities.AI.name, id: ambient_entities.AI.id || key };
-  }
-  if (clean === "FRACTAL" && ambient_entities.FRACTAL?.name) {
-    const key = String(ambient_entities.FRACTAL.id || ambient_entities.FRACTAL.name).toUpperCase();
-    return { key, display: ambient_entities.FRACTAL.name, id: ambient_entities.FRACTAL.id || key };
-  }
-  const meta = slug_to_entity.get(clean);
-  if (!meta) return null;
-  const key = meta.id ? String(meta.id).toUpperCase() : clean;
-  return { key, display: meta.name || clean, id: meta.id || key };
-}
-
-export function extract_entity_relationships(entity, known_entities = [], perspective = "owner", ambient_entities = {}) {
+export function extract_entity_relationships(entity, entities = {}, perspective = "owner") {
   const relationships = new Map();
   if (!entity || typeof entity !== "object") return relationships;
 
-  const slug_to_entity = _build_entity_slug_map(known_entities);
   const can_see_hidden = perspective === "owner" || perspective === "omniscient";
 
-  const get_or_create_relationship = (target_key, target_id, target_name) => {
-    if (!relationships.has(target_key)) {
-      relationships.set(target_key, {
-        target_id: target_id || target_key,
-        target_name: target_name || target_key,
-        eternal: [],
-        present: [],
-        past: [],
-        future: [],
-      });
-    }
-    return relationships.get(target_key);
-  };
+  for (const field_key of FIELD_KEYS) {
+    const text = entity[field_key];
+    if (typeof text !== "string" || !text) continue;
 
-  const process_value = (value, target_entity) => {
-    if (!value || typeof value !== "string") return "";
-    const rel_ctx = create_relational_context({
-      owner: entity,
-      me: entity,
-      speaker: entity,
-      you: target_entity,
-      listener: target_entity,
-      target: target_entity,
-    });
-    return parse_macros(value, rel_ctx, {
-      AI: ambient_entities.AI || entity,
-      USER: ambient_entities.USER || target_entity,
-      FRACTAL: ambient_entities.FRACTAL || null,
-    });
-  };
+    const quadrant = field_key.split("_")[0];
 
-  for (const key of TEMPORAL_KEYS) {
-    const text = entity[key];
-    if (!text || typeof text !== "string") continue;
-    const field_name = ENTITY_TAXONOMY[key].temporal_quadrant;
     for (const entry of parse_tagged_fields(text)) {
-      if (!can_see_hidden && entry.visibility === "hide") continue;
-      const seen_in_entry = new Set();
+      if (!can_see_hidden && entry.hidden) continue;
+
+      const seen = new Set();
       for (const match of entry.value.matchAll(MENTION_TOKEN_RE)) {
-        const target = _resolve_relationship_target(match[1], slug_to_entity, ambient_entities);
-        if (!target || seen_in_entry.has(target.key)) continue;
-        seen_in_entry.add(target.key);
-        const processed_val = process_value(entry.value, { id: target.id, name: target.display });
-        get_or_create_relationship(target.key, target.id, target.display)[field_name].push(`[${entry.key}: ${processed_val}]`);
+        const token = match[1].trim().toUpperCase();
+        if (!token || RESERVED_MACROS.has(token)) continue;
+
+        const target = match_entity_in_roster(token, entities, entity);
+        if (!target) continue;
+
+        const target_key = String(target.id || target.name).toUpperCase();
+        if (seen.has(target_key)) continue;
+        seen.add(target_key);
+
+        if (!relationships.has(target_key)) {
+          relationships.set(target_key, {
+            target_id: target.id || target_key,
+            target_name: target.name || target_key,
+            eternal: [],
+            present: [],
+            past: [],
+            future: [],
+          });
+        }
+
+        const resolved = parse_macros(entry.value, entities, { owner: entity, target });
+        relationships.get(target_key)[quadrant].push({ key: entry.original_key, value: resolved.replace(/^[→—=>:-]+\s*/, "").trim(), hidden: entry.hidden });
       }
     }
   }
 
   return relationships;
-}
-
-// [SECTION 1: CONSTANTS & TOKEN SETS]
-
-/**
- * Parses structured relationship links across quadrants into unified bracket items.
- *
- * @param {Array<Record<string, any>> | Record<string, any>} links_list
- * @param {boolean} [force_hidden=false]
- * @returns {Array<{ key: string, value: string, is_hidden: boolean, quadrant: string }>}
- */
-export function parse_relationship_brackets(links_list, force_hidden = false) {
-  const items = [];
-  const seen = new Set();
-  const list = Array.isArray(links_list) ? links_list : [links_list];
-
-  for (const links of list) {
-    if (!links || typeof links !== "object") continue;
-    for (const [quadrant, bucket] of [
-      ["present", links.present],
-      ["eternal", links.eternal],
-      ["past", links.past],
-      ["future", links.future],
-    ]) {
-      if (!Array.isArray(bucket)) continue;
-      for (const raw_entry of bucket) {
-        const text = String(raw_entry || "").trim();
-        if (!text) continue;
-        const parsed = parse_tagged_fields(text.startsWith("[") ? text : `[BOND: ${text}]`)[0];
-        if (!parsed) continue;
-        const key = parsed.original_key || "BOND";
-        const is_hidden = force_hidden || parsed.visibility === "hide";
-        const value = parsed.value.replace(/^[→—=>:-]+\s*/, "").trim();
-        if (!value) continue;
-        const dedupe_key = `${quadrant}:${key.toUpperCase()}:${value}`;
-        if (seen.has(dedupe_key)) continue;
-        seen.add(dedupe_key);
-        items.push({ key, value, is_hidden, quadrant });
-      }
-    }
-  }
-  return items;
 }

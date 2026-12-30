@@ -5,12 +5,12 @@
    */
   import { Avatar, Button, Icon, Label, Shimmer, tooltip } from "@atoms";
   import { serialize_character_card, serialize_entity_for_export } from "@data";
-  import { ENTITY_TAXONOMY, QUADRANT_ICONS, TEMPORAL_FIELD_SYNTAX, TEMPORAL_KEYS } from "@definitions";
+  import { FIELDS, FIELD_KEYS, HANDLE, POV, TEMPORAL_FIELD_SYNTAX } from "@definitions";
   import { embedder, motion } from "@media";
   import { BracketList, Dialog, MacroText, Modal, RawJson, TextField } from "@molecules";
   import { RelationalGraph, VisualWing, open_image_preview } from "@organisms"; // AudioWing disabled - saved for later
   import { app, execution, session } from "@state";
-  import { auto_resize, download_json_file, entity_avatar_props, format_datetime, get_signature_color, resolve_entity_type, sanitize_entity_id } from "@utils";
+  import { auto_resize, download_json_file, entity_avatar_props, format_datetime, get_signature_color, sanitize_entity_id } from "@utils";
   import { onMount } from "svelte";
   import { fade } from "svelte/transition";
   import { ProfileState, normalize_field_value, parse_bracket_field } from "./Profile.svelte.js";
@@ -45,21 +45,24 @@
     return m ? { prompt: m.prompt, seed: m.last_generated_seed } : null;
   });
 
+  const HANDLE_HINT = `${HANDLE.min}–${HANDLE.max} uppercase letters, digits, _ or -`;
+
   const active_sections = $derived.by(() => {
-    const type = resolve_entity_type(entity_type);
+    const type = String(entity_type || "").toLowerCase() === "fractal" ? "fractal" : "character";
     return ["Eternal", "Present", "Future", "Past"].map((label) => {
       const id = label.toLowerCase();
-      return {
-        id,
-        label,
-        fields: TEMPORAL_KEYS.filter((key) => ENTITY_TAXONOMY[key].temporal_quadrant === id)
-          .sort((a, b) => (ENTITY_TAXONOMY[a].substance === "Non-Physical" ? 0 : 1) - (ENTITY_TAXONOMY[b].substance === "Non-Physical" ? 0 : 1))
-          .map((key) => {
-            const entry = ENTITY_TAXONOMY[key];
-            const leaf = entry[type];
-            return { key, label: leaf.label, column_label: entry.substance || null, description: `${leaf.description}\n${TEMPORAL_FIELD_SYNTAX}` };
-          }),
-      };
+      const section_fields = FIELD_KEYS.filter((key) => key.split("_")[0] === id)
+        .sort((a, b) => (a.endsWith("_non_physical") ? 0 : 1) - (b.endsWith("_non_physical") ? 0 : 1))
+        .map((key) => {
+          const entry = FIELDS[key];
+          const leaf = entry[type];
+          const column_label =
+            key.endsWith("_non_physical") ? "Non-Physical"
+            : key.endsWith("_physical") ? "Physical"
+            : null;
+          return { key, label: leaf.label, column_label, description: `${leaf.description}\n${TEMPORAL_FIELD_SYNTAX}` };
+        });
+      return { id, label, icon: FIELDS[section_fields[0].key].icon, fields: section_fields };
     });
   });
   const has_wings = $derived(!app.transitioning_profile && !profile_state.is_packing_up && (profile_state.is_editing || app.settings.dev_mode));
@@ -156,7 +159,7 @@
 
   // --- HELPERS ---
   function should_show_bracket_tip(field_key, value) {
-    if (!profile_state.is_editing || !value || !TEMPORAL_KEYS.includes(field_key)) return false;
+    if (!profile_state.is_editing || !value || !FIELD_KEYS.includes(field_key)) return false;
     const trimmed = String(value).trim();
     return trimmed.length >= 120 && !trimmed.includes("\n") && !trimmed.includes("[");
   }
@@ -306,7 +309,7 @@
                     bind:this={name_input}
                     name="entity-name"
                     value={profile_state.draft_name ?? profile_state.char.name ?? ""}
-                    aria-label={ENTITY_TAXONOMY.name.label}
+                    aria-label="Name"
                     class="z-20 box-border w-full p-standard text-inherit"
                     oninput={(e) => {
                       profile_state.draft_name = e.currentTarget.value;
@@ -328,7 +331,7 @@
               <div class="glass-input" data-expanded={profile_state.active_field === "summary"} style:--color-signature={signature_color}>
                 <textarea
                   class="z-20 m-0 max-h-[calc(var(--spacing-grid-row-unit)*4)] min-h-grid-row-unit w-full p-standard text-left type-body [text-wrap:auto] text-frisk"
-                  placeholder={ENTITY_TAXONOMY.summary?.description || ENTITY_TAXONOMY.summary?.label}
+                  placeholder="One-sentence summary"
                   bind:value={profile_state.char.summary}
                   use:auto_resize
                   onfocus={() => profile_state.set_active_field("summary")}
@@ -434,7 +437,7 @@
     {@render SectionLabel(section.id, section.label, section.fields[0]?.key)}
 
     <div class={["relative my-auto grid min-w-0 items-stretch gap-standard", section.fields.length === 2 ? "grid-cols-2" : "grid-cols-1"]}>
-      <Icon name={QUADRANT_ICONS[section.id]} class="pointer-events-none absolute inset-0 z-0 m-auto size-56 stroke-[0.9] text-signature/6 select-none" />
+      <Icon name={section.icon} class="pointer-events-none absolute inset-0 z-0 m-auto size-56 stroke-[0.9] text-signature/6 select-none" />
       {#each section.fields as field (field.key)}
         {@const field_id = `field-${field.key}`}
         {@const raw = normalize_field_value(profile_state.get_safe_value(field.key))}
@@ -554,11 +557,11 @@
                 type="text"
                 value={profile_state.draft_handle ?? profile_state.char.handle ?? ""}
                 placeholder="SLUG"
-                minlength={ENTITY_TAXONOMY.id.min_length}
-                maxlength={ENTITY_TAXONOMY.id.max_length}
+                minlength={HANDLE.min}
+                maxlength={HANDLE.max}
                 size={Math.max(4, (profile_state.draft_handle ?? profile_state.char.handle ?? "").length)}
-                aria-label={ENTITY_TAXONOMY.id.label}
-                use:tooltip={ENTITY_TAXONOMY.id.description}
+                aria-label={HANDLE.label}
+                use:tooltip={HANDLE_HINT}
                 class="field-sizing-content max-w-36 min-w-6 p-0 text-standard uppercase"
                 oninput={(e) => {
                   const el = e.currentTarget;
@@ -577,17 +580,17 @@
                   profile_state.commit_draft_handle();
                 }} />
             {:else}
-              <span class="cursor-help" use:tooltip={ENTITY_TAXONOMY.id.description}>{profile_state.char.handle.toUpperCase()}</span>
+              <span class="cursor-help" use:tooltip={HANDLE_HINT}>{profile_state.char.handle.toUpperCase()}</span>
             {/if}
           </span>
 
           {#if !is_fractal}
-            {@const active_pov = ENTITY_TAXONOMY.pov[profile_state.char.pov === "first" ? "first" : "third"]}
+            {@const active_pov = POV[profile_state.char.pov === "first" ? "first" : "third"]}
             <span aria-hidden="true" class="text-frozen">·</span>
 
             <button
               type="button"
-              aria-label={ENTITY_TAXONOMY.pov.label}
+              aria-label="Point of view"
               aria-disabled={!profile_state.is_editing}
               tabindex={profile_state.is_editing ? 0 : -1}
               use:tooltip={active_pov.description}

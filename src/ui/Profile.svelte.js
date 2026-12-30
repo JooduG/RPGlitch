@@ -3,12 +3,15 @@
  * Reactive controller for entity editing.
  */
 import { normalize_entity as normalize, repoint_entity_handle } from "@data";
-import { ENTITY_TAXONOMY, TEMPORAL_KEYS } from "@definitions";
+import { FIELDS, FIELD_KEYS, HANDLE } from "@definitions";
 import { parse_entity_profile } from "@engine";
 import { motion } from "@media";
 import { app, session } from "@state";
 import { parse_tagged_fields } from "@simulation";
-import { sanitize_entity_id, resolve_entity_type, is_reserved_macro_token, normalize_relational_brackets, normalize_comma_spacing } from "@utils";
+import { normalize_relational_brackets } from "@simulation";
+import { sanitize_entity_id, is_reserved_macro, normalize_comma_spacing } from "@utils";
+
+const HANDLE_HINT = `${HANDLE.min}–${HANDLE.max} uppercase letters, digits, _ or -`;
 import { SvelteSet } from "svelte/reactivity";
 
 const DEFAULT_FIELD = "visual-prompt";
@@ -105,11 +108,11 @@ export class ProfileState {
    */
   validate_handle(raw_handle) {
     const cleaned = sanitize_entity_id(raw_handle);
-    if (!ENTITY_TAXONOMY.id.pattern.test(String(cleaned ?? ""))) {
-      return { ok: false, cleaned, error: ENTITY_TAXONOMY.id.description };
+    if (cleaned.length < HANDLE.min || cleaned.length > HANDLE.max || !HANDLE.pattern.test(String(cleaned ?? ""))) {
+      return { ok: false, cleaned, error: HANDLE_HINT };
     }
-    if (is_reserved_macro_token(cleaned)) {
-      return { ok: false, cleaned, error: `@${cleaned} is a reserved macro token.` };
+    if (is_reserved_macro(cleaned)) {
+      return { ok: false, cleaned, error: `@${cleaned} is a reserved macro.` };
     }
 
     const original_upper = String(this._original_handle ?? this.char?.handle ?? "")
@@ -304,13 +307,13 @@ export class ProfileState {
     }
     if (!this.commit_draft_name() || !this.identity_valid) {
       if (!this.identity_error) {
-        this.identity_error = !this.handle_valid ? ENTITY_TAXONOMY.id.description : "Name is required.";
+        this.identity_error = !this.handle_valid ? HANDLE_HINT : "Name is required.";
       }
       this.is_editing = true;
       return false;
     }
 
-    const resolved_type = resolve_entity_type(entity_type);
+    const resolved_type = String(entity_type || "").toLowerCase() === "fractal" ? "fractal" : "character";
     this.identity_error = "";
     this.is_editing = false;
     this.is_saving = true;
@@ -357,7 +360,7 @@ export class ProfileState {
 
   async delete(entity_type) {
     if (!this.char?.id) return;
-    const resolved_type = resolve_entity_type(entity_type);
+    const resolved_type = String(entity_type || "").toLowerCase() === "fractal" ? "fractal" : "character";
     try {
       await session.delete_entity(resolved_type, this.char.id);
       if (resolved_type === "character") {
@@ -381,8 +384,8 @@ export class ProfileState {
 
   async enhance(key, value) {
     if (!value || this.busy_fields.has(key)) return;
-    const type = resolve_entity_type(this.char?.type);
-    if (!ENTITY_TAXONOMY[key]?.temporal_quadrant) return;
+    const type = String(this.char?.type || "").toLowerCase() === "fractal" ? "fractal" : "character";
+    if (!FIELDS[key]) return;
 
     this.busy_fields.add(key);
     try {
@@ -398,15 +401,15 @@ export class ProfileState {
 
   async enhance_profile(entity_type) {
     if (this.is_saving) return;
-    const resolved_type = resolve_entity_type(entity_type);
+    const resolved_type = String(entity_type || "").toLowerCase() === "fractal" ? "fractal" : "character";
     this.is_saving = true;
-    const locked_paths = [...TEMPORAL_KEYS, "summary"];
+    const locked_paths = [...FIELD_KEYS, "summary"];
     for (const path of locked_paths) this.busy_fields.add(path);
 
     try {
       const structured = await parse_entity_profile(this.char, resolved_type);
       if (structured) {
-        for (const key of TEMPORAL_KEYS) this._apply_enhanced_field(key, structured[key]);
+        for (const key of FIELD_KEYS) this._apply_enhanced_field(key, structured[key]);
         this._user_mutated = true;
       }
     } catch (error) {
@@ -422,7 +425,7 @@ export class ProfileState {
     const clean_url = data_url.trim();
     this.char.profile_picture = clean_url;
     if (this.char.id) {
-      const type = resolve_entity_type(this.char?.type);
+      const type = String(this.char?.type || "").toLowerCase() === "fractal" ? "fractal" : "character";
       await session.update_entity(type, this.char.id, { profile_picture: clean_url });
       this._user_mutated = true;
     }

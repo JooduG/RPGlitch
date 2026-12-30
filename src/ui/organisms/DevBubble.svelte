@@ -3,7 +3,10 @@
    * @file src/ui/organisms/DevBubble.svelte
    * DEVMODE system telemetry card (STORY_START, CONTINUUM_FORMATION).
    */
-  import { QUADRANT_ICONS } from "@definitions";
+  import { FIELDS } from "@definitions";
+
+  // Telemetry meta passes quadrant names ("eternal", "present", "future", "past"), not field keys.
+  const quadrant_icon = (q) => (FIELDS[q] || FIELDS[`${q}_physical`])?.icon;
   import { parse_tagged_fields as parse_bracket_entries } from "@simulation";
 
   function resolve_entity_name(key, runtime) {
@@ -78,7 +81,7 @@
         isMuted ? "border-l-frozen bg-black/20" : "border-l-signature bg-black/40",
       ]}>
       <span class={["inline-flex w-28 shrink-0 items-center gap-1.5 uppercase", isMuted ? "text-frisk/60" : "text-signature"]}>
-        <Icon name={QUADRANT_ICONS[label.toLowerCase().startsWith("past") ? "past" : label.toLowerCase()]} class="size-3.5 shrink-0" />
+        <Icon name={quadrant_icon(label.toLowerCase().startsWith("past") ? "past" : label.toLowerCase())} class="size-3.5 shrink-0" />
         {label}
       </span>
       <div class={["flex flex-1 flex-wrap gap-tight", isMuted ? "text-frisk/80" : "text-frisk"]}>

@@ -31,7 +31,7 @@
    */
   import { Avatar, Icon, tooltip } from "@atoms";
   import { entities } from "@data";
-  import { extract_entity_relationships, parse_relationship_brackets } from "@simulation";
+  import { extract_entity_relationships } from "@simulation";
   import { app, session } from "@state";
   import {
     entity_avatar_props,
@@ -90,7 +90,7 @@
   }
 
   function format_edge_dynamic(edge) {
-    return resolve_display_macro_segments(clean_dynamic_text(edge.dynamic), edge.source_entity, roster_context)
+    return resolve_display_macro_segments(clean_dynamic_text(edge.dynamic), roster_context, { owner: edge.source_entity })
       .map((s) => s.text)
       .join("");
   }
@@ -162,7 +162,19 @@
       const is_incoming_only = item.outgoing_links.length === 0 && item.incoming_links.length > 0;
       const angle = (index * 2 * Math.PI) / items.length - Math.PI / 2;
       const sat_entity = item.entity;
-      const bracket_items = is_incoming_only ? [] : parse_relationship_brackets(item.outgoing_links, false);
+      const bracket_items =
+        is_incoming_only ?
+          []
+        : item.outgoing_links.flatMap((links) =>
+            ["eternal", "present", "past", "future"].flatMap((quadrant) =>
+              (Array.isArray(links?.[quadrant]) ? links[quadrant] : []).map((entry) => ({
+                key: entry.key,
+                value: entry.value,
+                is_hidden: Boolean(entry.hidden),
+                quadrant,
+              })),
+            ),
+          );
       return {
         ...item,
         key: norm(item.name),

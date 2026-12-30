@@ -7,7 +7,7 @@
 
 import { coerce_numeric_key, upsert_story_vectors } from "@data";
 import { CONTEXT_BUDGET } from "@config";
-import { ENTITY_TAXONOMY, TEMPORAL_KEYS } from "@definitions";
+import { FIELD_KEYS } from "@definitions";
 import { embedder } from "@media";
 import {
   apply_tagged_field_deltas,
@@ -133,7 +133,7 @@ async function dedup_and_embed_past_memories(current, delta, target_key, entitie
     for (let i = existing_entries.length - 1; i >= 0; i--) {
       const entry = existing_entries[i];
       if (superseded_keys.has(entry.key)) {
-        pruned = `${pruned.slice(0, entry.start_index)}${pruned.slice(entry.end_index)}`;
+        pruned = `${pruned.slice(0, entry.start)}${pruned.slice(entry.end)}`;
       }
     }
     return pruned.replace(/\s{2,}/g, " ").trim();
@@ -211,7 +211,7 @@ async function apply_caretaker_deltas({ target_entity, target_key, target_entity
   let has_changes = false;
   const quadrant_updates = { eternal: [], present: [], future: [], past: [] };
 
-  for (const key of TEMPORAL_KEYS) {
+  for (const key of FIELD_KEYS) {
     const delta = caretaker_outcome.fields?.[key] || "";
     if (!delta) continue;
     let current = typeof target_entity[key] === "string" ? target_entity[key] : "";
@@ -219,7 +219,7 @@ async function apply_caretaker_deltas({ target_entity, target_key, target_entity
       current = await dedup_and_embed_past_memories(current, delta, target_key, entities);
     }
     target_entity[key] = apply_tagged_field_deltas(current, delta);
-    quadrant_updates[ENTITY_TAXONOMY[key].temporal_quadrant].push(delta);
+    quadrant_updates[key.split("_")[0]].push(delta);
     has_changes = true;
   }
 

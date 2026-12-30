@@ -26,16 +26,8 @@
  */
 
 import { CONTEXT_BUDGET, IMAGE_POLICY } from "@config";
-import { ENTITY_TAXONOMY, NARRATIVE_STYLES, TEMPORAL_FIELD_SYNTAX, VISUAL_STYLES } from "@definitions";
-import {
-  count_tokens,
-  create_relational_context,
-  get_context_window_tokens,
-  get_signature_label,
-  parse_macros,
-  resolve_entity_type,
-  resolve_style_entry,
-} from "@utils";
+import { FIELDS, FIELD_KEYS, NARRATIVE_STYLES, POV, TEMPORAL_FIELD_SYNTAX, VISUAL_STYLES } from "@definitions";
+import { count_tokens, get_context_window_tokens, get_signature_label, parse_macros, resolve_style_entry } from "@utils";
 import { format_tagged_fields } from "./brackets.js";
 import { strip_cognition_blocks } from "./intake-editor.js";
 import { extract_memory_candidates, scope_memory_id, select_context_memories } from "./retrieval.js";
@@ -59,8 +51,7 @@ Never write dialogue, thoughts, or actions for ${context.listener_name}. ${conte
 
 ### Pacing & Style
 - **Tense**: Write in **present tense**.
-- **POV**: ${ENTITY_TAXONOMY.pov[pov].description}
-- **Dialogue**: Keep spoken lines natural and integrated with physical action.
+- **POV**: ${POV[pov].description}
 - **Notation & Choice**: Use *italics* for unspoken subtext, **bold** for emphasis, and "double quotes" for speech. End on complete punctuation.
 - **Sanitization**: Never leak internal [KEY: value] brackets, XML tags, or @-tokens into the prose.
 
@@ -68,7 +59,7 @@ Never write dialogue, thoughts, or actions for ${context.listener_name}. ${conte
 Inside <think> (under ~120 words, close </think> before visible output):
 1. **Inner Monologue**: Write raw thoughts in parentheses with no label prefixes.
 2. **Read the Room**: React to subtext and motives without repeating stage directions.
-3. **Commit**: Pick one concrete physical action or tell. Do not pre-draft spoken dialogue.${cue_block}`;
+3. **Commit**: Pick one concrete beat in the narrator's register. Do not pre-draft spoken dialogue.${cue_block}`;
     },
   },
 
@@ -76,8 +67,8 @@ Inside <think> (under ~120 words, close </think> before visible output):
     see_hidden: "all",
     start_with: () => "<think>\nDelta check: ",
     task_block: (context) => {
-      const type = resolve_entity_type(context.target_type);
-      const field = (key) => ENTITY_TAXONOMY[key][type].description;
+      const type = String(context.target_type || "").toLowerCase() === "fractal" ? "fractal" : "character";
+      const field = (key) => FIELDS[key][type].description;
       const entity_handles_line =
         context.entity_handles ?
           `\n- **Entity Tagging**: Use \`@HANDLE\` tokens ONLY for exact handles in the active entities (${context.entity_handles}). Never invent new \`@HANDLE\` tokens for sub-locations, rooms, or objects—write those in plain text.`
@@ -243,50 +234,99 @@ function expand_entity_text(text, owner, entities) {
     owner && owner === entities.AI ? entities.USER
     : owner && owner === entities.USER ? entities.AI
     : null;
-  const rel_ctx = create_relational_context({ owner, me: owner, speaker: owner, you: counterpart, listener: counterpart });
-  return parse_macros(text, rel_ctx, entities);
+  return parse_macros(text, entities, { owner, speaker: owner, listener: counterpart });
 }
 
-/**
- * Formats an entity's two eternal quadrants under one visibility perspective.
- * The non-physical quadrant is trimmed unless trim_non_physical is false
- * (the fractal REALITY block historically renders it untrimmed).
- */
-function format_eternal_quadrants(entity, { see_hidden, is_counterpart, visual_only = false, trim_non_physical = true, entities = {} }) {
-  const eternal_physical = expand_entity_text(
-    format_tagged_fields(entity.eternal_physical || "", { see_hidden, is_counterpart, visual_only }),
-    entity,
-    entities,
-  );
-  let eternal_non_physical = "";
-  if (!visual_only) {
-    const formatted = expand_entity_text(format_tagged_fields(entity.eternal_non_physical || "", { see_hidden, is_counterpart }), entity, entities);
-    eternal_non_physical = trim_non_physical ? formatted.trim() : formatted;
-  }
-  return { eternal_physical, eternal_non_physical };
-}
-
-function render_entity_character(entity, tag_name, is_counterpart, see_hidden, entities = {}) {
+function build_world_blocks({ core_key, entities, see_hidden, target_entity_key }) {
   const visual_only = see_hidden === "none";
-  const pres_phys = expand_entity_text(format_tagged_fields(entity.present_physical || "", { see_hidden, is_counterpart, visual_only }), entity, entities);
-  const { eternal_physical: eter_phys, eternal_non_physical: eter_non } = format_eternal_quadrants(entity, {
-    see_hidden,
-    is_counterpart,
-    visual_only,
-    entities,
-  });
-  const pres_non =
-    visual_only ? "" : expand_entity_text(format_tagged_fields(entity.present_non_physical || "", { see_hidden, is_counterpart }), entity, entities).trim();
+  const is_caretaker = core_key === "CARETAKER";
 
-  const children = [];
-  if (eter_non) children.push(`      ### Personality\n      ${eter_non}`);
-  if (pres_non) children.push(`      ### State of Mind\n      ${pres_non}`);
-  const appearance_content = [eter_phys, pres_phys].filter(Boolean).join(", ").trim();
-  if (appearance_content) {
-    children.push(`      ### Appearance\n      ${appearance_content}`);
+  const active = [];
+  if (is_caretaker) {
+    const key = target_entity_key && entities[target_entity_key] ? target_entity_key : "AI";
+    const entity = entities[key];
+    if (entity) {
+      const type = key === "FRACTAL" ? "fractal" : "character";
+      const tag_name =
+        key === "FRACTAL" ? "FRACTAL"
+        : key === "USER" ? "COUNTERPART"
+        : "MAIN_CHARACTER";
+      active.push({ entity, type, tag_name, is_counterpart: false });
+    }
+  } else {
+    if (entities.FRACTAL) active.push({ entity: entities.FRACTAL, type: "fractal", tag_name: "FRACTAL", is_counterpart: see_hidden === "own" });
+    if (entities.AI) active.push({ entity: entities.AI, type: "character", tag_name: "MAIN_CHARACTER", is_counterpart: false });
+    if (entities.USER) active.push({ entity: entities.USER, type: "character", tag_name: "COUNTERPART", is_counterpart: true });
   }
 
-  return `    <${tag_name} handle="${entity.handle || tag_name}" name="${entity.name || tag_name}">\n${children.join("\n\n")}\n    </${tag_name}>`;
+  const reality_sections = [];
+  const scenario_sections = [];
+  const trajectory_items = [];
+  const character_map = new Map();
+
+  for (const { entity, type, tag_name, is_counterpart } of active) {
+    const handle = entity.handle || tag_name;
+    const name = entity.name || tag_name;
+
+    for (const key of FIELD_KEYS) {
+      if (key === "past") continue;
+      const is_physical = key.endsWith("_physical") && !key.endsWith("_non_physical");
+      if (visual_only && !is_physical) continue;
+      if (key === "future" && type === "character" && is_counterpart && !is_caretaker) continue;
+
+      const raw = entity[key];
+      if (!raw) continue;
+      const value = expand_entity_text(format_tagged_fields(raw, { see_hidden, is_counterpart, visual_only }), entity, entities).trim();
+      if (!value) continue;
+
+      const { block, label } = FIELDS[key][type];
+      if (block === "REALITY") {
+        reality_sections.push(`    ### ${label}\n    ${value}`);
+      } else if (block === "SCENARIO") {
+        scenario_sections.push(`    ### ${label}\n    ${value}`);
+      } else if (block === "TRAJECTORY") {
+        trajectory_items.push(`    @${handle} (${label}): ${value}`);
+      } else if (block === "CHARACTERS") {
+        if (!character_map.has(entity)) {
+          character_map.set(entity, { tag_name, handle, name, sections: new Map(), appearance: [] });
+        }
+        const entry = character_map.get(entity);
+        if (is_physical) {
+          entry.appearance.push(value);
+        } else {
+          entry.sections.set(key, { label, value });
+        }
+      }
+    }
+  }
+
+  const b2 = reality_sections.length > 0 ? `  <REALITY>\n${reality_sections.join("\n\n")}\n  </REALITY>` : "";
+
+  const characters_list = [];
+  for (const entry of character_map.values()) {
+    const children = [];
+    const personality = entry.sections.get("eternal_non_physical");
+    const state_of_mind = entry.sections.get("present_non_physical");
+    if (personality) children.push(`      ### ${personality.label}\n      ${personality.value}`);
+    if (state_of_mind) children.push(`      ### ${state_of_mind.label}\n      ${state_of_mind.value}`);
+    if (entry.appearance.length > 0) {
+      children.push(`      ### Appearance\n      ${entry.appearance.join(", ")}`);
+    }
+    if (children.length > 0) {
+      characters_list.push(`    <${entry.tag_name} handle="${entry.handle}" name="${entry.name}">\n${children.join("\n\n")}\n    </${entry.tag_name}>`);
+    }
+  }
+  const characters_block = characters_list.length > 0 ? `  <CHARACTERS>\n${characters_list.join("\n")}\n  </CHARACTERS>` : "";
+
+  const fractal = entities.FRACTAL;
+  const b5_scenario =
+    scenario_sections.length > 0 ?
+      `  <SCENARIO handle="${fractal?.handle || "FRACTAL"}" name="${fractal?.name || "World"}">\n${scenario_sections.join("\n\n")}\n  </SCENARIO>`
+    : "";
+
+  const trajectory_block = trajectory_items.length > 0 ? `  <TRAJECTORY>\n${trajectory_items.join("\n")}\n  </TRAJECTORY>` : "";
+
+  return { b2, characters_block, b5_scenario, trajectory_block };
 }
 
 /**
@@ -502,51 +542,6 @@ function build_prompt_core_context({ entities, ai, user, fractal, see_hidden, ta
   };
 }
 
-function build_world_blocks({ fractal, ai, user, entities, see_hidden, is_fractal_counterpart, visual_only }) {
-  let b2 = "";
-  if (fractal) {
-    const { eternal_physical: fractal_eternal_phys, eternal_non_physical: fractal_eternal_non } = format_eternal_quadrants(fractal, {
-      see_hidden,
-      is_counterpart: is_fractal_counterpart,
-      visual_only,
-      trim_non_physical: false,
-      entities,
-    });
-    const reality_content = [fractal_eternal_non, fractal_eternal_phys].filter(Boolean).join(", ").trim();
-    if (reality_content) b2 = `  <REALITY>${reality_content}</REALITY>`;
-  }
-
-  const characters_list = [];
-  if (ai) characters_list.push(render_entity_character(ai, "MAIN_CHARACTER", false, see_hidden, entities));
-  if (user) characters_list.push(render_entity_character(user, "COUNTERPART", true, see_hidden, entities));
-  const characters_block = characters_list.length > 0 ? `  <CHARACTERS>\n${characters_list.join("\n")}\n  </CHARACTERS>` : "";
-
-  let b5_scenario = "";
-  if (fractal) {
-    const fractal_present =
-      visual_only ? `${fractal.present_physical || ""}`.trim() : `${fractal.present_physical || ""} ${fractal.present_non_physical || ""}`.trim();
-    const clean_present = expand_entity_text(
-      format_tagged_fields(fractal_present, { see_hidden, is_counterpart: is_fractal_counterpart, visual_only }),
-      fractal,
-      entities,
-    ).trim();
-    if (clean_present) b5_scenario = `  <SCENARIO handle="${fractal.handle || "FRACTAL"}" name="${fractal.name || "World"}">${clean_present}</SCENARIO>`;
-  }
-
-  let trajectory_block = "";
-  if (see_hidden !== "none") {
-    const traj_items = [
-      fractal?.future ?
-        expand_entity_text(format_tagged_fields(fractal.future, { see_hidden, is_counterpart: is_fractal_counterpart }), fractal, entities).trim()
-      : "",
-      ai?.future ? expand_entity_text(format_tagged_fields(ai.future, { see_hidden, is_counterpart: false }), ai, entities).trim() : "",
-    ].filter(Boolean);
-    if (traj_items.length > 0) trajectory_block = `  <TRAJECTORY>\n    ${traj_items.join(", ")}\n  </TRAJECTORY>`;
-  }
-
-  return { b2, characters_block, b5_scenario, trajectory_block };
-}
-
 export function compile_prompt({ core = "character", round = 1, entities = {}, history = [], task_options = {} }) {
   const core_key = String(core || "character").toUpperCase();
   const safe_entities = disambiguate_entity_handles(entities);
@@ -566,15 +561,11 @@ export function compile_prompt({ core = "character", round = 1, entities = {}, h
 
   const b1 = render_block_1_system();
   const is_fractal_counterpart = see_hidden === "own";
-  const visual_only = see_hidden === "none";
   const { b2, characters_block, b5_scenario, trajectory_block } = build_world_blocks({
-    fractal,
-    ai,
-    user,
+    core_key: resolved_core_key,
     entities: safe_entities,
     see_hidden,
-    is_fractal_counterpart,
-    visual_only,
+    target_entity_key: task_options.target_entity_key,
   });
 
   // Narrative style overlay: default/unset renders "" for zero tokens.

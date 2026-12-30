@@ -166,7 +166,7 @@ export function colorize_entity_mentions(root, owner = null, entities = {}) {
 
   let colored = 0;
   for (const text_node of text_nodes) {
-    const segments = resolve_display_macro_segments(text_node.textContent || "", owner, entities);
+    const segments = resolve_display_macro_segments(text_node.textContent || "", entities || {}, { owner });
     if (!segments.some((segment) => segment.macro && segment.entity)) continue;
 
     const fragment = document.createDocumentFragment();

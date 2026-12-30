@@ -9,7 +9,7 @@
  * ============================================================================
  */
 
-import { PREMADES, TEMPORAL_KEYS } from "@definitions";
+import { FIELD_KEYS, PREMADES } from "@definitions";
 import { MENTION_TOKEN_RE } from "@utils";
 import { db } from "./db.js";
 import { normalize_entity } from "./records.js";
@@ -151,7 +151,7 @@ export async function repoint_entity_handle(prev_handle, next_handle, exclude_id
       if (exclude_id != null && String(record.id) === String(exclude_id)) continue;
       let dirty = false;
       const next = { ...record };
-      for (const key of TEMPORAL_KEYS) {
+      for (const key of FIELD_KEYS) {
         const value = next[key];
         if (typeof value !== "string" || !value.includes("@")) continue;
         const replaced = value.replace(MENTION_TOKEN_RE, (match, token) => (String(token).toUpperCase() === from ? `@${to}` : match));

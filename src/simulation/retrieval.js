@@ -25,7 +25,7 @@
  */
 
 import { CONTEXT_BUDGET } from "@config";
-import { ENTITY_TAXONOMY } from "@definitions";
+import { FIELDS } from "@definitions";
 import { MENTION_TOKEN_RE, as_string, cosine_similarity, count_tokens } from "@utils";
 import { parse_tagged_fields } from "./brackets.js";
 
@@ -416,7 +416,7 @@ export function select_context_memories({
   const ranked_lore = ranked_all.filter((entry) => !primary_set.has(entry.item));
 
   const max_budget = Math.max(0, total_budget_tokens ?? 0);
-  const floor_budget = Math.min(Math.ceil(ENTITY_TAXONOMY.past.floor / CONTEXT_BUDGET.CHARS_PER_TOKEN), max_budget);
+  const floor_budget = Math.min(Math.ceil(FIELDS.past.floor / CONTEXT_BUDGET.CHARS_PER_TOKEN), max_budget);
   const item_cost = (entry) => count_tokens(entry.item?.text || "");
 
   const selected = [];
