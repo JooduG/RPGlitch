@@ -105,3 +105,15 @@
 - **Trigger**: Editing `sanitize_visual_text()` (`src/simulation/intake-editor.js`), `unwrap_taxonomy_keys()` (`src/simulation/prompts.js`), or `VISUAL_STYLES.*.prompt` (`src/definitions/visual-styles.js`).
 - **Wrong Behavior**: Stripping all `{`/`}` unconditionally (mangles valid `{A|B}` style alternations into literal `A|B` strings), stripping `[`/`]` before validating braces (accidentally promotes `{a [b]|c}` into a surviving alternation), or letting an unclosed `{` or nested brace reach `window.generate_image` (turns the entire prompt into `(syntax error)`).
 - **Correct Behavior**: Run `strip_malformed_braces()` before `[KEY: ...]` / `[`/`]` stripping in `sanitize_visual_text()`: keep only balanced, non-nested, bracket-free `{...}` containing `|` (including `{a|}`), drop unclosed `{` and stray `}` in place so later valid alternations survive, and strip `{`/`}` from pipe-less, nested, or bracket-bearing spans.
+
+## 18. Per-Story `entity_snapshots` Scoping & `$state.snapshot` Atomic Merges (Occurrences: 1)
+
+- **Trigger**: Persisting entity deltas during a story (`caretaker.js` -> `session.save_entity()`) or updating `db.stories` from `$state` objects.
+- **Wrong Behavior**: Hydrating `session.sync()` from global `db.entities`, writing Caretaker `past` deltas back to global `db.entities`, shallow-spreading reactive `this.active_story.entity_snapshots` into Dexie (`DataCloneError`), or firing parallel `save_entity()` calls without merging inside a transaction.
+- **Correct Behavior**: Hydrate `session.sync()` from `story.entity_snapshots` first; pass `{ story_only: true }` from Caretaker writes; snapshot every payload via `$state.snapshot(...)` before Dexie writes (`save_entity`, `update_entity("story", ...)`); merge `slot_patch` inside `db.transaction("rw", db.stories, ...)` so parallel trio saves cannot clobber each other.
+
+## 19. Prologue Full Trio & Placeholder Handle Replacement (Occurrences: 1)
+
+- **Trigger**: Compiling the round-0 opening prologue or creating/importing entities whose initial name is empty.
+- **Wrong Behavior**: Compiling the prologue with `{ USER, FRACTAL }` only (omitting `AI` so `<TASK>` falls back to `"You are AI"`), or leaving `NEW_CHARACTER` / `NEW_FRACTAL` placeholder handles stuck after `entity.name` is finalized and allowing duplicate handles in one prompt.
+- **Correct Behavior**: Always pass `{ AI, USER, FRACTAL }` into `resolve_opening_prologue()`; treat `NEW_CHARACTER` / `NEW_FRACTAL` as unset in `normalize_entity_handle()` when a real `fallback_name` exists; re-normalize placeholder handles in `create_entity_with_profile()`; disambiguate any colliding handles deterministically (`HANDLE_2`) in `compile_prompt()` and `build_cast_map()`.
