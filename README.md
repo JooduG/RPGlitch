@@ -67,7 +67,7 @@ Strict 4-tier downward UI hierarchy: `@ui` views -> `@organisms` -> `@molecules`
 
 ### Rank 4 - Simulation Engine (`src/engine/`)
 
-- **Public Barrel ([src/engine/index.js](./src/engine/index.js))**: Exports `chrono_engine`, `generate_closing`, `generate_user_draft`, and `run_mock` (`chrono.svelte.js`); `import_entities` and `parse_entity_profile` (`lifecycle.js`); and `capture_story_image` and `refine_image_prompt` (`scenography.js`).
+- **Public Barrel ([src/engine/index.js](./src/engine/index.js))**: Exports `chrono_engine`, `generate_closing`, `generate_user_draft`, and `run_mock` (`chrono.svelte.js`); `parse_entity_profile` (`lifecycle.js`); and `capture_story_image` and `refine_image_prompt` (`scenography.js`).
 - **Internal Chain**: `transport.js` (single-flight FIFO queue + Perchance `generate_text` / mock streaming; started generations are never interrupted), `turns.js` (stateless LLM steps with zero `@state` imports), and `chrono.svelte.js` (stateful turn execution, vector backfill/physics, background Caretaker consolidation).
 
 ### Rank 3 - Reactive State (`src/state/`)
@@ -86,7 +86,6 @@ Pure persistence layer (zero Svelte runes, zero `@media` or upward imports) expo
 - [src/data/entity-repository.js](./src/data/entity-repository.js): `entities` facade and single-transaction `seed_premades()`.
 - [src/data/story-library.js](./src/data/story-library.js): `stories` facade, `simulation_log` CRUD, and empty-attachment row cleanup.
 - [src/data/records.js](./src/data/records.js): `normalize_entity`, `create_entity`, `filter_entity_epistemics`, `apply_profile_to_entity`.
-- [src/data/card-codec.js](./src/data/card-codec.js) & [src/data/exporters.js](./src/data/exporters.js): TavernAI V2/V3 & PNG `tEXt` codecs and Markdown transcript exports.
 
 ### Rank 2 - Sensory Cortex (`src/media/`)
 

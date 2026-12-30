@@ -5,8 +5,8 @@
    */
   import { Collapsible } from "bits-ui";
 
-  let { label = "", class: className = "", content_class = "", children } = $props();
-  let open = $state(false);
+  let { label = "", open = $bindable(false), json = undefined, class: className = "", content_class = "", children = undefined } = $props();
+  const json_text = $derived(open && json !== undefined ? (JSON.stringify(json, null, 2) ?? "") : "");
 </script>
 
 <Collapsible.Root bind:open class={["w-full", className]}>
@@ -26,7 +26,13 @@
         ]}>
         <div class="min-h-0 overflow-hidden">
           <div class={["pt-tight pb-standard", content_class]}>
-            {@render children?.()}
+            {#if json !== undefined}
+              <div class="terminal-box max-h-60 overflow-y-auto bg-black/10 p-standard">
+                <pre class="m-0 type-data whitespace-pre-wrap">{json_text}</pre>
+              </div>
+            {:else}
+              {@render children?.()}
+            {/if}
           </div>
         </div>
       </div>

@@ -9,7 +9,7 @@
 RPGlitch has no backend server; all state lives locally in the browser (IndexedDB via Dexie.js). Untrusted inputs enter through four client-side vectors:
 
 - **User text & chat inputs** (`Console.svelte`, `Profile.svelte`)
-- **Imported character cards & JSON/PNG files** (`src/data/card-codec.js`, `src/ui/molecules/SourceField.svelte`)
+- **Uploaded portrait images & image URLs** (`src/ui/molecules/SourceField.svelte`, `src/utils/ingestion.js`)
 - **External web fetches** (`validate_url` / `fetch_web` in `src/utils/ingestion.js`)
 - **Streaming LLM responses** (`src/engine/transport.js`, `src/engine/turns.js`)
 

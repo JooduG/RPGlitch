@@ -3,10 +3,10 @@
    * @file src/ui/Profile.svelte
    * Entity profile modal orchestrating viewing, editing, time-travel inspection, and auxiliary wings.
    */
-  import { Avatar, Button, Icon, Label, Shimmer, tooltip } from "@atoms";
+  import { Accordion, Avatar, Button, Icon, Label, Shimmer, tooltip } from "@atoms";
   import { FIELDS, FIELD_KEYS, HANDLE, POV, TEMPORAL_FIELD_SYNTAX } from "@definitions";
   import { embedder, motion } from "@media";
-  import { BracketList, Dialog, MacroText, Modal, RawJson, TextField } from "@molecules";
+  import { BracketList, Dialog, MacroText, Modal, TextField } from "@molecules";
   import { RelationalGraph, VisualWing, open_image_preview } from "@organisms"; // AudioWing disabled - saved for later
   import { app, execution, session } from "@state";
   import { auto_resize, entity_avatar_props, format_datetime, get_signature_color, sanitize_entity_id } from "@utils";
@@ -377,7 +377,7 @@
     aria-label="Developer telemetry"
     class="flex w-full animate-[wing-item-slide-down_var(--motion-elastic)_forwards] flex-col gap-standard rounded-standard bg-frozen/30 p-standard backdrop-blur-mist"
     style:--color-signature="var(--color-dev)">
-    <RawJson label="View JSON Data" value={profile_state.char} />
+    <Accordion label="View JSON Data" json={profile_state.char} />
 
     <div class="flex flex-col gap-tight">
       <div class="flex justify-between gap-standard">

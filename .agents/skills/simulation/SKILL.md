@@ -20,7 +20,7 @@ description: Operational runbook for RPGlitch's simulation engine (`src/engine/`
   - **Character Turn**: `run_generation_step`, `continue_generation_step`, `resolve_continuation_separator`.
   - **Background / Schemas**: `run_memory_consolidation_step`, `run_schema_extraction_step`, `run_image_prompt_step`.
 - **Scenography (`src/engine/scenography.js`)**: `refine_image_prompt`, `capture_prologue_image`, `capture_story_image`.
-- **Lifecycle (`src/engine/lifecycle.js`)**: `parse_entity_profile`, `import_entities` (with `create_entity_with_profile` internal).
+- **Lifecycle (`src/engine/lifecycle.js`)**: `parse_entity_profile` (used by Profile Enhance; all import/export and Source Payload creation were purged — entity creation is Create New only).
 - **Facade & Orchestration (`src/engine/chrono.svelte.js`, `src/engine/caretaker.js`, `src/engine/vectors.js`)**: `chrono_engine`, `generate_closing`, `generate_user_draft`, `run_mock` (`chrono.svelte.js`); `write_back_turn_state` and single-flight `dispatch_consolidation` / `run_consolidation_pass` (`caretaker.js`); `compute_turn_physics` and `hydrate_retrieval_context` (`vectors.js`).
 
 ### Rank 1 (`src/simulation/`)

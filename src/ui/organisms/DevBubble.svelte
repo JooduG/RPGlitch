@@ -43,7 +43,8 @@
 
 <script>
   import { Icon } from "@atoms";
-  import { FeedShell, MacroText, RawJson } from "@molecules";
+  import { Accordion } from "@atoms";
+  import { FeedShell, MacroText } from "@molecules";
   import { app, session } from "@state";
   import { format_time_label } from "@utils";
 
@@ -135,7 +136,7 @@
         </div>
       {/if}
 
-      <RawJson label="View Raw Data" value={meta} />
+      <Accordion label="View Raw Data" json={meta} />
     {/if}
   </div>
 </FeedShell>
