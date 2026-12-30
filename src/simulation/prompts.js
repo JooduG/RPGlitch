@@ -326,11 +326,9 @@ function render_narrative_style_block(style_key) {
     return "";
   }
   if (!record || record.id === "default" || !record.prompt?.trim()) {
-    console.debug("[Prompts] compile_prompt narrative_style:", normalized || "default", "-> omitted");
     return "";
   }
-  console.debug("[Prompts] compile_prompt narrative_style:", normalized, "->", record.id);
-  return `  <NARRATIVE_STYLE id="${String(record.id).toUpperCase()}" voice="${record.name || record.id}">\n    ${record.prompt.trim()}\n  </NARRATIVE_STYLE>`;
+  return `  <NARRATIVE_STYLE id="${String(record.id).toUpperCase()}" voice="${record.name || record.id}">\n    Governing voice: this style controls sentence rhythm, diction, and what the narrator notices, overriding default prose habits wherever they conflict with persona content (persona decides what happens; this voice decides how it is told).\n    ${record.prompt.trim()}\n  </NARRATIVE_STYLE>`;
 }
 
 /**

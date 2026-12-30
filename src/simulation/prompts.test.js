@@ -436,7 +436,8 @@ describe("prompt pipeline fixes", () => {
       history: [],
       task_options: { narrative_style: "borges", pov: "third" },
     });
-    expect(prologue).toContain('<NARRATIVE_STYLE id="BORGES" voice="Borges">');
+    expect(prologue).toContain('<NARRATIVE_STYLE id="BORGES" voice="Jorge Luis Borges">');
+    expect(prologue).toContain("Governing voice:");
     expect(prologue.match(/<NARRATIVE_STYLE/g)?.length).toBe(1);
     expect(prologue).toContain("<MAIN_CHARACTER");
     expect(prologue).toContain("You are Elias, the **main character** of Rain Building. Mara is also here.");

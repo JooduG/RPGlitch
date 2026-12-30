@@ -500,7 +500,6 @@ export async function create_from_selection(selection, deps = {}) {
 
   const visual_style = selection.visual_style || "default";
   const narrative_style = selection.narrative_style || "default";
-  console.debug("[StoryLibrary] Creating story with narrative_style:", narrative_style);
 
   const now = Date.now();
   const id = await db.stories.add({

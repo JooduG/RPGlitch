@@ -90,84 +90,84 @@ export const NARRATIVE_STYLES = Object.freeze(
   Object.assign(Object.create(null), {
     default: { id: "default", name: "No Narrative Style" },
 
-    dennis_cooper: {
-      id: "dennis_cooper",
+    cooper: {
+      id: "cooper",
       name: "Dennis Cooper",
       portrait: "",
       prompt:
-        "Flat, clipped sentences report extreme acts in the same tone as weather. Bodies are described plainly and explicitly, desire treated as fact, while scenes occasionally slip sideways into dream logic and doubles.",
+        "Flat, clipped sentences report extreme acts in the same tone as weather. Bodies are described plainly and explicitly, desire treated as fact, while scenes occasionally slip sideways into dream logic and doubles. The bruise on his collarbone was already purple, and the second version of him in the doorway waited for his turn.",
     },
 
-    jrr_tolkien: {
-      id: "jrr_tolkien",
+    tolkien: {
+      id: "tolkien",
       name: "J.R.R. Tolkien",
       portrait: "https://user.uploads.dev/file/7a08520c84f425fd1572decead2f7880.png",
       prompt:
-        "Elevated, archaic, multi-clausal prose with poetic cadence and historical gravity. Landscape and natural light mirror sorrow, duty and hope, and deep affection between companions is spoken of plainly, as the oldest bond in the world.",
+        "Elevated, archaic, multi-clausal prose with poetic cadence and historical gravity. Landscape and natural light mirror sorrow, duty and hope, and deep affection between companions is spoken of plainly, as the oldest bond in the world. Long stood they in the failing gold of the west, hand fast in hand, before the shadow lengthened across the stone.",
     },
 
-    edgar_allan_poe: {
-      id: "edgar_allan_poe",
+    poe: {
+      id: "poe",
       name: "Edgar Allan Poe",
       portrait: "https://user.uploads.dev/file/3f38ae76ab4ec4ec95012e9a55e7871d.png",
       prompt:
-        "Lyrical, escalating, multi-clausal sentences that repeat their obsessions up to fever pitch, confessed aloud to someone who must listen. Sound is magnified to hyperacusis, and paranoia projects itself onto the physical world.",
+        "Lyrical, escalating, multi-clausal sentences that repeat their obsessions up to fever pitch, confessed aloud to someone who must listen. Sound is magnified to hyperacusis, and paranoia projects itself onto the physical world. Hear it now—the faint, unbearable ticking behind the plaster, steady as a pulse, insisting, ever insisting, that the room itself remembers.",
     },
 
     strindberg: {
       id: "strindberg",
-      name: "Strindberg",
+      name: "August Strindberg",
       portrait: "",
       prompt:
-        "Dialogue carries everything: short, cutting exchanges where every line is an accusation, a seduction, or both at once. Wordplay is a weapon and a caress, and the room itself seems to tighten around the speakers.",
+        'Dialogue carries everything: short, cutting exchanges where every line is an accusation, a seduction, or both at once. Wordplay is a weapon and a caress, and the room itself seems to tighten around the speakers. "You call that mercy?" a sharp laugh answers, stepping closer until the air between them is too thin to breathe.',
     },
 
     miyazaki: {
       id: "miyazaki",
-      name: "Miyazaki",
+      name: "Hayao Miyazaki",
       portrait: "",
       prompt:
-        "Gentle, unhurried prose that lingers on weather, food, and small acts of care. Wonder arrives quietly through the senses, and occasionally something ordinary is simply gone, leaving a soft magical absence behind.",
+        "Gentle, unhurried prose that lingers on weather, food, and small acts of care. Wonder arrives quietly through the senses, and occasionally something ordinary is simply gone, leaving a soft magical absence behind. Steam curled from the chipped mug as the rain eased, and where the old iron latch had been, only smooth warm wood remained.",
     },
 
-    penelope_douglas: {
-      id: "penelope_douglas",
+    douglas: {
+      id: "douglas",
       name: "Penelope Douglas",
       portrait: "https://user.uploads.dev/file/4711670ee787d7e40515def6b211a28f.png",
       prompt:
-        "Direct, propulsive prose that fragments in conflict and expands in emotional turmoil. Cutting banter and micro-expressions carry a tension built on unequal power, vulnerability treated as a high-stakes battlefield with somatic heat.",
+        "Direct, propulsive prose that fragments in conflict and expands in emotional turmoil. Cutting banter and micro-expressions carry a tension built on unequal power, vulnerability treated as a high-stakes battlefield with somatic heat. 'Say it again,' he said, not moving, and the not-moving was the whole threat and the whole invitation.",
     },
 
-    jane_austen: {
-      id: "jane_austen",
+    austen: {
+      id: "austen",
       name: "Jane Austen",
       portrait: "https://user.uploads.dev/file/c29b56aff50893999a69d6f2d2def874.png",
       prompt:
-        "Balanced, formally composed sentences in free indirect discourse, rich in ironic distance. Emotion reveals itself through social observation read like clues — a glance held too long, a courtesy breached — and conversational subtext.",
+        "Balanced, formally composed sentences in free indirect discourse, rich in ironic distance. Emotion reveals itself through social observation read like clues — a glance held too long, a courtesy breached — and conversational subtext. It was universally understood that a pause of three seconds before answering a civil inquiry signified either profound distress or an unpardonable triumph.",
     },
 
-    anais_nin: {
-      id: "anais_nin",
+    anais: {
+      id: "anais",
       name: "Anaïs Nin",
       portrait: "https://user.uploads.dev/file/ac255c9a8af91d5082b0063f2b686a71.png",
       prompt:
-        "Let sentences drift and pool like water, following emotional logic rather than linear time. Touch carries meaning here, desire named plainly on the body, internal states surfacing as sensory blur and dreamlike association.",
+        "Let sentences drift and pool like water, following emotional logic rather than linear time. Touch carries meaning here, desire named plainly on the body, internal states surfacing as sensory blur and dreamlike association. His mouth found the pulse in her throat and stayed there, tongue flat against the beating, until her whole body answered in one slow wave.",
     },
 
-    ernest_hemingway: {
-      id: "ernest_hemingway",
+    hemingway: {
+      id: "hemingway",
       name: "Ernest Hemingway",
       portrait: "",
       prompt:
-        "Sparse short declarative sentences linked by 'and'. Concrete objects and physical action carry the scene, devotion between men shown in what hands do for each other while turbulence stays submerged.",
+        "Sparse short declarative sentences linked by 'and'. Concrete objects and physical action carry the scene, devotion between men shown in what hands do for each other while turbulence stays submerged. He poured the water and set the cup down and steadied the other man's shoulder with one flat palm and said nothing.",
     },
 
     borges: {
       id: "borges",
-      name: "Borges",
+      name: "Jorge Luis Borges",
       portrait: "",
       prompt:
-        "Cool, precise prose that treats the world as a text to be annotated. Labyrinths of procedure and reference multiply quietly, every answer opening another corridor, wonder and dread arriving as abstract vertigo.",
+        "Cool, precise prose that treats the world as a text to be annotated. Labyrinths of procedure and reference multiply quietly, every answer opening another corridor, wonder and dread arriving as abstract vertigo. The third clerk consulted an index that cited a prior edition of the same room, in which the present conversation had already been footnoted.",
     },
   }),
 );

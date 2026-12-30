@@ -171,4 +171,20 @@ describe("SessionStore (session)", () => {
     await session.sync(String(story_b));
     expect(session.active_ai.past).toBe("");
   });
+
+  it("merges parallel trio save_entity calls atomically without DataCloneError or clobbering", async () => {
+    const story_id = await seed_story(2);
+    await session.set_active(String(story_id));
+
+    await Promise.all([
+      session.save_entity({ ...session.active_ai, past: "[A: ai event]" }, { story_only: true }),
+      session.save_entity({ ...session.active_user, past: "[U: user event]" }, { story_only: true }),
+      session.save_entity({ ...session.active_fractal, past: "[F: fractal event]" }, { story_only: true }),
+    ]);
+
+    const saved = await db.stories.get(story_id);
+    expect(saved.entity_snapshots.ai.past).toBe("[A: ai event]");
+    expect(saved.entity_snapshots.user.past).toBe("[U: user event]");
+    expect(saved.entity_snapshots.fractal.past).toBe("[F: fractal event]");
+  });
 });

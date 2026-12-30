@@ -450,24 +450,24 @@ export class SessionStore {
       }
 
       if (this.active_id != null && this.active_story) {
-        const snapshots =
-          this.active_story.entity_snapshots && typeof this.active_story.entity_snapshots === "object" ? { ...this.active_story.entity_snapshots } : {};
-        let updated_snapshot = false;
-        if (this.active_ai?.id === entity.id) {
-          snapshots.ai = entity_payload;
-          updated_snapshot = true;
-        }
-        if (this.active_user?.id === entity.id) {
-          snapshots.user = entity_payload;
-          updated_snapshot = true;
-        }
-        if (this.active_fractal?.id === entity.id) {
-          snapshots.fractal = entity_payload;
-          updated_snapshot = true;
-        }
-        if (updated_snapshot) {
-          this.active_story.entity_snapshots = snapshots;
-          await db.stories.update(coerce_numeric_key(this.active_id), { entity_snapshots: snapshots, updated_at: Date.now() });
+        const slot_patch = {};
+        if (this.active_ai?.id === entity.id) slot_patch.ai = entity_payload;
+        if (this.active_user?.id === entity.id) slot_patch.user = entity_payload;
+        if (this.active_fractal?.id === entity.id) slot_patch.fractal = entity_payload;
+
+        if (Object.keys(slot_patch).length > 0) {
+          const current_snapshots =
+            this.active_story.entity_snapshots && typeof this.active_story.entity_snapshots === "object" ?
+              $state.snapshot(this.active_story.entity_snapshots)
+            : {};
+          this.active_story.entity_snapshots = { ...current_snapshots, ...slot_patch };
+
+          const story_key = coerce_numeric_key(this.active_id);
+          await db.transaction("rw", db.stories, async () => {
+            const row = await db.stories.get(story_key);
+            const merged = { ...(row?.entity_snapshots && typeof row.entity_snapshots === "object" ? row.entity_snapshots : {}), ...slot_patch };
+            await db.stories.update(story_key, { entity_snapshots: merged, updated_at: Date.now() });
+          });
         }
       }
 
@@ -487,10 +487,11 @@ export class SessionStore {
    */
   async update_entity(type, id, data) {
     if (type === "story") {
-      await db.stories.update(coerce_numeric_key(id), data);
+      const payload = $state.snapshot(data);
+      await db.stories.update(coerce_numeric_key(id), payload);
       app.stories_version += 1;
       if (this.active_id != null && String(this.active_id) === String(id) && this.active_story) {
-        Object.assign(this.active_story, data);
+        Object.assign(this.active_story, payload);
       }
     } else {
       const payload = { ...$state.snapshot(data), updated_at: Date.now() };
