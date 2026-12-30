@@ -46,9 +46,13 @@ export async function seed_premades() {
 
       const to_put = [];
       for (const premade of PREMADES) {
-        if (existing_by_id.has(premade.id)) continue;
-        if (premade.handle && existing_handles.has(String(premade.handle).trim().toUpperCase())) continue;
-        to_put.push(normalize_entity(premade));
+        const handle = String(premade.handle || "")
+          .trim()
+          .toUpperCase();
+        const premade_id = `premade-${handle.toLowerCase()}`;
+        if (existing_by_id.has(premade_id)) continue;
+        if (handle && existing_handles.has(handle)) continue;
+        to_put.push(normalize_entity({ ...premade, id: premade_id }));
       }
 
       if (to_put.length > 0) {

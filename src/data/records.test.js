@@ -11,6 +11,12 @@ describe("normalize_entity id (F65: UUID backend id, handle is the editable slug
     expect(normalize_entity({ id: uuid.toUpperCase() }).id).toBe(uuid.toUpperCase());
   });
 
+  it("preserves deterministic premade-<handle> ids without uppercasing or replacing with a UUID", () => {
+    const entity = normalize_entity({ id: "premade-orion", handle: "ORION" });
+    expect(entity.id).toBe("premade-orion");
+    expect(entity.handle).toBe("ORION");
+  });
+
   it("mints a fresh UUID for legacy slug ids and keeps the slug as handle", () => {
     const first = normalize_entity({ id: "GLITCH" });
     expect(first.id).toMatch(UUID_PATTERN);

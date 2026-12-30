@@ -36,13 +36,26 @@ describe("seed_premades & entity-repository (v4)", () => {
     expect(stored).toHaveLength(PREMADES.length);
   });
 
-  it("seeds premades with UUID backend ids and editable handles", async () => {
+  it("seeds all 10 premades with deterministic ids and re-seeding inserts no duplicates", async () => {
     await seed_premades();
 
     const all = await entities.list();
+    expect(all).toHaveLength(10);
+    expect(all).toHaveLength(PREMADES.length);
+    for (const entity of all) {
+      expect(entity.id).toBe(`premade-${entity.handle.toLowerCase()}`);
+    }
     const orion = all.find((e) => e.handle === "ORION");
     expect(orion).toBeDefined();
-    expect(orion.id).toMatch(/^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/);
+    expect(orion.id).toBe("premade-orion");
+
+    const first_ids = all.map((e) => e.id).sort();
+
+    await seed_premades();
+
+    const after_reseed = await entities.list();
+    expect(after_reseed).toHaveLength(10);
+    expect(after_reseed.map((e) => e.id).sort()).toEqual(first_ids);
   });
 
   it("preserves user DB edits (including pov) on existing premades across subsequent boots", async () => {

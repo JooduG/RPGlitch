@@ -38,16 +38,20 @@ function normalize_temporal_field(raw) {
 }
 
 const UUID_PATTERN = /^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/;
+const PREMADE_ID_PATTERN = /^premade-[a-z0-9_-]+$/;
 
 /**
- * Normalizes the immutable backend entity ID. Valid UUIDs pass through
+ * Normalizes the immutable backend entity ID. Deterministic premade IDs
+ * (`premade-<handle>`) pass through as-is (lowercase); valid UUIDs pass through
  * (uppercased); anything else mints a fresh UUID. IDs are never user-edited.
  *
  * @param {any} raw_id
  * @returns {string}
  */
 function normalize_entity_id(raw_id) {
-  const canonical = raw_id != null ? String(raw_id).trim().toUpperCase() : "";
+  const trimmed = raw_id != null ? String(raw_id).trim() : "";
+  if (PREMADE_ID_PATTERN.test(trimmed)) return trimmed;
+  const canonical = trimmed.toUpperCase();
   return UUID_PATTERN.test(canonical) ? canonical : generate_uuid().toUpperCase();
 }
 
