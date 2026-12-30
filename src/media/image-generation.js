@@ -8,30 +8,14 @@
  * `@simulation`; story-image orchestration lives in `@engine/images.js`.
  */
 
-import { IMAGE_POLICY, TIMING_MS } from "@config";
+import { TIMING_MS } from "@config";
 import { resolve_image_resolution, sanitize_visual_text } from "@simulation";
-import { CircuitBreaker, generate_secure_seed, resolve_perchance_plugin } from "@utils";
+import { CircuitBreaker, generate_secure_seed, platform } from "@utils";
 
 const visual_circuit_breaker = new CircuitBreaker();
 
 function create_abort_error() {
   return new DOMException("Image generation aborted by user.", "AbortError");
-}
-
-/**
- * Generates an offline SVG data URI fallback for test/offline environments.
- * Renders a neutral label on purpose: the prompt text can contain spoilers
- * (character names, scene beats) and must never show in the feed.
- * @param {string} resolution
- * @returns {string}
- */
-function create_offline_svg(resolution) {
-  const [width_str, height_str] = String(resolution).split("x");
-  const width = parseInt(width_str, 10) || IMAGE_POLICY.RESOLUTIONS.portrait.width;
-  const height = parseInt(height_str, 10) || IMAGE_POLICY.RESOLUTIONS.portrait.height;
-  const label = "Offline visual preview";
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" fill="#1a1a24"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#8888aa" font-family="monospace" font-size="14">${label}</text></svg>`;
-  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 
 /**
@@ -102,10 +86,7 @@ export const visual_engine = {
       throw create_abort_error();
     }
 
-    const raw_engine = options.engine || resolve_perchance_plugin("generate_image");
-    if (!raw_engine) {
-      return { image_url: create_offline_svg(resolution), seed, metadata: { resolution, seed, offline: true } };
-    }
+    const raw_engine = options.engine || platform.generate_image;
 
     return await visual_circuit_breaker.execute(async () => {
       let result = raw_engine({ prompt: clean_prompt, resolution, seed });
@@ -119,7 +100,7 @@ export const visual_engine = {
       }
 
       const resolved_seed = typeof result === "object" && result?.inputs?.seed != null ? Number(result.inputs.seed) : seed;
-      return { image_url, seed: resolved_seed, metadata: { resolution, seed: resolved_seed, offline: false } };
+      return { image_url, seed: resolved_seed, metadata: { resolution, seed: resolved_seed, offline: Boolean(result?.offline) } };
     });
   },
 

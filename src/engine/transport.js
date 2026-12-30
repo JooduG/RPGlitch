@@ -6,11 +6,7 @@
 
 import { TIMING_MS } from "@config";
 import { execution } from "@state";
-import { enqueue_llm_job, resolve_perchance_plugin } from "@utils";
-
-export function get_mock_message() {
-  return `<think>Evaluating physical variables and drafting response vector.</think>\n\nHere's a "long quote, with *italics* and **bold** and even ***both***". Just the *italics* and just the **bold** and here's ***both***.`;
-}
+import { enqueue_llm_job, mock_generate_text, platform } from "@utils";
 
 /**
  * Checks whether an error or signal represents an aborted generation.
@@ -21,40 +17,6 @@ export function get_mock_message() {
  */
 export function is_abort_error(error, signal = null) {
   return error?.name === "AbortError" || String(error?.message || "").includes("aborted") || Boolean(signal?.aborted);
-}
-
-/**
- * Mock runner: streams the pinned think-block message in fixed chunks.
- */
-async function run_mock_generation(payload, options = {}) {
-  const text = get_mock_message();
-  const chunk_size = 4;
-  let index = 0;
-
-  const deliver = (chunk) => {
-    if (options.onChunk) options.onChunk(chunk);
-  };
-
-  if (!options.silent) {
-    execution.start_stream(payload.node_id || "temp", payload.role || "ai");
-  }
-  try {
-    while (index < text.length) {
-      if (options.signal?.aborted) {
-        const error = new Error("Generation aborted by caller.");
-        error.name = "AbortError";
-        throw error;
-      }
-      const chunk = text.slice(index, index + chunk_size);
-      deliver(chunk);
-      if (!options.silent) execution.update_stream(chunk);
-      index += chunk_size;
-      await new Promise((resolve) => setTimeout(resolve, 15));
-    }
-    return text;
-  } finally {
-    if (!options.silent) execution.end_stream();
-  }
 }
 
 function to_piece(chunk) {
@@ -162,16 +124,7 @@ async function run_completion(ai_engine, job, options = {}) {
  */
 export function create_live_stream_fn() {
   return (prompt, options = {}) => {
-    if (options.is_mock) {
-      return run_mock_generation({ role: options.role || "ai", node_id: options.node_id }, options);
-    }
-
-    const ai_engine = resolve_perchance_plugin("generate_text");
-
-    if (!ai_engine || typeof ai_engine !== "function") {
-      return run_mock_generation({ role: options.role || "ai", node_id: options.node_id }, options);
-    }
-
+    const ai_engine = options.is_mock ? mock_generate_text : platform.generate_text;
     return enqueue_llm_job(() => run_completion(ai_engine, { prompt, role: options.role, node_id: options.node_id }, options));
   };
 }

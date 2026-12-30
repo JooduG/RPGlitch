@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { execution } from "@state";
-import { create_live_stream_fn, get_mock_message, get_transport, is_abort_error, reset_transport } from "./transport.js";
+import { get_mock_message } from "@utils";
+import { create_live_stream_fn, get_transport, is_abort_error, reset_transport } from "./transport.js";
 
 describe("src/engine/transport.js", () => {
   beforeEach(() => {
@@ -244,9 +245,8 @@ describe("src/engine/transport.js", () => {
       const end_spy = vi.spyOn(execution, "end_stream");
       try {
         const controller = new AbortController();
-        controller.abort();
         const stream_fn = create_live_stream_fn();
-        await expect(stream_fn("x", { signal: controller.signal, silent: false })).rejects.toThrow();
+        await expect(stream_fn("x", { signal: controller.signal, silent: false, onChunk: () => controller.abort() })).rejects.toThrow();
         expect(end_spy).toHaveBeenCalled();
       } finally {
         if (saved_text !== undefined) window.generate_text = saved_text;

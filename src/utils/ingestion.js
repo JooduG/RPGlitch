@@ -5,7 +5,7 @@
  */
 
 import { IMAGE_POLICY } from "@config";
-import { resolve_perchance_plugin } from "./dom.js";
+import { platform } from "./offline.js";
 
 /**
  * Binary magic-byte header validators for supported image formats.
@@ -140,46 +140,6 @@ export function validate_url(raw_url, options = {}) {
 }
 
 /**
- * Executes an outbound fetch via `super-fetch-plugin` or local-dev `fetch()`.
- * @param {string} url
- * @returns {Promise<any>}
- */
-async function execute_fetch(url) {
-  const engine = /** @type {((url: string) => Promise<any>) | null} */ (resolve_perchance_plugin("fetch_web"));
-  if (!engine) {
-    const is_local_dev =
-      typeof window !== "undefined" &&
-      !(typeof process !== "undefined" && process.env.VITEST) &&
-      (window.location?.hostname === "localhost" || window.location?.hostname === "127.0.0.1" || import.meta.env.DEV);
-
-    if (!is_local_dev) {
-      throw new Error("fetch_web plugin unavailable. Bind fetch_web to super-fetch-plugin in the Perchance left panel, then reload.");
-    }
-
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`Page returned HTTP ${res.status}.`);
-    return res;
-  }
-
-  let response;
-  try {
-    response = await engine(url);
-  } catch (error) {
-    throw new Error(`Network request to "${url}" failed.`, { cause: error });
-  }
-
-  const status =
-    typeof response?.status === "number" ? response.status
-    : response?.ok ? 200
-    : null;
-  if (status != null && (status < 200 || status >= 300)) {
-    throw new Error(`Page returned HTTP ${status}.`);
-  }
-
-  return response;
-}
-
-/**
  * Fetches an image URL and returns its data URL.
  * @param {string} raw_url
  * @param {{ allow_http?: boolean, allowed_hosts?: string[] }} [options={}]
@@ -187,7 +147,7 @@ async function execute_fetch(url) {
  */
 export async function fetch_web(raw_url, options = {}) {
   const url = validate_url(raw_url, options);
-  const response = await execute_fetch(url);
+  const response = await platform.fetch_web(url);
   const blob = await blob_from_response(response);
   if (!blob.type?.startsWith("image/")) throw new Error("That URL is not an image.");
   return { url, data_url: await blob_to_data_url(blob) };

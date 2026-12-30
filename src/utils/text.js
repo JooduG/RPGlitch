@@ -5,7 +5,7 @@
  */
 
 import { CONTEXT_BUDGET } from "@config";
-import { resolve_perchance_plugin } from "./dom.js";
+import { platform } from "./offline.js";
 import { get_signature_color } from "./palette.js";
 
 /**
@@ -71,10 +71,8 @@ export function truncate_at_word(text, limit = 200, options = {}) {
  * @returns {Record<string, any> | null}
  */
 function get_perchance_meta() {
-  const generate_text = resolve_perchance_plugin("generate_text");
-  if (typeof generate_text !== "function") return null;
   try {
-    return generate_text({ getMetaObject: true }) || null;
+    return platform.generate_text({ getMetaObject: true }) || null;
   } catch {
     return null;
   }
