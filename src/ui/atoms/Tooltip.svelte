@@ -38,7 +38,7 @@
     tooltip_state.target = null;
   }
 
-  function show_tooltip(target, text, options = null) {
+  export function show_tooltip(target, text, options = null) {
     const resolved_preview = options?.preview ?? null;
     if (!text && !resolved_preview) return;
 

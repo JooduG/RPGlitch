@@ -199,7 +199,7 @@ describe("StoryboardController", () => {
     expect(app.card_hand.regenerate_count).toBe(before_count + 1);
   });
 
-  it("pick_up_slot clears the filled slot and opens its hand (reduced motion: no flight)", () => {
+  it("pick_up_slot preserves the current selection and opens its hand; cancelling leaves it intact", () => {
     const controller = new StoryboardController();
     app.selected_ai = { id: "a1", name: "Nova" };
     app.selected_user = { id: "u1", name: "Alex" };
@@ -208,23 +208,33 @@ describe("StoryboardController", () => {
 
     controller.pick_up_slot("ai");
 
-    expect(app.selected_ai).toBeNull();
-    expect(app.selected_user).not.toBeNull();
+    expect(app.selected_ai?.id).toBe("a1");
+    expect(app.selected_user?.id).toBe("u1");
+    expect(app.selected_fractal?.id).toBe("f1");
     expect(app.card_hand.open).toBe(true);
     expect(app.card_hand.type).toBe("ai");
+
+    // Cancelling the picker keeps the original selection intact
+    app.card_hand.open = false;
+    expect(app.selected_ai?.id).toBe("a1");
   });
 
-  it("pick_up_slot clears fractal and user selections independently", () => {
+  it("pick_up_slot followed by select_entity commits the replacement", () => {
     const controller = new StoryboardController();
+    app.selected_ai = { id: "a1", name: "Nova" };
     app.selected_user = { id: "u1", name: "Alex" };
     app.selected_fractal = { id: "f1", name: "Spire" };
 
     controller.pick_up_slot("fractal");
-    expect(app.selected_fractal).toBeNull();
+    expect(app.selected_fractal?.id).toBe("f1");
     expect(app.card_hand.type).toBe("fractal");
 
+    app.select_entity("fractal", { id: "f2", name: "Citadel", type: "fractal" });
+    expect(app.selected_fractal?.name).toBe("Citadel");
+    expect(app.card_hand.open).toBe(false);
+
     controller.pick_up_slot("user");
-    expect(app.selected_user).toBeNull();
+    expect(app.selected_user?.id).toBe("u1");
     expect(app.card_hand.type).toBe("user");
     expect(app.card_hand.open).toBe(true);
   });

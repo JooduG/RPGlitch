@@ -6,7 +6,9 @@ import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { render, fireEvent } from "@testing-library/svelte";
 import CardHand from "./CardHand.svelte";
 import { app } from "@state";
+import * as atoms from "@atoms";
 import * as engine from "@engine";
+import * as media from "@media";
 
 describe("CardHand", () => {
   beforeEach(() => {
@@ -136,5 +138,123 @@ describe("CardHand", () => {
     expect(engine.import_entities).toHaveBeenCalled();
     expect(select_spy).toHaveBeenCalledWith("user", mock_character);
     expect(app.card_hand.open).toBe(false);
+  });
+
+  it("commits selection synchronously before flight animation resolves", async () => {
+    media.motion.is_reduced = false;
+    const slot = document.createElement("div");
+    slot.setAttribute("data-slot-type", "ai");
+    document.body.appendChild(slot);
+
+    let resolve_flight;
+    const fly_spy = vi.spyOn(media, "fly_card_in").mockImplementation(() => {
+      return new Promise((resolve) => {
+        resolve_flight = resolve;
+      });
+    });
+
+    app.characters = [{ id: "c1", name: "Orion", type: "character" }];
+    app.card_hand.open = true;
+    app.card_hand.type = "ai";
+
+    const { container } = render(CardHand, { is_open: true, card_hand_type: "ai" });
+    const card = container.querySelector('[data-entity-id="c1"] [data-card-root]');
+    await fireEvent.click(card);
+
+    expect(app.selected_ai?.name).toBe("Orion");
+    expect(app.card_hand.open).toBe(false);
+    expect(fly_spy).toHaveBeenCalledTimes(1);
+
+    resolve_flight?.();
+    slot.remove();
+  });
+
+  it("routes rapid 3-slot selections to their own slots even when flight has not landed", async () => {
+    media.motion.is_reduced = false;
+    const slots = ["ai", "user", "fractal"].map((type) => {
+      const el = document.createElement("div");
+      el.setAttribute("data-slot-type", type);
+      document.body.appendChild(el);
+      return el;
+    });
+
+    /** @type {Array<{ signal?: AbortSignal }>} */
+    const signals = [];
+    vi.spyOn(media, "fly_card_in").mockImplementation((_source, _from, _to, options) => {
+      signals.push({ signal: options?.signal });
+      return new Promise(() => {});
+    });
+
+    app.characters = [
+      { id: "c1", name: "Orion", type: "character" },
+      { id: "c2", name: "Lyra", type: "character" },
+    ];
+    app.fractal_list = [{ id: "f1", name: "Nebula", type: "fractal" }];
+
+    // Select AI
+    const r1 = render(CardHand, { is_open: true, card_hand_type: "ai" });
+    await fireEvent.click(r1.container.querySelector('[data-entity-id="c1"] [data-card-root]'));
+    r1.unmount();
+
+    // Immediately switch to User mid-flight
+    const r2 = render(CardHand, { is_open: true, card_hand_type: "user" });
+    await fireEvent.click(r2.container.querySelector('[data-entity-id="c2"] [data-card-root]'));
+    r2.unmount();
+
+    // Immediately switch to Fractal mid-flight
+    const r3 = render(CardHand, { is_open: true, card_hand_type: "fractal" });
+    await fireEvent.click(r3.container.querySelector('[data-entity-id="f1"] [data-card-root]'));
+    r3.unmount();
+
+    expect(app.selected_ai?.name).toBe("Orion");
+    expect(app.selected_user?.name).toBe("Lyra");
+    expect(app.selected_fractal?.name).toBe("Nebula");
+    expect(signals).toHaveLength(3);
+
+    slots.forEach((s) => s.remove());
+  });
+
+  it("cancels in-flight animation on Escape and backdrop close without reverting committed state", async () => {
+    media.motion.is_reduced = false;
+    const slot = document.createElement("div");
+    slot.setAttribute("data-slot-type", "ai");
+    document.body.appendChild(slot);
+
+    /** @type {AbortSignal | undefined} */
+    let captured_signal;
+    vi.spyOn(media, "fly_card_in").mockImplementation((_source, _from, _to, options) => {
+      captured_signal = options?.signal;
+      return new Promise(() => {});
+    });
+
+    app.characters = [{ id: "c1", name: "Orion", type: "character" }];
+    app.card_hand.open = true;
+    app.card_hand.type = "ai";
+
+    const { container } = render(CardHand, { is_open: true, card_hand_type: "ai" });
+    await fireEvent.click(container.querySelector('[data-entity-id="c1"] [data-card-root]'));
+    expect(app.selected_ai?.name).toBe("Orion");
+    expect(captured_signal?.aborted).toBe(false);
+
+    // Pressing Escape while component is still mounted cancels the pending flight
+    await fireEvent.keyDown(window, { key: "Escape" });
+    expect(captured_signal?.aborted).toBe(true);
+    expect(app.selected_ai?.name).toBe("Orion");
+    expect(app.card_hand.open).toBe(false);
+
+    slot.remove();
+  });
+
+  it("shows the unavailable reason immediately when clicking a disabled entity card", async () => {
+    const tooltip_spy = vi.spyOn(atoms, "show_tooltip");
+    app.characters = [{ id: "c1", name: "Locked Hero", type: "character" }];
+    app.claimed_entity_ids.add("c1");
+
+    const { container } = render(CardHand, { is_open: true, card_hand_type: "ai" });
+    const inner = container.querySelector('[data-entity-id="c1"]')?.firstElementChild;
+    await fireEvent.click(inner);
+
+    expect(tooltip_spy).toHaveBeenCalledWith(inner, "This entity is already in an active story", { delay: 0 });
+    expect(app.selected_ai).toBeNull();
   });
 });

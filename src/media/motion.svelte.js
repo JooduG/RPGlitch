@@ -426,14 +426,18 @@ function dissolve_clone(clone, duration_ms) {
  * @param {number} [options.glide_ms]
  * @param {string} [options.tag]
  * @param {number | string} [options.z]
+ * @param {AbortSignal} [options.signal]
  * @returns {Promise<void>}
  */
 export function fly_card_in(source_el, from_rect, to_rect, options = {}) {
+  if (options.signal?.aborted) {
+    return Promise.resolve();
+  }
   if (typeof document === "undefined" || motion.is_reduced) {
     options.on_land?.();
     return Promise.resolve();
   }
-  const { on_clone, on_land, pickup_ms = 90, glide_ms = 380, tag = "data-flight-clone", z = "var(--z-index-overlay)" } = options;
+  const { on_clone, on_land, pickup_ms = 90, glide_ms = 380, tag = "data-flight-clone", z = "var(--z-index-overlay)", signal } = options;
   return new Promise((resolve) => {
     const clone = make_card_clone(source_el, tag, z);
     place(clone, from_rect);
@@ -442,6 +446,11 @@ export function fly_card_in(source_el, from_rect, to_rect, options = {}) {
     const { dx, dy, sx, sy } = compute_flight_delta(from_rect, to_rect);
     const aspect_diverges = Math.abs(sx - sy) > 0.08;
 
+    /** @type {ReturnType<typeof setTimeout> | null} */
+    let glide_timer = null;
+    /** @type {ReturnType<typeof setTimeout> | null} */
+    let safety_timer = null;
+
     // Pickup: quick pull up and slight tilt out of wherever the card was.
     requestAnimationFrame(() => {
       clone.style.transition = `transform ${pickup_ms}ms ${PICKUP_EASE}`;
@@ -449,9 +458,22 @@ export function fly_card_in(source_el, from_rect, to_rect, options = {}) {
     });
 
     let landed = false;
+    const on_abort = () => {
+      if (landed) return;
+      landed = true;
+      if (glide_timer !== null) clearTimeout(glide_timer);
+      if (safety_timer !== null) clearTimeout(safety_timer);
+      clone.remove();
+      resolve();
+    };
+    signal?.addEventListener("abort", on_abort, { once: true });
+
     const land = async () => {
       if (landed) return;
       landed = true;
+      signal?.removeEventListener("abort", on_abort);
+      if (glide_timer !== null) clearTimeout(glide_timer);
+      if (safety_timer !== null) clearTimeout(safety_timer);
       try {
         await on_land?.();
       } finally {
@@ -468,7 +490,8 @@ export function fly_card_in(source_el, from_rect, to_rect, options = {}) {
     };
 
     // Glide: carry the card across the stage without stretching portraits on aspect-ratio mismatch.
-    setTimeout(() => {
+    glide_timer = setTimeout(() => {
+      if (landed) return;
       if (aspect_diverges) {
         clone.style.willChange = "left, top, width, height, transform";
         clone.style.transition = `left ${glide_ms}ms ${GLIDE_EASE}, top ${glide_ms}ms ${GLIDE_EASE}, width ${glide_ms}ms ${GLIDE_EASE}, height ${glide_ms}ms ${GLIDE_EASE}, transform ${glide_ms}ms ${GLIDE_EASE}, filter ${glide_ms}ms ${GLIDE_EASE}`;
@@ -484,7 +507,7 @@ export function fly_card_in(source_el, from_rect, to_rect, options = {}) {
       });
     }, pickup_ms + 10);
     // Safety net: if the flight transition event is ever lost, land anyway.
-    setTimeout(land, pickup_ms + glide_ms + 10);
+    safety_timer = setTimeout(land, pickup_ms + glide_ms + 10);
   });
 }
 

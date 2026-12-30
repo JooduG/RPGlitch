@@ -19,7 +19,7 @@
    * @file src/ui/organisms/CardHand.svelte
    * Selection fan overlay and entity import modal for the Storyboard stage.
    */
-  import { Backdrop, Button, Icon, Toggle, tooltip } from "@atoms";
+  import { Backdrop, Button, Icon, show_tooltip, Toggle, tooltip } from "@atoms";
   import { create_entity as create_new, extract_card_from_png } from "@data";
   import { import_entities } from "@engine";
   import { fly_card_in, fly_card_out, freeze_card_transitions, motion } from "@media";
@@ -50,7 +50,8 @@
   let opened_profile_from_hand = false;
 
   let show_import_modal = $state(false);
-  let flight_active = $state(false);
+  /** @type {AbortController | null} */
+  let flight_controller = null;
   let cursor_x = $state(0);
   let scroll_angle = $state(0);
   const fan_spring = new Spring(0, { stiffness: 0.14, damping: 0.82 });
@@ -210,39 +211,49 @@
     queueMicrotask(() => (show_import_modal = true));
   }
 
+  function cancel_flight() {
+    flight_controller?.abort();
+    flight_controller = null;
+  }
+
+  function close_hand() {
+    cancel_flight();
+    app.card_hand.open = false;
+  }
+
   function handle_select(entity) {
-    if (get_unavailable_reason(entity) !== null || flight_active) return;
+    const slot_type = card_hand_type;
+    if (!slot_type || get_unavailable_reason(entity) !== null) return;
     hovered_index = null;
 
     if (motion.is_reduced) {
-      app.select_entity(card_hand_type, entity);
-      app.card_hand.open = false;
+      app.select_entity(slot_type, entity);
       return;
     }
 
     const source = /** @type {HTMLElement | null} */ (document.querySelector(`[data-entity-id="${CSS.escape(String(entity.id))}"] [data-card-root]`));
     const target = /** @type {HTMLElement | null} */ (
-      document.querySelector(`[data-slot-type="${card_hand_type}"] [data-card-root]`) || document.querySelector(`[data-slot-type="${card_hand_type}"]`)
+      document.querySelector(`[data-slot-type="${slot_type}"] [data-card-root]`) || document.querySelector(`[data-slot-type="${slot_type}"]`)
     );
-    if (!source || !target) {
-      app.select_entity(card_hand_type, entity);
-      app.card_hand.open = false;
-      return;
-    }
-    fly_card_to_slot(entity, source, target);
+    const existing =
+      slot_type === "ai" ? app.selected_ai
+      : slot_type === "user" ? app.selected_user
+      : app.selected_fractal;
+    const source_rect = source?.getBoundingClientRect() ?? null;
+    const target_rect = target?.getBoundingClientRect() ?? null;
+
+    // Commit state synchronously before running the decorative card flight.
+    app.select_entity(slot_type, entity);
+
+    if (!source || !target || !source_rect || !target_rect) return;
+    fly_card_to_slot(slot_type, entity, existing, source, target, source_rect, target_rect);
   }
 
-  function fly_card_to_slot(entity, source, target) {
-    flight_active = true;
+  function fly_card_to_slot(slot_type, entity, existing, source, target, source_rect, target_rect) {
+    cancel_flight();
+    const controller = new AbortController();
+    flight_controller = controller;
 
-    const existing =
-      card_hand_type === "ai" ? app.selected_ai
-      : card_hand_type === "user" ? app.selected_user
-      : card_hand_type === "fractal" ? app.selected_fractal
-      : null;
-
-    const source_rect = source.getBoundingClientRect();
-    const target_rect = target.getBoundingClientRect();
     source.style.transition = "none";
     source.style.opacity = "0";
 
@@ -263,18 +274,32 @@
       }
     }
 
+    /** @type {HTMLElement | null} */
+    let slot_card = null;
+    tick().then(() => {
+      if (controller.signal.aborted) return;
+      slot_card = /** @type {HTMLElement | null} */ (document.querySelector(`[data-slot-type="${slot_type}"] [data-card-root]`));
+      if (slot_card) {
+        slot_card.style.transition = "none";
+        slot_card.style.opacity = "0";
+      }
+    });
+
     const flight = fly_card_in(source, source_rect, target_rect, {
+      signal: controller.signal,
       on_land: async () => {
-        app.select_entity(card_hand_type, entity);
         await tick();
+        const landed_card = /** @type {HTMLElement | null} */ (document.querySelector(`[data-slot-type="${slot_type}"] [data-card-root]`));
+        if (landed_card) {
+          landed_card.style.opacity = "";
+          freeze_card_transitions(landed_card);
+        }
         if (old_root) {
           old_root.style.opacity = "";
           old_root.style.transition = "";
         }
-        const slot_card = document.querySelector(`[data-slot-type="${card_hand_type}"] [data-card-root]`);
-        if (slot_card) freeze_card_transitions(slot_card);
-        if (!motion.is_reduced) {
-          target.querySelectorAll("[data-card-text]").forEach((node) => {
+        if (!motion.is_reduced && landed_card) {
+          landed_card.querySelectorAll("[data-card-text]").forEach((node) => {
             node.style.transition = "none";
             node.style.opacity = "0";
             requestAnimationFrame(() => {
@@ -289,16 +314,18 @@
       },
     });
 
-    app.card_hand.open = false;
-
     flight.finally(() => {
       source.style.opacity = "";
       source.style.transition = "";
+      if (slot_card) {
+        slot_card.style.opacity = "";
+        slot_card.style.transition = "";
+      }
       if (old_root) {
         old_root.style.opacity = "";
         old_root.style.transition = "";
       }
-      flight_active = false;
+      if (flight_controller === controller) flight_controller = null;
     });
   }
 
@@ -321,7 +348,7 @@
   function handle_window_keydown(e) {
     if (!is_open || show_import_modal) return;
     if (e.key === "Escape") {
-      app.card_hand.open = false;
+      close_hand();
       return;
     }
     if (e.key === "Tab" && dialog_el) {
@@ -365,6 +392,9 @@
       role="presentation"
       in:card_deal_in|global={{ index }}
       use:tooltip={reason}
+      onclick={(e) => {
+        if (disabled && reason) show_tooltip(e.currentTarget, reason, { delay: 0 });
+      }}
       onmouseenter={() => {
         if (!disabled) hovered_index = index;
       }}
@@ -394,7 +424,7 @@
 {/snippet}
 
 {#if is_open}
-  <Backdrop onclick={() => (app.card_hand.open = false)} layer="cardhand">
+  <Backdrop onclick={close_hand} layer="cardhand">
     <div
       bind:this={dialog_el}
       in:card_hand_in
