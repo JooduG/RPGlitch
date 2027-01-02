@@ -129,6 +129,7 @@
 
   {#if has_metadata}
     <div
+      role="presentation"
       class="pointer-events-auto flex h-fit max-h-[95dvh] w-full shrink-0 scrollbar-none flex-col gap-standard self-center overflow-y-auto rounded-standard bg-frozen/30 p-standard backdrop-blur-mist md:max-h-[85dvh] md:w-[calc(var(--spacing-grid-column-unit)*3)] [&::-webkit-scrollbar]:hidden"
       onclick={(e) => e.stopPropagation()}>
       {#if preview_state.metadata.prompt}
