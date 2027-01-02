@@ -1,7 +1,7 @@
 ---
 name: design
 description: >-
-  Visual design system, CSS token pipeline, layout, and structural interaction governance (UI router) for RPGlitch. Use when authoring or reviewing DESIGN.md tokens, color palettes, typography, glassmorphic surfaces, static component layouts, structural interaction contracts, adversarial UI stress-testing, or running npm run design:sync and npm run audit:design. Do NOT use for kinetics, tactile timing, transitions, animations, or View Transitions choreography (use motion), sound synthesis (use audio), or Svelte 5 rune state architecture (use svelte).
+  Visual design system, CSS token pipeline, layout, and structural interaction governance (UI router) for RPGlitch. Use when authoring or reviewing DESIGN.md tokens, color palettes, typography, glassmorphic surfaces, static component layouts, structural interaction contracts, adversarial UI stress-testing, or running pnpm run design:sync and pnpm run audit:design. Do NOT use for kinetics, tactile timing, transitions, animations, or View Transitions choreography (use motion), sound synthesis (use audio), or Svelte 5 rune state architecture (use svelte).
 ---
 
 # Design System, Layout & Interaction Governance
@@ -35,7 +35,7 @@ description: >-
   - [motion](../motion/SKILL.md): Kinetics, tactility, press timing (`<= 150ms`), hover dwell (`300–500ms`), scroll-detach, duration budgets, easing curves (`--ease-out`, `--ease-in-out`, `--ease-drawer`), and View Transitions choreography.
   - [audio](../audio/SKILL.md): Web Audio API synthesis, procedural SFX, and Web Speech TTS playback.
   - [simulation](../simulation/SKILL.md): Turn/round physics, character/caretaker loop, and state schemas.
-  - [housekeeping](../housekeeping/SKILL.md): Repository-wide verification gates (`npm run verify`) and ignore/deploy workflows.
+  - [housekeeping](../housekeeping/SKILL.md): Repository-wide verification gates (`pnpm run verify`) and ignore/deploy workflows.
   - Global `svelte` skill: Svelte 5 Runes architecture and component reactivity rules.
 
 ## 3. Token Architecture & Aesthetic Calibration
@@ -133,18 +133,18 @@ Read [references/interaction-matrix.md](./references/interaction-matrix.md) for 
 
 ## 7. Token Compilation, Audits & Visual Inspection
 
-1. **Compile Tokens**: Run `npm run design:sync` (`node .agents/skills/design/scripts/sync-css.js`) after editing `DESIGN.md` to regenerate `src/media/design.css` and `src/utils/tokens.js` (also invoked automatically by `designTokenSync()` in `vite.config.js`). `signatures:` maps `color-<token>: <Pigment Name>`, and every referenced token must be an `oklch(...)` or `#hex` color. Use `npm run design:sync:test` to run `sync-css.test.js`, or `npm run agent:sync` to also sync ignore layers and hooks. All CLI scripts support `--help`.
+1. **Compile Tokens**: Run `pnpm run design:sync` (`node .agents/skills/design/scripts/sync-css.js`) after editing `DESIGN.md` to regenerate `src/media/design.css` and `src/utils/tokens.js` (also invoked automatically by `designTokenSync()` in `vite.config.js`). `signatures:` maps `color-<token>: <Pigment Name>`, and every referenced token must be an `oklch(...)` or `#hex` color. Use `pnpm run design:sync:test` to run `sync-css.test.js`, or `pnpm run agent:sync` to also sync ignore layers and hooks. All CLI scripts support `--help`.
 2. **Audit Design Compliance**:
-   - `npm run audit:design`: Runs `audit-design.js` (exits `1` on rules such as hover `translateY`, legacy `--spacing-<num>`, or hallucinated `var(--*)` variables; prints unused-token diagnostics) and `audit-google-design.js` (`npx designmd lint`, exits `1` on broken reference `errors > 0`, warnings non-blocking).
-   - `npm run lint`: Runs ESLint (`better-tailwindcss/no-unknown-classes`) and Stylelint.
-   - `npm run verify`: Full gate (`lint`, `audit`, `test`) before finalizing work.
+   - `pnpm run audit:design`: Runs `audit-design.js` (exits `1` on rules such as hover `translateY`, legacy `--spacing-<num>`, or hallucinated `var(--*)` variables; prints unused-token diagnostics) and `audit-google-design.js` (`npx designmd lint`, exits `1` on broken reference `errors > 0`, warnings non-blocking).
+   - `pnpm run lint`: Runs ESLint (`better-tailwindcss/no-unknown-classes`) and Stylelint.
+   - `pnpm run verify`: Full gate (`lint`, `audit`, `test`) before finalizing work.
 3. **Browser & Stitch Workflows**:
-   - **Browser Verification**: Launch `npm run dev` (`http://localhost:4001`) or `npm run preview` (`http://localhost:8080`) and inspect via `chrome-devtools` MCP whenever modifying layout structure, modal overlays, view-transition groups, or responsive behavior at `320px` / `< 48rem` / desktop widths to verify zero visual bleed and `< 0.1` CLS.
+   - **Browser Verification**: Launch `pnpm run dev` (`http://localhost:4001`) or `pnpm run preview` (`http://localhost:8080`) and inspect via `chrome-devtools` MCP whenever modifying layout structure, modal overlays, view-transition groups, or responsive behavior at `320px` / `< 48rem` / desktop widths to verify zero visual bleed and `< 0.1` CLS.
    - **Stitch Prompt Structure**: When authoring screens for Stitch (`stitch` skill / `StitchMCP`), document each functional block with `## [Screen]`, `### [Area]`, `- **Description**:`, `- **Intent**:`, and `- **Tokens**:` referencing exact `DESIGN.md` frontmatter keys.
 
 ## 8. Bright-Line Constraints & Pre-Done Validation Checklist
 
-- **NEVER** edit `src/media/design.css` or `src/utils/tokens.js` by hand — edit `DESIGN.md` and run `npm run design:sync`.
+- **NEVER** edit `src/media/design.css` or `src/utils/tokens.js` by hand — edit `DESIGN.md` and run `pnpm run design:sync`.
 - **NEVER** invent `.no-scrollbar` or unregistered CSS classes without defining `@utility` in `DESIGN.md` or whitelisting in `eslint.config.js`.
 - **NEVER** call raw `document.startViewTransition()` or mix `view-transition-name` with Svelte transition directives.
 - **NEVER** import raw `bits-ui` directly inside organisms or stage views when a wrapper exists in `src/ui/atoms/` or `src/ui/molecules/`.
@@ -155,7 +155,7 @@ Read [references/interaction-matrix.md](./references/interaction-matrix.md) for 
 - [ ] WCAG A/AA parity: no hover-only or drag-only paths; `Shift+F10` + visible `⋯` on any new/edited custom `contextmenu`; targets `>= 24×24px` (`>= 44×44px` coarse); global `>= 1rem` (`16px`) font floor (no `maximum-scale=1`).
 - [ ] Safety & focus: confirm dialogs use explicit verb-noun labels and put initial keyboard focus on Cancel/Keep; zero auto-dismissing sole Undo toasts; no `history.pushState()` overlay routing in Perchance iframe.
 - [ ] Streaming a11y: `role="log"` history, silent `aria-busy="true"` during stream, single pre-mounted `role="status"` completion announcer, zero composer focus theft.
-- [ ] `npm run design:sync` and `npm run design:sync:test` pass if `DESIGN.md` changed; `npm run audit:design` and `npm run verify` exit `0`.
+- [ ] `pnpm run design:sync` and `pnpm run design:sync:test` pass if `DESIGN.md` changed; `pnpm run audit:design` and `pnpm run verify` exit `0`.
 
 ### Tier 1 — Polish
 

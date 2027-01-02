@@ -11,7 +11,7 @@ RPGlitch is an offline-capable, local-first web application for deep, stateful A
 
 ## System Overview
 
-Imports flow strictly downward across a 6-Rank DAG verified by `npm run audit:aislop` ([.aislop/rules.yml](./.aislop/rules.yml)).
+Imports flow strictly downward across a 6-Rank DAG verified by `pnpm run audit:aislop` ([.aislop/rules.yml](./.aislop/rules.yml)).
 
 ```mermaid
 flowchart TD
@@ -95,7 +95,7 @@ Peer to `@data` (zero `@data` or upward imports), exposed via [src/media/index.j
 - [src/media/motion.svelte.js](./src/media/motion.svelte.js): `motion` store (`is_reduced`), `guarded_transition`, kinetic actions (`pulse`, `roll`, `shimmy`, `stab`), transitions, and card flights.
 - [src/media/image-generation.js](./src/media/image-generation.js): Pure `visual_engine` Perchance image pipe behind `CircuitBreaker` with SVG fallback.
 - [src/media/embedder.svelte.js](./src/media/embedder.svelte.js): Client-side WebGPU + OPFS Tier 1 semantic embedder (`class Embedder`) for memory vectorization.
-- [src/media/design.css](./src/media/design.css): Generated from [DESIGN.md](./DESIGN.md) via `npm run design:sync`.
+- [src/media/design.css](./src/media/design.css): Generated from [DESIGN.md](./DESIGN.md) via `pnpm run design:sync`.
 
 ### Rank 1 - Simulation Core (`src/simulation/`)
 
@@ -121,6 +121,8 @@ Pure deterministic domain logic (zero Svelte runes, zero I/O) exposed via [src/s
 
 ## Verification
 
-- **Full Local CI Gate**: `npm run verify` (runs `lint`, `audit`, and `test`)
-- **Test Suite**: `npm test` (Vitest across `src/` and `.agents/skills/*/scripts/`)
-- **Production Bundle**: `npm run build` (outputs single-file `index.html` `<= 4.00 MB`)
+Use pnpm (never npm) for installing packages and running scripts.
+
+- **Full Local CI Gate**: `pnpm run verify` (runs `lint`, `audit`, and `test`)
+- **Test Suite**: `pnpm test` (Vitest across `src/` and `.agents/skills/*/scripts/`)
+- **Production Bundle**: `pnpm run build` (outputs single-file `index.html` `<= 4.00 MB`)

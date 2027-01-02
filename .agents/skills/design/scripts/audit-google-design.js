@@ -5,7 +5,7 @@ import { fileURLToPath } from "url";
 if (process.argv.includes("--help") || process.argv.includes("-h")) {
   console.log(`Usage: node .agents/skills/design/scripts/audit-google-design.js [--help]
 
-Validates DESIGN.md YAML frontmatter using @google/design.md (npx designmd lint).
+Validates DESIGN.md YAML frontmatter using @google/design.md (pnpm exec designmd lint).
 Exits 1 if broken-token schema errors > 0 or output cannot be parsed; schema warnings remain non-blocking (exit 0).`);
   process.exit(0);
 }
@@ -19,7 +19,7 @@ const isExpectedRpglitchWarning = (f) =>
 
 let rawOutput;
 try {
-  rawOutput = execSync(`npx designmd lint "${designMd}" --format json`, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  rawOutput = execSync(`pnpm exec designmd lint "${designMd}" --format json`, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 } catch (err) {
   rawOutput = err.stdout ?? "";
 }

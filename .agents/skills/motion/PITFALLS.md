@@ -26,7 +26,7 @@
 
 - **Trigger**: Authoring hover transforms, popovers, accordions, easing classes, `resolve_ms()` calls, or custom utility names in `.css` / `.svelte` / `.js` files.
 - **Wrong Behavior**: Writing hover `transform` rules in themes (`THEME_HOVER_TRANSFORM` blocking `[HERESY]`); triggering `audit-design.js` `[ADVICE]` rules (`scale-0` `MOTION_SCALE_ZERO`, `transition-all` `MOTION_TRANSITION_ALL`, `ease-in` `MOTION_EASE_IN`, inline `transition: width/height/top/left/margin/padding` `MOTION_LAYOUT_PROPS`); using unregistered utility/keyframe names absent from `DESIGN.md` / `src/media/design.css`; or calling `resolve_ms("--duration-*")`, which does not exist in `design.css` and silently falls back to defaults.
-- **Correct Behavior**: Use compiled `DESIGN.md` utilities (`duration-fast`, `ease-drawer`, `active:scale-sink`) and `--transition-duration-*` tokens, start floating overlays at `scale` `0.95`, build collapsible panels with CSS Grid `grid-rows-[0fr]` / `grid-rows-[1fr]`, and verify with `npm run audit:design`.
+- **Correct Behavior**: Use compiled `DESIGN.md` utilities (`duration-fast`, `ease-drawer`, `active:scale-sink`) and `--transition-duration-*` tokens, start floating overlays at `scale` `0.95`, build collapsible panels with CSS Grid `grid-rows-[0fr]` / `grid-rows-[1fr]`, and verify with `pnpm run audit:design`.
 
 ## Pitfall 5: CSS Hover Transitions Fighting Kinetic Actions & Missing Duration Shorthands (Occurrences: 1)
 

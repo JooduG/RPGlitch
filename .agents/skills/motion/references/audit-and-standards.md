@@ -53,8 +53,8 @@ Verify all three layers when auditing reduced-motion compliance:
 
 ## 5. Audit Protocol & Severity Rubric
 
-Run `npm run audit:design` first (`THEME_HOVER_TRANSFORM` is blocking `[HERESY]`; `MOTION_*` rules emit non-blocking `[ADVICE]` in `.css`/`.svelte`), then inspect components and `@media` usage:
+Run `pnpm run audit:design` first (`THEME_HOVER_TRANSFORM` is blocking `[HERESY]`; `MOTION_*` rules emit non-blocking `[ADVICE]` in `.css`/`.svelte`), then inspect components and `@media` usage:
 
 - **P0 — Critical (Fix Immediately)**: Unguarded `fly_card_in`/`fly_card_out`, kinetic actions ignoring `motion.is_reduced`, raw `document.startViewTransition` bypassing `guarded_transition()`, non-morph View Transitions on action controls, mixing `view-transition-name` with Svelte transitions, uncleaned `$effect.root`, manual `$effect`+`requestAnimationFrame`+`setTimeout` mount state machines, or concurrent blurred overlay handoff collisions.
-- **P1 — Craft & Token Defect**: `npm run audit:design` `[HERESY]` or unaddressed `[ADVICE]`, unregistered Tailwind classes failing `better-tailwindcss/no-unknown-classes`, `--duration-*` instead of `--transition-duration-*`, missing duration tokens in inline CSS `transition:` strings, or fallback `setTimeout <= CSS_DURATION`.
+- **P1 — Craft & Token Defect**: `pnpm run audit:design` `[HERESY]` or unaddressed `[ADVICE]`, unregistered Tailwind classes failing `better-tailwindcss/no-unknown-classes`, `--duration-*` instead of `--transition-duration-*`, missing duration tokens in inline CSS `transition:` strings, or fallback `setTimeout <= CSS_DURATION`.
 - **P2 — Polish**: High-frequency typing/streaming lag from unnecessary motion, symmetric exit durations, or minor timing mismatches against Tier 1 (`<= 300ms`) / Tier 2 (`300–500ms`) budgets.

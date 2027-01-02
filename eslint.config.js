@@ -57,7 +57,7 @@ export default defineConfig([
   },
   {
     // ESLint-specific global ignores (not managed by sync-ignores.js)
-    ignores: ["dist/**/*", "**/*.html", "types.d.ts", "**/.cache", "package-lock.json"],
+    ignores: ["dist/**/*", "**/*.html", "types.d.ts", "**/.cache", "pnpm-lock.yaml"],
   },
 
   // 1. Core JavaScript Engine Rules

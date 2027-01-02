@@ -50,7 +50,7 @@
 
 - **Trigger**: Compacting or deslopping prose inside `PURPOSE_CORES` or `render_thinking_mode()` in `src/simulation/prompts.js`.
 - **Wrong Behavior**: Dropping literal contract phrases (such as `"thinking process"` in `CHARACTER`) without checking `check_core_markers()` in `.agents/skills/simulation/scripts/sim-check.test.js`.
-- **Correct Behavior**: Preserve all core-specific markers checked by `sim-check.test.js` (or update both intentionally) and run `npm run agent:test:simulation` immediately after any `prompts.js` edit.
+- **Correct Behavior**: Preserve all core-specific markers checked by `sim-check.test.js` (or update both intentionally) and run `pnpm run agent:test:simulation` immediately after any `prompts.js` edit.
 
 ## 9. Queued Background LLM Timeouts (`TIMING_MS.STEP` vs `TIMING_MS.CEILING`) & Deterministic Parse Retries (Occurrences: 1)
 

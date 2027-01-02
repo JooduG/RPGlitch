@@ -49,7 +49,7 @@ Map file changes using plain tokens (`NEW`, `EDIT`, `DELETE`):
 | File | Action (`NEW` / `EDIT` / `DELETE`) | Rationale |
 | :--- | :--------------------------------- | :-------- |
 
-Partition migrations into independently verifiable vertical slices of **$\le 5$ files** each, verifying `npm run verify` after each slice.
+Partition migrations into independently verifiable vertical slices of **$\le 5$ files** each, verifying `pnpm run verify` after each slice.
 
 ---
 

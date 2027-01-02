@@ -42,18 +42,18 @@ description: Operational runbook for RPGlitch's simulation engine (`src/engine/`
 2. **Preserve Prefix & Agency**: Keep `<SYSTEM>` / `<AXIOMATIC_CONSTITUTION>` byte-identical across turns and never emit user-persona speech/thoughts.
 3. **Verify Epistemic & Visual Filters**: Ensure `format_tagged_fields` (`src/simulation/brackets.js`, including `visual_only` and `see_hidden: "none"`) remains intact inside `compile_prompt()`.
 4. **In-Folder Imports**: Use relative `./file.js` imports inside `src/engine/` (never `@engine`).
-5. **Test**: Run `npm run agent:test:simulation` and `npm run test:src` after edits (never invoke `node .agents/skills/simulation/scripts/sim-check.js` directly—Node lacks Vite `@alias` resolution).
+5. **Test**: Run `pnpm run agent:test:simulation` and `pnpm run test:src` after edits (never invoke `node .agents/skills/simulation/scripts/sim-check.js` directly—Node lacks Vite `@alias` resolution).
 6. **Zero-Edit Offline Verification (Vite)**: To inspect compiled prompts without editing `src/`, define `window.generate_text` in DevTools (picked up by `resolve_plugin("generate_text")` in `src/utils/offline.js`) to record `options.instruction()` and replay `MOCK_MESSAGE`. To verify Tier 0 BM25 fallback, override `navigator.gpu` to `undefined` via a pre-boot `initScript` (`Object.defineProperty(navigator, 'gpu', { value: undefined, configurable: true })`). In IndexedDB `rpglitch`, vectors live in `memory_vectors` and turns in `simulation_log`.
 
 ---
 
 ## 3. Counter-Rationalization Table
 
-| Excuse                                             | Reality                                                                                         |
-| :------------------------------------------------- | :---------------------------------------------------------------------------------------------- |
-| "I'll just put the round number in `<SYSTEM>`."    | Breaks provider KV-cache prefix reuse. Put volatile state after the static prefix.              |
-| "I'll import from `@engine` inside `src/engine/`." | Causes circular barrel imports. Use relative `./file.js` inside `src/engine/`.                  |
-| "It's just a small prompt tweak, no test needed."  | Prompt structure is contract-tested. Run `npm run agent:test:simulation` and `prompts.test.js`. |
+| Excuse                                             | Reality                                                                                          |
+| :------------------------------------------------- | :----------------------------------------------------------------------------------------------- |
+| "I'll just put the round number in `<SYSTEM>`."    | Breaks provider KV-cache prefix reuse. Put volatile state after the static prefix.               |
+| "I'll import from `@engine` inside `src/engine/`." | Causes circular barrel imports. Use relative `./file.js` inside `src/engine/`.                   |
+| "It's just a small prompt tweak, no test needed."  | Prompt structure is contract-tested. Run `pnpm run agent:test:simulation` and `prompts.test.js`. |
 
 ---
 
@@ -69,9 +69,9 @@ description: Operational runbook for RPGlitch's simulation engine (`src/engine/`
 
 ### Tier 0 — Ship-Blockers
 
-- [ ] `npm run agent:test:simulation` passes (`sim-check.test.js`).
-- [ ] `npm run audit:aislop` reports `0` layer boundary violations.
-- [ ] `npm run test:src` passes with `0` regressions.
+- [ ] `pnpm run agent:test:simulation` passes (`sim-check.test.js`).
+- [ ] `pnpm run audit:aislop` reports `0` layer boundary violations.
+- [ ] `pnpm run test:src` passes with `0` regressions.
 - [ ] Static `<SYSTEM>` / `<AXIOMATIC_CONSTITUTION>` prefix preserved; `options.signal` -> `stop_generation()` / `is_abort_error()` intact; zero focus theft on stream completion.
 
 ### Tier 1 — Polish

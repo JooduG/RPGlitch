@@ -152,7 +152,7 @@ export function handle_command_guard(payload) {
   if (is_index_html_delete) {
     send_hook_response({
       decision: "deny",
-      reason: `Blocked by destructive-command-guard: deleting index.html is forbidden ("${command_line}"). Regenerate it in place with "npm run build".`,
+      reason: `Blocked by destructive-command-guard: deleting index.html is forbidden ("${command_line}"). Regenerate it in place with "pnpm run build".`,
     });
     return;
   }

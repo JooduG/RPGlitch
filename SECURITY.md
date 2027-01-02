@@ -25,7 +25,7 @@ RPGlitch has no backend server; all state lives locally in the browser (IndexedD
 ### 2.2 HTML Sanitization & Markdown Rendering
 
 - **AST-Based Markdown (`src/utils/text.js`, `src/ui/molecules/TextField.svelte`)**: Markdown is parsed into an AST token array via `tokenize_inline_markdown` and rendered via native Svelte snippets (`{@render token_content(...)}`) without evaluating HTML strings.
-- **DOMPurify (`src/utils/html.js`)**: `sanitize()` and `sanitize_to_fragment()` enforce `{ SANITIZE_NAMED_PROPS: true, SANITIZE_DOM: true }` to prevent XSS and DOM clobbering (verified by `SECURITY_DOMPURIFY_CONFIG` in `npm run audit:hygiene`).
+- **DOMPurify (`src/utils/html.js`)**: `sanitize()` and `sanitize_to_fragment()` enforce `{ SANITIZE_NAMED_PROPS: true, SANITIZE_DOM: true }` to prevent XSS and DOM clobbering (verified by `SECURITY_DOMPURIFY_CONFIG` in `pnpm run audit:hygiene`).
 - **Sanitized Typewriter (`src/ui/atoms/Typewriter.svelte`)**: `current_word_html` runs through `sanitize()` once per phrase before `{@html sliced_html}` character slicing.
 
 ### 2.3 LLM Response & Domain Bounds
@@ -39,4 +39,4 @@ RPGlitch has no backend server; all state lives locally in the browser (IndexedD
 - **Sandbox Hardening (`src/utils/dom.js`)**: `install_environment_hardening()` (wired in `src/main.js`) catches and silences sandbox-boundary rejections on initialization.
 - **Zero-Secret Client Bundle**: The single-file `index.html` bundle has no runtime `.env` access and must contain zero secrets.
 - **Local-Only Persistence**: All story and entity state is confined to browser IndexedDB (`Dexie.js`) with zero `localStorage` usage and zero outbound telemetry.
-- **Hygiene Gate**: `npm run audit:hygiene` (part of `npm run verify`) scans for accidental secret leaks (`SECURITY_SECRET_LEAK`) and `DOMPurify` configuration regressions.
+- **Hygiene Gate**: `pnpm run audit:hygiene` (part of `pnpm run verify`) scans for accidental secret leaks (`SECURITY_SECRET_LEAK`) and `DOMPurify` configuration regressions.

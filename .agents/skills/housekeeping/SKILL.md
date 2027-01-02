@@ -1,27 +1,27 @@
 ---
 name: housekeeping
-description: RPGlitch operational verification, Perchance local-folder bridge sync/preview, ignore sync, lifecycle hooks, L1 skill hygiene, and repository sweep workflow. Use when running npm run verify, syncing/previewing via .perchance/call.mjs, syncing ignore layers, auditing secrets/dead code, auditing PITFALLS.md graduation candidates, maintaining Antigravity hooks (gates.js), or checking L3 dev-database health (status, search_archive). Do NOT use for general architectural design (architect-blueprint), or non-RPGlitch global refactoring (refactor).
+description: RPGlitch operational verification, Perchance local-folder bridge sync/preview, ignore sync, lifecycle hooks, L1 skill hygiene, and repository sweep workflow. Use when running pnpm run verify, syncing/previewing via .perchance/call.mjs, syncing ignore layers, auditing secrets/dead code, auditing PITFALLS.md graduation candidates, maintaining Antigravity hooks (gates.js), or checking L3 dev-database health (status, search_archive). Do NOT use for general architectural design (architect-blueprint), or non-RPGlitch global refactoring (refactor).
 ---
 
 # Repository Housekeeping & Operational Spine
 
-Maintain repository cleanliness, run verification gates (`npm run verify`), synchronize ignore layers (`ignores.master.json`), audit `.env` / P4 purity, keep L1 domain skills lean, and manage Antigravity lifecycle hooks in [`.agents/hooks.json`](../../hooks.json).
+Maintain repository cleanliness, run verification gates (`pnpm run verify`), synchronize ignore layers (`ignores.master.json`), audit `.env` / P4 purity, keep L1 domain skills lean, and manage Antigravity lifecycle hooks in [`.agents/hooks.json`](../../hooks.json).
 
 ---
 
 ## 1. Repository Operational Scripts
 
-Located in `.agents/skills/housekeeping/scripts/` and invoked via `npm run`:
+Located in `.agents/skills/housekeeping/scripts/` and invoked via `pnpm run`:
 
 | Command | Script Target | Purpose |
 | :-- | :-- | :-- |
-| `npm run verify` | `package.json` | Full CI gate: `lint` (`lint:js`, `lint:css`, `lint:md`, `lint:prettier`), `audit`, and `test`. |
-| `npm run housekeeping` | `package.json` | Full operational sweep: `fix` (`design:sync`, `agent:sync`, `audit:design:code:fix`, `lint:fix`) and `verify` (`lint`, `audit`, `test`). |
-| `npm run audit:hygiene` | `audit.js hygiene` | Phase A (code/security), Phase B (lexical), and Phase C (legislative/template) checks (`rules/hygiene.js`). |
-| `npm run audit:aislop` | `.aislop/rules.yml` | Code-quality gate and 6-Rank layer boundary enforcement (`forbid_import_from_path`). |
-| `npm run agent:sync:ignores` | `sync-ignores.js` | Diff-then-write fan-out from `ignores.master.json` to `.gitignore`, `.antigravityignore`, ESLint, Prettier, Stylelint, Markdownlint, VSCode, TSConfig, and Vitest. |
-| `npm run agent:sync:hooks` | `gates.js --dump` | Regenerates `.agents/hooks.json` from `GATE_TABLE` (never hand-edit `hooks.json`; alias `sync:gates`). |
-| `npm run agent:test:hooks` | `scripts/tests/` | Contract tests for every registered gate in `GATE_TABLE` plus `proxy.js` (alias `test:hooks`). |
+| `pnpm run verify` | `package.json` | Full CI gate: `lint` (`lint:js`, `lint:css`, `lint:md`, `lint:prettier`), `audit`, and `test`. |
+| `pnpm run housekeeping` | `package.json` | Full operational sweep: `fix` (`design:sync`, `agent:sync`, `audit:design:code:fix`, `lint:fix`) and `verify` (`lint`, `audit`, `test`). |
+| `pnpm run audit:hygiene` | `audit.js hygiene` | Phase A (code/security), Phase B (lexical), and Phase C (legislative/template) checks (`rules/hygiene.js`). |
+| `pnpm run audit:aislop` | `.aislop/rules.yml` | Code-quality gate and 6-Rank layer boundary enforcement (`forbid_import_from_path`). |
+| `pnpm run agent:sync:ignores` | `sync-ignores.js` | Diff-then-write fan-out from `ignores.master.json` to `.gitignore`, `.antigravityignore`, ESLint, Prettier, Stylelint, Markdownlint, VSCode, TSConfig, and Vitest. |
+| `pnpm run agent:sync:hooks` | `gates.js --dump` | Regenerates `.agents/hooks.json` from `GATE_TABLE` (never hand-edit `hooks.json`; alias `sync:gates`). |
+| `pnpm run agent:test:hooks` | `scripts/tests/` | Contract tests for every registered gate in `GATE_TABLE` plus `proxy.js` (alias `test:hooks`). |
 | `node .agents/skills/housekeeping/scripts/audit.js all` | `audit.js all` | Combined `sync` + `hygiene` pass. |
 
 > **Local `SKILL.md` Hygiene Guard (`rules/hygiene.js`)**: `audit:hygiene` rejects any `.agents/skills/*/SKILL.md` over `600` lines or with `> 3` `[UPPERCASE]` tokens (length `>= 3`, not followed by `(link)`) outside fenced code blocks; format tags such as `` `NEW` `` / `` `EDIT` `` / `` `DELETE` `` in backticks instead of square brackets.
@@ -43,7 +43,7 @@ Located in `.agents/skills/housekeeping/scripts/` and invoked via `npm run`:
 
 ## 2. Repository & Knowledge Base Hygiene Sweep
 
-- **Fix-First Mandate**: Actively fix every violation surfaced by `npm run housekeeping` and `npm run verify` (formatting, lexical casing, hygiene/lint failures, stale ignores/hooks) and loop until `npm run verify` exits `0` — never stop at a report-only summary unless a fix requires a destructive or architectural decision.
+- **Fix-First Mandate**: Actively fix every violation surfaced by `pnpm run housekeeping` and `pnpm run verify` (formatting, lexical casing, hygiene/lint failures, stale ignores/hooks) and loop until `pnpm run verify` exits `0` — never stop at a report-only summary unless a fix requires a destructive or architectural decision.
 
 Run periodically, after large refactors, or before releases:
 
@@ -52,25 +52,25 @@ flowchart LR
     S1["1. Secrets & Ignores"] --> S2["2. L1 Skills & L3 DB"] --> S3["3. Hygiene & P4"] --> S4["4. Verification Gate"] --> S5["5. Changelog & Roadmap"]
 ```
 
-1. **Secrets & Ignore Reconciliation**: Compare `.env` against `.env.example` (zero secrets in tracked templates) and run `npm run agent:sync:ignores`.
+1. **Secrets & Ignore Reconciliation**: Compare `.env` against `.env.example` (zero secrets in tracked templates) and run `pnpm run agent:sync:ignores`.
 2. **L1 Skill Hygiene & L3 Database Alignment**: Audit `.agents/skills/*/SKILL.md` and `PITFALLS.md` for bloated rules, obsolete or unverified write-backs, and patterns reaching **4–5 occurrences** ready to graduate into `AGENTS.md` or automated tests. Check L3 `dev-database` health via `status` and `search_archive` as needed, keeping volatile local skill edits out of Pinecone and consulting [README.md](../../../README.md) as the authoritative system blueprint.
-3. **Workspace Hygiene & P4 Purity**: Keep all transient scripts/logs inside `scratch/**` (never root), use repo-relative links (`./src/...#L12` or `../src/...#L12`) rather than `file:///` in workspace `.md` reports so they render cleanly in Markdown Preview, and triage `#TODO-AI` comments via `npm run audit:hygiene`.
-4. **Verification Gate**: Run `npm run housekeeping` as the single sweep command — it runs `fix` and full `verify` (including hook tests) with warm lint caches. Use `npm run verify` standalone as a read-only gate, and `npm run clean` only when you explicitly want to wipe caches/build output.
-   - **Quick `aislop` Triage (global `aislop` skill)**: Run `npm run audit:aislop` (or `aislop_scan`) during the sweep. Auto-fix small mechanical findings (`aislop_fix`, unused symbols, trivial cleanups), and **report or ask** before undertaking larger structural/complexity refactors (e.g., `complexity/function-too-long`, `complexity/deep-nesting`, or multi-file splits).
-5. **Pulse Synchronization**: Before concluding any non-workshop (`scratch/workshop.flag` absent) turn with substantive `src/` edits, format touched files (`npx prettier --write <files>` or `npm run lint:fix`) prior to `npm run verify`, append a new bullet under `[Unreleased]` in `CHANGELOG.md` — checking the full `[Unreleased]` block for an existing `### Added`/`### Changed`/`### Fixed`/`### Removed` heading so you never introduce a duplicate heading (`MD024`, never retro-edit a prior commit's bullet) — and prune shipped items from `ROADMAP.md` so `planning-handoff-gate` passes on the first stop. When `CHANGELOG_UNRELEASED_SIZE` triggers (`>= 10` entries or `> 100` lines) and no feature is mid-flight, propose or cut a `0.y.z` release in `CHANGELOG.md` (never cut mid-feature). When `CHANGELOG.md` exceeds `150 KB` (flagged by `audit:hygiene`), roll older releases into `C:\Users\johng\.gemini\archive\rpglitch-changelog-<year>.md` and leave a link to the archive.
-6. **Workshop Mode (`scratch/workshop.flag`)**: When the user asks to enter workshop mode, create `scratch/workshop.flag` (bypasses `planning-handoff` and workshop-gated hooks for rapid iteration without doc/test ceremony); delete `scratch/workshop.flag` and run `npm run verify` when exiting workshop mode.
+3. **Workspace Hygiene & P4 Purity**: Keep all transient scripts/logs inside `scratch/**` (never root), use repo-relative links (`./src/...#L12` or `../src/...#L12`) rather than `file:///` in workspace `.md` reports so they render cleanly in Markdown Preview, and triage `#TODO-AI` comments via `pnpm run audit:hygiene`.
+4. **Verification Gate**: Run `pnpm run housekeeping` as the single sweep command — it runs `fix` and full `verify` (including hook tests) with warm lint caches. Use `pnpm run verify` standalone as a read-only gate, and `pnpm run clean` only when you explicitly want to wipe caches/build output.
+   - **Quick `aislop` Triage (global `aislop` skill)**: Run `pnpm run audit:aislop` (or `aislop_scan`) during the sweep. Auto-fix small mechanical findings (`aislop_fix`, unused symbols, trivial cleanups), and **report or ask** before undertaking larger structural/complexity refactors (e.g., `complexity/function-too-long`, `complexity/deep-nesting`, or multi-file splits).
+5. **Pulse Synchronization**: Before concluding any non-workshop (`scratch/workshop.flag` absent) turn with substantive `src/` edits, format touched files (`npx prettier --write <files>` or `pnpm run lint:fix`) prior to `pnpm run verify`, append a new bullet under `[Unreleased]` in `CHANGELOG.md` — checking the full `[Unreleased]` block for an existing `### Added`/`### Changed`/`### Fixed`/`### Removed` heading so you never introduce a duplicate heading (`MD024`, never retro-edit a prior commit's bullet) — and prune shipped items from `ROADMAP.md` so `planning-handoff-gate` passes on the first stop. When `CHANGELOG_UNRELEASED_SIZE` triggers (`>= 10` entries or `> 100` lines) and no feature is mid-flight, propose or cut a `0.y.z` release in `CHANGELOG.md` (never cut mid-feature). When `CHANGELOG.md` exceeds `150 KB` (flagged by `audit:hygiene`), roll older releases into `C:\Users\johng\.gemini\archive\rpglitch-changelog-<year>.md` and leave a link to the archive.
+6. **Workshop Mode (`scratch/workshop.flag`)**: When the user asks to enter workshop mode, create `scratch/workshop.flag` (bypasses `planning-handoff` and workshop-gated hooks for rapid iteration without doc/test ceremony); delete `scratch/workshop.flag` and run `pnpm run verify` when exiting workshop mode.
 
 ---
 
 ## 3. Antigravity Lifecycle Hooks (`gates.js`)
 
-[`.agents/hooks.json`](../../hooks.json) is generated from `GATE_TABLE` in `scripts/gates.js` (`npm run agent:sync:hooks`):
+[`.agents/hooks.json`](../../hooks.json) is generated from `GATE_TABLE` in `scripts/gates.js` (`pnpm run agent:sync:hooks`):
 
 - **PreToolUse**: `destructive-command-guard` (`command-guard` 3-tier `run_command` gate), `sequential-thinking-gate` (spine/multi-file/thrash cognitive check), `mcp-argument-normalizer`, and `file-architecture-gate` (new `src/` headers & changelogs).
 - **PostToolUse**: `grep-truncation-breaker` (`50`-match truncation stop) and `strike-circuit-breaker` (`3` consecutive tool failures — halts guessing, invokes `mcp-sequentialthinking-tools`, and triggers an L1 cache-miss escalation via `ground-context` with provisional `PITFALLS.md` write-back).
 - **Stop**: `planning-handoff-gate` (`src/` changes reflected in `CHANGELOG.md` / `ROADMAP.md`) and `workspace-hygiene-gate` (blocks transient root debris).
 
-Hook Invariants: commands run relative to `.agents/` (`node skills/housekeeping/scripts/hooks.js <subcommand>`), read `stdin` synchronously, fail open on parse errors, and must pass `npm run agent:test:hooks` after edits. Antigravity caches `.agents/hooks.json` at session startup; after moving or renaming a hook script, update `gates.js` + `hooks.json` cleanly and reload the session before invoking `run_command` verification gates.
+Hook Invariants: commands run relative to `.agents/` (`node skills/housekeeping/scripts/hooks.js <subcommand>`), read `stdin` synchronously, fail open on parse errors, and must pass `pnpm run agent:test:hooks` after edits. Antigravity caches `.agents/hooks.json` at session startup; after moving or renaming a hook script, update `gates.js` + `hooks.json` cleanly and reload the session before invoking `run_command` verification gates.
 
 - **`.npmrc` `prefer-offline=true` & `@latest` CLIs**: Repo `.npmrc` sets `prefer-offline=true`, which causes `npx <pkg>@latest` and `npm view` (even with `--prefer-online`) to serve stale cached packages. Pass `--prefer-offline=false` (and clear stale `%LOCALAPPDATA%\npm-cache\_npx` entries if needed) when pulling or checking `@latest` CLIs like `modern-web-guidance@latest`.
 
@@ -80,7 +80,7 @@ Hook Invariants: commands run relative to `.agents/` (`node skills/housekeeping/
 
 RPGlitch syncs with `https://perchance.org/rpglitch` via `.perchance/call.mjs` (official docs and 11 plugin skills live in `.perchance/docs/index.json` and `.perchance/docs/skills/*.md`—no separate Perchance MCP plugin required):
 
-1. **Build & Sync Loop**: Edit `src/` (or `main.pjs`) -> run `npm run build` -> run `node .perchance/call.mjs page_refresh` and verify `perchanceErrors`, `consoleOutput`, and `syntaxErrors`.
+1. **Build & Sync Loop**: Edit `src/` (or `main.pjs`) -> run `pnpm run build` -> run `node .perchance/call.mjs page_refresh` and verify `perchanceErrors`, `consoleOutput`, and `syntaxErrors`.
 2. **Sequential RPCs Only**: Run `.perchance/call.mjs` commands one at a time (never in parallel; concurrent calls hit `TAB_BUSY`).
 3. **Visual Inspection**: Capture into `scratch/` with `node .perchance/call.mjs screenshot` (for mobile 1:1, run `set_viewport_size --width 390 --height 844 --fullscreen true` -> `screenshot` -> `set_viewport_size --reset true`).
 4. **Publishing**: `page_refresh` / `sync` updates the live editor buffer immediately; ask the user to click **Save** in the Perchance browser tab to publish publicly.

@@ -27,7 +27,7 @@ function generatedHeader(rel_path) {
   return `/* ============================================================================
  * [GENERATED] ${rel_path}
  * DO NOT EDIT DIRECTLY - this file is generated from DESIGN.md by
- * .agents/skills/design/scripts/sync-css.js (npm run sync:css).
+ * .agents/skills/design/scripts/sync-css.js (pnpm run sync:css).
  * Hand edits are overwritten on the next sync. Edit DESIGN.md instead.
  * ============================================================================ */`;
 }

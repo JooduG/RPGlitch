@@ -40,7 +40,7 @@
   ],
   "gitignore": [
     "!.env.example",
-    "!package-lock.json",
+    "!pnpm-lock.yaml",
     "!**/*main.pjs",
     "!**/templates/**",
     "/index.html",
@@ -71,7 +71,7 @@
     "prettier": [
       "/index.html",
       "**/suggestion*",
-      "package-lock.json",
+      "pnpm-lock.yaml",
       "package.json",
       "eslint.config.js",
       ".vscode/settings.json",

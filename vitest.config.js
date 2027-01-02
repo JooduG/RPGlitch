@@ -10,7 +10,7 @@ const DOM_TEST_GLOBS = [
   "src/main.test.js",
 ];
 
-// Keep synced with ignores.master.json via `npm run agent:sync:ignores`.
+// Keep synced with ignores.master.json via `pnpm run agent:sync:ignores`.
 const BASE_EXCLUDE_CONFIG = {
   // @agent:ignore-start
     exclude: [

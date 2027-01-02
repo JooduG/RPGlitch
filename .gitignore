@@ -35,7 +35,7 @@
 **/scratch/**
 imports/**
 !.env.example
-!package-lock.json
+!pnpm-lock.yaml
 !**/*main.pjs
 !**/templates/**
 /index.html

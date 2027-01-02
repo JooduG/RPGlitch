@@ -35,7 +35,7 @@ function print_summary(mode, results) {
 }
 
 /**
- * Proxies a global developer tool or runs the local npm fallback.
+ * Proxies a global developer tool or runs the local pnpm fallback.
  *
  * @param {string} tool_name Target tool name.
  * @param {string[]} tool_arguments Additional CLI arguments.
@@ -74,10 +74,10 @@ export async function proxy_global_tool(tool_name, tool_arguments) {
         const execution_promises = target_commands.map((command_name) => {
           return new Promise((resolve) => {
             const started_at = Date.now();
-            console.log(`>> [Proxy] Spawning (parallel): npm run ${command_name}`);
-            const child_process = spawn("npm run " + command_name, { stdio: "inherit", shell: true });
+            console.log(`>> [Proxy] Spawning (parallel): pnpm run ${command_name}`);
+            const child_process = spawn("pnpm run " + command_name, { stdio: "inherit", shell: true });
             child_process.on("error", (spawn_error) => {
-              console.error(`Failed to spawn "npm run ${command_name}": ${spawn_error.message}`);
+              console.error(`Failed to spawn "pnpm run ${command_name}": ${spawn_error.message}`);
               resolve({ name: command_name, status: "fail", code: 1, duration_ms: Date.now() - started_at });
             });
             child_process.on("close", (exit_code) => {
@@ -98,8 +98,8 @@ export async function proxy_global_tool(tool_name, tool_arguments) {
         for (let i = 0; i < target_commands.length; i++) {
           const command_name = target_commands[i];
           const started_at = Date.now();
-          console.log(`\n>> [Proxy] Executing: npm run ${command_name}`);
-          const execution_result = spawnSync("npm run " + command_name, { stdio: "inherit", shell: true });
+          console.log(`\n>> [Proxy] Executing: pnpm run ${command_name}`);
+          const execution_result = spawnSync("pnpm run " + command_name, { stdio: "inherit", shell: true });
           const code = execution_result.status ?? 1;
           const duration_ms = Date.now() - started_at;
           if (code !== 0) {

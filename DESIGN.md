@@ -1393,7 +1393,7 @@ html:active-view-transition *::after {
 - **Don't**: Use `ease-in` on UI transitions or bouncy springs on interactive controls.
 - **Don't**: Paint pure `#000` shadows for elevation drops; use `--color-bg-gradient-1` tinted shadows so depth blends into the midnight palette.
 - **Don't**: Mix `view-transition-name` with Svelte transition directives (`transition:`, `in:`, `out:`) on the same DOM node.
-- **Don't**: Edit generated outputs (`src/media/design.css`, `src/utils/tokens.js`) by hand; always edit `DESIGN.md` and run `npm run design:sync`.
+- **Don't**: Edit generated outputs (`src/media/design.css`, `src/utils/tokens.js`) by hand; always edit `DESIGN.md` and run `pnpm run design:sync`.
 - **Do**: Use bare `<h1>`–`<h6>` for headings and one of the four `type-*` utilities (`type-body`, `type-interact`, `type-uppercase-label`, `type-data`) for non-heading UI text.
 - **Do**: Nest `<input>` / `<textarea>` inside `<h1>`–`<h6>` or `<p>` for inline edit modes so typography inherits automatically with zero class duplication.
 - **Don't**: Hand-assemble raw typography stacks (`font-*` + `tracking-*` + `leading-*` + `uppercase`) in Svelte templates, override `h1`–`h6` with font/size utilities, or apply `type-*` to layout wrappers.
