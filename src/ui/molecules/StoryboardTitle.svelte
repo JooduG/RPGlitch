@@ -204,7 +204,7 @@
       <button
         type="button"
         aria-label="Edit Story Title"
-        use:tooltip={{ text: "Click to edit · Double-click to regenerate" }}
+        {@attach tooltip({ text: "Click to edit · Double-click to regenerate" })}
         class="group/title pointer-events-auto m-0 inline cursor-text border-0 bg-transparent px-standard py-0 font-[inherit] text-[length:inherit] leading-[inherit] text-balance text-inherit outline-none select-none focus-visible:rounded-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         onclick={handle_button_click}
         ondblclick={handle_reset}>

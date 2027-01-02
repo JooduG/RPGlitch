@@ -18,7 +18,7 @@
       {#if typeof on_select === "function"}
         <button
           type="button"
-          use:tooltip={{ preview: { entity: seg.entity }, text: seg.entity.name || seg.text }}
+          {@attach tooltip({ preview: { entity: seg.entity }, text: seg.entity.name || seg.text })}
           onclick={(e) => {
             e.stopPropagation();
             hide_tooltip();
@@ -29,7 +29,7 @@
           {seg.text}
         </button>
       {:else}
-        <span use:tooltip={{ preview: { entity: seg.entity }, text: seg.entity.name || seg.text }} class="inline type-data" style:color={color_of(seg)}>
+        <span {@attach tooltip({ preview: { entity: seg.entity }, text: seg.entity.name || seg.text })} class="inline type-data" style:color={color_of(seg)}>
           {seg.text}
         </span>
       {/if}

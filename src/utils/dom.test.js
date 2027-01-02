@@ -79,14 +79,14 @@ describe("theme hydration", () => {
   });
 });
 
-describe("safe_html action", () => {
-  it("clears textContent and appends sanitized fragments on mount and update", () => {
+describe("safe_html attachment", () => {
+  it("clears textContent and appends sanitized fragments on attach", () => {
     const node = document.createElement("div");
     node.textContent = "existing";
-    const action = safe_html(node, "<b>Bold</b><script>evil()</script>");
+    safe_html("<b>Bold</b><script>evil()</script>")(node);
     expect(node.innerHTML).toBe("<b>Bold</b>");
 
-    action.update(null);
+    safe_html(null)(node);
     expect(node.innerHTML).toBe("");
   });
 });

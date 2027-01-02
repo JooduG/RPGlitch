@@ -244,7 +244,7 @@
             type="button"
             disabled={!profile_state.char.profile_picture}
             aria-label={profile_state.char.profile_picture ? "View full portrait" : undefined}
-            use:tooltip={profile_state.char.profile_picture ? "View full portrait" : undefined}
+            {@attach tooltip(profile_state.char.profile_picture ? "View full portrait" : undefined)}
             onclick={() => profile_state.char.profile_picture && open_image_preview({ src: profile_state.char.profile_picture, metadata: portrait_meta })}
             class={[
               "relative flex h-full w-full items-center justify-center overflow-hidden border-solid border-signature/30 transition-[border-radius] duration-standard disabled:cursor-default",
@@ -301,7 +301,7 @@
                   class="z-20 m-0 max-h-[calc(var(--spacing-grid-row-unit)*4)] min-h-grid-row-unit w-full p-standard text-left type-body [text-wrap:auto] text-frisk"
                   placeholder="One-sentence summary"
                   bind:value={profile_state.char.summary}
-                  use:auto_resize
+                  {@attach auto_resize()}
                   onfocus={() => profile_state.set_active_field("summary")}
                   onblur={() => profile_state.set_active_field("")}></textarea>
               </div>
@@ -444,7 +444,7 @@
                     "block max-w-full truncate type-interact whitespace-nowrap text-white/90 shadow-standard",
                     field.description ? "cursor-help" : "cursor-default",
                   ]}
-                  use:tooltip
+                  {@attach tooltip()}
                   aria-label={field.description}>
                   {field.label}
                 </span>
@@ -529,7 +529,7 @@
                 maxlength={HANDLE.max}
                 size={Math.max(4, (profile_state.draft_handle ?? profile_state.char.handle ?? "").length)}
                 aria-label={HANDLE.label}
-                use:tooltip={HANDLE_HINT}
+                {@attach tooltip(HANDLE_HINT)}
                 class="field-sizing-content max-w-36 min-w-6 p-0 text-standard uppercase"
                 oninput={(e) => {
                   const el = e.currentTarget;
@@ -548,7 +548,7 @@
                   profile_state.commit_draft_handle();
                 }} />
             {:else}
-              <span class="cursor-help" use:tooltip={HANDLE_HINT}>{profile_state.char.handle.toUpperCase()}</span>
+              <span class="cursor-help" {@attach tooltip(HANDLE_HINT)}>{profile_state.char.handle.toUpperCase()}</span>
             {/if}
           </span>
 
@@ -561,7 +561,7 @@
               aria-label="Point of view"
               aria-disabled={!profile_state.is_editing}
               tabindex={profile_state.is_editing ? 0 : -1}
-              use:tooltip={active_pov.description}
+              {@attach tooltip(active_pov.description)}
               class={[
                 "p-0 type-uppercase-label transition-colors",
                 profile_state.is_editing ? "cursor-pointer text-white hover:text-signature focus-visible:underline" : "cursor-help text-frisk/80",

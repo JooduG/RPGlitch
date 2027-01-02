@@ -200,9 +200,11 @@
   {#if console_state.pending.length > 0}
     <span
       class="flex shrink-0 items-center gap-tight type-uppercase-label text-yellow"
-      use:tooltip={console_state.pending.length > 1 ?
-        `${console_state.pending.length} messages queued; they send when the current turn finishes.`
-      : "Message queued; it sends when the current turn finishes."}>
+      {@attach tooltip(
+        console_state.pending.length > 1 ?
+          `${console_state.pending.length} messages queued; they send when the current turn finishes.`
+        : "Message queued; it sends when the current turn finishes.",
+      )}>
       <span class="inline-block size-1.5 shrink-0 animate-pulse rounded-full bg-yellow" role="status" aria-label="Status indicator"></span>
       {console_state.pending.length > 1 ? `${console_state.pending.length} queued` : "Queued"}
     </span>

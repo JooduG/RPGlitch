@@ -195,7 +195,7 @@
                   <button
                     type="button"
                     onclick={handle_clear_click}
-                    use:tooltip={{ text: `Clear ${label}`, placement: "left" }}
+                    {@attach tooltip({ text: `Clear ${label}`, placement: "left" })}
                     class="shrink-0 cursor-pointer px-3 type-interact text-white/70 transition-colors duration-fast ease-out hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-white">
                     Clear
                   </button>
@@ -216,7 +216,7 @@
                     label={item.label}
                     disabled={item.disabled}>
                     <div
-                      use:tooltip={item.tooltip ? { text: item.tooltip, placement: "left" } : undefined}
+                      {@attach tooltip(item.tooltip ? { text: item.tooltip, placement: "left" } : undefined)}
                       class={["flex min-w-0 flex-1 items-center", has_portraits ? "min-h-10" : "gap-standard"]}>
                       {#if has_portraits}
                         <div class="size-10 shrink-0 overflow-hidden">
@@ -235,7 +235,7 @@
                     <button
                       type="button"
                       onclick={handle_clear_click}
-                      use:tooltip={{ text: `Clear ${label}`, placement: "left" }}
+                      {@attach tooltip({ text: `Clear ${label}`, placement: "left" })}
                       class="shrink-0 cursor-pointer px-3 type-interact text-white/70 transition-colors duration-fast ease-out hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-white">
                       Clear
                     </button>

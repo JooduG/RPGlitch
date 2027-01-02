@@ -226,7 +226,7 @@
         onkeydown={handle_textarea_keydown}
         {oninput}
         disabled={is_disabled}
-        use:auto_resize={{ sync_id }}
+        {@attach auto_resize({ sync_id })}
         data-sync-id={sync_id}></textarea>
     {:else}
       <div

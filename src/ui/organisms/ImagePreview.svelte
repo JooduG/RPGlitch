@@ -139,7 +139,7 @@
         {#if preview_state.metadata.seed != null}
           <button
             type="button"
-            use:tooltip={"Click to copy seed"}
+            {@attach tooltip("Click to copy seed")}
             aria-label="Click to copy seed"
             onclick={() => copy_text(preview_state.metadata.seed)}
             class="glass-input h-12 w-full cursor-pointer items-center justify-center text-center type-data text-inherit outline-none">

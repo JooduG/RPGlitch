@@ -330,7 +330,7 @@
     <div
       role="presentation"
       in:card_deal_in|global={{ index }}
-      use:tooltip={reason}
+      {@attach tooltip(reason)}
       onclick={(e) => {
         if (disabled && reason) show_tooltip(e.currentTarget, reason, { delay: 0 });
       }}

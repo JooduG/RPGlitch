@@ -154,7 +154,7 @@
             {#each story_styles as style (style.kind)}
               <div
                 data-msg-style={style.kind}
-                use:tooltip={style.entry.prompt ? `${style.entry.name}: ${style.entry.prompt}` : style.entry.name}
+                {@attach tooltip(style.entry.prompt ? `${style.entry.name}: ${style.entry.prompt}` : style.entry.name)}
                 role="img"
                 aria-label={`${style.kind === "narrative" ? "Narrative" : "Visual"} style: ${style.entry.name}`}
                 class={["min-h-0 w-full", story_styles.length === 1 ? "aspect-2/1" : "aspect-square"]}>
@@ -309,7 +309,7 @@
           <Accordion label="Thoughts">
             <div
               class="terminal-box max-h-75 overflow-y-auto p-standard type-data text-pretty text-frisk [&_.think-block-container]:font-mono! [&_.think-block-container_*]:font-mono! [&_em]:italic [&_em]:opacity-75 [&_p]:mb-standard">
-              <div class="think-block-container contents" use:safe_html={think_block}></div>
+              <div class="think-block-container contents" {@attach safe_html(think_block)}></div>
             </div>
           </Accordion>
         </div>
@@ -357,7 +357,7 @@
           {:else if should_use_typewriter}
             <Typewriter target_html={display_text} bind:is_finished={is_typing_finished} show_cursor={true} cursor_style="block" />
           {:else}
-            <div bind:this={prose_el} class="display-text-container contents" use:safe_html={display_text}></div>
+            <div bind:this={prose_el} class="display-text-container contents" {@attach safe_html(display_text)}></div>
           {/if}
         </div>
       {/if}

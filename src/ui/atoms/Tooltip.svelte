@@ -79,76 +79,74 @@
   }
 
   /**
-   * Svelte Action: use:tooltip
-   * @param {HTMLElement} node
-   * @param {string | { text?: string, preview?: any, delay?: number, placement?: "top" | "bottom" | "left" | "right", side?: "top" | "bottom" | "left" | "right" } | null} param
+   * Svelte Attachment: {@attach tooltip(...)}
+   * @param {string | { text?: string, preview?: any, delay?: number, placement?: "top" | "bottom" | "left" | "right", side?: "top" | "bottom" | "left" | "right" } | null | undefined} param
    */
-  export function tooltip(node, param) {
-    const resolve_payload = (input) => {
-      const is_obj = input && typeof input === "object";
-      const resolved_text = is_obj ? input?.text : input;
-      const resolved_preview = is_obj ? (input?.preview ?? null) : null;
-      const active_text = resolved_text || node.getAttribute("aria-label") || node.dataset.tooltipTitle || node.getAttribute("title") || null;
-      const side = is_obj ? input?.placement || input?.side || "top" : "top";
-      return { active_text, resolved_preview, delay: is_obj ? input?.delay : undefined, side };
-    };
+  export function tooltip(param) {
+    /** @param {HTMLElement} node */
+    return (node) => {
+      const resolve_payload = (input) => {
+        const is_obj = input && typeof input === "object";
+        const resolved_text = is_obj ? input?.text : input;
+        const resolved_preview = is_obj ? (input?.preview ?? null) : null;
+        const active_text = resolved_text || node.getAttribute("aria-label") || node.dataset.tooltipTitle || node.getAttribute("title") || null;
+        const side = is_obj ? input?.placement || input?.side || "top" : "top";
+        return { active_text, resolved_preview, delay: is_obj ? input?.delay : undefined, side };
+      };
 
-    const handle_move = (e) => {
-      if (!e.clientX && !e.clientY) return;
-      tooltip_state.x = e.clientX;
-      tooltip_state.y = e.clientY;
-      tooltip_state.has_cursor = true;
-    };
-
-    const handle_enter = (e) => {
-      if (e instanceof MouseEvent && e.type === "mouseover" && node.contains(/** @type {Node} */ (e.relatedTarget))) return;
-
-      const payload = resolve_payload(param);
-
-      if (e instanceof MouseEvent && (e.clientX || e.clientY)) {
+      const handle_move = (e) => {
+        if (!e.clientX && !e.clientY) return;
         tooltip_state.x = e.clientX;
         tooltip_state.y = e.clientY;
         tooltip_state.has_cursor = true;
-      } else {
-        tooltip_state.has_cursor = false;
-      }
+      };
 
-      if (payload.active_text || payload.resolved_preview) {
-        if (node.hasAttribute("title")) {
-          node.dataset.tooltipTitle = node.getAttribute("title") || "";
-          node.removeAttribute("title");
+      const handle_enter = (e) => {
+        if (e instanceof MouseEvent && e.type === "mouseover" && node.contains(/** @type {Node} */ (e.relatedTarget))) return;
+
+        const payload = resolve_payload(param);
+
+        if (e instanceof MouseEvent && (e.clientX || e.clientY)) {
+          tooltip_state.x = e.clientX;
+          tooltip_state.y = e.clientY;
+          tooltip_state.has_cursor = true;
+        } else {
+          tooltip_state.has_cursor = false;
         }
-        show_tooltip(node, payload.active_text, { preview: payload.resolved_preview, delay: payload.delay, side: payload.side });
-      }
-    };
 
-    const handle_leave = (e) => {
-      if (e instanceof MouseEvent && e.type === "mouseout" && node.contains(/** @type {Node} */ (e.relatedTarget))) return;
-      restore_title(node);
-      if (tooltip_state.target === node || timer) hide_tooltip();
-    };
-
-    node.addEventListener("mouseover", handle_enter);
-    node.addEventListener("pointermove", handle_move);
-    node.addEventListener("mouseout", handle_leave);
-    node.addEventListener("focusin", handle_enter);
-    node.addEventListener("focusout", handle_leave);
-
-    return {
-      update(new_param) {
-        param = new_param;
-        if (tooltip_state.target === node && tooltip_state.active) {
-          const payload = resolve_payload(param);
-          if (!payload.active_text && !payload.resolved_preview) {
-            hide_tooltip();
-            return;
+        if (payload.active_text || payload.resolved_preview) {
+          if (node.hasAttribute("title")) {
+            node.dataset.tooltipTitle = node.getAttribute("title") || "";
+            node.removeAttribute("title");
           }
+          show_tooltip(node, payload.active_text, { preview: payload.resolved_preview, delay: payload.delay, side: payload.side });
+        }
+      };
+
+      const handle_leave = (e) => {
+        if (e instanceof MouseEvent && e.type === "mouseout" && node.contains(/** @type {Node} */ (e.relatedTarget))) return;
+        restore_title(node);
+        if (tooltip_state.target === node || timer) hide_tooltip();
+      };
+
+      if (tooltip_state.target === node && tooltip_state.active) {
+        const payload = resolve_payload(param);
+        if (!payload.active_text && !payload.resolved_preview) {
+          hide_tooltip();
+        } else {
           tooltip_state.text = payload.active_text;
           tooltip_state.preview = payload.resolved_preview;
           tooltip_state.side = payload.side;
         }
-      },
-      destroy() {
+      }
+
+      node.addEventListener("mouseover", handle_enter);
+      node.addEventListener("pointermove", handle_move);
+      node.addEventListener("mouseout", handle_leave);
+      node.addEventListener("focusin", handle_enter);
+      node.addEventListener("focusout", handle_leave);
+
+      return () => {
         node.removeEventListener("mouseover", handle_enter);
         node.removeEventListener("pointermove", handle_move);
         node.removeEventListener("mouseout", handle_leave);
@@ -158,7 +156,7 @@
         if (tooltip_state.target === node) {
           hide_tooltip();
         }
-      },
+      };
     };
   }
 </script>

@@ -281,7 +281,7 @@
             class="pointer-events-auto cursor-pointer"
             onpointerenter={() => (hovered_edge = ve.edge)}
             onpointerleave={() => (hovered_edge = null)}
-            use:tooltip={ve.tooltip_text} />
+            {@attach tooltip(ve.tooltip_text)} />
           <path
             d={ve.path_d}
             fill="none"
@@ -300,7 +300,7 @@
         class="absolute z-10 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center"
         style:left="{CENTER}px"
         style:top="{CENTER}px"
-        use:tooltip={incoming_tooltip_text}
+        {@attach tooltip(incoming_tooltip_text)}
         onpointerenter={() => (center_hovered = true)}
         onpointerleave={() => (center_hovered = false)}>
         <div
@@ -322,7 +322,7 @@
           type="button"
           data-testid="relational-satellite-node"
           aria-label={`Open profile for ${node.name} (${node.handle})`}
-          use:tooltip={{ preview: node.preview_payload, text: node.name, delay: 0 }}
+          {@attach tooltip({ preview: node.preview_payload, text: node.name, delay: 0 })}
           onpointerenter={() => (hovered_node = node)}
           onpointerleave={() => (hovered_node = null)}
           onfocus={() => (hovered_node = node)}
