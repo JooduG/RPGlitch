@@ -1,5 +1,5 @@
 import fs from "fs";
-import yaml from "js-yaml";
+import * as yaml from "js-yaml";
 import path from "path";
 import { fileURLToPath } from "url";
 import { resolveTokenValue } from "./token-utils.js";

@@ -2,7 +2,7 @@ version: 1
 engines:
   format: false
 quality:
-  knip: off
+  knip: always
 security:
   audit: false
 telemetry:
