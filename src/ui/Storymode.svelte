@@ -367,8 +367,8 @@
   {:else}
     <ScrollArea data-id="storymode-scroll-area" bind:viewport_ref={viewport_el} fixed_scrollbar allow_overflow_x class="h-full min-h-80 w-full flex-1">
       {#each visible_feed as entry (entry.meta?.id ?? entry.id)}
-        {@const role = canonicalize_role(entry.role)}
-        {@const timestamp = entry.created_at ? new Date(entry.created_at) : new Date()}
+        {const role = $derived(canonicalize_role(entry.role))}
+        {const timestamp = $derived(entry.created_at ? new Date(entry.created_at) : new Date())}
         {#if is_telemetry_meta(entry.meta)}
           <div data-entry-id={entry.id} class="w-full shrink-0" in:item_in={{ duration: 200 }}>
             <DevBubble meta={entry.meta} {timestamp} />

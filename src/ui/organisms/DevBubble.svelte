@@ -67,14 +67,16 @@
 </script>
 
 {#snippet temporal_quadrant(label, items, isMuted = false)}
-  {@const chip_items = (Array.isArray(items) ? items : [items])
-    .filter(Boolean)
-    .map((it) =>
-      typeof it === "string" ? { key: "", value: it }
-      : it.key !== undefined || it.value !== undefined ? { key: it.key || "", value: it.value ?? "" }
-      : { key: "", value: it.content || it.directive || "" },
-    )
-    .filter((it) => clean_text_debris(it.value))}
+  {const chip_items = $derived(
+    (Array.isArray(items) ? items : [items])
+      .filter(Boolean)
+      .map((it) =>
+        typeof it === "string" ? { key: "", value: it }
+        : it.key !== undefined || it.value !== undefined ? { key: it.key || "", value: it.value ?? "" }
+        : { key: "", value: it.content || it.directive || "" },
+      )
+      .filter((it) => clean_text_debris(it.value)),
+  )}
   {#if chip_items.length > 0}
     <div
       class={[

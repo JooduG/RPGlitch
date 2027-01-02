@@ -217,18 +217,20 @@
   {:else}
     <div class="flex max-w-full flex-wrap items-end justify-center gap-6 p-standard md:gap-8 lg:gap-10" in:fade={{ duration: motion.is_reduced ? 0 : 300 }}>
       {#each image_picker.candidates as candidate, i (i)}
-        {@const letter = String.fromCharCode(65 + i)}
-        {@const { width: cW, height: cH } = resolve_image_resolution(candidate, image_picker.last_mode || "character")}
-        {@const ratio = cW && cH ? cW / cH : 2 / 3}
-        {@const rot =
+        {const letter = $derived(String.fromCharCode(65 + i))}
+        {const { width: cW, height: cH } = $derived(resolve_image_resolution(candidate, image_picker.last_mode || "character"))}
+        {const ratio = $derived(cW && cH ? cW / cH : 2 / 3)}
+        {const rot = $derived(
           image_picker.candidates.length === 1 ? 0
           : i === 0 ? -4
           : i === 2 ? 4
-          : 0}
-        {@const card_width_class =
+          : 0,
+        )}
+        {const card_width_class = $derived(
           ratio > 1.15 ? "w-72 sm:w-80 md:w-104 lg:w-112"
           : ratio >= 0.85 ? "w-64 sm:w-72 md:w-80 lg:w-84"
-          : "w-60 sm:w-64 md:w-72 lg:w-76"}
+          : "w-60 sm:w-64 md:w-72 lg:w-76",
+        )}
         <Button
           variant="bare"
           class={[

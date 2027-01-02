@@ -126,7 +126,7 @@
 {/if}
 
 {#each SLOTS as slot (slot.type)}
-  {@const entity = get_slot_entity(slot.type)}
+  {const entity = $derived(get_slot_entity(slot.type))}
   <div
     data-slot-type={app.entities_loaded ? slot.type : undefined}
     class={["relative z-10 flex h-full min-h-0 items-center justify-center", slot.extra_class, slot.grid_class]}>
@@ -170,7 +170,7 @@
         trigger_style="min-width: var(--spacing-grid-row-unit); min-height: var(--spacing-grid-row-unit); aspect-ratio: 1 / 1;"
         onchange={(value) => picker.set(typeof value === "string" && value !== "default" ? value : null)}>
         {#snippet trigger_content()}
-          {@const active_style = resolve_style_entry(picker.get(), picker.registry)}
+          {const active_style = $derived(resolve_style_entry(picker.get(), picker.registry))}
           <div class="pointer-events-auto aspect-square size-full">
             <EntityCard
               variant="badge"

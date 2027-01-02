@@ -7,8 +7,7 @@ import { FIELDS, FIELD_KEYS, HANDLE } from "@definitions";
 import { parse_entity_profile } from "@engine";
 import { motion } from "@media";
 import { app, session } from "@state";
-import { parse_tagged_fields } from "@simulation";
-import { normalize_relational_brackets } from "@simulation";
+import { parse_tagged_fields, normalize_relational_brackets } from "@simulation";
 import { sanitize_entity_id, is_reserved_macro, normalize_comma_spacing } from "@utils";
 
 const HANDLE_HINT = `${HANDLE.min}–${HANDLE.max} uppercase letters, digits, _ or -`;

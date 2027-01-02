@@ -375,15 +375,15 @@
               "text-frisk opacity-60 transition-opacity duration-standard ease-out group-hover/card:opacity-100 group-focus-visible/card:opacity-100 group-has-focus-visible/card:opacity-100 group-data-[state=open]/trigger:opacity-100 motion-reduce:transition-none",
           ]}>
           {#if is_empty}{role_label ||
-              "Create New"}{:else if has_trinity_hover && is_fractal}{#each name.split("") as character, character_index (character_index)}{@const offset_x =
-                Math.round(188 - character_index * 9.5)}<span
+              "Create New"}{:else if has_trinity_hover && is_fractal}{#each name.split("") as character, character_index (character_index)}{const offset_x =
+                $derived(Math.round(188 - character_index * 9.5))}<span
                 class="card-hover-fractal-character"
                 style:--card-hover-character-offset-x={`${offset_x}px`}
                 style:--card-hover-character-rotation={`${Math.round((offset_x >= 0 ? 1 : -1) * (110 + (name.length - character_index) * 14))}deg`}
                 style:--card-hover-character-delay={`${Math.round((name.length - 1 - character_index) * 16)}ms`}>
                 {character}
-              </span>{/each}{:else if has_trinity_hover && type === "user"}{#each name.split("") as character, character_index (character_index)}{@const center_index =
-                (name.length - 1) / 2}<span
+              </span>{/each}{:else if has_trinity_hover && type === "user"}{#each name.split("") as character, character_index (character_index)}{const center_index =
+                $derived((name.length - 1) / 2)}<span
                 class="card-hover-user-character"
                 style:--card-hover-character-offset-x={`${Math.round((character_index - center_index) * 3.5)}px`}
                 style:--card-hover-character-delay={`${Math.round(Math.abs(character_index - center_index) * 22)}ms`}>

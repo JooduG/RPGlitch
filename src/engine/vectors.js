@@ -120,7 +120,7 @@ function get_cached_masked_vector(text, entities) {
   return _turn_vector_cache.get(masked) || null;
 }
 
-export async function embed_masked_texts_cached(texts, entities) {
+async function embed_masked_texts_cached(texts, entities) {
   if (!embedder.ready || !Array.isArray(texts) || texts.length === 0) return;
   const uncached_by_key = new Map();
   for (const text of texts) {

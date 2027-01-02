@@ -82,11 +82,11 @@
 {#if attachments.length > 0}
   <div class="relative flex w-full justify-center p-standard" style:--color-signature={signature_color} data-testid="image-bubble">
     {#each attachments as attachment, attach_idx (get_src(attachment) || attach_idx)}
-      {@const src = get_src(attachment)}
-      {@const regenerate_key = `${id}:${attach_idx}`}
-      {@const container_style = get_container_style(attachment, regenerate_key)}
-      {@const preview_options = build_preview_options(attachment, attach_idx)}
-      {@const is_failed = typeof attachment === "object" && Boolean(attachment?.metadata?.failed)}
+      {const src = $derived(get_src(attachment))}
+      {const regenerate_key = $derived(`${id}:${attach_idx}`)}
+      {const container_style = $derived(get_container_style(attachment, regenerate_key))}
+      {const preview_options = $derived(build_preview_options(attachment, attach_idx))}
+      {const is_failed = $derived(typeof attachment === "object" && Boolean(attachment?.metadata?.failed))}
 
       {#if image_picker.hasError(regenerate_key)}
         {@render ErrorBox(container_style, image_picker.error, "", preview_options.on_regenerate, "Dismiss", close_regenerate)}
@@ -116,7 +116,7 @@
           </div>
         </Button>
       {:else if is_failed}
-        {@const err_text = first_line_error(attachment?.metadata?.error, "The image service timed out. Retry or remove.")}
+        {const err_text = $derived(first_line_error(attachment?.metadata?.error, "The image service timed out. Retry or remove."))}
         {@render ErrorBox(container_style, err_text, "Image generation failed", preview_options.on_regenerate, "Remove", preview_options.on_delete)}
       {:else if src}
         <Button

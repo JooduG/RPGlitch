@@ -119,23 +119,25 @@
 {/snippet}
 
 {#snippet entity_trio()}
-  {@const a = session.active_ai || app.selected_ai}
-  {@const f = session.active_fractal || app.selected_fractal}
-  {@const u = session.active_user || app.selected_user}
-  {@const story_styles = [
-    {
-      kind: "narrative",
-      role_label: "Narrative Style",
-      icon: "book",
-      entry: resolve_style_entry(session.active_story?.narrative_style ?? app.selected_narrative_style, NARRATIVE_STYLES),
-    },
-    {
-      kind: "visual",
-      role_label: "Visual Style",
-      icon: "paintbrush",
-      entry: resolve_style_entry(session.active_story?.visual_style ?? app.selected_visual_style, VISUAL_STYLES),
-    },
-  ].filter((style) => style.entry && style.entry.id !== "default")}
+  {const a = $derived(session.active_ai || app.selected_ai)}
+  {const f = $derived(session.active_fractal || app.selected_fractal)}
+  {const u = $derived(session.active_user || app.selected_user)}
+  {const story_styles = $derived(
+    [
+      {
+        kind: "narrative",
+        role_label: "Narrative Style",
+        icon: "book",
+        entry: resolve_style_entry(session.active_story?.narrative_style ?? app.selected_narrative_style, NARRATIVE_STYLES),
+      },
+      {
+        kind: "visual",
+        role_label: "Visual Style",
+        icon: "paintbrush",
+        entry: resolve_style_entry(session.active_story?.visual_style ?? app.selected_visual_style, VISUAL_STYLES),
+      },
+    ].filter((style) => style.entry && style.entry.id !== "default"),
+  )}
   <div class="my-tight flex h-character-card-height w-full items-stretch gap-tight max-md:overflow-x-auto md:gap-standard" data-msg-trio>
     {#if a}
       <div class="min-w-0 grow max-md:min-w-28" data-msg-card="ai">
@@ -177,7 +179,7 @@
 {/snippet}
 
 {#snippet speaker_gutter(side, role)}
-  {@const gutter_actions = get_entity_actions(role)}
+  {const gutter_actions = $derived(get_entity_actions(role))}
   <div
     style:--color-signature={signature_color}
     data-extended={is_extended}

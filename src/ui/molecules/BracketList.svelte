@@ -94,8 +94,8 @@
 {#if normalized_entries.length > 0}
   <div class={["flex w-full flex-col divide-y text-left", compact ? "divide-white/10" : "divide-white/5"]}>
     {#each normalized_entries as item, index (`${item.key}_${index}`)}
-      {@const key_color = item.key?.startsWith("@") ? get_signature_color(match_entity_in_roster(item.key.slice(1), entities, owner), null) : null}
-      {@const key_parts = compact && item.key.includes("_") ? item.key.split("_") : null}
+      {const key_color = $derived(item.key?.startsWith("@") ? get_signature_color(match_entity_in_roster(item.key.slice(1), entities, owner), null) : null)}
+      {const key_parts = $derived(compact && item.key.includes("_") ? item.key.split("_") : null)}
       <div class={["flex flex-col items-start gap-0.5 first:pt-0 last:pb-0", compact ? "py-1" : "py-1.5", item.is_hidden && "opacity-muted"]}>
         <div class="flex w-full items-baseline justify-between gap-tight">
           <span

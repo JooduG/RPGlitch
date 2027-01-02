@@ -67,7 +67,7 @@ import { app } from "./interface.svelte.js";
  * @property {any[]} [attachments]
  */
 
-export class SessionStore {
+class SessionStore {
   // ACTIVE SESSION & CHRONOLOGY
   /** @type {string | number | null} */
   active_id = $state(null);

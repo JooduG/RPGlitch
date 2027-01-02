@@ -144,7 +144,7 @@
 
 <Tooltip>
   {#snippet preview_content({ preview })}
-    {@const preview_entity = preview?.entity ?? preview}
+    {const preview_entity = $derived(preview?.entity ?? preview)}
     <div class="pointer-events-none rounded-standard [&_button]:pointer-events-none" data-testid="relational-hover-card">
       <EntityCard
         variant="library"

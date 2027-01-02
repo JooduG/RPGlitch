@@ -313,8 +313,8 @@
 <svelte:window onkeydown={handle_window_keydown} onpointermove={handle_pointer_move} onwheel={handle_wheel} />
 
 {#snippet FanSlot({ index, angle, z_index, entity = undefined, role_label = "", reason = null, lift = -0.3, scale = 1.08, dim_unhovered = true, onclick })}
-  {@const is_hovered = hovered_index === index}
-  {@const disabled = reason !== null}
+  {const is_hovered = $derived(hovered_index === index)}
+  {const disabled = $derived(reason !== null)}
   <!-- Hit area follows the card's visual surface: the rotated wrapper is pointer-transparent, the card-sized inner div owns hover and the nested EntityCard owns the click. -->
   <div
     role="presentation"

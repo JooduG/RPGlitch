@@ -407,9 +407,9 @@
     <div class={["relative my-auto grid min-w-0 items-stretch gap-standard", section.fields.length === 2 ? "grid-cols-2" : "grid-cols-1"]}>
       <Icon name={section.icon} class="pointer-events-none absolute inset-0 z-0 m-auto size-56 stroke-[0.9] text-signature/6 select-none" />
       {#each section.fields as field (field.key)}
-        {@const field_id = `field-${field.key}`}
-        {@const raw = normalize_field_value(profile_state.get_safe_value(field.key))}
-        {@const parsed = parse_bracket_field(raw)}
+        {const field_id = $derived(`field-${field.key}`)}
+        {const raw = $derived(normalize_field_value(profile_state.get_safe_value(field.key)))}
+        {const parsed = $derived(parse_bracket_field(raw))}
         <div class="relative z-10 flex h-full w-full min-w-0 flex-col gap-tight">
           {#if field.column_label}
             <Label
@@ -553,7 +553,7 @@
           </span>
 
           {#if !is_fractal}
-            {@const active_pov = POV[profile_state.char.pov === "first" ? "first" : "third"]}
+            {const active_pov = $derived(POV[profile_state.char.pov === "first" ? "first" : "third"])}
             <span aria-hidden="true" class="text-frozen">·</span>
 
             <button

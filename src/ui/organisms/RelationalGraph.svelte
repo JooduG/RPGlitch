@@ -269,8 +269,9 @@
         </defs>
 
         {#each visual_edges as ve (ve.marker_id)}
-          {@const is_highlighted =
-            hovered_edge === ve.edge || (center_hovered && !ve.is_outgoing) || (hovered_node != null && ve.is_outgoing && ve.target_key === hovered_node.key)}
+          {const is_highlighted = $derived(
+            hovered_edge === ve.edge || (center_hovered && !ve.is_outgoing) || (hovered_node != null && ve.is_outgoing && ve.target_key === hovered_node.key),
+          )}
           <!-- svelte-ignore a11y_no_static_element_interactions -->
           <path
             d={ve.path_d}

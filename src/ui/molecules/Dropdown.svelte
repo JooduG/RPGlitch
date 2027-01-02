@@ -204,7 +204,7 @@
             {/if}
             <Select.Viewport class="scrollbar-none overflow-y-auto p-0 [&::-webkit-scrollbar]:hidden" style="max-height: min(70dvh, calc(8 * 3.25rem));">
               {#each filtered_items as item (item.value)}
-                {@const show_row_clear = !is_searchable && can_clear && item.value === value}
+                {const show_row_clear = $derived(!is_searchable && can_clear && item.value === value)}
                 <div class={["flex w-full items-stretch", show_row_clear && "bg-white/15"]}>
                   <Select.Item
                     class={[
